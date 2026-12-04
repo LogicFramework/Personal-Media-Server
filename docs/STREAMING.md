@@ -16,7 +16,7 @@ Statements marked **(validate)** are assumptions that the proof of concept must 
 | Direct Play | Container, video, selected audio all supported; default audio track (or the client can switch) | negligible | Original file, byte ranges |
 | Remux | Codecs supported, container or audio selection is not | low, I/O bound | HLS fMP4, `-c copy` |
 | Audio transcode | Video supported, audio not | low–moderate | HLS fMP4, `-c:v copy -c:a aac` |
-| Video transcode | Video codec/level/HDR unsupported or image subtitle burn-in | very high | HLS, **disabled by default** |
+| Video transcode | Video codec, profile, level or resolution unsupported, or image subtitle burn-in | very high | HLS, **disabled by default** |
 | Unplayable | Required mode is not allowed | — | Clear reason to the user |
 
 ## 3. Decision engine
@@ -25,8 +25,15 @@ A pure, unit-tested function: `(media streams, client capability profile, reques
 
 - Browser capabilities are detected with `canPlayType`, `MediaSource.isTypeSupported` and `navigator.mediaCapabilities`.
 - Cast capabilities come from a server-side device profile selected by the administrator or the sender. A custom receiver can refine it with `canDisplayType()`.
-- HDR content goes only to clients that declare HDR. No tone mapping.
-- 10-bit H.264 and unusual profiles are treated as unsupported unless declared.
+- HDR content goes only to clients that declare HDR. No tone mapping, so HDR video is never re-encoded: if it would have to be, the file is unplayable even with video transcoding enabled. Dolby Vision is not distinguished from other HDR formats. **(validate)**
+- 10-bit H.264 and unusual profiles are treated as unsupported unless declared. A codec declared without a profile covers H.264 up to High, HEVC Main, VP9 Profile 0 and AV1 Main; a declared H.264 High or Main, or HEVC Main10, also covers the profiles below it. A declared level limit is not met by a stream of unknown level.
+- Without a requested track, the audio stream flagged default (otherwise the first) is used; no subtitle is chosen. Resolving a profile's language preferences is the caller's job.
+- Text subtitles never change the mode.
+- HLS fMP4 copies only H.264, HEVC, VP9 and AV1 video and AAC, MP3, AC-3, E-AC-3, Opus and FLAC audio. Anything else that cannot be played directly is transcoded. **(validate, T1.5)**
+- Audio transcoding produces AAC and needs a client that declares it. Video transcoding produces H.264, no taller than the server ceiling, the client limit or the source; a source wider than 2560 or taller than 1440 counts as 4K.
+- Missing files and stream limits are checked outside the engine.
+
+Implementation: `modules/Playback/Services/Decision/`. The reason and error codes are listed in [API](API.md#reason-and-error-codes).
 
 ### Cast reference profile (from Google's supported media page, checked 2026-12-04)
 
@@ -39,6 +46,13 @@ A pure, unit-tested function: `(media streams, client capability profile, reques
 | Containers | MP4, WebM, MP2T, MP3, OGG, WAV — **MKV and AVI not listed** | same |
 | Audio | AAC, MP3, Opus, Vorbis, FLAC, WAV; AC-3/E-AC-3 by passthrough, runtime check | same |
 | Text subtitles | WebVTT, TTML, CEA-608/708; CORS required; no SRT/ASS | same |
+
+The server-side profiles follow this table, with these choices:
+
+- The page lists containers once for all devices, and its audio codec list names only audio devices; both are assumed to hold for these two. **(validate, T1.7)**
+- Only the listed video profiles are declared, so VP9 Profile 0 and VP8 are not. **(validate, T1.7)**
+- AC-3 and E-AC-3 are left out until a runtime check confirms passthrough, and HDR because it depends on the display.
+- Transcoded audio is stereo, and audio track switching is off (§6). **(validate)**
 
 ## 4. Playback authorization
 
@@ -76,7 +90,7 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - Direct Play: browsers generally cannot switch audio tracks in progressive files, so choosing a non-default track in a browser uses remux.
 - Remux/transcode: one selected audio track is mapped; switching restarts at the current position. Alternate HLS audio renditions are a later improvement.
 - Cast: whether the receiver can switch tracks in progressive MP4 is not documented on the pages checked. **(validate)**
-- Multichannel to AAC: keep up to 5.1 where the client supports it, otherwise downmix to stereo.
+- Multichannel to AAC: keep up to 5.1 where the client declares at least six channels, otherwise downmix to stereo.
 
 ## 7. Subtitles
 

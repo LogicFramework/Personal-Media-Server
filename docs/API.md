@@ -75,7 +75,9 @@ Create request:
     "video": ["h264:high:5.1"],
     "audio": ["aac", "opus"],
     "max_height": 1080,
+    "max_audio_channels": 2,
     "hdr": false,
+    "audio_track_switching": false,
     "native_hls": false
   }
 }
@@ -98,7 +100,38 @@ Response:
 }
 ```
 
-`422` with `code` such as `video_transcode_disabled`, `image_subtitle_unsupported`, `file_missing`, `stream_limit_reached`.
+`video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional.
+
+`422` with `code`: one of the error codes below, `file_missing` or `stream_limit_reached`.
+
+### Reason and error codes
+
+`reasons` explain why Direct Play is not possible; a successful response in `direct` mode has none.
+
+| Reason | Meaning |
+|---|---|
+| `container_unsupported` | The client cannot play this container, or this video codec inside it |
+| `audio_track_not_default` | A non-default audio track was chosen and the client cannot switch tracks |
+| `video_codec_unsupported` | Video codec |
+| `video_profile_unsupported` | Video profile or bit depth |
+| `video_level_unsupported` | Video level above the client's limit, or unknown |
+| `video_resolution_unsupported` | Taller than the client's `max_height` |
+| `hdr_unsupported` | HDR video, SDR client (also an error code) |
+| `video_codec_not_streamable` | The video codec cannot be copied into HLS |
+| `audio_codec_unsupported` | Audio codec |
+| `audio_codec_not_streamable` | The audio codec cannot be copied into HLS |
+| `image_subtitle_unsupported` | The chosen subtitle is an image and must be burned in (also an error code) |
+
+| Error code | The file cannot be played because |
+|---|---|
+| `video_transcode_disabled` | Video transcoding is needed and not enabled |
+| `image_subtitle_unsupported` | Only the chosen subtitle needs video transcoding, which is not enabled |
+| `audio_transcode_disabled` | Audio transcoding is needed and not enabled |
+| `hdr_unsupported` | HDR video would need conversion; there is no tone mapping |
+| `hdr_transcode_unsupported` | HDR video would have to be re-encoded for another reason |
+| `video_transcode_4k_unsupported` | A 4K source needs video transcoding the host is not cleared for |
+| `transcode_target_unsupported` | The client does not declare the transcode output (H.264 or AAC) |
+| `video_stream_missing` | The file has no video stream |
 
 Capabilities are a hint from an authenticated client. The server still enforces mode permissions and limits.
 

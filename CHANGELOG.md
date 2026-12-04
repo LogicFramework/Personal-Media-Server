@@ -12,6 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-04: External Media Sources design and the proposed defaults for Q-15 to Q-20 approved. Implementation remains unscheduled until Phase 9.
 - 2026-12-04: Design (not implementation) of the optional External Media Sources module: requirements EXT-01 to EXT-13, questions Q-15 to Q-20, architecture, database, API, security, UI, deployment, roadmap Phase 9 and tasks.
 - 2026-12-04: Authorized Direct Play proof of concept (T1.4): playback grants, `/stream/{token}/file` delivered by Nginx, `poc:grant` and `poc:revoke`, token redaction in logs, tests on PostgreSQL.
+- 2026-12-04: Playback decision engine with Cast reference profiles (T6.1, built ahead of the phase order); reason and error codes listed in API, decision rules in STREAMING.
 - 2026-12-04: Proof of concept environment (T1.1): CodeIgniter 4.7.6 skeleton, Docker Compose stack (PHP 8.4, PostgreSQL 18, Nginx), shared Nginx includes, read-only media mount, `/ping` and smoke tests.
 - 2026-12-04: Project foundation documentation: requirements, architecture, database, API, streaming, UI/UX, security, deployment, roadmap, tasks, README and development instructions.
 - 2026-12-04: Initial dependency and license review. Architecture is proposed and not yet approved.
