@@ -40,6 +40,7 @@ class Autoload extends AutoloadConfig
     public $psr4 = [
         APP_NAMESPACE      => APPPATH,
         'Modules\Playback' => ROOTPATH . 'modules/Playback',
+        'Modules\Activity' => ROOTPATH . 'modules/Activity',
     ];
 
     /**

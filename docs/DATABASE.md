@@ -131,6 +131,19 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 All activity rows cascade from the profile. Titles with activity are not deleted automatically (LIB-06).
 
+### Watch state rules
+
+Implemented without database access in `modules/Activity/Services/Rules`.
+
+- Reports under 60 s are ignored and leave existing progress untouched; reaching 90 % counts even below 60 s. Both thresholds are configurable.
+- With an unknown or zero duration a title is watched only when the player reports `ended`.
+- Rewatching past 60 s turns a watched title partial again; `play_count` rises each time it becomes watched.
+- A report for a multi-episode file applies to each of its episodes.
+- Marking watched skips titles already watched, resets the position, keeps `play_count` and sets `last_played_at`. Clearing deletes the row. A show cascade includes specials and missing episodes.
+- A season or show is watched when all its episodes are, unwatched when none has progress, otherwise partial. Specials count towards a show only if it has nothing else.
+- Next episode: viewing order across seasons and numbering gaps, skipping missing episodes and the others in the file just played. Specials and regular episodes never lead into each other.
+- Continue watching: partial movies and one entry per show, newest activity first, missing files left out. Per show: the latest activity if partial; else the first unwatched or partial episode after the last watched one; else the latest partial left behind.
+
 ## Playback
 
 **playback_sessions**

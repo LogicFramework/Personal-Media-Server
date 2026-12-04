@@ -67,6 +67,7 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
 - [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
+  - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.
 
 ## Phase 7 — Google Cast
 
