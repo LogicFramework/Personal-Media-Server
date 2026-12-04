@@ -1,19 +1,22 @@
 # Deployment
 
-Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. Files described here are created in Phase 1; none exist yet.
+Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1); the aaPanel templates, worker, streamer and doctor command do not yet.
 
-## Planned layout
+## Layout
 
 ```
-app/  modules/  public/  tests/  writable/
-tools/guessit_batch.py      tools/requirements.txt
-docker/                     compose.yaml
-deploy/nginx/pms.conf       # shared include
-deploy/aapanel/             # supervisor and cron templates
-.env.example
+app/  public/  tests/  writable/     # modules/ arrives in Phase 2
+compose.yaml  .env.example
+docker/php/                          # development image
+docker/nginx/                        # development server block and paths
+deploy/nginx/                        # shared includes
+tools/requirements.txt               # guessit_batch.py arrives in Phase 3
+deploy/aapanel/                      # planned: supervisor and cron templates
 ```
 
 ## Configuration
+
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. The `pms.*` settings are not read by any code yet.
 
 | Variable | Meaning |
 |---|---|
@@ -27,28 +30,32 @@ deploy/aapanel/             # supervisor and cron templates
 
 ## Nginx (shared)
 
-`deploy/nginx/pms.conf` defines:
+| File | Context | Contents |
+|---|---|---|
+| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted |
+| `deploy/nginx/pms.conf` | `server` | Front controller, noindex and security headers, blocked files |
+| `deploy/nginx/pms-internal.conf` | `location` | `internal`, MIME types and transfer settings for media and cache |
 
-- front controller with `public/` as the only web root;
-- `internal` locations: `/_media/<root key>/` per media root and `/_cache/`;
-- noindex and security headers;
-- token redaction in the access log for `/stream/`;
-- correct MIME types for `m3u8`, `m4s`, `mp4`, `vtt`;
-- `sendfile`, and no gzip or buffering for media.
-
-Media roots are the only per-environment part and live in a separate small include.
+Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Nginx error logs still contain full request URIs; T1.4 must deal with that for `/stream/`.
 
 ## Docker Compose (development)
 
+Setup:
+
+1. Copy `.env.example` to `.env` and set `PMS_DB_PASSWORD`.
+2. Optionally set `PMS_HTTP_PORT` (default 8080) and `PMS_MEDIA_PATH`.
+3. Run `docker compose up -d --build --wait`.
+4. Open `http://localhost:8080`.
+
 | Service | Contents |
 |---|---|
-| `nginx` | Shared include, TLS for LAN testing |
-| `php` | PHP 8.4 FPM with required extensions, Composer |
-| `worker` | Same image: FFmpeg, Python and GuessIt; `spark jobs:work`, scheduler |
-| `streamer` | Same image; `spark stream:supervise` |
+| `nginx` | Shared includes; bound to `127.0.0.1` until authentication and TLS exist |
+| `php` | PHP 8.4 FPM, Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
 | `db` | PostgreSQL 18, named volume |
+| `worker`, `streamer` | Planned: same image, added when their commands exist |
 
-- Media mounted `:ro`; cache is a shared volume.
+- Media is mounted `:ro`. Without `PMS_MEDIA_PATH` it is an empty named volume. Keep a real media folder **outside** the repository, which is mounted writable.
+- Dependencies, `writable/` and the cache are named volumes. Logs: `docker compose exec php ls writable/logs`.
 - Casting cannot be tested against `localhost`; it needs a LAN hostname with a trusted certificate (see [STREAMING §9](STREAMING.md#9-google-cast)). On Windows, bind-mount speed and firewall rules differ from production; verify streaming and Cast on Linux.
 - Do not publish the built images (FFmpeg licensing).
 

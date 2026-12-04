@@ -2,7 +2,7 @@
 
 Self-hosted movie and TV server: CodeIgniter 4 modular monolith on PHP 8.4 and PostgreSQL.
 
-**Status:** architecture approved; no application code yet. Next is the Phase 1 proof of concept. Do not start Phase 2 before the go/no-go review (TASKS T1.11).
+**Status:** architecture approved; Phase 1 proof of concept in progress on `poc/` branches. Do not start Phase 2 before the go/no-go review (TASKS T1.11).
 
 ## Read before working on
 
@@ -46,4 +46,11 @@ Self-hosted movie and TV server: CodeIgniter 4 modular monolith on PHP 8.4 and P
 
 ## Commands
 
-None yet. Add setup, test and lint commands here in Phase 1.
+Setup is in `docs/DEPLOYMENT.md`. PHP and Composer run only in the container.
+
+- Start: `docker compose up -d --build --wait`
+- Test: `docker compose exec php vendor/bin/phpunit`
+- Spark: `docker compose exec php php spark <command>`
+- Stop: `docker compose down` (`-v` also deletes the development database)
+
+No lint command yet (T2.2).

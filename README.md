@@ -2,7 +2,11 @@
 
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
-> **Status:** architecture approved; the proof of concept is next. There is no application code yet.
+> **Status:** proof of concept in progress. There is a development environment but no usable features yet.
+
+## Development quick start
+
+Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait` and open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
 
 ## Planned features
 
