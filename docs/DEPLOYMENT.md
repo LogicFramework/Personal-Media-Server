@@ -16,7 +16,7 @@ deploy/aapanel/                      # planned: supervisor and cron templates
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. The `pms.*` settings are not read by any code yet.
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath` and `pms.ffprobePath` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|
@@ -33,10 +33,11 @@ Production uses the names below in `.env`. When passing them as real environment
 | File | Context | Contents |
 |---|---|---|
 | `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted |
-| `deploy/nginx/pms.conf` | `server` | Front controller, noindex and security headers, blocked files |
-| `deploy/nginx/pms-internal.conf` | `location` | `internal`, MIME types and transfer settings for media and cache |
+| `deploy/nginx/pms.conf` | `server` | Front controller, `/stream/`, blocked files |
+| `deploy/nginx/pms-headers.conf` | included | Noindex and security headers |
+| `deploy/nginx/pms-internal.conf` | `location` | `internal`, CORS, MIME types and transfer settings for media and cache |
 
-Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Nginx error logs still contain full request URIs; T1.4 must deal with that for `/stream/`.
+Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
 
 ## Docker Compose (development)
 
@@ -45,14 +46,28 @@ Setup:
 1. Copy `.env.example` to `.env` and set `PMS_DB_PASSWORD`.
 2. Optionally set `PMS_HTTP_PORT` (default 8080) and `PMS_MEDIA_PATH`.
 3. Run `docker compose up -d --build --wait`.
-4. Open `http://localhost:8080`.
+4. Run `docker compose exec -u www-data php php spark migrate --all`.
+5. Open `http://localhost:8080`.
+
+Run spark as `www-data` so that log files stay writable by PHP-FPM. The `pms_test` database used by the tests is created with a new database volume; on an older volume create it once:
+
+```
+docker compose exec db psql -U pms -d pms -c "CREATE DATABASE pms_test OWNER pms;"
+```
+
+HLS trial: add `--mode remux` or `--mode audio` (and optionally `--audio <stream index>`) to `poc:grant`; `php spark poc:seek <id> [seconds]` shows the session state or restarts it elsewhere. After changing supervisor code run `docker compose restart streamer`.
+
+The Compose project is named `pms`. A second checkout (for example a Git worktree) must set its own project name with `-p`, or its commands act on the containers of the first one.
+
+Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a playback URL, and `php spark poc:revoke <id>` withdraws it.
 
 | Service | Contents |
 |---|---|
 | `nginx` | Shared includes; bound to `127.0.0.1` until authentication and TLS exist |
 | `php` | PHP 8.4 FPM, Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
 | `db` | PostgreSQL 18, named volume |
-| `worker`, `streamer` | Planned: same image, added when their commands exist |
+| `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
+| `worker` | Planned: same image, added when its commands exist |
 
 - Media is mounted `:ro`. Without `PMS_MEDIA_PATH` it is an empty named volume. Keep a real media folder **outside** the repository, which is mounted writable.
 - Dependencies, `writable/` and the cache are named volumes. Logs: `docker compose exec php ls writable/logs`.
@@ -74,11 +89,19 @@ Setup:
 ### aaPanel points to verify on the real server
 
 - `disable_functions` in the **CLI** configuration must allow `proc_open` and pcntl functions; FPM may keep them disabled.
+- `zend.exception_ignore_args = On` in the PHP configuration.
 - `open_basedir` (and the site's `.user.ini`) must include the application, cache and media roots where PHP checks files.
 - The web user, worker user and media permissions line up.
 - Panel updates or site regeneration do not overwrite the Nginx include.
 - PostgreSQL version and extension availability.
 - Do not expose the aaPanel interface or PostgreSQL to untrusted networks.
+
+## Optional external sources module (not implemented)
+
+- Disabled unless switched on; no extra service is required. It adds a second `jobs:work` process for its own queue.
+- Needs outbound HTTPS to the configured sources and AI provider.
+- Downloads need a separate writable import root with its own Nginx internal location and a quota. Existing media roots stay read-only.
+- A local Ollama instance, if used, is installed and run separately.
 
 ## Health check
 

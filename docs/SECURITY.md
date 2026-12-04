@@ -35,6 +35,9 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
 
 - Tokens are bearer secrets: HTTPS only, hashed at rest, redacted from Nginx and application logs, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` on playlists.
 - Nginx file locations are `internal`; media roots and cache are never directly addressable.
+- Nginx error log lines quote the request, so the error log is discarded for `/stream/` and internal file locations. Diagnose those through access log status codes and the application log.
+- The application log handler strips tokens, and the debug toolbar skips `/stream/`. Production PHP sets `zend.exception_ignore_args = On`.
+- Revocation does not cut a response already in progress (see [STREAMING §4](STREAMING.md#4-playback-authorization)).
 - `/stream` allows cross-origin requests without credentials; no other route sends CORS headers.
 
 ## Web hardening
@@ -74,6 +77,19 @@ Record sign-ins, failures, PIN lockouts, administrator changes and grant revocat
 ## Dependencies
 
 Lock files committed; `composer audit` and Python dependency audit in CI; license table maintained in [ARCHITECTURE](ARCHITECTURE.md#5-technology-and-licensing).
+
+## External sources (optional module, not implemented)
+
+Full rules: [EXTERNAL-SOURCES §3–§5 and §10](EXTERNAL-SOURCES.md#3-access-policy).
+
+- Disabled by default; enabling it and authorizing downloads need password confirmation and are audited.
+- All source traffic passes one fetcher with SSRF protection; private addresses are allowed only for administrator-configured AI endpoints.
+- External HTML and AI output are untrusted. Models get no tools; only schema-valid declarative rules are accepted; nothing generated is executed.
+- API keys and source credentials are encrypted with the installation key, write-only in the UI and never logged. Backups containing them must be protected.
+- No library data, watch history or TMDB content is sent to AI providers.
+- No circumvention of access controls, challenges or DRM.
+- Downloads require recorded authorization, go to a dedicated import root and never overwrite.
+- Additional tests: SSRF cases, injection corpus, rule schema rejection, budget enforcement, download authorization, no writes outside the import root.
 
 ## Required tests
 

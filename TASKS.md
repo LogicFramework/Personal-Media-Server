@@ -15,7 +15,9 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T1.2** TLS and LAN hostname usable by the Google TV. **AC:** the device loads a test MP4 from PMS over HTTPS.
 - [ ] **T1.3** Test media set (MP4/MKV, H.264/HEVC, AAC/AC-3/DTS, multiple audio, SRT/ASS/embedded/PGS, one 4K HDR). **AC:** list with FFprobe output recorded; samples not committed.
 - [ ] **T1.4** Grant tokens with `X-Accel-Redirect` (P1). **AC:** P1 passes; automated tests for expiry, revocation and wrong file; no token in Nginx error or PHP logs.
+  *Status 2026-12-04:* implemented; tests and local checks pass. Open: run P1 on the target server (with T1.10).
 - [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
+  *Status 2026-12-04:* implemented; tests and local measurements done. Seeking in a growing playlist works with the vendored hls.js. Open: run P2 and P3 on the target server.
 - [ ] **T1.6** Subtitle conversion and sync (P4). **AC:** P4 results recorded.
 - [ ] **T1.7** Cast with Default Media Receiver (P5, P6). **AC:** results per device and codec recorded.
 - [ ] **T1.8** Custom receiver progress (P7). **AC:** ADR-08 decided.
@@ -80,3 +82,19 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.
 - [ ] **T8.4** Security review and dependency/license audit. **AC:** no open high findings.
 - [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.
+
+## Phase 9 — External sources (optional, not started)
+
+Do not start without an explicit request. Design: [EXTERNAL-SOURCES](docs/EXTERNAL-SOURCES.md).
+
+- [ ] **T9.1** Terms and legal validation (X6, Q-15 to Q-20). **AC:** answers and go/no-go recorded.
+- [ ] **T9.2** Module skeleton and switch (EXT-01). **AC:** disabled: routes return 404, no schedules, no outbound requests; core tests pass with the module removed.
+- [ ] **T9.3** Guarded fetcher and access policy (EXT-09/10, X1). **AC:** SSRF, redirect and rebinding tests refused; robots, back-off and blocked states tested.
+- [ ] **T9.4** WordPress REST, feed and structured-data adapters; official API adapter interface (EXT-02, X2). **AC:** order of the chain tested with fixtures; no AI configured needed.
+- [ ] **T9.5** Rule schema, interpreter, validation and versions (EXT-03/04). **AC:** disallowed operations rejected; rollback works; stored rules reused with zero AI requests.
+- [ ] **T9.6** AI provider adapters, key storage, limits and cost (EXT-06/07, X3). **AC:** faked provider tests; budget stops calls; keys never appear in logs or responses.
+- [ ] **T9.7** AI analysis and injection defences (EXT-03/09, X4). **AC:** injection corpus causes no setting change and no accepted invalid rule.
+- [ ] **T9.8** Scheduling and self-healing (EXT-05/08, X5). **AC:** errors never trigger AI; layout change does after two runs; cool-down and attempt limit tested.
+- [ ] **T9.9** Following and episode status with watch history (EXT-11/12). **AC:** status derivation tested per profile; degraded scans remove nothing.
+- [ ] **T9.10** Authorized downloads and import (EXT-13). **AC:** every condition in design §10 tested; no overwrite; no write outside the import root.
+- [ ] **T9.11** Admin and profile interface. **AC:** nothing visible while disabled.

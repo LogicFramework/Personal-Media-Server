@@ -135,17 +135,21 @@ All activity rows cascade from the profile. Titles with activity are not deleted
 
 **playback_sessions**
 
+The proof of concept migrations (T1.4, T1.5) create a subset: no user, profile, title or subtitle, and the file is identified by `media_root_key` and `relative_path` until `media_files` exists. A grant is refused after `expires_at` (absolute) or after 4 hours without use since `last_seen_at`.
+
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid | public session id |
-| token_hash | bytea unique | SHA-256 of the grant token |
+| token_hash | text unique | SHA-256 of the grant token, hexadecimal |
 | user_id, profile_id | FK | cascade |
 | title_id, media_file_id | FK | cascade |
 | target | text | `browser`, `cast` |
 | mode | text | `direct`, `remux`, `audio_transcode`, `video_transcode` |
 | audio_stream_index, subtitle_id | null | |
-| start_offset_ms | bigint | source time of the current HLS run |
-| status | text | `created`, `starting`, `active`, `stopped`, `failed`, `expired` |
+| generation | int | raised by every seek restart |
+| start_offset_ms | bigint | requested position of the current HLS run |
+| actual_offset_ms | bigint null | keyframe where that run really begins |
+| status | text | `created` (waiting), `active` (FFmpeg running), `complete`, `idle` (restarted on request), `failed`, `stopped` (grant no longer valid) |
 | process_id | int null | owned by the supervisor |
 | last_seen_at, expires_at, revoked_at | timestamptz | |
 | error | text null | |
@@ -157,6 +161,26 @@ All activity rows cascade from the profile. Titles with activity are not deleted
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 
 Sessions use CI4's database handler (`ci_sessions`).
+
+## External sources (optional module, not implemented)
+
+Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EXTERNAL-SOURCES.md).
+
+| Table | Main columns and constraints |
+|---|---|
+| `external_sources` | `name`, `base_url`, `allowed_hosts` jsonb, `download_hosts` jsonb, `enabled`, `method`, `method_config` jsonb, `scan_interval_minutes` (≥ 60), `next_scan_at`, `status` (`ok`, `degraded`, `blocked`, `needs_attention`), `terms_confirmed_by`, `terms_confirmed_at`, `ai_allowed` default false, `download_authorized` default false, `authorization_basis`, `authorized_by`, `authorized_at`, `credentials_encrypted` null |
+| `extraction_rule_sets` | `source_id`, `page_type`, `version`, `schema_version`, `rules` jsonb, `origin` (`ai`, `manual`), `status` (`candidate`, `active`, `degraded`, `retired`, `rejected`), `validation_report` jsonb, `structure_fingerprint`, `ai_request_id` null, `approved_by`, `activated_at`. Unique (`source_id`, `page_type`, `version`); one active per source and page type (partial unique index) |
+| `page_samples` | `source_id`, `page_type`, `url`, `content_reduced`, `fetched_at`; few per source, for validation |
+| `source_scan_runs` | `source_id`, `rule_set_id` null, `status`, counts, `requests`, `message`, timestamps |
+| `external_items` | `source_id`, `kind` (`movie`, `show`, `season`, `episode`), `external_key`, `name`, `season_number`, `episode_number`, `published_at`, `canonical_url`, `enclosure_url` null, `series_id` null, `match_status`, `first_seen_at`, `last_seen_at`. Unique (`source_id`, `external_key`) |
+| `tracked_series` | `title_id` null (library show), `name`, `tmdb_id` null |
+| `tracked_episodes` | `series_id`, `season_number`, `episode_number`, `air_date`, `published_at`, `title_id` null. Unique (`series_id`, `season_number`, `episode_number`). Status is derived, not stored |
+| `series_follows` | primary key (`profile_id`, `series_id`), `include_specials`, `created_at`; cascades from profile |
+| `ai_providers` | `kind`, `label`, `base_url`, `model`, `api_key_encrypted` null, `enabled`, `input_price`, `output_price` (per million tokens), `currency` |
+| `ai_requests` | `provider_id`, `source_id`, `purpose`, `status`, `input_tokens`, `output_tokens`, `estimated_cost`, `error`, `created_at`. No prompts or keys |
+| `download_tasks` | `source_id`, `external_item_id`, `url`, `status`, `requires_approval`, `approved_by`, `size_bytes`, `sha256`, `destination_path`, `error`, timestamps |
+
+AI limits live in `settings`. Watch state is read from `playback_progress`; nothing is duplicated.
 
 ## Open points
 

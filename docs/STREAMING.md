@@ -48,18 +48,26 @@ A pure, unit-tested function: `(media streams, client capability profile, reques
 4. Each request: hash lookup, expiry, revocation, profile still allowed → `X-Accel-Redirect` to an `internal` Nginx location.
 5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password or PIN change, or by an administrator.
 
-Grants are not bound to an IP address, because the Cast device differs from the sender. Redirect paths are built only from database records and URL-encoded.
+Grants are not bound to an IP address, because the Cast device differs from the sender. Redirect paths are built only from database records, re-checked against the media root on every request, and URL-encoded.
+
+Implementation notes (from T1.4):
+
+- Tokens look like `pmsg_` plus 43 characters. The fixed prefix lets logs be redacted reliably.
+- Nginx drops most upstream headers on `X-Accel-Redirect`, so CORS headers for files are set in `deploy/nginx/pms-internal.conf`.
+- **Limitation:** revocation and expiry stop new requests only. A response already being sent continues to its end. A player that requests the whole file in one open range can therefore keep receiving it after revocation. Capping response length is an open option.
 
 ## 5. HLS pipeline (remux and transcode)
 
-- The supervisor runs FFmpeg with an argument array (no shell), writing init and media segments to `cache/hls/{session}/`.
+- The supervisor runs FFmpeg with an argument array (no shell), writing init and media segments to `<cache>/hls/{session}/{generation}/`.
 - fMP4 segments, target 6 s. With `-c copy`, segments can only cut on keyframes, so real durations vary.
 - Playlist type `EVENT`; it becomes complete when FFmpeg finishes.
-- Seeking inside the produced range is local. Beyond it, FFmpeg restarts with `-ss` at the target and `start_offset_ms` is updated. The player always shows and reports **source** time. **(validate)**
+- Seeking inside the produced range is local. Beyond it, FFmpeg restarts at the last keyframe before the target (found with FFprobe), the generation number rises and `actual_offset_ms` records where the new run begins. The player must add that offset to show and report **source** time. The offset is not yet delivered to a player. **(validate)**
+- Native HLS in Chromium plays a growing playlist as a live stream with no seekable range (see P2 results), so the web player uses hls.js (vendored in `public/assets/vendor/hls.js/`, started with `startPosition: 0`) while FFmpeg is still producing. A seek beyond the produced range stops at its end, so the player must request a restart itself. Right after a start the playlist may hold only one segment.
 - Read rate is throttled after an initial burst so a stream does not copy an entire large file needlessly.
-- Idle sessions (no requests or progress for 90 s) are stopped; paused sessions keep their cache for a longer grace period.
+- A running FFmpeg with no request for 90 s is stopped and its files removed; the next request restarts it. Files of a finished run are kept for 30 minutes after the last request. A separate grace period for paused players needs progress reporting and does not exist yet.
 - Limits (defaults): 2 remux/audio, 1 video transcode; cache cap 20 GB; thread cap for video transcoding.
-- Orphaned processes and directories are cleaned at supervisor start.
+- Orphaned processes and directories are cleaned at supervisor start. Exactly one supervisor may run.
+- The cache cap only prevents new starts; running streams can exceed it. The supervisor polls every 500 ms; `LISTEN/NOTIFY` is not used yet.
 
 Alternatives to compare in the PoC: a playlist precomputed from a keyframe index with on-demand segments; remuxing to a cached MP4 and Direct Playing it.
 
@@ -130,3 +138,45 @@ Run on the **target server** and a real Google TV.
 | P9 | Video transcode benchmark | Real-time factor recorded; decision on whether to offer it |
 
 Results are recorded in this file and update the ADRs.
+
+### P1 results — development machine only (2026-12-04)
+
+Docker Desktop on Windows, a generated 120 s 720p H.264/AAC MP4 of 87 MiB. **P1 is not passed yet:** it still has to run on the target server.
+
+| Check | Result |
+|---|---|
+| Full download, middle and suffix ranges | Byte-identical; 206 and 416 as expected |
+| Seeking in the built-in Chromium browser | Four seeks, 126–316 ms, playback continued |
+| File name with spaces, `#`, `%`, `?` and non-ASCII | Served correctly |
+| Revoked, expired (lifetime and idle), other file, direct internal path | 404 |
+| Revocation during an open response | New requests refused; the open response completed |
+| Tokens of the test grants in container logs, application logs, debug toolbar files | None found, including with an unreadable file, database down and PHP down |
+| Authorized 64 KiB range request, production mode | median 68 ms, p95 93 ms |
+| Same machine: `/ping` (framework only) and a static file | median 55 ms and 5 ms |
+| Container CPU while one client read at 1 MB/s | Nginx 0.03 %, PHP 5 % (single sample) |
+
+Most of the per-request time is framework start-up, probably inflated by the Windows bind mount. Measure again on the server before judging ADR-05 for HLS segments.
+
+### P2 and P3 results — development machine only (2026-12-04)
+
+Docker Desktop on Windows, FFmpeg 7.1, a generated 600 s 1080p H.264 MKV of 671 MiB with AAC stereo and DTS 5.1 audio, a keyframe every 2 s. **P2 and P3 are not passed yet:** they still have to run on the target server with real files.
+
+| Check | Result |
+|---|---|
+| Remux, unthrottled | 102× real time |
+| DTS 5.1 → AAC 5.1 with video copied, unthrottled | 23× real time |
+| First playlist with a segment after the grant | remux 0.8 s, audio transcode 0.7 s |
+| Restart at 401 s | new playlist about 1.2 s after the request; run began at the keyframe at 400.0 s |
+| Finished playlist, native HLS in Chromium 156 | starts at 0; duration 599.9 s; seeks to 300, 5, 590 and 45 s took 138–144 ms; audio and video decoded |
+| Growing playlist, native HLS in Chromium 156 | starts at 0 and plays, but duration is infinite and nothing is seekable |
+| Growing playlist, hls.js 1.7.4 (audio transcode, read rate 2×) | playback after 285 ms; duration finite and growing; seeks to 50, 5, 60 and 20 s inside the produced range took 3–163 ms; audio and video decoded; no player errors |
+| hls.js after a restart at 401 s | plays from the start of the new run; a seek to 40 s while only 6 s were listed stopped at the end and playback went on; later seeks to 40, 10 and 55 s took 2–18 ms |
+| Same run after FFmpeg finished | duration 199.97 s; seek to 190 s took 151 ms; played to the end |
+| First timestamps after that restart | video keyframe at 0.020 s, first AAC packet at 0.000 s; allowing one AAC priming frame (21 ms), about 1 ms apart. Timestamps only; not judged by ear |
+| Revocation | FFmpeg stopped, files removed, requests refused |
+| No requests for 105 s (read rate lowered to 1× for the check) | FFmpeg stopped, files removed; next request restarted it |
+| Supervisor stop, and start before migrations | stopped in 1.3 s; retries until the database is ready |
+| Tokens of test grants in logs | none found |
+
+Not checked: perceived audio/video sync, hls.js in other browsers or with plain remux, HEVC, real-world files with irregular keyframes or non-zero start times, resource use with two concurrent streams (P8), any Cast device.
+

@@ -108,7 +108,7 @@ Capabilities are a hint from an authenticated client. The server still enforces 
 |---|---|---|
 | GET, HEAD | `/stream/{token}/file` | Direct Play with byte ranges |
 | GET | `/stream/{token}/hls/index.m3u8` | Playlist |
-| GET | `/stream/{token}/hls/{segment}` | Init and media segments |
+| GET | `/stream/{token}/hls/{segment}` | Init and media segments; `503` with `Retry-After` while a stream is starting |
 | GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT |
 | POST | `/stream/{token}/progress` | `{ "position_ms", "state": "playing" \| "paused" \| "ended" }`, every 10 s |
 
@@ -136,6 +136,27 @@ These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are 
 | GET | `/health` | Dependency and storage checks |
 
 An unauthenticated `GET /ping` returns only `204` for container health checks.
+
+## External sources (optional module, not implemented)
+
+All return `404` while the module is disabled. Long operations queue a job and return `202`.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| CRUD | `/api/v1/admin/sources` | admin | Sources and their access settings |
+| POST | `/api/v1/admin/sources/{id}/probe` | admin | Run the discovery chain without saving items |
+| POST | `/api/v1/admin/sources/{id}/scan` | admin | Scan now |
+| POST | `/api/v1/admin/sources/{id}/analyze` | admin | Request AI rules; `?estimate=1` returns cost estimate only |
+| GET | `/api/v1/admin/sources/{id}/rules` | admin | Versions and reports |
+| POST | `/api/v1/admin/rules/{id}/approve`, `/reject`, `/activate` | admin | Rule lifecycle and rollback |
+| PUT / DELETE | `/api/v1/admin/sources/{id}/download-authorization` | admin, password confirmed | Grant or withdraw, with basis |
+| CRUD | `/api/v1/admin/ai-providers` | admin | Keys are write-only |
+| GET / PATCH | `/api/v1/admin/ai-usage`, `/ai-limits` | admin | Usage, cost, limits |
+| GET, POST | `/api/v1/admin/downloads`, `/downloads/{id}/approve`, `/cancel` | admin | Download queue |
+| PUT / DELETE | `/api/v1/series/{id}/follow` | profile | Follow |
+| GET | `/api/v1/following` | profile | Followed shows with next unwatched and new counts |
+| GET | `/api/v1/series/{id}/episodes` | profile | Tracked episodes with status and watch state |
+| GET | `/api/v1/upcoming` | profile | Upcoming and newly published |
 
 ## Versioning
 

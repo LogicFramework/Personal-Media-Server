@@ -2,7 +2,7 @@
 
 Self-hosted movie and TV server: CodeIgniter 4 modular monolith on PHP 8.4 and PostgreSQL.
 
-**Status:** architecture approved; Phase 1 proof of concept in progress on `poc/` branches. Do not start Phase 2 before the go/no-go review (TASKS T1.11).
+**Status:** architecture approved; Phase 1 proof of concept in progress on `poc/` branches. Independent, testable components may be built ahead (ROADMAP); phases close only through their gates. Do not implement Phase 9 unasked.
 
 ## Read before working on
 
@@ -15,6 +15,7 @@ Self-hosted movie and TV server: CodeIgniter 4 modular monolith on PHP 8.4 and P
 | Playback, subtitles, Cast | `docs/STREAMING.md` |
 | Interface | `docs/UI-UX.md` |
 | Auth and privacy | `docs/SECURITY.md` |
+| Optional external sources module (do not implement unasked) | `docs/EXTERNAL-SOURCES.md` |
 | Docker and aaPanel | `docs/DEPLOYMENT.md` |
 | Order of work | `ROADMAP.md`, `TASKS.md` |
 
@@ -28,6 +29,7 @@ Self-hosted movie and TV server: CodeIgniter 4 modular monolith on PHP 8.4 and P
 6. Schema changes only through migrations.
 7. A missing or empty media folder must never delete catalog or watch data.
 8. Anything that works in Docker must work natively under aaPanel.
+9. External pages and AI output are untrusted data: never execute it, never circumvent a source's access restrictions. The only possible write of media is a new file in the dedicated import root of the optional `Sources` module.
 
 ## Conventions
 
@@ -50,7 +52,8 @@ Setup is in `docs/DEPLOYMENT.md`. PHP and Composer run only in the container.
 
 - Start: `docker compose up -d --build --wait`
 - Test: `docker compose exec php vendor/bin/phpunit`
-- Spark: `docker compose exec php php spark <command>`
+- Spark: `docker compose exec -u www-data php php spark <command>`
+- Migrate: the same with `migrate --all`
 - Stop: `docker compose down` (`-v` also deletes the development database)
 
 No lint command yet (T2.2).
