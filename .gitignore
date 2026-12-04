@@ -1,0 +1,38 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+/vendor/
+/.venv/
+__pycache__/
+
+# Runtime data
+/writable/*
+!/writable/.gitkeep
+!/writable/**/index.html
+/cache/
+
+# Media and test samples are never committed
+/media/
+/samples/
+*.mkv
+*.mp4
+*.m4s
+*.avi
+*.m3u8
+
+# Local overrides and tooling
+/docker/compose.override.yaml
+.phpunit.cache/
+.phpunit.result.cache
+.claude/settings.local.json
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

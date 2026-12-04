@@ -1,0 +1,142 @@
+# API
+
+Two surfaces: server-rendered pages for the web UI, and a JSON API under `/api/v1` used by the web UI's JavaScript and later by other clients. Streaming endpoints live under `/stream`.
+
+## Conventions
+
+- JSON, `snake_case`, ISO 8601 UTC timestamps, durations in milliseconds.
+- Authentication: session cookie. Unsafe methods require a CSRF token header. Token authentication for native clients is deferred.
+- Profile context comes from the server session, never from a request parameter.
+- Pagination: `?page=1&per_page=50` (max 200). Responses: `{ "data": [...], "meta": { "page", "per_page", "total" } }`.
+- Errors use `application/problem+json`: `{ "type", "title", "status", "code", "detail", "errors": {} }`. `code` is stable and translatable.
+- Objects the caller may not access return `404`.
+- Filesystem paths are returned only to administrators.
+
+Access levels: **anon**, **account** (signed in), **profile** (profile selected), **admin** (admin role with recent password confirmation for sensitive actions).
+
+## Session and profiles
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/auth/login` | anon | Sign in |
+| POST | `/api/v1/auth/logout` | account | Sign out; revokes grants |
+| POST | `/api/v1/auth/confirm` | account | Re-enter password |
+| GET | `/api/v1/me` | account | Account and active profile |
+| GET | `/api/v1/profiles` | account | Profiles of the account |
+| POST | `/api/v1/profiles` | account | Create |
+| PATCH / DELETE | `/api/v1/profiles/{id}` | account | Update or delete (PIN or password required if protected) |
+| POST | `/api/v1/profiles/{id}/select` | account | Activate; body `{ "pin": "..." }` if protected |
+
+## Catalog
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/libraries` | profile | Visible libraries |
+| GET | `/api/v1/titles` | profile | Filters: `kind`, `library`, `genre`, `year`, `state`, `resolution`, `audio_lang`, `sub_lang`; `sort` = `name`, `year`, `added`, `rating`, `played`; `order` |
+| GET | `/api/v1/titles/{id}` | profile | Details, files, tracks, credits, profile state |
+| GET | `/api/v1/titles/{id}/children` | profile | Seasons or episodes |
+| GET | `/api/v1/search?q=` | profile | Titles and people |
+| GET | `/api/v1/genres` | profile | |
+| GET | `/images/{id}` | profile or valid grant | Cached artwork |
+
+## Activity
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/continue-watching` | profile | Partial titles and next episodes |
+| GET | `/api/v1/history` | profile | |
+| PUT / DELETE | `/api/v1/titles/{id}/watched` | profile | Mark watched or unwatched (cascades for show/season) |
+| PUT / DELETE | `/api/v1/titles/{id}/favorite` | profile | |
+| PUT / DELETE | `/api/v1/titles/{id}/watchlist` | profile | |
+| GET | `/api/v1/favorites`, `/api/v1/watchlist` | profile | |
+
+## Playback
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/playback` | profile | Decide mode and create a grant |
+| GET | `/api/v1/playback/{id}` | profile | Session status |
+| POST | `/api/v1/playback/{id}/seek` | profile | Restart HLS at a position outside the produced range |
+| DELETE | `/api/v1/playback/{id}` | profile | Stop and revoke |
+| GET | `/api/v1/titles/{id}/next` | profile | Next episode |
+
+Create request:
+
+```json
+{
+  "title_id": 42,
+  "media_file_id": 77,
+  "target": "browser",
+  "start_ms": 0,
+  "audio_stream_index": null,
+  "subtitle_id": null,
+  "capabilities": {
+    "containers": ["mp4", "webm"],
+    "video": ["h264:high:5.1"],
+    "audio": ["aac", "opus"],
+    "max_height": 1080,
+    "hdr": false,
+    "native_hls": false
+  }
+}
+```
+
+Response:
+
+```json
+{
+  "id": "uuid",
+  "mode": "remux",
+  "reasons": ["container_unsupported"],
+  "url": "/stream/{token}/hls/index.m3u8",
+  "content_type": "application/vnd.apple.mpegurl",
+  "start_offset_ms": 0,
+  "duration_ms": 5400000,
+  "audio_tracks": [],
+  "subtitles": [{ "id": 3, "language": "en", "url": "/stream/{token}/subtitles/3.vtt" }],
+  "expires_at": "2026-12-04T22:00:00Z"
+}
+```
+
+`422` with `code` such as `video_transcode_disabled`, `image_subtitle_unsupported`, `file_missing`, `stream_limit_reached`.
+
+Capabilities are a hint from an authenticated client. The server still enforces mode permissions and limits.
+
+## Streaming (grant token in path; no cookie)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET, HEAD | `/stream/{token}/file` | Direct Play with byte ranges |
+| GET | `/stream/{token}/hls/index.m3u8` | Playlist |
+| GET | `/stream/{token}/hls/{segment}` | Init and media segments |
+| GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT |
+| POST | `/stream/{token}/progress` | `{ "position_ms", "state": "playing" \| "paused" \| "ended" }`, every 10 s |
+
+These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are exempt from CSRF because they carry no ambient credentials. An invalid, expired or revoked token returns `404`.
+
+## Administration (`/api/v1/admin`, admin)
+
+| Method | Path | Purpose |
+|---|---|---|
+| CRUD | `/libraries`, `/libraries/{id}/folders` | Libraries and folders |
+| GET | `/browse?root=&path=` | Folder picker limited to media roots |
+| POST | `/libraries/{id}/scan` | Start a scan |
+| GET | `/scans` | Scan results |
+| GET | `/review` | Files needing attention |
+| GET | `/tmdb/search?q=&kind=&year=` | Candidate matches |
+| POST | `/files/{id}/match` | Assign title or episodes |
+| POST | `/files/{id}/ignore` | Ignore |
+| PATCH | `/titles/{id}` | Edit and lock fields |
+| POST | `/titles/{id}/refresh` | Refresh metadata |
+| POST | `/missing/purge` | Remove confirmed missing entries |
+| GET, POST | `/jobs`, `/jobs/{id}/retry`, `/jobs/{id}/cancel` | Jobs |
+| GET, DELETE | `/playback-sessions`, `/playback-sessions/{id}` | Active streams |
+| CRUD | `/users` | Accounts |
+| GET, PATCH | `/settings` | Settings |
+| GET | `/health` | Dependency and storage checks |
+
+An unauthenticated `GET /ping` returns only `204` for container health checks.
+
+## Versioning
+
+Additive changes stay in `v1`. Breaking changes create `v2`.

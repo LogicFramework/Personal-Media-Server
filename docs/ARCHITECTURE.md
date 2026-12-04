@@ -1,0 +1,141 @@
+# Architecture
+
+Status: **Approved on 2026-12-04** as the basis for the Phase 1 proof of concept. Decisions marked **PoC** in §6 remain subject to its results. Related: [DATABASE](DATABASE.md), [API](API.md), [STREAMING](STREAMING.md), [SECURITY](SECURITY.md), [DEPLOYMENT](DEPLOYMENT.md).
+
+## 1. Overview
+
+A modular monolith on CodeIgniter 4. Nginx serves all bytes, PHP-FPM handles requests, PostgreSQL holds all state (including the job queue), and two small CLI processes do background work. No Redis, no message broker, no Node runtime, no file watcher daemon.
+
+```mermaid
+flowchart LR
+  B[Browser / Web player] -->|HTTPS| N[Nginx]
+  C[Google TV / Cast receiver] -->|HTTPS + grant token| N
+  N -->|FastCGI| P[PHP-FPM · CodeIgniter 4]
+  P -->|X-Accel-Redirect| N
+  P --> DB[(PostgreSQL)]
+  W[jobs worker · spark] --> DB
+  S[stream supervisor · spark] --> DB
+  W --> T[TMDB API]
+  W --> G[FFprobe · GuessIt]
+  S --> F[FFmpeg]
+  F --> K[(HLS / subtitle cache)]
+  N --> K
+  N --> M[(Media folders · read-only)]
+  W --> M
+  F --> M
+```
+
+## 2. Processes
+
+| Process | Role | Runs external binaries |
+|---|---|---|
+| Nginx | TLS, static assets, internal file delivery | no |
+| PHP-FPM | Pages, JSON API, authorization, playback decisions | **no** |
+| `spark jobs:work` | Scanning, probing, recognition, metadata, subtitle conversion, cleanup | FFprobe, GuessIt, FFmpeg (subtitles) |
+| `spark stream:supervise` | Starts, monitors, throttles and stops FFmpeg streaming processes | FFmpeg |
+| cron: `spark jobs:schedule` | Enqueues periodic work once a minute | no |
+| PostgreSQL | All persistent state | no |
+
+Keeping process execution out of PHP-FPM means the web tier never needs `proc_open`, and long FFmpeg runs never occupy FPM workers. PHP-FPM asks for a stream by writing a `playback_sessions` row and notifying the supervisor (PostgreSQL `LISTEN/NOTIFY`, with polling as fallback).
+
+## 3. Modules
+
+CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its own `Config/Routes.php`, controllers, services, models, migrations, language files, views and tests. `app/` holds only the shell: layout, filters, configuration and shared support.
+
+| Module | Responsibility | May depend on |
+|---|---|---|
+| `Identity` | Accounts (Shield), profiles, avatars, PIN, authorization | — |
+| `Jobs` | Queue, scheduler, worker, job status | — |
+| `Library` | Libraries, folders, scanning, media files, FFprobe, subtitle discovery | Jobs |
+| `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, search | Library, Jobs |
+| `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
+| `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |
+| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Library, Catalog, Activity |
+| `Admin` | Administration UI only; calls other modules' services | all |
+
+Rules:
+
+- Dependencies point only in the direction listed; no cycles. `Library` announces changes through CodeIgniter Events, which `Catalog` consumes.
+- Controllers are thin. Business rules live in services. Database access lives in models/repositories.
+- A module reads another module's data through its services, not its tables.
+- Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
+
+## 4. Key flows
+
+**Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → `fetch_metadata` jobs → TMDB.
+
+**GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service.
+
+**Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. See [STREAMING](STREAMING.md).
+
+## 5. Technology and licensing
+
+Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 starts and re-check then.
+
+| Component | Version seen | License | Notes |
+|---|---|---|---|
+| PHP | 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
+| CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
+| CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Pulls `codeigniter4/settings`. |
+| PostgreSQL | 18.x proposed (18.7) | PostgreSQL | 19.0 was released 2026-11-19; too new for a first deployment. Confirm aaPanel offers 18. |
+| Bootstrap | 5.3.9 | MIT | Vendored; no CDN. Popper needed for dropdowns (use the bundle). |
+| hls.js | 1.7.4 | Apache-2.0 | Vendored. Only loaded when HLS is needed and not natively supported. |
+| GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
+| FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |
+| Nginx | stable | BSD-2-Clause | |
+| TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. |
+| Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
+| aaPanel | current | Custom aaPanel license | Own use permitted; modified panel source may not be published. PMS does not modify or bundle it. |
+| Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |
+
+New dependencies require: a stated need, a license check, maintenance check, and an entry in this table.
+
+## 6. Architectural decisions
+
+| ID | Decision | Rationale | Alternative | Validate |
+|---|---|---|---|---|
+| ADR-01 | Modular monolith with CI4 modules | Simple deployment, clear boundaries | Flat `app/` | review |
+| ADR-02 | PostgreSQL-backed job queue (`FOR UPDATE SKIP LOCKED`) | No extra service; progress, de-duplication and cancellation under our control | `codeigniter4/queue`, Redis | review |
+| ADR-03 | Shield for account authentication; custom profile/PIN layer | Do not hand-roll password auth | Fully custom | PoC |
+| ADR-04 | Opaque grant tokens in the URL path, stored hashed | Works for Cast (no cookies), revocable, relative HLS URLs inherit it | Signed stateless URLs, Nginx `secure_link` | **PoC** |
+| ADR-05 | PHP authorizes, Nginx delivers via `X-Accel-Redirect` | Revocation and per-profile checks; no bytes through PHP | `auth_request`, `secure_link` | **PoC** (cost per segment) |
+| ADR-06 | HLS with fMP4 segments for remux and transcode | Seekable, works with hls.js and Cast; HEVC is not supported by Cast in MPEG-TS | Progressive fMP4 pipe, pre-remuxed MP4 file | **PoC** |
+| ADR-07 | A dedicated stream supervisor process | PHP-FPM never spawns processes; central limits and cleanup | Spawning from FPM | **PoC** |
+| ADR-08 | Start Cast with the Default Media Receiver, expect to need a custom receiver | The default receiver cannot report progress to PMS itself (CST-04) | Custom from day one | **PoC** |
+| ADR-09 | Single `titles` table for movies, shows, seasons and episodes | Real foreign keys for progress, favorites and credits | One table per kind with polymorphic references | review |
+| ADR-10 | Server-rendered views plus vanilla JS modules and a JSON API; no build step | Low complexity; the API also serves a future TV app | SPA framework | review |
+| ADR-11 | Media paths live under allow-listed roots, each with a matching Nginx internal location | Keeps `X-Accel-Redirect` from exposing the filesystem | Alias to `/` | PoC |
+| ADR-12 | Audio-only transcoding enabled by default, video transcoding disabled | Low cost, large compatibility gain (see Q-07) | Both disabled | accepted (Q-07) |
+
+## 7. Technical risks
+
+Likelihood and impact: H/M/L.
+
+| ID | Risk | L | I | Mitigation / proof |
+|---|---|---|---|---|
+| R-01 | Cast devices need a reachable hostname with a publicly trusted certificate; self-signed or private CA setups are expected to fail. Devices may also ignore local DNS. | H | H | Q-01/Q-02; public DNS record pointing to the LAN address, DNS-01 certificate. PoC first. |
+| R-02 | MKV is not in Cast's supported container list, so an MKV library casts through remux, not Direct Play. | H | M | Make remux solid; test what each device really plays. |
+| R-03 | The Default Media Receiver loses progress reporting when the sender disconnects. | H | M | PoC custom receiver (ADR-08). |
+| R-04 | The web Cast sender does not work on iOS browsers (including Chrome) or in browsers without Cast support. | H | M | Document; a native sender is out of scope. |
+| R-05 | HLS remux seeking: keyframe-aligned segments, restart on far seek, subtitle and progress timestamp offsets. | H | H | PoC with long MKV files; keep one source-timeline offset in the session. |
+| R-06 | Browsers generally offer no audio track switching for progressive files. | H | M | Non-default audio uses remux. |
+| R-07 | DTS/TrueHD/AC-3 support varies widely. | H | M | Audio-only transcode; per-device capability profile. |
+| R-08 | Image subtitles need video burn-in; HDR/Dolby Vision cannot be tone-mapped on this hardware. | H | M | Report as unsupported with reason; prefer text subtitles. |
+| R-09 | Software video transcoding may not reach real time on the target CPU; 4K is not realistic. | H | M | Off by default; benchmark before offering it. |
+| R-10 | Extracting embedded subtitles reads the whole file and can be slow. | M | M | Background extraction and cache; measure. |
+| R-11 | aaPanel defaults (`disable_functions`, `open_basedir`, permissions, missing extensions, PostgreSQL version) differ from Docker. | M | H | Process execution only in CLI; deployment check command; early dry run on the real server. |
+| R-12 | Misrecognition by GuessIt/TMDB. | H | M | Confidence threshold, review queue, locked manual matches, fixture tests. |
+| R-13 | A disconnected disk is read as mass deletion. | M | H | LIB-05/06 guards. |
+| R-14 | Grant tokens leak through logs or shared URLs. | M | M | Short lifetime, revocation, log redaction. |
+| R-15 | TMDB six-month cache limit conflicts with long offline operation. | M | M | Scheduled refresh well before expiry; purge when expired. |
+| R-16 | Remux and transcode caches fill the disk or wear an SSD. | M | M | Size cap, read-rate throttle, eager cleanup. |
+| R-17 | Development on Windows/Docker differs from Linux production (case sensitivity, bind-mount speed, LAN access for Cast). | M | M | CI on Linux; test Cast against a Linux host. |
+
+## 8. Cross-cutting
+
+- **Configuration:** `.env` for secrets and environment; database settings for what administrators change.
+- **Logging:** CI4 logger; no secrets, PINs or tokens.
+- **Errors:** external failures degrade a feature, never the catalog.
+- **i18n:** `lang()` for all strings, including those passed to JavaScript; UTC storage, localized display.
+- **Testing:** PHPUnit through CI4; PostgreSQL (not SQLite) for database tests; fixtures for GuessIt and TMDB; tiny generated media samples for FFmpeg integration tests.
+- **Future Google TV app:** consumes `/api/v1`; token or device-pairing authentication is added then, not now.

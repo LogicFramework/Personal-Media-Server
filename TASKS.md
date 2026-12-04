@@ -1,0 +1,82 @@
+# Tasks
+
+Each task is done when its acceptance criteria (**AC**) are met, tests pass and affected documents are updated. Requirement IDs refer to [REQUIREMENTS](docs/REQUIREMENTS.md).
+
+## Phase 0 — Foundation
+
+- [x] **T0.1** Write project documentation. **AC:** all requested documents exist and cross-reference each other.
+- [x] **T0.2** Review architecture and roadmap. **AC:** ADRs accepted or changed; decision recorded in CHANGELOG.
+- [x] **T0.3** Answer Q-01 to Q-14. **AC:** each has an answer or an accepted default in REQUIREMENTS.
+- [x] **T0.4** First commit and branch naming (`main`). **AC:** `.gitignore` excludes `.env`, `vendor/`, `writable/` contents, caches and media; no secrets committed.
+
+## Phase 1 — Proof of concept (disposable code, on a `poc/` branch)
+
+- [ ] **T1.1** Minimal environment: CI4 skeleton, Compose stack, Nginx include. **AC:** `docker compose up` serves a page; media mounted read-only.
+- [ ] **T1.2** TLS and LAN hostname usable by the Google TV. **AC:** the device loads a test MP4 from PMS over HTTPS.
+- [ ] **T1.3** Test media set (MP4/MKV, H.264/HEVC, AAC/AC-3/DTS, multiple audio, SRT/ASS/embedded/PGS, one 4K HDR). **AC:** list with FFprobe output recorded; samples not committed.
+- [ ] **T1.4** Grant tokens with `X-Accel-Redirect` (P1). **AC:** P1 passes; automated tests for expiry, revocation and wrong file.
+- [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
+- [ ] **T1.6** Subtitle conversion and sync (P4). **AC:** P4 results recorded.
+- [ ] **T1.7** Cast with Default Media Receiver (P5, P6). **AC:** results per device and codec recorded.
+- [ ] **T1.8** Custom receiver progress (P7). **AC:** ADR-08 decided.
+- [ ] **T1.9** Measurements and transcode benchmark (P8, P9). **AC:** numbers recorded in STREAMING.
+- [ ] **T1.10** aaPanel smoke test of T1.4–T1.5. **AC:** works on the target server; deviations added to DEPLOYMENT.
+- [ ] **T1.11** Go/no-go review. **AC:** documents and ADRs updated.
+
+## Phase 2 — Core platform
+
+- [ ] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
+- [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
+- [ ] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
+- [ ] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
+- [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
+- [ ] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
+- [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
+
+## Phase 3 — Library
+
+- [ ] **T3.1** Libraries and folders with media root validation (LIB-01/02). **AC:** traversal and symlink escape rejected.
+- [ ] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
+- [ ] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
+- [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
+- [ ] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
+- [ ] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
+- [ ] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
+
+## Phase 4 — Metadata and correction
+
+- [ ] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
+- [ ] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
+- [ ] **T4.3** Local artwork and attribution (MET-02/03). **AC:** no browser request to TMDB; notice and logo on About.
+- [ ] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
+- [ ] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
+
+## Phase 5 — Browsing
+
+- [ ] **T5.1** Lists and grid, sort, filters, pagination (BRW-03/04/06). **AC:** NFR-04 met with 20,000 seeded files.
+- [ ] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
+- [ ] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
+- [ ] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
+
+## Phase 6 — Playback (MVP)
+
+- [ ] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
+- [ ] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
+- [ ] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
+- [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
+- [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
+
+## Phase 7 — Google Cast
+
+- [ ] **T7.1** Sender integration and remote view (CST-01). **AC:** controls work from desktop and Android.
+- [ ] **T7.2** Tracks while casting (CST-02). **AC:** audio and subtitle switching on the household device.
+- [ ] **T7.3** Progress and receiver (CST-03/04). **AC:** position within 15 s after sender is closed (if CST-04 kept).
+
+## Phase 8 — Hardening and 1.0
+
+- [ ] **T8.1** Admin pages: jobs, streams, users, settings, health (ADM-01 to ADM-05).
+  **AC:** every action authorized and audited.
+- [ ] **T8.2** Backup and restore procedure. **AC:** restore rehearsed.
+- [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.
+- [ ] **T8.4** Security review and dependency/license audit. **AC:** no open high findings.
+- [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.

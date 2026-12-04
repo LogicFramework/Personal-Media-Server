@@ -1,0 +1,80 @@
+# Security and privacy
+
+## Threat model
+
+Protected: media files, viewing history, accounts, the host.
+Threats considered: strangers reaching the server, a household member opening another profile, leaked media URLs, malicious file names or media files, compromised dependencies.
+Not addressed: DRM, a hostile administrator, physical access to the server.
+
+Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, add fail2ban or equivalent and review this document first.
+
+## Authentication
+
+- Accounts: Shield session authentication. Argon2id hashing, minimum 10 characters, no self-registration, no password reset by email in 1.0 (reset through CLI).
+- Login throttling per IP and per username.
+- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle and absolute timeouts.
+- First administrator created by CLI.
+
+## Profiles and PIN
+
+- A PIN separates profiles **inside** an authenticated account. It never replaces account sign-in.
+- 4–8 digits, stored with `password_hash`, compared server side.
+- 5 failures lock the profile for 5 minutes, doubling on repetition; account password unlocks.
+- The active profile is held in the server session. Protected profiles require the PIN again after inactivity.
+- Changing or removing a PIN requires the current PIN or the account password.
+
+## Authorization
+
+- Deny by default: a global filter requires authentication; exceptions are listed explicitly.
+- Admin routes require the `admin` role; destructive actions require recent password confirmation.
+- Every object lookup is scoped to the active profile or role (no trusting IDs).
+
+## Playback authorization
+
+See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
+
+- Tokens are bearer secrets: HTTPS only, hashed at rest, redacted from Nginx and application logs, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` on playlists.
+- Nginx file locations are `internal`; media roots and cache are never directly addressable.
+- `/stream` allows cross-origin requests without credentials; no other route sends CORS headers.
+
+## Web hardening
+
+- CSRF protection on all cookie-authenticated unsafe requests.
+- Output escaping with `esc()`; no unescaped metadata or file names; DOM updates with `textContent`.
+- Content Security Policy: self only, plus `www.gstatic.com` scripts on pages with casting enabled; the receiver page has its own policy.
+- `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, HSTS.
+- Query builder or bound parameters only.
+- Avatar uploads: size and type limits, re-encoded, random names, served from outside the web root.
+
+## Files and processes
+
+- Media is mounted read-only in Docker; in production the application user has read permission only.
+- Folder paths are resolved with `realpath` and must stay inside an allow-listed root; symlinks leaving the root are rejected.
+- External binaries are invoked with argument arrays, never through a shell; input paths cannot be interpreted as options or protocols; FFmpeg protocol use is restricted to local files.
+- Media files are untrusted input: keep FFmpeg patched, run workers unprivileged, apply timeouts and memory limits.
+- PHP-FPM does not execute external processes.
+
+## Secrets
+
+- `.env` outside version control; `.env.example` holds placeholders only.
+- TMDB credentials stay server side.
+- Encryption key generated per installation; file permissions `600`/`640`.
+
+## Privacy and indexing
+
+- `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
+- No telemetry, analytics, remote fonts or CDNs.
+- Outbound: TMDB (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
+- Watch history can be cleared per profile.
+
+## Logging and audit
+
+Record sign-ins, failures, PIN lockouts, administrator changes and grant revocations. Never log passwords, PINs, tokens or API keys.
+
+## Dependencies
+
+Lock files committed; `composer audit` and Python dependency audit in CI; license table maintained in [ARCHITECTURE](ARCHITECTURE.md#5-technology-and-licensing).
+
+## Required tests
+
+Anonymous access denied everywhere; profile isolation; PIN lockout; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; CSRF.
