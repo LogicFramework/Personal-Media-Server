@@ -25,7 +25,12 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 | GET | `/api/v1/profiles` | account | Profiles of the account |
 | POST | `/api/v1/profiles` | account | Create |
 | PATCH / DELETE | `/api/v1/profiles/{id}` | account | Update or delete (PIN or password required if protected) |
-| POST | `/api/v1/profiles/{id}/select` | account | Activate; body `{ "pin": "..." }` if protected |
+| POST | `/api/v1/profiles/{id}/select` | account | Activate; body `{ "pin": "..." }` or `{ "password": "..." }` if protected |
+
+- Sign-in takes `{ "username", "password" }`; it and `/me` answer `{ "account": { "id", "username", "role" }, "profile", "csrf_token" }`. The CSRF header is `X-CSRF-TOKEN`; before sign-in the token comes from the sign-in page. Take the new `csrf_token` after signing in.
+- Profile bodies: `name`, `avatar`, `pin` (`null` removes it). For a protected profile add `current_pin` or the account `password`, also on delete.
+- Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`, `pin_required`, `invalid_pin`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts`, `pin_locked` (429 with `Retry-After`).
+- Web pages use their own form routes (`/login`, `/logout`, `/profiles…`).
 
 ## Catalog
 
@@ -75,7 +80,9 @@ Create request:
     "video": ["h264:high:5.1"],
     "audio": ["aac", "opus"],
     "max_height": 1080,
+    "max_audio_channels": 2,
     "hdr": false,
+    "audio_track_switching": false,
     "native_hls": false
   }
 }
@@ -98,7 +105,38 @@ Response:
 }
 ```
 
-`422` with `code` such as `video_transcode_disabled`, `image_subtitle_unsupported`, `file_missing`, `stream_limit_reached`.
+`video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional.
+
+`422` with `code`: one of the error codes below, `file_missing` or `stream_limit_reached`.
+
+### Reason and error codes
+
+`reasons` explain why Direct Play is not possible; a successful response in `direct` mode has none.
+
+| Reason | Meaning |
+|---|---|
+| `container_unsupported` | The client cannot play this container, or this video codec inside it |
+| `audio_track_not_default` | A non-default audio track was chosen and the client cannot switch tracks |
+| `video_codec_unsupported` | Video codec |
+| `video_profile_unsupported` | Video profile or bit depth |
+| `video_level_unsupported` | Video level above the client's limit, or unknown |
+| `video_resolution_unsupported` | Taller than the client's `max_height` |
+| `hdr_unsupported` | HDR video, SDR client (also an error code) |
+| `video_codec_not_streamable` | The video codec cannot be copied into HLS |
+| `audio_codec_unsupported` | Audio codec |
+| `audio_codec_not_streamable` | The audio codec cannot be copied into HLS |
+| `image_subtitle_unsupported` | The chosen subtitle is an image and must be burned in (also an error code) |
+
+| Error code | The file cannot be played because |
+|---|---|
+| `video_transcode_disabled` | Video transcoding is needed and not enabled |
+| `image_subtitle_unsupported` | Only the chosen subtitle needs video transcoding, which is not enabled |
+| `audio_transcode_disabled` | Audio transcoding is needed and not enabled |
+| `hdr_unsupported` | HDR video would need conversion; there is no tone mapping |
+| `hdr_transcode_unsupported` | HDR video would have to be re-encoded for another reason |
+| `video_transcode_4k_unsupported` | A 4K source needs video transcoding the host is not cleared for |
+| `transcode_target_unsupported` | The client does not declare the transcode output (H.264 or AAC) |
+| `video_stream_missing` | The file has no video stream |
 
 Capabilities are a hint from an authenticated client. The server still enforces mode permissions and limits.
 
@@ -108,7 +146,7 @@ Capabilities are a hint from an authenticated client. The server still enforces 
 |---|---|---|
 | GET, HEAD | `/stream/{token}/file` | Direct Play with byte ranges |
 | GET | `/stream/{token}/hls/index.m3u8` | Playlist |
-| GET | `/stream/{token}/hls/{segment}` | Init and media segments |
+| GET | `/stream/{token}/hls/{segment}` | Init and media segments; `503` with `Retry-After` while a stream is starting |
 | GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT |
 | POST | `/stream/{token}/progress` | `{ "position_ms", "state": "playing" \| "paused" \| "ended" }`, every 10 s |
 
@@ -136,6 +174,27 @@ These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are 
 | GET | `/health` | Dependency and storage checks |
 
 An unauthenticated `GET /ping` returns only `204` for container health checks.
+
+## External sources (optional module, not implemented)
+
+All return `404` while the module is disabled. Long operations queue a job and return `202`.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| CRUD | `/api/v1/admin/sources` | admin | Sources and their access settings |
+| POST | `/api/v1/admin/sources/{id}/probe` | admin | Run the discovery chain without saving items |
+| POST | `/api/v1/admin/sources/{id}/scan` | admin | Scan now |
+| POST | `/api/v1/admin/sources/{id}/analyze` | admin | Request AI rules; `?estimate=1` returns cost estimate only |
+| GET | `/api/v1/admin/sources/{id}/rules` | admin | Versions and reports |
+| POST | `/api/v1/admin/rules/{id}/approve`, `/reject`, `/activate` | admin | Rule lifecycle and rollback |
+| PUT / DELETE | `/api/v1/admin/sources/{id}/download-authorization` | admin, password confirmed | Grant or withdraw, with basis |
+| CRUD | `/api/v1/admin/ai-providers` | admin | Keys are write-only |
+| GET / PATCH | `/api/v1/admin/ai-usage`, `/ai-limits` | admin | Usage, cost, limits |
+| GET, POST | `/api/v1/admin/downloads`, `/downloads/{id}/approve`, `/cancel` | admin | Download queue |
+| PUT / DELETE | `/api/v1/series/{id}/follow` | profile | Follow |
+| GET | `/api/v1/following` | profile | Followed shows with next unwatched and new counts |
+| GET | `/api/v1/series/{id}/episodes` | profile | Tracked episodes with status and watch state |
+| GET | `/api/v1/upcoming` | profile | Upcoming and newly published |
 
 ## Versioning
 

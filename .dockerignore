@@ -1,0 +1,3 @@
+*
+!docker/php
+!tools/requirements.txt

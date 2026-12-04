@@ -30,7 +30,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | LIB-07 | S | Moved or renamed files are re-linked by content fingerprint, preserving metadata and watch data. |
 | LIB-08 | M | Technical stream information is read with FFprobe. |
 | LIB-09 | S | Scheduled scans run automatically; manual scans can be triggered per library. |
-| LIB-10 | M | Original media files and folders are never modified, renamed, moved or deleted. |
+| LIB-10 | M | Original media files and folders are never modified, renamed, moved or deleted. The optional module may only create new files in its dedicated import root (EXT-13, Q-16). |
 
 ### 3.2 Recognition and metadata
 
@@ -108,6 +108,26 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | ADM-04 | S | View active playback sessions and stop them. |
 | ADM-05 | S | System health page: FFmpeg, FFprobe, GuessIt, TMDB, database, disk space, folder access. |
 
+### 3.7 External media sources (optional)
+
+Priority within this optional module; none of it is part of the MVP or 1.0. Design: [EXTERNAL-SOURCES](EXTERNAL-SOURCES.md).
+
+| ID | Pri | Requirement |
+|---|---|---|
+| EXT-01 | M | The module is optional and disabled by default; disabled, it makes no requests and shows nothing. |
+| EXT-02 | M | Discovery is provider independent and tries, in order: official API, WordPress REST API, RSS/Atom, JSON-LD and structured metadata, existing extraction rules, AI analysis of public HTML. |
+| EXT-03 | M | AI produces declarative JSON extraction rules for movies, shows, seasons, episodes, publication dates, pagination and canonical URLs. AI output is never executed as code. |
+| EXT-04 | M | Validated rules are stored in PostgreSQL with version history and rollback, and reused without further AI requests. |
+| EXT-05 | S | Structural changes are detected and AI-assisted rule regeneration is requested when needed. |
+| EXT-06 | M | Configurable AI providers: OpenAI, Anthropic, Gemini, DeepSeek, Ollama and OpenAI-compatible APIs, with user-provided API keys. |
+| EXT-07 | M | AI usage limits and cost tracking. |
+| EXT-08 | M | Configurable scan intervals per source. |
+| EXT-09 | M | Protection against SSRF and against prompt injection from external HTML. |
+| EXT-10 | M | Source access restrictions are respected; nothing is circumvented. |
+| EXT-11 | S | Profiles follow TV shows and see upcoming, newly published and missing episodes. |
+| EXT-12 | S | Episode tracking uses each profile's own watch history. |
+| EXT-13 | C | Automatic download and import, only from sources an administrator has authorized. |
+
 ## 4. Non-functional requirements
 
 | ID | Requirement | Target (validate in the proof of concept) |
@@ -117,7 +137,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | NFR-03 | Remux and audio transcode are viable. | Sustained speed at least 5× real time for 1080p. |
 | NFR-04 | Fast browsing. | List and search pages under 300 ms server time with 20,000 files. |
 | NFR-05 | Fast incremental scan. | A no-change scan of 20,000 files under 5 minutes on local disk. |
-| NFR-06 | Privacy. | No telemetry or analytics. Outbound traffic limited to TMDB and, only when casting is enabled, Google's Cast SDK. |
+| NFR-06 | Privacy. | No telemetry or analytics. Outbound traffic limited to TMDB and, only when casting is enabled, Google's Cast SDK; the optional external sources module, when enabled, adds the configured sources and AI provider. |
 | NFR-07 | No search engine indexing, no anonymous content. | Sign-in required for everything except the sign-in page and static assets. |
 | NFR-08 | Internationalization ready. | All UI strings in language files; layout works right-to-left. |
 | NFR-09 | Portability. | Same code and Nginx include under Docker Compose and aaPanel. |
@@ -125,7 +145,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 
 ## 5. Out of scope (for 1.0)
 
-Content discovery or recommendations; downloading or acquiring media; live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps; subtitle downloading; OCR of image subtitles; HDR tone mapping.
+Content discovery or recommendations; downloading or acquiring media (except EXT-13 in the optional module); live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps; subtitle downloading; OCR of image subtitles; HDR tone mapping.
 
 ## 6. Open questions and accepted defaults
 
@@ -145,5 +165,18 @@ The defaults below were accepted on 2026-12-04. Those about hardware, devices, l
 | Q-10 | Which interface and metadata languages, and is right-to-left needed at launch? | English at launch, RTL-safe layout. | i18n |
 | Q-11 | Concurrent streams expected? | Up to 4 Direct Play, 2 remux, 1 video transcode. | Limits |
 | Q-12 | Is the TMDB use strictly non-commercial and private? | Yes. | Licensing |
-| Q-13 | Project license and repository visibility? | Private repository, no license granted yet. | Licensing |
+| Q-13 | Project license and repository visibility? | Decided 2026-12-04: public repository, MIT License. | Licensing |
 | Q-14 | Backup expectations? | Nightly database dump plus configuration; media is out of scope. | Deployment |
+
+### Questions for the optional external sources module
+
+The defaults were accepted on 2026-12-04. This does not settle the facts behind them: the actual sources and their terms (Q-15) are still to be listed, and TMDB's position (Q-19) is still to be confirmed.
+
+| ID | Question | Proposed default | Affects |
+|---|---|---|---|
+| Q-15 | Which sources is the module meant for, and does their terms of use allow automated access and, separately, AI processing? | Only sources that allow it, confirmed per source. | Legal, scope |
+| Q-16 | May PMS write new files into a dedicated import folder, as the single exception to read-only media? | Yes, separate root, new files only. | LIB-10, security |
+| Q-17 | May page structure be sent to cloud AI providers, or local models only? | Allowed per source; off until chosen. | Privacy |
+| Q-18 | Monthly AI budget? | Zero until set. | EXT-07 |
+| Q-19 | Do TMDB's terms permit an application that also contains an AI feature, given that no TMDB data reaches a model? | Confirm with TMDB before release. | Licensing |
+| Q-20 | Should newly generated rules ever activate without approval? | Only regenerations, and only if enabled per source. | EXT-05 |

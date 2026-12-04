@@ -16,7 +16,7 @@ Statements marked **(validate)** are assumptions that the proof of concept must 
 | Direct Play | Container, video, selected audio all supported; default audio track (or the client can switch) | negligible | Original file, byte ranges |
 | Remux | Codecs supported, container or audio selection is not | low, I/O bound | HLS fMP4, `-c copy` |
 | Audio transcode | Video supported, audio not | low–moderate | HLS fMP4, `-c:v copy -c:a aac` |
-| Video transcode | Video codec/level/HDR unsupported or image subtitle burn-in | very high | HLS, **disabled by default** |
+| Video transcode | Video codec, profile, level or resolution unsupported, or image subtitle burn-in | very high | HLS, **disabled by default** |
 | Unplayable | Required mode is not allowed | — | Clear reason to the user |
 
 ## 3. Decision engine
@@ -25,8 +25,15 @@ A pure, unit-tested function: `(media streams, client capability profile, reques
 
 - Browser capabilities are detected with `canPlayType`, `MediaSource.isTypeSupported` and `navigator.mediaCapabilities`.
 - Cast capabilities come from a server-side device profile selected by the administrator or the sender. A custom receiver can refine it with `canDisplayType()`.
-- HDR content goes only to clients that declare HDR. No tone mapping.
-- 10-bit H.264 and unusual profiles are treated as unsupported unless declared.
+- HDR content goes only to clients that declare HDR. No tone mapping, so HDR video is never re-encoded: if it would have to be, the file is unplayable even with video transcoding enabled. Dolby Vision is not distinguished from other HDR formats. **(validate)**
+- 10-bit H.264 and unusual profiles are treated as unsupported unless declared. A codec declared without a profile covers H.264 up to High, HEVC Main, VP9 Profile 0 and AV1 Main; a declared H.264 High or Main, or HEVC Main10, also covers the profiles below it. A declared level limit is not met by a stream of unknown level.
+- Without a requested track, the audio stream flagged default (otherwise the first) is used; no subtitle is chosen. Resolving a profile's language preferences is the caller's job.
+- Text subtitles never change the mode.
+- HLS fMP4 copies only H.264, HEVC, VP9 and AV1 video and AAC, MP3, AC-3, E-AC-3, Opus and FLAC audio. Anything else that cannot be played directly is transcoded. **(validate, T1.5)**
+- Audio transcoding produces AAC and needs a client that declares it. Video transcoding produces H.264, no taller than the server ceiling, the client limit or the source; a source wider than 2560 or taller than 1440 counts as 4K.
+- Missing files and stream limits are checked outside the engine.
+
+Implementation: `modules/Playback/Services/Decision/`. The reason and error codes are listed in [API](API.md#reason-and-error-codes).
 
 ### Cast reference profile (from Google's supported media page, checked 2026-12-04)
 
@@ -40,6 +47,13 @@ A pure, unit-tested function: `(media streams, client capability profile, reques
 | Audio | AAC, MP3, Opus, Vorbis, FLAC, WAV; AC-3/E-AC-3 by passthrough, runtime check | same |
 | Text subtitles | WebVTT, TTML, CEA-608/708; CORS required; no SRT/ASS | same |
 
+The server-side profiles follow this table, with these choices:
+
+- The page lists containers once for all devices, and its audio codec list names only audio devices; both are assumed to hold for these two. **(validate, T1.7)**
+- Only the listed video profiles are declared, so VP9 Profile 0 and VP8 are not. **(validate, T1.7)**
+- AC-3 and E-AC-3 are left out until a runtime check confirms passthrough, and HDR because it depends on the display.
+- Transcoded audio is stereo, and audio track switching is off (§6). **(validate)**
+
 ## 4. Playback authorization
 
 1. The signed-in profile calls `POST /api/v1/playback`.
@@ -48,18 +62,26 @@ A pure, unit-tested function: `(media streams, client capability profile, reques
 4. Each request: hash lookup, expiry, revocation, profile still allowed → `X-Accel-Redirect` to an `internal` Nginx location.
 5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password or PIN change, or by an administrator.
 
-Grants are not bound to an IP address, because the Cast device differs from the sender. Redirect paths are built only from database records and URL-encoded.
+Grants are not bound to an IP address, because the Cast device differs from the sender. Redirect paths are built only from database records, re-checked against the media root on every request, and URL-encoded.
+
+Implementation notes (from T1.4):
+
+- Tokens look like `pmsg_` plus 43 characters. The fixed prefix lets logs be redacted reliably.
+- Nginx drops most upstream headers on `X-Accel-Redirect`, so CORS headers for files are set in `deploy/nginx/pms-internal.conf`.
+- **Limitation:** revocation and expiry stop new requests only. A response already being sent continues to its end. A player that requests the whole file in one open range can therefore keep receiving it after revocation. Capping response length is an open option.
 
 ## 5. HLS pipeline (remux and transcode)
 
-- The supervisor runs FFmpeg with an argument array (no shell), writing init and media segments to `cache/hls/{session}/`.
+- The supervisor runs FFmpeg with an argument array (no shell), writing init and media segments to `<cache>/hls/{session}/{generation}/`.
 - fMP4 segments, target 6 s. With `-c copy`, segments can only cut on keyframes, so real durations vary.
 - Playlist type `EVENT`; it becomes complete when FFmpeg finishes.
-- Seeking inside the produced range is local. Beyond it, FFmpeg restarts with `-ss` at the target and `start_offset_ms` is updated. The player always shows and reports **source** time. **(validate)**
+- Seeking inside the produced range is local. Beyond it, FFmpeg restarts at the last keyframe before the target (found with FFprobe), the generation number rises and `actual_offset_ms` records where the new run begins. The player must add that offset to show and report **source** time. The offset is not yet delivered to a player. **(validate)**
+- Native HLS in Chromium plays a growing playlist as a live stream with no seekable range (see P2 results), so the web player uses hls.js (vendored in `public/assets/vendor/hls.js/`, started with `startPosition: 0`) while FFmpeg is still producing. A seek beyond the produced range stops at its end, so the player must request a restart itself. Right after a start the playlist may hold only one segment.
 - Read rate is throttled after an initial burst so a stream does not copy an entire large file needlessly.
-- Idle sessions (no requests or progress for 90 s) are stopped; paused sessions keep their cache for a longer grace period.
+- A running FFmpeg with no request for 90 s is stopped and its files removed; the next request restarts it. Files of a finished run are kept for 30 minutes after the last request. A separate grace period for paused players needs progress reporting and does not exist yet.
 - Limits (defaults): 2 remux/audio, 1 video transcode; cache cap 20 GB; thread cap for video transcoding.
-- Orphaned processes and directories are cleaned at supervisor start.
+- Orphaned processes and directories are cleaned at supervisor start. Exactly one supervisor may run.
+- The cache cap only prevents new starts; running streams can exceed it. The supervisor polls every 500 ms; `LISTEN/NOTIFY` is not used yet.
 
 Alternatives to compare in the PoC: a playlist precomputed from a keyframe index with on-demand segments; remuxing to a cached MP4 and Direct Playing it.
 
@@ -68,7 +90,7 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - Direct Play: browsers generally cannot switch audio tracks in progressive files, so choosing a non-default track in a browser uses remux.
 - Remux/transcode: one selected audio track is mapped; switching restarts at the current position. Alternate HLS audio renditions are a later improvement.
 - Cast: whether the receiver can switch tracks in progressive MP4 is not documented on the pages checked. **(validate)**
-- Multichannel to AAC: keep up to 5.1 where the client supports it, otherwise downmix to stereo.
+- Multichannel to AAC: keep up to 5.1 where the client declares at least six channels, otherwise downmix to stereo.
 
 ## 7. Subtitles
 
@@ -80,8 +102,45 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 | Image (PGS, VobSub, DVB) | Listed but unsupported without video transcoding |
 
 - External files are matched by base name with optional language, `forced` and `sdh` suffixes, in the same folder or a `Subs` folder.
+- Recognized files: SRT, VTT, ASS, SSA; SUP and IDX+SUB (image). A lone `.sub` is ignored.
+- A subtitle belongs to the video with the longest matching base name. In a `Subs` folder, `Subs/<video name>/*` also matches, and names made only of tags (`2_English.srt`) match when the folder above holds one video.
+- `forced` or `foreign` mark forced; `sdh`, `cc` or `hearing impaired` mark SDH. `hi` means Hindi alone and SDH next to another language. Region tags (`pt-BR`) keep only the language.
 - When an HLS run starts at an offset, subtitle cues and media timestamps must agree. **(validate)**
 - The web player supports a manual delay adjustment.
+
+Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
+
+- Encoding order: explicit choice, byte order mark, BOM-less UTF-16, valid UTF-8, then the Windows code page of the language (from the file name or stream tag). Without a language only text that looks Western European is converted (as Windows-1252); anything else is refused rather than shown as garbage. UTF-8 with a few damaged bytes is refused too.
+- **Limitation:** a single-byte code page accepts almost any bytes, so a wrong language gives wrong characters without an error. This also applies to Big5 files tagged only `zh`/`chi` (read as GB18030). The user needs a way to choose the encoding.
+- PHP decodes to UTF-8 first (`iconv`), because FFmpeg 7.1 dropped cues from UTF-16 and wrong-code-page input and still exited successfully. Output without any cue is an error.
+- FFmpeg's WebVTT output is then repaired: cue text is escaped, only `<b>`, `<i>` and `<u>` stay, and empty lines inside a cue and cues without text are removed. ASS drawing commands are removed before conversion; all styling and positioning is lost.
+- Embedded text codecs: SubRip, ASS/SSA, WebVTT, `mov_text`, in Matroska/WebM and MP4/MOV. Other containers and image subtitles are refused.
+- The demuxer is forced from the extension and FFmpeg may only use the `file` protocol. Cache names are hashes of source path, size, modification time and options; files are written under a temporary name and renamed. A cache folder that overlaps a media root is refused.
+- Trial: `php spark poc:subtitle <file> [--stream <index>] [--language <code>] [--encoding <name>]`; a video without `--stream` lists its subtitle streams.
+
+### P4 results — conversion only, development machine (2026-12-04)
+
+Docker Desktop on Windows (16 threads), FFmpeg 7.1.5, generated samples. **P4 is not passed yet:** synchronization after seeking needs the HLS remux (T1.5), and it still has to run on the target server.
+
+| Check | Result |
+|---|---|
+| External SRT in the Windows code pages for Arabic, Persian, Cyrillic, Greek, Hebrew, Thai, Japanese, Korean, both Chinese, Central European, Turkish and Western text | Decoded exactly (automated tests) |
+| UTF-8, UTF-16 with and without mark, UTF-32 with mark | Decoded exactly |
+| External ASS/SSA and VTT; embedded SubRip, ASS, WebVTT and `mov_text` | Converted to WebVTT |
+| Converted Arabic, Cyrillic, CJK, Hebrew, Thai and ASS samples parsed by a `<track>` element in the built-in Chromium browser | Cues, times and characters as expected. Not checked on screen during playback, in other browsers or on Cast |
+| Cue times in an MKV whose timestamps start at 10 s | Shifted to start from zero. Whether this matches the player's clock must be checked with seeking **(validate)** |
+
+Extraction of one embedded track with `poc:subtitle`, 2 h of generated 1080p H.264 with 5.1 AC-3, 1500 cues (375 in the small file), file on the container's own disk. "Cold" means the file was first dropped from the page cache (`dd iflag=nocache`); the Windows host may still cache the virtual disk.
+
+| File | Cold, 3 runs per track | Plain `cat` of the file, cold | Warm | Cached result |
+|---|---|---|---|---|
+| 2.1 GB (30 min) | 4.1–4.2 s (SubRip and ASS) | 3.8–3.9 s | 0.5–0.6 s | 3 ms |
+| 8.2 GB (2 h) | 16.5–17.7 s (SubRip and ASS) | 15.2–15.8 s | 2.8–18.2 s (unstable) | 11 ms |
+
+- Cold extraction costs about as much as reading the file once (about 2 s per GB here). A slower disk or a network share will take proportionally longer; a 50 GB file at 150 MB/s would need more than five minutes **(validate)**.
+- Both tracks of the large file in a single FFmpeg pass took 16.1 s (one run), so a job should extract all text tracks of a file at once. The current class extracts one track per call.
+- Extraction must therefore stay a background job, ideally run before first playback. The 30-minute time limit is a starting value.
+- Not measured: a file on a Windows bind mount, a real movie, memory use.
 
 ## 8. Video transcoding (opt-in)
 
@@ -130,3 +189,45 @@ Run on the **target server** and a real Google TV.
 | P9 | Video transcode benchmark | Real-time factor recorded; decision on whether to offer it |
 
 Results are recorded in this file and update the ADRs.
+
+### P1 results — development machine only (2026-12-04)
+
+Docker Desktop on Windows, a generated 120 s 720p H.264/AAC MP4 of 87 MiB. **P1 is not passed yet:** it still has to run on the target server.
+
+| Check | Result |
+|---|---|
+| Full download, middle and suffix ranges | Byte-identical; 206 and 416 as expected |
+| Seeking in the built-in Chromium browser | Four seeks, 126–316 ms, playback continued |
+| File name with spaces, `#`, `%`, `?` and non-ASCII | Served correctly |
+| Revoked, expired (lifetime and idle), other file, direct internal path | 404 |
+| Revocation during an open response | New requests refused; the open response completed |
+| Tokens of the test grants in container logs, application logs, debug toolbar files | None found, including with an unreadable file, database down and PHP down |
+| Authorized 64 KiB range request, production mode | median 68 ms, p95 93 ms |
+| Same machine: `/ping` (framework only) and a static file | median 55 ms and 5 ms |
+| Container CPU while one client read at 1 MB/s | Nginx 0.03 %, PHP 5 % (single sample) |
+
+Most of the per-request time is framework start-up, probably inflated by the Windows bind mount. Measure again on the server before judging ADR-05 for HLS segments.
+
+### P2 and P3 results — development machine only (2026-12-04)
+
+Docker Desktop on Windows, FFmpeg 7.1, a generated 600 s 1080p H.264 MKV of 671 MiB with AAC stereo and DTS 5.1 audio, a keyframe every 2 s. **P2 and P3 are not passed yet:** they still have to run on the target server with real files.
+
+| Check | Result |
+|---|---|
+| Remux, unthrottled | 102× real time |
+| DTS 5.1 → AAC 5.1 with video copied, unthrottled | 23× real time |
+| First playlist with a segment after the grant | remux 0.8 s, audio transcode 0.7 s |
+| Restart at 401 s | new playlist about 1.2 s after the request; run began at the keyframe at 400.0 s |
+| Finished playlist, native HLS in Chromium 156 | starts at 0; duration 599.9 s; seeks to 300, 5, 590 and 45 s took 138–144 ms; audio and video decoded |
+| Growing playlist, native HLS in Chromium 156 | starts at 0 and plays, but duration is infinite and nothing is seekable |
+| Growing playlist, hls.js 1.7.4 (audio transcode, read rate 2×) | playback after 285 ms; duration finite and growing; seeks to 50, 5, 60 and 20 s inside the produced range took 3–163 ms; audio and video decoded; no player errors |
+| hls.js after a restart at 401 s | plays from the start of the new run; a seek to 40 s while only 6 s were listed stopped at the end and playback went on; later seeks to 40, 10 and 55 s took 2–18 ms |
+| Same run after FFmpeg finished | duration 199.97 s; seek to 190 s took 151 ms; played to the end |
+| First timestamps after that restart | video keyframe at 0.020 s, first AAC packet at 0.000 s; allowing one AAC priming frame (21 ms), about 1 ms apart. Timestamps only; not judged by ear |
+| Revocation | FFmpeg stopped, files removed, requests refused |
+| No requests for 105 s (read rate lowered to 1× for the check) | FFmpeg stopped, files removed; next request restarted it |
+| Supervisor stop, and start before migrations | stopped in 1.3 s; retries until the database is ready |
+| Tokens of test grants in logs | none found |
+
+Not checked: perceived audio/video sync, hls.js in other browsers or with plain remux, HEVC, real-world files with irregular keyframes or non-zero start times, resource use with two concurrent streams (P8), any Cast device.
+

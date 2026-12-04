@@ -1,8 +1,16 @@
 # Personal Media Server
 
+[![CI](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![PHP 8.4](https://img.shields.io/badge/PHP-8.4-777BB4.svg)
+
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
-> **Status:** architecture approved; the proof of concept is next. There is no application code yet.
+> **Status:** proof of concept in progress. There is a development environment but no usable features yet.
+
+## Development quick start
+
+Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
 
 ## Planned features
 
@@ -14,6 +22,7 @@ A lightweight, self-hosted application for organizing and streaming a personal m
 - Web player with audio and subtitle selection; Google Cast to Google TV
 - Direct Play first; remux when needed; video transcoding off by default
 - Original media files are never modified
+- Optional, disabled by default (planned after 1.0): external source discovery, followed shows and downloads from authorized sources
 
 ## Stack
 
@@ -31,6 +40,7 @@ PHP 8.4 · CodeIgniter 4 · PostgreSQL · Bootstrap 5 · vanilla JavaScript · N
 | [UI/UX](docs/UI-UX.md) | Screens and navigation |
 | [Security](docs/SECURITY.md) | Authentication, authorization, privacy |
 | [Deployment](docs/DEPLOYMENT.md) | Docker and aaPanel |
+| [External sources](docs/EXTERNAL-SOURCES.md) | Optional discovery and tracking module (designed, not built) |
 | [Roadmap](ROADMAP.md) · [Tasks](TASKS.md) · [Changelog](CHANGELOG.md) | Planning and history |
 
 ## Third-party notices
@@ -39,4 +49,6 @@ This product uses TMDB and the TMDB APIs but is not endorsed, certified, or othe
 
 ## License
 
-Not yet decided (see Q-13). No license is granted at this stage.
+[MIT](LICENSE). Third-party components keep their own licenses.
+
+See [Contributing](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [security policy](.github/SECURITY.md).

@@ -6,8 +6,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-04: Integrated the parallel work (T1.3, T1.6, T2.1, T2.3, T2.4, T2.6, T3.5 to T3.7 parts, T4.1 parts, T6.1, T6.5 parts): modules are registered automatically from `modules/`, and CI installs FFmpeg and GuessIt.
+- 2026-12-04: HLS remux and audio-only transcode proof of concept (T1.5): stream supervisor (`spark stream:supervise`) and `streamer` service, HLS endpoints, keyframe-aligned seek restart, `poc:seek`, real FFmpeg tests.
+- 2026-12-04: Vendored hls.js 1.7.4 (Apache-2.0); seeking in a still-growing HLS playlist verified locally (T1.5).
+- 2026-12-04: Public repository files: MIT License (resolves Q-13), contributing guide, code of conduct, security policy, issue and pull request templates, Dependabot and a basic CI workflow (not yet run on GitHub).
+- 2026-12-04: External Media Sources design and the proposed defaults for Q-15 to Q-20 approved. Implementation remains unscheduled until Phase 9.
+- 2026-12-04: Design (not implementation) of the optional External Media Sources module: requirements EXT-01 to EXT-13, questions Q-15 to Q-20, architecture, database, API, security, UI, deployment, roadmap Phase 9 and tasks.
+- 2026-12-04: Authorized Direct Play proof of concept (T1.4): playback grants, `/stream/{token}/file` delivered by Nginx, `poc:grant` and `poc:revoke`, token redaction in logs, tests on PostgreSQL.
+- 2026-12-04: Playback decision engine with Cast reference profiles (T6.1, built ahead of the phase order); reason and error codes listed in API, decision rules in STREAMING.
+- 2026-12-04: Watch state rules for progress, aggregation, manual marking, next episode and continue watching (database-free part of T6.5).
+- 2026-12-04: `Metadata` module (T4.1, database-free part of T4.2): TMDB v3 client behind `MetadataProvider` with timeouts, bounded retries and typed failures; match scorer that leaves doubtful matches for review. Tested with faked responses only; nothing is stored yet.
+- 2026-12-04: `Library` module, parts without a database (T3.5 to T3.7): process runner for CLI workers, FFprobe prober, GuessIt batch script and filename recognition with a corpus of 114 invented names, external subtitle discovery. The development image now sets `pms_pythonPath`.
+- 2026-12-04: Job queue (T2.6, ADR-02): `Jobs` module with a PostgreSQL queue (`FOR UPDATE SKIP LOCKED`), named queues, `jobs:work` and `jobs:schedule`, retry with back-off, de-duplication, heartbeat and stale-job recovery, cancellation, progress, pruning and shutdown on signals. Built ahead of the Phase 1 review.
+- 2026-12-04: Identity module (T2.1, T2.3, T2.4), built ahead of the Phase 1 review: modules auto-registered from `modules/`, base layout with vendored Bootstrap 5.3.9 and language files, CodeIgniter Shield 1.5.0 accounts with roles `admin` and `member`, `pms:user:create`, deny-by-default authentication, sign-in throttling, session timeouts, CSRF, profiles with built-in avatars and hashed PINs with lockout, database sessions and the `audit_events` table.
+- 2026-12-04: Synthetic playback test media generator (`tools/make_test_media.py`) and sample list with FFprobe results (`docs/TEST-MEDIA.md`), part of T1.3.
+- 2026-12-04: Proof of concept environment (T1.1): CodeIgniter 4.7.6 skeleton, Docker Compose stack (PHP 8.4, PostgreSQL 18, Nginx), shared Nginx includes, read-only media mount, `/ping` and smoke tests.
 - 2026-12-04: Project foundation documentation: requirements, architecture, database, API, streaming, UI/UX, security, deployment, roadmap, tasks, README and development instructions.
 - 2026-12-04: Initial dependency and license review. Architecture is proposed and not yet approved.
+- 2026-12-04: Subtitle conversion proof of concept (part of T1.6): external SRT, VTT, ASS/SSA and embedded text subtitles to UTF-8 WebVTT in the cache, legacy encoding handling, `poc:subtitle`, tests and extraction timings. Needs the PHP `iconv` extension.
 
 ### Changed
 
