@@ -2,7 +2,8 @@
 name: pms
 
 services:
-  php:
+  php: &php
+    image: pms-php
     build:
       context: .
       dockerfile: docker/php/Dockerfile
@@ -16,6 +17,15 @@ services:
       database_default_password: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env}
       database_default_DBDriver: Postgre
       database_default_port: 5432
+      # Separate database for the automated tests, which wipe it.
+      database_tests_hostname: db
+      database_tests_database: pms_test
+      database_tests_username: pms
+      database_tests_password: ${PMS_DB_PASSWORD}
+      database_tests_DBDriver: Postgre
+      database_tests_DBPrefix: ""
+      database_tests_port: 5432
+      database_tests_charset: utf8
       pms_mediaRoots: main:/media/main
       pms_cachePath: /var/cache/pms
     volumes:
@@ -33,6 +43,21 @@ services:
       timeout: 3s
       retries: 5
       start_period: 120s
+
+  # The only service that runs FFmpeg for playback.
+  streamer:
+    <<: *php
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["php", "spark", "stream:supervise"]
+    user: www-data
+    init: true
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      php:
+        condition: service_healthy
 
   nginx:
     image: nginx:stable-alpine
@@ -58,6 +83,7 @@ services:
       POSTGRES_PASSWORD: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env}
     volumes:
       - db:/var/lib/postgresql
+      - ./docker/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "pms", "-d", "pms"]
       interval: 5s

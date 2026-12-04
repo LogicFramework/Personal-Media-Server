@@ -13,12 +13,14 @@
     <testsuites>
         <testsuite name="App">
             <directory>./tests</directory>
+            <directory suffix="Test.php">./modules</directory>
         </testsuite>
     </testsuites>
 
     <source>
         <include>
             <directory suffix=".php">./app</directory>
+            <directory suffix=".php">./modules</directory>
         </include>
     </source>
 

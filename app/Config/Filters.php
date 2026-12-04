@@ -57,7 +57,6 @@ class Filters extends BaseFilters
         'after' => [
             'pagecache',   // Web Page Caching
             'performance', // Performance Metrics
-            'toolbar',     // Debug Toolbar
         ],
     ];
 
@@ -77,6 +76,8 @@ class Filters extends BaseFilters
             // 'invalidchars',
         ],
         'after' => [
+            // The toolbar stores request URLs, which would include playback tokens.
+            'toolbar' => ['except' => ['stream/*']],
             // 'honeypot',
             // 'secureheaders',
         ],

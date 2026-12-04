@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Log\RedactingFileHandler;
+
 use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Log\Handlers\FileHandler;
 use CodeIgniter\Log\Handlers\HandlerInterface;
@@ -82,7 +84,7 @@ class Logger extends BaseConfig
          * File Handler
          * --------------------------------------------------------------------
          */
-        FileHandler::class => [
+        RedactingFileHandler::class => [
             // The log levels that this handler will handle.
             'handles' => [
                 'critical',
