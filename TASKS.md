@@ -14,6 +14,7 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [x] **T1.1** Minimal environment: CI4 skeleton, Compose stack, Nginx include. **AC:** `docker compose up` serves a page; media mounted read-only.
 - [ ] **T1.2** TLS and LAN hostname usable by the Google TV. **AC:** the device loads a test MP4 from PMS over HTTPS.
 - [ ] **T1.3** Test media set (MP4/MKV, H.264/HEVC, AAC/AC-3/DTS, multiple audio, SRT/ASS/embedded/PGS, one 4K HDR). **AC:** list with FFprobe output recorded; samples not committed.
+  Synthetic set done ([TEST-MEDIA](docs/TEST-MEDIA.md)); real household files still needed.
 - [ ] **T1.4** Grant tokens with `X-Accel-Redirect` (P1). **AC:** P1 passes; automated tests for expiry, revocation and wrong file; no token in Nginx error or PHP logs.
   *Status 2026-12-04:* implemented; tests and local checks pass. Open: run P1 on the target server (with T1.10).
 - [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
