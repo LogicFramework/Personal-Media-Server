@@ -19,6 +19,7 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
   *Status 2026-12-04:* implemented; tests and local measurements done. Seeking in a growing playlist works with the vendored hls.js. Open: run P2 and P3 on the target server.
 - [ ] **T1.6** Subtitle conversion and sync (P4). **AC:** P4 results recorded.
+  *Status 2026-12-04:* conversion implemented and extraction time recorded. Open: synchronization after seek (needs T1.5), check during playback, run on the target server.
 - [ ] **T1.7** Cast with Default Media Receiver (P5, P6). **AC:** results per device and codec recorded.
 - [ ] **T1.8** Custom receiver progress (P7). **AC:** ADR-08 decided.
 - [ ] **T1.9** Measurements and transcode benchmark (P8, P9). **AC:** numbers recorded in STREAMING.

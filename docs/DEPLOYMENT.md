@@ -79,7 +79,7 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 ## aaPanel (production)
 
 1. Install Nginx, PHP 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
-2. PHP extensions: intl, mbstring, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
+2. PHP extensions: intl, mbstring, iconv, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
 4. Create the database and a dedicated user; create `pg_trgm` and `unaccent`.
 5. Create the site with document root `public/`; include `pms.conf`; set up TLS (DNS-01).

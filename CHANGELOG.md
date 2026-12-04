@@ -19,6 +19,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-04: Proof of concept environment (T1.1): CodeIgniter 4.7.6 skeleton, Docker Compose stack (PHP 8.4, PostgreSQL 18, Nginx), shared Nginx includes, read-only media mount, `/ping` and smoke tests.
 - 2026-12-04: Project foundation documentation: requirements, architecture, database, API, streaming, UI/UX, security, deployment, roadmap, tasks, README and development instructions.
 - 2026-12-04: Initial dependency and license review. Architecture is proposed and not yet approved.
+- 2026-12-04: Subtitle conversion proof of concept (part of T1.6): external SRT, VTT, ASS/SSA and embedded text subtitles to UTF-8 WebVTT in the cache, legacy encoding handling, `poc:subtitle`, tests and extraction timings. Needs the PHP `iconv` extension.
 
 ### Changed
 

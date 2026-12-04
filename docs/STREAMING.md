@@ -108,6 +108,40 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - When an HLS run starts at an offset, subtitle cues and media timestamps must agree. **(validate)**
 - The web player supports a manual delay adjustment.
 
+Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
+
+- Encoding order: explicit choice, byte order mark, BOM-less UTF-16, valid UTF-8, then the Windows code page of the language (from the file name or stream tag). Without a language only text that looks Western European is converted (as Windows-1252); anything else is refused rather than shown as garbage. UTF-8 with a few damaged bytes is refused too.
+- **Limitation:** a single-byte code page accepts almost any bytes, so a wrong language gives wrong characters without an error. This also applies to Big5 files tagged only `zh`/`chi` (read as GB18030). The user needs a way to choose the encoding.
+- PHP decodes to UTF-8 first (`iconv`), because FFmpeg 7.1 dropped cues from UTF-16 and wrong-code-page input and still exited successfully. Output without any cue is an error.
+- FFmpeg's WebVTT output is then repaired: cue text is escaped, only `<b>`, `<i>` and `<u>` stay, and empty lines inside a cue and cues without text are removed. ASS drawing commands are removed before conversion; all styling and positioning is lost.
+- Embedded text codecs: SubRip, ASS/SSA, WebVTT, `mov_text`, in Matroska/WebM and MP4/MOV. Other containers and image subtitles are refused.
+- The demuxer is forced from the extension and FFmpeg may only use the `file` protocol. Cache names are hashes of source path, size, modification time and options; files are written under a temporary name and renamed. A cache folder that overlaps a media root is refused.
+- Trial: `php spark poc:subtitle <file> [--stream <index>] [--language <code>] [--encoding <name>]`; a video without `--stream` lists its subtitle streams.
+
+### P4 results — conversion only, development machine (2026-12-04)
+
+Docker Desktop on Windows (16 threads), FFmpeg 7.1.5, generated samples. **P4 is not passed yet:** synchronization after seeking needs the HLS remux (T1.5), and it still has to run on the target server.
+
+| Check | Result |
+|---|---|
+| External SRT in the Windows code pages for Arabic, Persian, Cyrillic, Greek, Hebrew, Thai, Japanese, Korean, both Chinese, Central European, Turkish and Western text | Decoded exactly (automated tests) |
+| UTF-8, UTF-16 with and without mark, UTF-32 with mark | Decoded exactly |
+| External ASS/SSA and VTT; embedded SubRip, ASS, WebVTT and `mov_text` | Converted to WebVTT |
+| Converted Arabic, Cyrillic, CJK, Hebrew, Thai and ASS samples parsed by a `<track>` element in the built-in Chromium browser | Cues, times and characters as expected. Not checked on screen during playback, in other browsers or on Cast |
+| Cue times in an MKV whose timestamps start at 10 s | Shifted to start from zero. Whether this matches the player's clock must be checked with seeking **(validate)** |
+
+Extraction of one embedded track with `poc:subtitle`, 2 h of generated 1080p H.264 with 5.1 AC-3, 1500 cues (375 in the small file), file on the container's own disk. "Cold" means the file was first dropped from the page cache (`dd iflag=nocache`); the Windows host may still cache the virtual disk.
+
+| File | Cold, 3 runs per track | Plain `cat` of the file, cold | Warm | Cached result |
+|---|---|---|---|---|
+| 2.1 GB (30 min) | 4.1–4.2 s (SubRip and ASS) | 3.8–3.9 s | 0.5–0.6 s | 3 ms |
+| 8.2 GB (2 h) | 16.5–17.7 s (SubRip and ASS) | 15.2–15.8 s | 2.8–18.2 s (unstable) | 11 ms |
+
+- Cold extraction costs about as much as reading the file once (about 2 s per GB here). A slower disk or a network share will take proportionally longer; a 50 GB file at 150 MB/s would need more than five minutes **(validate)**.
+- Both tracks of the large file in a single FFmpeg pass took 16.1 s (one run), so a job should extract all text tracks of a file at once. The current class extracts one track per call.
+- Extraction must therefore stay a background job, ideally run before first playback. The 30-minute time limit is a starting value.
+- Not measured: a file on a Windows bind mount, a real movie, memory use.
+
 ## 8. Video transcoding (opt-in)
 
 - Off by default; enabling shows a warning and requires a benchmark on the host.
