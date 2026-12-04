@@ -49,6 +49,13 @@ jobs:
           php-version: "8.4"
           extensions: intl, mbstring, pgsql, gd, pcntl, posix
           coverage: none
+      - name: Media tools (FFmpeg and GuessIt, used by integration tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -r tools/requirements.txt
+          echo "pms_pythonPath=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
       - run: composer validate --no-check-publish
       - run: composer install --no-interaction --no-progress
       - run: composer audit

@@ -38,14 +38,7 @@ class Autoload extends AutoloadConfig
      * @var array<string, list<string>|string>
      */
     public $psr4 = [
-        APP_NAMESPACE      => APPPATH,
-        'Modules\Playback' => ROOTPATH . 'modules/Playback',
-        'Modules\Activity' => ROOTPATH . 'modules/Activity',
-        'Modules\Metadata' => ROOTPATH . 'modules/Metadata',
-        APP_NAMESPACE     => APPPATH,
-        'Modules\Library' => ROOTPATH . 'modules/Library',
-        APP_NAMESPACE  => APPPATH,
-        'Modules\Jobs' => ROOTPATH . 'modules/Jobs',
+        APP_NAMESPACE => APPPATH,
     ];
 
     /**
