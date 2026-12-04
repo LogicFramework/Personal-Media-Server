@@ -76,6 +76,47 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 - Casting cannot be tested against `localhost`; it needs a LAN hostname with a trusted certificate (see [STREAMING §9](STREAMING.md#9-google-cast)). On Windows, bind-mount speed and firewall rules differ from production; verify streaming and Cast on Linux.
 - Do not publish the built images (FFmpeg licensing).
 
+### Test database
+
+Database tests run on PostgreSQL and wipe their database. Until `compose.yaml` provides it, create `compose.override.yaml` (ignored by Git, read automatically by Compose):
+
+```yaml
+services:
+  php:
+    environment:
+      database_tests_hostname: db
+      database_tests_database: pms_test
+      database_tests_username: pms
+      database_tests_password: ${PMS_DB_PASSWORD}
+      database_tests_DBDriver: Postgre
+      database_tests_DBPrefix: ""
+      database_tests_port: 5432
+      database_tests_charset: utf8
+```
+
+Then recreate the containers and create the database once:
+
+```
+docker compose up -d --wait
+docker compose exec db psql -U pms -d pms -c "CREATE DATABASE pms_test OWNER pms;"
+docker compose exec php vendor/bin/phpunit
+```
+
+### Background jobs
+
+There is no `worker` service yet. After `php spark migrate --all`, run the commands by hand:
+
+```
+docker compose exec -u www-data php php spark jobs:work
+docker compose exec -u www-data php php spark jobs:schedule
+```
+
+- `jobs:work` serves the queue `default`; `--queue a,b` selects others. `--stop-when-empty`, `--max-jobs` and `--sleep` are optional.
+- On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it; a killed job is recovered after 300 s.
+- A worker exits with an error when the database goes away. The process manager must restart it.
+- `jobs:schedule` belongs in cron, once a minute. It also recovers stale jobs and prunes old ones.
+- Both need the `pcntl` extension for clean shutdown (Linux).
+
 ## aaPanel (production)
 
 1. Install Nginx, PHP 8.4 and PostgreSQL (confirm the offered version) from aaPanel.

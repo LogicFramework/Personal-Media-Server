@@ -44,6 +44,8 @@ class Autoload extends AutoloadConfig
         'Modules\Metadata' => ROOTPATH . 'modules/Metadata',
         APP_NAMESPACE     => APPPATH,
         'Modules\Library' => ROOTPATH . 'modules/Library',
+        APP_NAMESPACE  => APPPATH,
+        'Modules\Jobs' => ROOTPATH . 'modules/Jobs',
     ];
 
     /**

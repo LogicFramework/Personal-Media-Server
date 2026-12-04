@@ -33,7 +33,7 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
 - [ ] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
-- [ ] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
+- [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
 
 ## Phase 3 — Library

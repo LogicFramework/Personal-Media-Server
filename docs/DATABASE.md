@@ -169,7 +169,26 @@ The proof of concept migrations (T1.4, T1.5) create a subset: no user, profile, 
 
 ## Jobs and audit
 
-**jobs**: `type`, `payload` jsonb, `status` (`queued`, `running`, `done`, `failed`, `cancelled`), `priority`, `attempts`, `max_attempts`, `available_at`, `reserved_at`, `heartbeat_at`, `progress`, `dedupe_key` null (partial unique index while queued or running), `error`. Stale `running` jobs are re-queued. Finished jobs are pruned.
+**jobs** (module `Jobs`):
+
+| Column | Type | Notes |
+|---|---|---|
+| queue | text | default `default`; each worker serves one or more |
+| type | text | selects the handler |
+| payload | jsonb | key order is not preserved |
+| status | text | `queued`, `running`, `done`, `failed`, `cancelled` |
+| priority | smallint | higher runs first, then by `available_at` |
+| attempts, max_attempts | int | default maximum 3 |
+| available_at | timestamptz | delayed start and retry back-off |
+| reservation | text null | random per run; every worker write requires it |
+| reserved_at, heartbeat_at | timestamptz null | |
+| cancel_requested_at | timestamptz null | a running job stops at its next heartbeat |
+| progress | smallint | percent |
+| dedupe_key | text null | partial unique index while `queued` or `running`, across queues |
+| error | text null | last failure, at most 2000 characters |
+| created_at, updated_at | timestamptz | |
+
+A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
 
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 
