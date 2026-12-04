@@ -102,6 +102,9 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 | Image (PGS, VobSub, DVB) | Listed but unsupported without video transcoding |
 
 - External files are matched by base name with optional language, `forced` and `sdh` suffixes, in the same folder or a `Subs` folder.
+- Recognized files: SRT, VTT, ASS, SSA; SUP and IDX+SUB (image). A lone `.sub` is ignored.
+- A subtitle belongs to the video with the longest matching base name. In a `Subs` folder, `Subs/<video name>/*` also matches, and names made only of tags (`2_English.srt`) match when the folder above holds one video.
+- `forced` or `foreign` mark forced; `sdh`, `cc` or `hearing impaired` mark SDH. `hi` means Hindi alone and SDH next to another language. Region tags (`pt-BR`) keep only the language.
 - When an HLS run starts at an offset, subtitle cues and media timestamps must agree. **(validate)**
 - The web player supports a manual delay adjustment.
 

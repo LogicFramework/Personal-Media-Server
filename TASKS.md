@@ -42,8 +42,11 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
 - [ ] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
+  Done: `MediaProber` with typed streams; corrupt files raise `ProbeException`, an unusable binary `ProcessException`. Remaining: migrations, storing streams and `last_error`, the scan job that carries on after an error (needs T2.6, T3.2).
 - [ ] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
+  Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. Remaining: storing `parsed`, creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
 - [ ] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
+  Done: `ExternalSubtitleFinder` for external files; embedded streams are reported by the prober. Remaining: storing `subtitles` rows during a scan.
 
 ## Phase 4 — Metadata and correction
 

@@ -5,18 +5,19 @@ Docker Compose is for development. Production is a native aaPanel installation. 
 ## Layout
 
 ```
-app/  public/  tests/  writable/     # modules/ arrives in Phase 2
+app/  public/  tests/  writable/
+modules/                             # Library (partial); others arrive with their tasks
 compose.yaml  .env.example
 docker/php/                          # development image
 docker/nginx/                        # development server block and paths
 deploy/nginx/                        # shared includes
-tools/requirements.txt               # guessit_batch.py arrives in Phase 3
+tools/                               # requirements.txt, guessit_batch.py
 deploy/aapanel/                      # planned: supervisor and cron templates
 ```
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath` and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python) and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|

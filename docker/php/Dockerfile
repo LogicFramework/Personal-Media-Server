@@ -19,6 +19,8 @@ COPY docker/php/entrypoint.sh /usr/local/bin/pms-entrypoint
 RUN chmod +x /usr/local/bin/pms-entrypoint
 
 ENV COMPOSER_ALLOW_SUPERUSER=1
+# Underscores: see compose.yaml.
+ENV pms_pythonPath=/opt/pms-venv/bin/python
 WORKDIR /var/www/pms
 ENTRYPOINT ["pms-entrypoint"]
 CMD ["php-fpm"]

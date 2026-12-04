@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-04: Playback decision engine with Cast reference profiles (T6.1, built ahead of the phase order); reason and error codes listed in API, decision rules in STREAMING.
 - 2026-12-04: Watch state rules for progress, aggregation, manual marking, next episode and continue watching (database-free part of T6.5).
 - 2026-12-04: `Metadata` module (T4.1, database-free part of T4.2): TMDB v3 client behind `MetadataProvider` with timeouts, bounded retries and typed failures; match scorer that leaves doubtful matches for review. Tested with faked responses only; nothing is stored yet.
+- 2026-12-04: `Library` module, parts without a database (T3.5 to T3.7): process runner for CLI workers, FFprobe prober, GuessIt batch script and filename recognition with a corpus of 114 invented names, external subtitle discovery. The development image now sets `pms_pythonPath`.
 - 2026-12-04: Proof of concept environment (T1.1): CodeIgniter 4.7.6 skeleton, Docker Compose stack (PHP 8.4, PostgreSQL 18, Nginx), shared Nginx includes, read-only media mount, `/ping` and smoke tests.
 - 2026-12-04: Project foundation documentation: requirements, architecture, database, API, streaming, UI/UX, security, deployment, roadmap, tasks, README and development instructions.
 - 2026-12-04: Initial dependency and license review. Architecture is proposed and not yet approved.
