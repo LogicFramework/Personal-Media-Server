@@ -1,7 +1,7 @@
 {
     "name": "logicframework/personal-media-server",
     "description": "Lightweight self-hosted movie and TV show server",
-    "license": "proprietary",
+    "license": "MIT",
     "type": "project",
     "require": {
         "php": "^8.4",

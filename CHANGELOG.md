@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-04: HLS remux and audio-only transcode proof of concept (T1.5): stream supervisor (`spark stream:supervise`) and `streamer` service, HLS endpoints, keyframe-aligned seek restart, `poc:seek`, real FFmpeg tests.
+- 2026-12-04: Vendored hls.js 1.7.4 (Apache-2.0); seeking in a still-growing HLS playlist verified locally (T1.5).
+- 2026-12-04: Public repository files: MIT License (resolves Q-13), contributing guide, code of conduct, security policy, issue and pull request templates, Dependabot and a basic CI workflow (not yet run on GitHub).
+- 2026-12-04: External Media Sources design and the proposed defaults for Q-15 to Q-20 approved. Implementation remains unscheduled until Phase 9.
+- 2026-12-04: Design (not implementation) of the optional External Media Sources module: requirements EXT-01 to EXT-13, questions Q-15 to Q-20, architecture, database, API, security, UI, deployment, roadmap Phase 9 and tasks.
+- 2026-12-04: Authorized Direct Play proof of concept (T1.4): playback grants, `/stream/{token}/file` delivered by Nginx, `poc:grant` and `poc:revoke`, token redaction in logs, tests on PostgreSQL.
 - 2026-12-04: Proof of concept environment (T1.1): CodeIgniter 4.7.6 skeleton, Docker Compose stack (PHP 8.4, PostgreSQL 18, Nginx), shared Nginx includes, read-only media mount, `/ping` and smoke tests.
 - 2026-12-04: Project foundation documentation: requirements, architecture, database, API, streaming, UI/UX, security, deployment, roadmap, tasks, README and development instructions.
 - 2026-12-04: Initial dependency and license review. Architecture is proposed and not yet approved.
