@@ -86,9 +86,10 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 |---|---|---|---|
 | PHP | 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
 | CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
-| CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Pulls `codeigniter4/settings`. |
+| CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
+| codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |
 | PostgreSQL | 18.x proposed (18.7) | PostgreSQL | 19.0 was released 2026-11-19; too new for a first deployment. Confirm aaPanel offers 18. |
-| Bootstrap | 5.3.9 | MIT | Vendored; no CDN. Popper needed for dropdowns (use the bundle). |
+| Bootstrap | 5.3.9 | MIT | Vendored in `public/assets/vendor/` with its license; no CDN. The bundle includes Popper (MIT) for dropdowns. |
 | hls.js | 1.7.4 | Apache-2.0 | Vendored in `public/assets/vendor/hls.js/` with its license. Loaded only for HLS playback where Media Source is available; native HLS in Chromium cannot seek a growing playlist (STREAMING §10). |
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
 | FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |

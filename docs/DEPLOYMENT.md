@@ -5,8 +5,7 @@ Docker Compose is for development. Production is a native aaPanel installation. 
 ## Layout
 
 ```
-app/  public/  tests/  writable/
-modules/                             # Library (partial); others arrive with their tasks
+app/  modules/  public/  tests/  writable/
 compose.yaml  .env.example
 docker/php/                          # development image
 docker/nginx/                        # development server block and paths
@@ -49,7 +48,8 @@ Setup:
 2. Optionally set `PMS_HTTP_PORT` (default 8080) and `PMS_MEDIA_PATH`.
 3. Run `docker compose up -d --build --wait`.
 4. Run `docker compose exec -u www-data php php spark migrate --all`.
-5. Open `http://localhost:8080`.
+5. Create the first administrator: `docker compose exec -u www-data php php spark pms:user:create <name> --admin` (add `--password-stdin` and `-T` to pipe the password; without `--admin` the account is a member). Reset a password with `spark shield:user password -n <name>`, which shows the typed text.
+6. Open `http://localhost:8080` and sign in.
 
 Run spark as `www-data` so that log files stay writable by PHP-FPM. The `pms_test` database used by the tests is created with a new database volume; on an older volume create it once:
 
@@ -124,7 +124,7 @@ docker compose exec -u www-data php php spark jobs:schedule
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
 4. Create the database and a dedicated user; create `pg_trgm` and `unaccent`.
 5. Create the site with document root `public/`; include `pms.conf`; set up TLS (DNS-01).
-6. Deploy code, `composer install --no-dev`, create `.env`, run `php spark migrate --all`, create the administrator.
+6. Deploy code, `composer install --no-dev`, create `.env`, run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
 7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
 8. Run the two long-running commands under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry.
 9. Run `php spark pms:doctor`.

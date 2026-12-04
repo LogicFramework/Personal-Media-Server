@@ -28,10 +28,12 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 
 ## Phase 2 — Core platform
 
-- [ ] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
+T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's request (2026-12-04), because they do not depend on its outcome.
+
+- [x] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
 - [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
-- [ ] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
-- [ ] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
+- [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
+- [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.

@@ -39,17 +39,20 @@ erDiagram
 
 ## Identity
 
-Account tables (`users`, `auth_identities`, `auth_logins`, `auth_groups_users`, and so on) and `settings` come from Shield and `codeigniter4/settings` migrations. Roles: `admin`, `member`.
+Account tables (`users`, `auth_identities`, `auth_logins`, `auth_groups_users`, and so on) and `settings` come from Shield and `codeigniter4/settings` migrations. Roles: `admin`, `member`. `users.id` is Shield's `integer`, so foreign keys to it are `integer` too. Accounts have no e-mail address; Shield's password identity holds the placeholder `<username>@pms.invalid`.
+
+The `Identity` module also owns `ci_sessions` and `audit_events`; other modules record events through its `auditLog` service.
 
 **profiles**
 
 | Column | Type | Notes |
 |---|---|---|
 | user_id | FK users | cascade |
-| name | text | unique per user |
-| avatar | text | built-in key or uploaded file name |
+| name | text | 1–30 characters; unique per user, ignoring case |
+| avatar | text | built-in key; uploaded file names later |
 | pin_hash | text null | password hash, never the PIN |
 | pin_failed_attempts | smallint | default 0 |
+| pin_lockouts | smallint | default 0; consecutive lockouts, doubles the next one |
 | pin_locked_until | timestamptz null | |
 | locale | text | default `en` |
 | preferred_audio_lang, preferred_subtitle_lang | text null | ISO 639 |

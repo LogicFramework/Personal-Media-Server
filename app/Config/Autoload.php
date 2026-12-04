@@ -95,5 +95,17 @@ class Autoload extends AutoloadConfig
      *
      * @var list<string>
      */
-    public $helpers = [];
+    public $helpers = ['auth', 'setting'];
+
+    /**
+     * Every directory under modules/ is a module with the namespace Modules\<Name>.
+     */
+    public function __construct()
+    {
+        foreach (glob(ROOTPATH . 'modules/*', GLOB_ONLYDIR) ?: [] as $path) {
+            $this->psr4['Modules\\' . basename($path)] = $path;
+        }
+
+        parent::__construct();
+    }
 }

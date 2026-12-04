@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+
+// Shield's own routes are deliberately not registered: no registration or magic links.
+$routes->group('', ['namespace' => 'Modules\Identity\Controllers'], static function (RouteCollection $routes): void {
+    $routes->get('login', 'LoginController::show');
+    $routes->post('login', 'LoginController::signIn');
+    $routes->post('logout', 'LoginController::signOut');
+
+    $routes->get('profiles', 'ProfileController::index');
+    $routes->get('profiles/new', 'ProfileController::new');
+    $routes->post('profiles', 'ProfileController::create');
+    $routes->get('profiles/(:num)/pin', 'ProfileController::pin/$1');
+    $routes->post('profiles/(:num)/select', 'ProfileController::select/$1');
+    $routes->get('profiles/(:num)/edit', 'ProfileController::edit/$1');
+    $routes->post('profiles/(:num)', 'ProfileController::update/$1');
+    $routes->post('profiles/(:num)/delete', 'ProfileController::delete/$1');
+});
+
+$routes->group('api/v1', ['namespace' => 'Modules\Identity\Controllers\Api'], static function (RouteCollection $routes): void {
+    $routes->post('auth/login', 'SessionController::signIn');
+    $routes->post('auth/logout', 'SessionController::signOut');
+    $routes->post('auth/confirm', 'SessionController::confirm');
+    $routes->get('me', 'SessionController::me');
+
+    $routes->get('profiles', 'ProfileController::index');
+    $routes->post('profiles', 'ProfileController::create');
+    $routes->patch('profiles/(:num)', 'ProfileController::update/$1');
+    $routes->delete('profiles/(:num)', 'ProfileController::delete/$1');
+    $routes->post('profiles/(:num)/select', 'ProfileController::select/$1');
+});

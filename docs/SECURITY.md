@@ -11,21 +11,21 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 ## Authentication
 
 - Accounts: Shield session authentication. Argon2id hashing, minimum 10 characters, no self-registration, no password reset by email in 1.0 (reset through CLI).
-- Login throttling per IP and per username.
-- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle and absolute timeouts.
-- First administrator created by CLI.
+- Login throttling per IP (20 attempts per 5 minutes) and per username (5 per 5 minutes; a correct password clears it). The same limits cover password re-entry. Counters live in the application cache.
+- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in PostgreSQL. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
+- First administrator created by CLI (`pms:user:create <name> --admin`); the password is typed or piped, never an argument.
 
 ## Profiles and PIN
 
 - A PIN separates profiles **inside** an authenticated account. It never replaces account sign-in.
 - 4–8 digits, stored with `password_hash`, compared server side.
-- 5 failures lock the profile for 5 minutes, doubling on repetition; account password unlocks.
-- The active profile is held in the server session. Protected profiles require the PIN again after inactivity.
+- 5 failures lock the profile for 5 minutes, doubling on repetition up to 24 hours; account password unlocks. Attempts are counted under a row lock, so parallel guesses do not slip through.
+- The active profile is held in the server session. Protected profiles require the PIN again after 30 minutes of inactivity, or when the PIN was changed elsewhere. A device remembers only a profile without a PIN.
 - Changing or removing a PIN requires the current PIN or the account password.
 
 ## Authorization
 
-- Deny by default: a global filter requires authentication; exceptions are listed explicitly.
+- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
 

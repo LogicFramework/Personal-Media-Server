@@ -10,7 +10,7 @@ A lightweight, self-hosted application for organizing and streaming a personal m
 
 ## Development quick start
 
-Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait`, then `docker compose exec -u www-data php php spark migrate --all`, and open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
+Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
 
 ## Planned features
 

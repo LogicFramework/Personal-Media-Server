@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Services;
+
+use RuntimeException;
+
+/**
+ * A refused identity operation. The code is stable; the message is translated.
+ */
+final class IdentityException extends RuntimeException
+{
+    /**
+     * @param array<string, string> $errors Messages keyed by field name
+     */
+    private function __construct(
+        public readonly string $errorCode,
+        public readonly int $status,
+        string $message,
+        public readonly array $errors = [],
+        public readonly int $retryAfter = 0,
+    ) {
+        parent::__construct($message);
+    }
+
+    /**
+     * @param array<string, string> $errors
+     */
+    public static function invalid(array $errors): self
+    {
+        return new self('validation_failed', 422, implode(' ', $errors), $errors);
+    }
+
+    public static function invalidCredentials(): self
+    {
+        return new self('invalid_credentials', 401, lang('Identity.error.invalidCredentials'));
+    }
+
+    public static function invalidPassword(): self
+    {
+        return new self('invalid_password', 403, lang('Identity.error.invalidPassword'));
+    }
+
+    public static function tooManyAttempts(int $retryAfter): self
+    {
+        return new self(
+            'too_many_attempts',
+            429,
+            lang('Identity.error.tooManyAttempts', [$retryAfter]),
+            retryAfter: $retryAfter,
+        );
+    }
+
+    public static function profileNotFound(): self
+    {
+        return new self('not_found', 404, lang('Identity.error.profileNotFound'));
+    }
+
+    public static function pinRequired(): self
+    {
+        return new self('pin_required', 403, lang('Identity.error.pinRequired'));
+    }
+
+    public static function invalidPin(int $attemptsLeft): self
+    {
+        return new self('invalid_pin', 403, lang('Identity.error.invalidPin', [$attemptsLeft]));
+    }
+
+    public static function pinLocked(int $retryAfter): self
+    {
+        return new self(
+            'pin_locked',
+            429,
+            lang('Identity.error.pinLocked', [(int) ceil($retryAfter / 60)]),
+            retryAfter: $retryAfter,
+        );
+    }
+}

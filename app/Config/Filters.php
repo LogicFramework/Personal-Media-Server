@@ -2,9 +2,9 @@
 
 namespace Config;
 
+use App\Filters\Csrf;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
-use CodeIgniter\Filters\CSRF;
 use CodeIgniter\Filters\DebugToolbar;
 use CodeIgniter\Filters\ForceHTTPS;
 use CodeIgniter\Filters\Honeypot;
@@ -12,6 +12,9 @@ use CodeIgniter\Filters\InvalidChars;
 use CodeIgniter\Filters\PageCache;
 use CodeIgniter\Filters\PerformanceMetrics;
 use CodeIgniter\Filters\SecureHeaders;
+use Modules\Identity\Filters\RequireAccount;
+use Modules\Identity\Filters\RequireAdmin;
+use Modules\Identity\Filters\RequireProfile;
 
 class Filters extends BaseFilters
 {
@@ -25,7 +28,10 @@ class Filters extends BaseFilters
      * or [filter_name => [classname1, classname2, ...]]
      */
     public array $aliases = [
-        'csrf'          => CSRF::class,
+        'account'       => RequireAccount::class,
+        'admin'         => RequireAdmin::class,
+        'profile'       => RequireProfile::class,
+        'csrf'          => Csrf::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
@@ -72,12 +78,16 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            // 'csrf',
+            // Deny by default: every route needs a signed-in account unless listed here.
+            // Static files are served by Nginx and never reach PHP.
+            'account' => ['except' => ['ping', 'stream/*', 'login', 'api/v1/auth/login']],
+            // Streaming requests carry a grant token instead of cookies.
+            'csrf' => ['except' => ['ping', 'stream/*']],
             // 'invalidchars',
         ],
         'after' => [
-            // The toolbar stores request URLs, which would include playback tokens.
-            'toolbar' => ['except' => ['stream/*']],
+            // The toolbar stores request data: never let it see playback tokens, passwords or PINs.
+            'toolbar' => ['except' => ['ping', 'stream/*', 'login', 'profiles', 'profiles/*', 'api/v1/*']],
             // 'honeypot',
             // 'secureheaders',
         ],
