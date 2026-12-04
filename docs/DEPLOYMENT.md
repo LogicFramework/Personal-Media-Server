@@ -16,7 +16,7 @@ deploy/aapanel/                      # planned: supervisor and cron templates
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath` and `pms.ffprobePath` are read so far; stream limits are in `app/Config/Pms.php`.
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath` and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|
@@ -25,7 +25,8 @@ Production uses the names below in `.env`. When passing them as real environment
 | `pms.mediaRoots` | Allow-listed roots as `key:/absolute/path` pairs |
 | `pms.cachePath` | HLS and subtitle cache |
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
-| `pms.tmdbToken` | TMDB credential |
+| `pms.tmdbToken` | TMDB credential (the v3 "API Read Access Token") |
+| `metadata.language` | Metadata language, default `en-US` (MET-05) |
 | `pms.castAppId` | Empty for the Default Media Receiver |
 
 ## Nginx (shared)

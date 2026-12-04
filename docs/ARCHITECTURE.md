@@ -70,6 +70,12 @@ Rules:
 
 **Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. See [STREAMING](STREAMING.md).
 
+**Metadata (`Metadata` module):** callers use `MetadataProvider`; every record carries `fetchedAt` for the six-month limit (MET-04).
+
+- *Failures:* only `MetadataException` subtypes leave the provider, so a TMDB problem never changes the catalog (MET-06). Network errors, 408, 429 and 5xx are tried up to 3 times; a requested wait over 10 s is handed back to the caller to reschedule.
+- *Matching (REC-05):* score = 80 % title similarity + 20 % year (one year off counts half); without a known year, 90 % of the title similarity. A match is applied only with title similarity ≥ 0.9, years at most 1 apart, score ≥ 0.9 and a lead of ≥ 0.1 over the next candidate. Differing sequel numbers cap the similarity at 0.5. Everything else needs review. Only the first search page is read. Thresholds are untuned **(validate)** against a real library.
+- *TMDB behaviour:* endpoints and fields follow the public v3 reference (read 2026-12-04). It does not document the key names of `append_to_response` results (assumed to equal the appended path, for example `credits`), the error body, or a `Retry-After` header **(validate)** with a real token.
+
 ## 5. Technology and licensing
 
 Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 starts and re-check then.

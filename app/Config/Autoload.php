@@ -41,6 +41,7 @@ class Autoload extends AutoloadConfig
         APP_NAMESPACE      => APPPATH,
         'Modules\Playback' => ROOTPATH . 'modules/Playback',
         'Modules\Activity' => ROOTPATH . 'modules/Activity',
+        'Modules\Metadata' => ROOTPATH . 'modules/Metadata',
     ];
 
     /**

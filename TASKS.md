@@ -48,7 +48,9 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 ## Phase 4 — Metadata and correction
 
 - [ ] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
+  Client built and faked in tests (`modules/Metadata`). Open: confirm against the catalog once it exists, and one run with a real token.
 - [ ] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
+  Scoring built and tested. Open: storing matches and the review queue (needs `Catalog` and `Jobs`).
 - [ ] **T4.3** Local artwork and attribution (MET-02/03). **AC:** no browser request to TMDB; notice and logo on About.
 - [ ] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
 - [ ] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
