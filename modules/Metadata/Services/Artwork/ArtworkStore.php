@@ -20,6 +20,9 @@ class ArtworkStore
 {
     private const NAME = '#^artwork/[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|png)$#D';
 
+    /** A picture that was still being written when its writer stopped. */
+    private const PARTIAL = '#^artwork/[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|png)\.[0-9a-f]{12}\.part$#D';
+
     private const MAX_PIXELS_PER_SIDE = 8000;
 
     private readonly string $base;
@@ -96,7 +99,9 @@ class ArtworkStore
 
     /**
      * Deletes the files that no image refers to, for example after a title was
-     * deleted. Young ones are kept: their row may not be written yet.
+     * deleted. Young ones are kept: their row may not be written yet. Only files
+     * named the way this class names them are touched, so that a wrongly set
+     * cache directory cannot lose anything else.
      *
      * @param array<string, mixed> $referenced by name
      *
@@ -106,7 +111,7 @@ class ArtworkStore
     {
         $root = $this->base . '/artwork';
 
-        if (! is_dir($root)) {
+        if (is_link($root) || ! is_dir($root)) {
             return 0;
         }
 
@@ -119,6 +124,7 @@ class ArtworkStore
 
             if (
                 ! $file->isLink() && $file->isFile() && ! isset($referenced[$name])
+                && (preg_match(self::NAME, $name) === 1 || preg_match(self::PARTIAL, $name) === 1)
                 && $file->getMTime() <= time() - $olderThanSeconds && @unlink($file->getPathname())
             ) {
                 $removed++;

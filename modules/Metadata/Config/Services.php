@@ -14,6 +14,7 @@ use Modules\Metadata\Repositories\MetadataRepository;
 use Modules\Metadata\Services\Artwork\ArtworkStore;
 use Modules\Metadata\Services\Artwork\ArtworkSync;
 use Modules\Metadata\Services\Artwork\ImageDownloader;
+use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Matching\MatchScorer;
 use Modules\Metadata\Services\Matching\TitleMatcher;
 use Modules\Metadata\Services\MetadataProvider;
@@ -35,7 +36,7 @@ class Services extends BaseService
 
         /** @var Metadata $config */
         $config = config(Metadata::class);
-        $client = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
+        $client = new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, AppServices::logger());
 
         return new TmdbProvider($client, $config);
     }
@@ -52,7 +53,7 @@ class Services extends BaseService
         $config->maxAttempts          = 1;
         $config->connectTimeoutSeconds = 4.0;
         $config->timeoutSeconds       = 8.0;
-        $client                       = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
+        $client                       = new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, AppServices::logger());
 
         return new TmdbProvider($client, $config);
     }
@@ -158,7 +159,7 @@ class Services extends BaseService
         return new ArtworkSync(
             new ImageRepository(Database::connect()),
             $store,
-            new ImageDownloader(AppServices::curlrequest(getShared: false), $config),
+            new ImageDownloader(BoundedCurlRequest::create($config->maxImageBytes), $config),
             static::metadataProvider(),
             AppServices::logger(),
             $config->refreshAfterDays,

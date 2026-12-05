@@ -32,6 +32,9 @@ class Metadata extends BaseConfig
     /** A longer requested wait is not slept through; the caller reschedules instead. */
     public int $maxRetryWaitSeconds = 10;
 
+    /** A larger answer of the API is given up while it arrives. */
+    public int $maxResponseBytes = 10_485_760;
+
     /** A larger picture is refused. */
     public int $maxImageBytes = 10_485_760;
 

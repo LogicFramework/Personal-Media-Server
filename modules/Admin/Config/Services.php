@@ -28,6 +28,7 @@ use Modules\Jobs\Config\Jobs;
 use Modules\Library\Config\Library;
 use Modules\Library\Support\MediaRoots;
 use Modules\Metadata\Config\Metadata;
+use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Playback\Config\Services as PlaybackServices;
 use Psr\Log\NullLogger;
@@ -115,7 +116,7 @@ class Services extends BaseService
         $config->timeoutSeconds = 10.0;
 
         // The client's warnings would only repeat the result in the log.
-        return new TmdbClient(AppServices::curlrequest(getShared: false), $config, new NullLogger());
+        return new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, new NullLogger());
     }
 
     /**
