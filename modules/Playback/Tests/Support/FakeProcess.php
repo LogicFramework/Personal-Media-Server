@@ -8,8 +8,9 @@ use Modules\Playback\Services\Hls\ManagedProcess;
 
 final class FakeProcess implements ManagedProcess
 {
-    public bool $stopped = false;
-    private ?int $exit   = null;
+    public bool $stopped    = false;
+    public bool $unkillable = false;
+    private ?int $exit      = null;
 
     public function __construct(private readonly int $id)
     {
@@ -27,7 +28,7 @@ final class FakeProcess implements ManagedProcess
 
     public function isRunning(): bool
     {
-        return ! $this->stopped && $this->exit === null;
+        return ($this->unkillable || ! $this->stopped) && $this->exit === null;
     }
 
     public function exitCode(): ?int

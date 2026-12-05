@@ -76,12 +76,19 @@ Implementation notes (from T1.4):
 - fMP4 segments, target 6 s. With `-c copy`, segments can only cut on keyframes, so real durations vary.
 - Playlist type `EVENT`; it becomes complete when FFmpeg finishes.
 - Seeking inside the produced range is local. Beyond it, FFmpeg restarts at the last keyframe before the target (found with FFprobe), the generation number rises and `actual_offset_ms` records where the new run begins. The player must add that offset to show and report **source** time. The offset is not yet delivered to a player. **(validate)**
+- A restart passes `-noaccurate_seek -ss <keyframe + 140 ms>`. For containers such as Matroska with B-frames FFmpeg seeks 3/23 s (130 ms) before the given time; with the earlier 1 ms margin such runs began one whole keyframe interval before `actual_offset_ms`. Without `-noaccurate_seek`, transcoded audio started later than the copied video. A file with another keyframe less than 140 ms after the chosen one may start at that one (MP4) **(validate)**; the margin must be rechecked with the server's FFmpeg version **(validate, T1.10)**.
+- The picture at `actual_offset_ms` does not sit at playlist time 0 but at the run's first video timestamp, 83–126 ms in the test media (B-frame delay and audio that starts slightly earlier). Source time is therefore `actual_offset_ms + playlist time − that start`; the start is not recorded yet (§7).
 - Native HLS in Chromium plays a growing playlist as a live stream with no seekable range (see P2 results), so the web player uses hls.js (vendored in `public/assets/vendor/hls.js/`, started with `startPosition: 0`) while FFmpeg is still producing. A seek beyond the produced range stops at its end, so the player must request a restart itself. Right after a start the playlist may hold only one segment.
 - Read rate is throttled after an initial burst so a stream does not copy an entire large file needlessly.
 - A running FFmpeg with no request for 90 s is stopped and its files removed; the next request restarts it. Files of a finished run are kept for 30 minutes after the last request. A separate grace period for paused players needs progress reporting and does not exist yet.
 - Limits (defaults): 2 remux/audio, 1 video transcode; cache cap 20 GB; thread cap for video transcoding.
-- Orphaned processes and directories are cleaned at supervisor start. Exactly one supervisor may run.
-- The cache cap only prevents new starts; running streams can exceed it. The supervisor polls every 500 ms; `LISTEN/NOTIFY` is not used yet.
+- When the cache cap is reached, files of finished streams that had no request for 90 s are removed, longest unused first; if that is not enough, nothing new starts. Running streams keep every segment and can exceed the cap: at a hard limit (default 25 GiB) the largest running stream is stopped and marked failed. Neither limit measures free disk space.
+- A running FFmpeg whose files do not change in size for 120 s is stopped and marked failed.
+- Revocation, expiry, a seek or a deleted session stops the process; a grant revoked while the file is being probed starts none. A process that cannot be killed (stuck in uninterruptible I/O) keeps its slot until it ends.
+- Exactly one supervisor runs per cache: it holds a lock on `<cache>/stream-supervisor.lock`, and a second one exits with an error.
+- On SIGTERM, SIGINT, SIGQUIT or SIGHUP, and on an unexpected error, every FFmpeg is stopped before the database is touched. If the database stays unavailable for 90 s, all streams are stopped.
+- **Killed supervisor:** FFmpeg is started through util-linux `setpriv --pdeathsig KILL`, so the kernel kills it when the supervisor dies (`pms.setprivPath`; without a working `setpriv` a warning is logged). At start the supervisor also searches the process table for FFmpeg writing into its cache, whether or not it was recorded, kills it and clears the cache. This needs Linux, the `posix` extension and a supervisor running as the user that started those processes.
+- Sessions of rows that no longer exist lose their files. The supervisor polls every 500 ms; `LISTEN/NOTIFY` is not used yet.
 
 Alternatives to compare in the PoC: a playlist precomputed from a keyframe index with on-demand segments; remuxing to a cached MP4 and Direct Playing it.
 
@@ -105,7 +112,7 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - Recognized files: SRT, VTT, ASS, SSA; SUP and IDX+SUB (image). A lone `.sub` is ignored.
 - A subtitle belongs to the video with the longest matching base name. In a `Subs` folder, `Subs/<video name>/*` also matches, and names made only of tags (`2_English.srt`) match when the folder above holds one video.
 - `forced` or `foreign` mark forced; `sdh`, `cc` or `hearing impaired` mark SDH. `hi` means Hindi alone and SDH next to another language. Region tags (`pt-BR`) keep only the language.
-- When an HLS run starts at an offset, subtitle cues and media timestamps must agree. **(validate)**
+- When an HLS run starts at an offset, cues are moved earlier by `actual_offset_ms`; cues that end before the run are dropped (`SubtitleMarkup::shiftWebVtt`, trial: `poc:subtitle … --offset <ms>`). In browser playback this leaves cues 83–104 ms early (see P4 below). Whether the cues are moved by the server or the player, and whether the run's first video timestamp is also subtracted, is open until the player and subtitle delivery exist (T6.2, T6.4). Cast **(validate, T1.7)**.
 - The web player supports a manual delay adjustment.
 
 Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
@@ -120,7 +127,7 @@ Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
 
 ### P4 results — conversion only, development machine (2026-12-04)
 
-Docker Desktop on Windows (16 threads), FFmpeg 7.1.5, generated samples. **P4 is not passed yet:** synchronization after seeking needs the HLS remux (T1.5), and it still has to run on the target server.
+Docker Desktop on Windows (16 threads), FFmpeg 7.1.5, generated samples. **P4 is not passed yet:** it still has to run on the target server. Synchronization after seeking was checked later, see below.
 
 | Check | Result |
 |---|---|
@@ -128,7 +135,7 @@ Docker Desktop on Windows (16 threads), FFmpeg 7.1.5, generated samples. **P4 is
 | UTF-8, UTF-16 with and without mark, UTF-32 with mark | Decoded exactly |
 | External ASS/SSA and VTT; embedded SubRip, ASS, WebVTT and `mov_text` | Converted to WebVTT |
 | Converted Arabic, Cyrillic, CJK, Hebrew, Thai and ASS samples parsed by a `<track>` element in the built-in Chromium browser | Cues, times and characters as expected. Not checked on screen during playback, in other browsers or on Cast |
-| Cue times in an MKV whose timestamps start at 10 s | Shifted to start from zero. Whether this matches the player's clock must be checked with seeking **(validate)** |
+| Cue times in an MKV whose timestamps start at 10 s | Shifted to start from zero. The seek check below used files that start at −0.021 s and 0; a large start time was not checked with seeking **(validate)** |
 
 Extraction of one embedded track with `poc:subtitle`, 2 h of generated 1080p H.264 with 5.1 AC-3, 1500 cues (375 in the small file), file on the container's own disk. "Cold" means the file was first dropped from the page cache (`dd iflag=nocache`); the Windows host may still cache the virtual disk.
 
@@ -141,6 +148,21 @@ Extraction of one embedded track with `poc:subtitle`, 2 h of generated 1080p H.2
 - Both tracks of the large file in a single FFmpeg pass took 16.1 s (one run), so a job should extract all text tracks of a file at once. The current class extracts one track per call.
 - Extraction must therefore stay a background job, ideally run before first playback. The 30-minute time limit is a starting value.
 - Not measured: a file on a Windows bind mount, a real movie, memory use.
+
+### P4 results — synchronization after seek in browser playback, development machine (2026-12-05)
+
+Docker Desktop on Windows, FFmpeg 7.1.5, [synthetic samples](TEST-MEDIA.md) (1080p H.264 with B-frames, 30 s, burned-in clock). Built-in Chromium 156 with hls.js 1.7.4; the shifted WebVTT was attached to the video as a text track by a test script, because there is no player or subtitle endpoint yet. Picture and cue were compared in paused screenshots. **P4 is not passed yet:** target server and real files are still needed.
+
+| Case (restart requested at) | Run begins (`actual_offset_ms`) | Result |
+|---|---|---|
+| `08` MKV, remux, embedded SubRip (15 s) | 14035 | The expected cue is shown; cue 4, already running, starts with the run. Cues 5 and 6 appeared and disappeared on time during 7.6 s of playback with audio and video decoding |
+| Same session, second restart (22.5 s) | 22043 | Expected cue over the expected frame |
+| `01` MP4, remux, external Arabic SRT (15 s) | 14014 | Arabic displayed over the expected part of the picture |
+| `03` MKV, AC-3 → AAC, external English SRT (20 s) | 18023 | Expected cue over the expected frame |
+
+- **Residual:** the picture lags the cues by the run's first video timestamp: 83 ms (`08`), 104 ms (`01`) and 92 ms (`03`), from FFprobe on the playlists and consistent with the burned-in clock. Subtracting that value from the shift would remove it (calculated, not tried in the browser). Runs from the start of a file have a similar offset of 62 ms.
+- Before the seek fix in §5, the two MKV cases began one keyframe (2 s) early, so every cue after a restart was 2 s late relative to the picture. An automated test now compares the first picture of a restarted run with the source frame at the offset, and the position of a tone against it (within 50 ms), for remux and audio transcode.
+- Not checked: perceived sync by ear, native HLS, other browsers, plain playback of the Windows-1252 and SDH/forced files after a seek, HEVC, long or irregular keyframe intervals, subtitles while a playlist is still growing, Cast.
 
 ## 8. Video transcoding (opt-in)
 
@@ -229,5 +251,5 @@ Docker Desktop on Windows, FFmpeg 7.1, a generated 600 s 1080p H.264 MKV of 671 
 | Supervisor stop, and start before migrations | stopped in 1.3 s; retries until the database is ready |
 | Tokens of test grants in logs | none found |
 
-Not checked: perceived audio/video sync, hls.js in other browsers or with plain remux, HEVC, real-world files with irregular keyframes or non-zero start times, resource use with two concurrent streams (P8), any Cast device.
+The restart rows above were measured with the earlier seek arguments (§5) on a file whose timestamps showed no offset error; they were not repeated. Not checked: perceived audio/video sync, hls.js in other browsers or with plain remux, HEVC, real-world files with irregular keyframes or non-zero start times, resource use with two concurrent streams (P8), any Cast device.
 

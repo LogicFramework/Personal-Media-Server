@@ -50,7 +50,8 @@ final class FfmpegCommandTest extends CIUnitTestCase
     {
         $command = (new FfmpegCommand('ffmpeg', 8, 60))->hls('/m/a.mkv', '/c', 'remux', new MediaInfo('h264', []), null, 6000);
 
-        $this->assertOption('-ss', '6.001', $command);
+        $this->assertOption('-ss', '6.140', $command);
+        $this->assertContains('-noaccurate_seek', $command);
         $this->assertOption('-readrate', '8', $command);
         $this->assertOption('-readrate_initial_burst', '60', $command);
     }

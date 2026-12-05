@@ -20,7 +20,7 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
   *Status 2026-12-04:* implemented; tests and local measurements done. Seeking in a growing playlist works with the vendored hls.js. Open: run P2 and P3 on the target server.
 - [ ] **T1.6** Subtitle conversion and sync (P4). **AC:** P4 results recorded.
-  *Status 2026-12-04:* conversion implemented and extraction time recorded. Open: synchronization after seek (needs T1.5), check during playback, run on the target server.
+  *Status 2026-12-05:* conversion implemented, extraction time recorded; synchronization after seek and browser playback checked locally with generated media (cues within about 0.1 s). Open: run on the target server with real files.
 - [ ] **T1.7** Cast with Default Media Receiver (P5, P6). **AC:** results per device and codec recorded.
 - [ ] **T1.8** Custom receiver progress (P7). **AC:** ADR-08 decided.
 - [ ] **T1.9** Measurements and transcode benchmark (P8, P9). **AC:** numbers recorded in STREAMING.
@@ -75,7 +75,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
 - [ ] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
-- [ ] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
+- [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
+  Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
 - [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
   - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.

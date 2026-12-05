@@ -26,6 +26,9 @@ class Pms extends BaseConfig
     public string $ffmpegPath = 'ffmpeg';
     public string $ffprobePath = 'ffprobe';
 
+    /** util-linux setpriv, which ties FFmpeg's life to the supervisor's; empty disables. */
+    public string $setprivPath = 'setpriv';
+
     /** Simultaneous remux or audio transcode processes. */
     public int $maxStreams = 2;
 
@@ -43,4 +46,10 @@ class Pms extends BaseConfig
 
     /** No new stream starts while the HLS cache is at or above this size. */
     public int $cacheLimitBytes = 21_474_836_480;
+
+    /** At or above this size the largest running stream is stopped. */
+    public int $cacheHardLimitBytes = 26_843_545_600;
+
+    /** A running FFmpeg whose files do not change for this long is stopped as failed. */
+    public int $streamStallSeconds = 120;
 }

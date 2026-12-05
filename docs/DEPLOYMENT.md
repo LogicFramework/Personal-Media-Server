@@ -163,7 +163,8 @@ The worker's PATH must find `ffmpeg` and `ffprobe`, or set `pms.ffmpegPath` and 
 
 ### aaPanel points to verify on the real server
 
-- `disable_functions` in the **CLI** configuration must allow `proc_open` and pcntl functions; FPM may keep them disabled.
+- `disable_functions` in the **CLI** configuration must allow `proc_open`, pcntl functions and `posix_kill`; FPM may keep them disabled.
+- The stream supervisor expects util-linux `setpriv` with `--pdeathsig` ([STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode)); a log warning at the first stream means it is not usable.
 - `zend.exception_ignore_args = On` in the PHP configuration.
 - `open_basedir` (and the site's `.user.ini`) must include the application, cache and media roots where PHP checks files.
 - The web user, worker user and media permissions line up.
