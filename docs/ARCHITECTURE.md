@@ -66,6 +66,8 @@ Rules:
 
 **Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → `fetch_metadata` jobs → TMDB.
 
+`Library` announces results with the CodeIgniter event `library_files_changed` (payload `Modules\Library\Events\LibraryChanges`: library id and the `media_files` ids added, changed, moved, missing, restored or removed), after the rows are committed and once per batch. A listener runs inside the scan job, so it should only enqueue work, must accept repeats, and must not rely on the event alone: `media_files.match_status = 'pending'` is the durable list of unlinked files. `Catalog` does not exist yet. The scheduler queues `schedule_library_scans` every 5 minutes, which queues a scan for each library whose interval has passed.
+
 **GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
 
 **Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell and refuses to run outside the CLI.
@@ -94,6 +96,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
 | FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |
 | Nginx | stable | BSD-2-Clause | |
+| util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. |
 | Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
 | aaPanel | current | Custom aaPanel license | Own use permitted; modified panel source may not be published. PMS does not modify or bundle it. |

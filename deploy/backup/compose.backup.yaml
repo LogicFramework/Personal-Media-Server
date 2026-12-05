@@ -1,0 +1,46 @@
+# Backup and restore for the development stack, added to compose.yaml:
+#   docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup
+# Paths are relative to the repository root. Procedure: docs/DEPLOYMENT.md, "Backups".
+services:
+  backup: &backup
+    # The database image: its pg_dump always matches the server.
+    image: postgres:18
+    profiles: [backup]
+    entrypoint: ["sh", "/pms/app/deploy/backup/pms-backup.sh"]
+    command: ["backup"]
+    environment:
+      PGHOST: db
+      PGDATABASE: pms
+      PGUSER: pms
+      PGPASSWORD: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env}
+      PMS_BACKUP_PATH: /backup
+      PMS_BACKUP_KEEP: ${PMS_BACKUP_KEEP:-14}
+      # Mounted only so that the script can refuse to write there.
+      pms_mediaRoots: main:/media/main
+    volumes:
+      - .:/pms/app:ro
+      - writable:/pms/app/writable:ro
+      - ${PMS_MEDIA_PATH:-media}:/media/main:ro
+      - &target
+        type: bind
+        source: ${PMS_BACKUP_PATH:?Set PMS_BACKUP_PATH to an existing folder outside the repository and media}
+        target: /backup
+        bind:
+          create_host_path: false
+    tmpfs:
+      # The image declares a data volume; nothing here needs it.
+      - /var/lib/postgresql
+    depends_on:
+      db:
+        condition: service_healthy
+
+  restore:
+    <<: *backup
+    entrypoint: ["sh", "/pms/app/deploy/backup/pms-backup.sh", "restore"]
+    command: []
+    volumes:
+      - .:/pms/app:ro
+      - writable:/pms/app/writable
+      - ${PMS_MEDIA_PATH:-media}:/media/main:ro
+      - <<: *target
+        read_only: true

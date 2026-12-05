@@ -16,6 +16,13 @@ final class FfmpegCommand
     private const MAX_CHANNELS       = 6;
     private const BITRATE_PER_CHANNEL = 64;
 
+    /**
+     * How far past the keyframe FFmpeg is told to seek. For containers such as
+     * Matroska with B-frames it seeks 3/23 s (130 ms) before the given time, so
+     * anything smaller starts one keyframe early.
+     */
+    private const SEEK_MARGIN_MS = 140;
+
     public function __construct(
         private readonly string $ffmpegPath,
         private readonly float $readRate,
@@ -47,8 +54,9 @@ final class FfmpegCommand
         }
 
         if ($offsetMs > 0) {
-            // One millisecond past the keyframe, so rounding cannot select the previous one.
-            array_push($command, '-ss', sprintf('%.3f', ($offsetMs + 1) / 1000));
+            // Accurate seeking would cut transcoded audio at this time, while
+            // the copied video begins at the keyframe before it.
+            array_push($command, '-noaccurate_seek', '-ss', sprintf('%.3f', ($offsetMs + self::SEEK_MARGIN_MS) / 1000));
         }
 
         // "file:" stops names being read as options or URLs.

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Tests;
 
+use CodeIgniter\I18n\Time;
 use Config\Database;
 use Modules\Playback\Config\Services;
 use Modules\Playback\Services\Hls\FfmpegCommand;
+use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\IssuedGrant;
 use Modules\Playback\Services\MediaPathResolver;
@@ -19,6 +21,7 @@ use Modules\Playback\Tests\Support\FakeRunner;
 final class StreamSupervisorTest extends PlaybackTestCase
 {
     private FakeRunner $runner;
+    private FakeInspector $inspector;
     private StreamSupervisor $supervisor;
 
     protected function setUp(): void
@@ -26,6 +29,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         parent::setUp();
 
         $this->runner     = new FakeRunner();
+        $this->inspector  = new FakeInspector();
         $this->supervisor = $this->supervisor();
     }
 
@@ -112,7 +116,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->assertTrue($this->runner->processes[0]->stopped);
         $this->assertCount(2, $this->runner->processes);
-        $this->assertContains('46.001', $this->runner->commands[1], 'starts at the keyframe before the target');
+        $this->assertContains('46.140', $this->runner->commands[1], 'starts at the keyframe before the target');
         $this->assertDirectoryDoesNotExist(Services::hlsCache()->directory($grant->id, 1));
         $state = Services::grants()->state($grant->id);
         $this->assertSame(2, (int) $state['generation']);
@@ -173,6 +177,155 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->assertCount(0, $this->runner->processes);
     }
 
+    public function testRunningStreamsAreStoppedAtTheHardCacheLimit(): void
+    {
+        $this->supervisor = $this->supervisor(cacheLimit: 100, hardLimit: 200);
+        $small            = $this->stream();
+        $large            = $this->stream();
+        $this->supervisor->tick();
+        $this->produce($small, 50);
+        $this->produce($large, 500);
+
+        $this->supervisor->tick();
+
+        $this->assertFalse($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->runner->processes[1]->stopped);
+        $this->assertSame('active', $this->streamStatus($small));
+        $this->assertSame('failed', $this->streamStatus($large));
+        $this->assertStringContainsString('cache is full', Services::grants()->state($large->id)['error']);
+    }
+
+    public function testUnusedFinishedFilesMakeRoomForANewStream(): void
+    {
+        $this->supervisor = $this->supervisor(cacheLimit: 100);
+        $finished         = $this->stream();
+        $this->supervisor->tick();
+        $this->produce($finished, 150);
+        $this->runner->processes[0]->finish(0);
+        $this->supervisor->tick();
+        $next = $this->stream();
+
+        $this->supervisor->tick();
+        $this->assertSame('created', $this->streamStatus($next), 'the finished stream was requested just now');
+
+        $this->advance('90 seconds');
+        $this->touchGrant($next);
+        $this->supervisor->tick();
+
+        $this->assertSame('idle', $this->streamStatus($finished));
+        $this->assertDirectoryDoesNotExist(Services::hlsCache()->directory($finished->id, 1));
+        $this->assertSame('active', $this->streamStatus($next));
+    }
+
+    public function testStreamWithoutOutputIsStoppedAsFailed(): void
+    {
+        $this->supervisor = $this->supervisor(stall: 60);
+        $grant            = $this->stream();
+        $this->supervisor->tick();
+
+        $this->advance('59 seconds');
+        $this->produce($grant, 10);
+        $this->supervisor->tick();
+        $this->advance('59 seconds');
+        $this->touchGrant($grant);
+        $this->supervisor->tick();
+        $this->assertSame('active', $this->streamStatus($grant), 'output restarts the clock');
+
+        $this->advance('1 second');
+        $this->supervisor->tick();
+
+        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertSame('failed', $this->streamStatus($grant));
+        $this->assertStringContainsString('no output', Services::grants()->state($grant->id)['error']);
+    }
+
+    public function testProcessThatWillNotDieKeepsItsSlot(): void
+    {
+        $stuck = $this->stream();
+        $this->stream();
+        $this->supervisor->tick();
+        $this->runner->processes[0]->unkillable = true;
+        Services::grants()->revoke($stuck->id);
+        $waiting = $this->stream();
+
+        $this->supervisor->tick();
+
+        $this->assertSame(2, $this->supervisor->runningCount());
+        $this->assertSame('created', $this->streamStatus($waiting));
+
+        $this->runner->processes[0]->unkillable = false;
+        $this->supervisor->tick();
+
+        $this->assertSame('active', $this->streamStatus($waiting));
+    }
+
+    public function testNothingStartsForAGrantRevokedWhileTheFileIsProbed(): void
+    {
+        $grant                   = $this->stream();
+        $this->inspector->during = static fn () => Services::grants()->revoke($grant->id);
+
+        $this->supervisor->tick();
+        $this->supervisor->tick();
+
+        $this->assertCount(0, $this->runner->processes);
+        $this->assertSame('stopped', $this->streamStatus($grant));
+    }
+
+    public function testNothingStartsOnceAStopWasRequested(): void
+    {
+        $this->stream();
+        $this->supervisor->requestStop();
+
+        $this->supervisor->tick();
+
+        $this->assertCount(0, $this->runner->processes);
+    }
+
+    public function testDeletedSessionLosesItsProcessAndFiles(): void
+    {
+        $running  = $this->stream();
+        $finished = $this->stream();
+        $this->supervisor->tick();
+        $this->runner->processes[1]->finish(0);
+        $this->supervisor->tick();
+        Database::connect()->table('playback_sessions')->whereIn('id', [$running->id, $finished->id])->delete();
+
+        $this->supervisor->tick();
+
+        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertSame([], Services::hlsCache()->sessionIds());
+    }
+
+    public function testShutdownStopsEveryProcessWhenTheDatabaseFails(): void
+    {
+        $this->stream();
+        $this->stream();
+        $this->supervisor->tick();
+        $db = Database::connect();
+        $db->query('ALTER TABLE playback_sessions RENAME TO playback_sessions_away');
+
+        try {
+            $this->supervisor->shutdown();
+        } finally {
+            $db->query('ALTER TABLE playback_sessions_away RENAME TO playback_sessions');
+        }
+
+        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->runner->processes[1]->stopped);
+        $this->assertSame([], Services::hlsCache()->sessionIds());
+    }
+
+    private function produce(IssuedGrant $grant, int $bytes): void
+    {
+        file_put_contents(Services::hlsCache()->directory($grant->id, 1) . '/seg00000.m4s', str_repeat('x', $bytes));
+    }
+
+    private function touchGrant(IssuedGrant $grant): void
+    {
+        Database::connect()->table('playback_sessions')->where('id', $grant->id)
+            ->update(['last_seen_at' => gmdate('Y-m-d H:i:sP', Time::now('UTC')->getTimestamp())]);
+    }
+
     private function stream(): IssuedGrant
     {
         return Services::grants()->issue('main', 'a.mp4', mode: 'remux');
@@ -183,12 +336,12 @@ final class StreamSupervisorTest extends PlaybackTestCase
         return Services::grants()->state($grant->id)['status'];
     }
 
-    private function supervisor(int $cacheLimit = PHP_INT_MAX): StreamSupervisor
+    private function supervisor(int $cacheLimit = PHP_INT_MAX, int $hardLimit = PHP_INT_MAX, int $stall = 3600): StreamSupervisor
     {
         return new StreamSupervisor(
             Database::connect(),
             new MediaPathResolver('main:' . $this->root),
-            new FakeInspector(),
+            $this->inspector,
             $this->runner,
             new FfmpegCommand('ffmpeg', 0, 0),
             Services::hlsCache(),
@@ -197,6 +350,9 @@ final class StreamSupervisorTest extends PlaybackTestCase
             1800,
             14400,
             $cacheLimit,
+            $hardLimit,
+            $stall,
+            new OrphanReaper(Services::hlsCache()->basePath()),
         );
     }
 }

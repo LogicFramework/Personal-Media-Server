@@ -58,6 +58,56 @@ final class SubtitleMarkup
         return ["WEBVTT\n\n" . implode("\n\n", $cues) . "\n", count($cues)];
     }
 
+    /**
+     * Moves the cues of a cleaned WebVTT document onto the timeline of an HLS run
+     * that starts $offsetMs into the file (actual_offset_ms). Cues over before
+     * the run begins are dropped; one already showing starts with the run.
+     */
+    public static function shiftWebVtt(string $vtt, int $offsetMs): string
+    {
+        $blocks = explode("\n\n", rtrim($vtt, "\n"));
+        $result = [array_shift($blocks)];
+
+        foreach ($blocks as $block) {
+            [$timing, $text] = array_pad(explode("\n", $block, 2), 2, '');
+
+            if (preg_match('/^(\S+) --> (\S+)(.*)$/', $timing, $parts) !== 1) {
+                continue;
+            }
+
+            $end = self::milliseconds($parts[2]) - $offsetMs;
+
+            if ($end > 0) {
+                $start    = max(0, self::milliseconds($parts[1]) - $offsetMs);
+                $result[] = self::timestamp($start) . ' --> ' . self::timestamp($end) . $parts[3] . "\n" . $text;
+            }
+        }
+
+        return implode("\n\n", $result) . "\n";
+    }
+
+    private static function milliseconds(string $timestamp): int
+    {
+        $seconds = 0.0;
+
+        foreach (explode(':', $timestamp) as $part) {
+            $seconds = $seconds * 60 + (float) $part;
+        }
+
+        return (int) round($seconds * 1000);
+    }
+
+    private static function timestamp(int $milliseconds): string
+    {
+        return sprintf(
+            '%02d:%02d:%02d.%03d',
+            intdiv($milliseconds, 3_600_000),
+            intdiv($milliseconds, 60_000) % 60,
+            intdiv($milliseconds, 1000) % 60,
+            $milliseconds % 1000,
+        );
+    }
+
     private static function escape(string $line): string
     {
         $parts = preg_split('~(</?[biu]>)~', $line, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Library\Config;
 
 use CodeIgniter\Config\BaseService;
+use Config\Database;
+use Config\Pms;
 use Modules\Library\Probe\FfprobeProber;
 use Modules\Library\Probe\MediaProber;
 use Modules\Library\Process\NativeProcessRunner;
@@ -12,7 +14,15 @@ use Modules\Library\Process\ProcessRunner;
 use Modules\Library\Recognition\FilenameParser;
 use Modules\Library\Recognition\GuessItFilenameParser;
 use Modules\Library\Recognition\GuessItResultMapper;
+use Modules\Library\Repositories\LibraryRepository;
+use Modules\Library\Repositories\MediaFileRepository;
+use Modules\Library\Scan\Fingerprinter;
+use Modules\Library\Scan\FolderWalker;
+use Modules\Library\Scan\IgnoreRules;
+use Modules\Library\Scan\LibraryScanner;
+use Modules\Library\Services\LibraryService;
 use Modules\Library\Subtitles\ExternalSubtitleFinder;
+use Modules\Library\Support\MediaRoots;
 
 class Services extends BaseService
 {
@@ -59,5 +69,44 @@ class Services extends BaseService
         }
 
         return new ExternalSubtitleFinder();
+    }
+
+    public static function libraries(bool $getShared = true): LibraryService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('libraries');
+        }
+
+        $db = Database::connect();
+
+        return new LibraryService(
+            new LibraryRepository($db),
+            new MediaFileRepository($db),
+            new MediaRoots(config(Pms::class)->mediaRoots),
+            service('jobQueue'),
+        );
+    }
+
+    /** CLI only: it runs FFprobe and GuessIt. */
+    public static function libraryScanner(bool $getShared = true): LibraryScanner
+    {
+        if ($getShared) {
+            return static::getSharedInstance('libraryScanner');
+        }
+
+        $config = config(Library::class);
+        $db     = Database::connect();
+
+        return new LibraryScanner(
+            new LibraryRepository($db),
+            new MediaFileRepository($db),
+            new MediaRoots(config(Pms::class)->mediaRoots),
+            new FolderWalker(new IgnoreRules($config->ignorePatterns, $config->sampleMaxBytes)),
+            new Fingerprinter(),
+            static::mediaProber(),
+            static::filenameParser(),
+            static::externalSubtitleFinder(),
+            $config->scanBatchSize,
+        );
     }
 }

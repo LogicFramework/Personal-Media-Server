@@ -18,6 +18,9 @@ final class NativeProcessRunner implements ProcessRunner
     /** Only the start of stderr is useful; the rest is read and discarded. */
     private const MAX_ERROR_BYTES = 65536;
 
+    /** Consecutive failures of stream_select() that mean more than a passing signal. */
+    private const MAX_FAILED_WAITS = 50;
+
     public function __construct(private readonly string $sapi = PHP_SAPI)
     {
     }
@@ -88,11 +91,12 @@ final class NativeProcessRunner implements ProcessRunner
             stream_set_blocking($pipe, false);
         }
 
-        $deadline = microtime(true) + $timeoutSeconds;
-        $output   = [1 => '', 2 => ''];
-        $open     = [1 => $pipes[1], 2 => $pipes[2]];
-        $written  = 0;
-        $stdin    = $pipes[0];
+        $deadline    = microtime(true) + $timeoutSeconds;
+        $output      = [1 => '', 2 => ''];
+        $open        = [1 => $pipes[1], 2 => $pipes[2]];
+        $written     = 0;
+        $stdin       = $pipes[0];
+        $failedWaits = 0;
 
         if ($input === '') {
             fclose($stdin);
@@ -110,9 +114,19 @@ final class NativeProcessRunner implements ProcessRunner
             $write  = $stdin === null ? [] : [$stdin];
             $except = [];
 
-            if (stream_select($read, $write, $except, 0, (int) (min($remaining, 0.2) * 1_000_000)) === false) {
-                throw new ProcessException('Waiting for the process failed.');
+            // A signal, for example the worker being told to stop, interrupts the
+            // wait with a warning. Waiting again is right; the deadline still holds.
+            if (@stream_select($read, $write, $except, 0, (int) (min($remaining, 0.2) * 1_000_000)) === false) {
+                if (++$failedWaits > self::MAX_FAILED_WAITS) {
+                    throw new ProcessException('Waiting for the process failed.');
+                }
+
+                usleep(2000);
+
+                continue;
             }
+
+            $failedWaits = 0;
 
             if ($write !== []) {
                 // A child that exits without reading its input must not raise a warning here.

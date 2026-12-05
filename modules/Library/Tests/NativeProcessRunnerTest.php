@@ -77,6 +77,34 @@ final class NativeProcessRunnerTest extends CIUnitTestCase
         $this->assertSame(127, $result->exitCode);
     }
 
+    /**
+     * A worker told to stop gets a signal while it waits for FFprobe.
+     */
+    public function testASignalDoesNotBreakTheWait(): void
+    {
+        if (! function_exists('pcntl_alarm')) {
+            $this->markTestSkipped('Needs the pcntl extension.');
+        }
+
+        $signalled = false;
+        $async     = pcntl_async_signals(true);
+        pcntl_signal(SIGALRM, static function () use (&$signalled): void {
+            $signalled = true;
+        }, false);
+
+        try {
+            pcntl_alarm(1);
+            $result = (new NativeProcessRunner())->run([PHP_BINARY, '-r', 'usleep(1500000); echo "done";']);
+        } finally {
+            pcntl_alarm(0);
+            pcntl_signal(SIGALRM, SIG_DFL);
+            pcntl_async_signals($async);
+        }
+
+        $this->assertTrue($signalled);
+        $this->assertSame('done', $result->stdout);
+    }
+
     public function testRefusesToRunOutsideTheCommandLine(): void
     {
         $this->expectException(LogicException::class);

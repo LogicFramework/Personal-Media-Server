@@ -12,14 +12,19 @@ use Throwable;
 /**
  * Owns every FFmpeg streaming process: starts, limits, stops and cleans up.
  * PHP-FPM only writes rows; this class, run from the CLI, acts on them.
- * Exactly one supervisor may run.
+ * Exactly one supervisor may run (SupervisorLock).
  */
 final class StreamSupervisor
 {
     private const TABLE = 'playback_sessions';
 
-    /** @var array<string, array{process: ManagedProcess, generation: int}> */
+    /** @var array<string, array{process: ManagedProcess, generation: int, bytes: int, progressAt: int}> */
     private array $running = [];
+
+    /** @var list<ManagedProcess> processes that would not die; they keep their slot */
+    private array $dying = [];
+
+    private bool $stopRequested = false;
 
     public function __construct(
         private readonly BaseConnection $db,
@@ -33,16 +38,20 @@ final class StreamSupervisor
         private readonly int $completedCacheSeconds,
         private readonly int $grantIdleSeconds,
         private readonly int $cacheLimitBytes,
+        private readonly int $cacheHardLimitBytes,
+        private readonly int $stallSeconds,
+        private readonly OrphanReaper $orphans,
     ) {
     }
 
     /** Call once before the first tick: cleans up after an earlier supervisor. */
     public function boot(): void
     {
-        $rows = $this->db->table(self::TABLE)->where('status', 'active')->where('process_id IS NOT NULL')->get()->getResult();
+        // Needs no database, so orphans do not live on while it is unavailable.
+        $killed = $this->orphans->reap();
 
-        foreach ($rows as $row) {
-            $this->killOrphan((int) $row->process_id);
+        if ($killed > 0) {
+            log_message('warning', 'Stopped {count} orphaned stream process(es).', ['count' => $killed]);
         }
 
         $this->cache->clear();
@@ -52,15 +61,27 @@ final class StreamSupervisor
 
     public function tick(): void
     {
+        $this->dying = array_values(array_filter($this->dying, static function (ManagedProcess $process): bool {
+            $process->stop();
+
+            return $process->isRunning();
+        }));
+
         $rows = [];
 
-        foreach ($this->db->table(self::TABLE)->where('mode !=', 'direct')->orderBy('created_at')->get()->getResult() as $row) {
+        // A stopped session is over: its grant cannot become valid again.
+        foreach ($this->db->table(self::TABLE)->where('mode !=', 'direct')->where('status !=', 'stopped')->orderBy('created_at')->get()->getResult() as $row) {
             $rows[$row->id] = $row;
         }
 
         foreach (array_keys(array_diff_key($this->running, $rows)) as $id) {
             $this->halt($id);
-            $this->cache->delete($id);
+        }
+
+        foreach ($this->cache->sessionIds() as $id) {
+            if (! isset($rows[$id])) {
+                $this->cache->delete($id);
+            }
         }
 
         $pending = [];
@@ -71,8 +92,10 @@ final class StreamSupervisor
             }
         }
 
+        $this->enforceCacheHardLimit($rows);
+
         foreach ($pending as $row) {
-            if (count($this->running) >= $this->maxStreams || $this->cache->bytes() >= $this->cacheLimitBytes) {
+            if ($this->stopRequested || $this->runningCount() >= $this->maxStreams || ! $this->makeRoom($rows)) {
                 break;
             }
 
@@ -80,19 +103,42 @@ final class StreamSupervisor
         }
     }
 
+    /** Safe to call from a signal handler: no further stream is started. */
+    public function requestStop(): void
+    {
+        $this->stopRequested = true;
+    }
+
+    /**
+     * Stops every process and removes its files. The processes are stopped first,
+     * so an unavailable database cannot leave any of them behind.
+     */
     public function shutdown(): void
     {
-        foreach (array_keys($this->running) as $id) {
+        $ids = array_keys($this->running);
+
+        foreach ($ids as $id) {
             $this->halt($id);
             $this->cache->delete($id);
-            $this->db->table(self::TABLE)->where('id', $id)->where('status', 'active')
+        }
+
+        if ($ids === []) {
+            return;
+        }
+
+        try {
+            $this->db->table(self::TABLE)->whereIn('id', $ids)->where('status', 'active')
                 ->update(['status' => 'idle', 'process_id' => null]);
+        } catch (Throwable $e) {
+            // The next tick or boot corrects the rows.
+            log_message('error', 'Stopped streams could not be recorded: {message}', ['message' => $e->getMessage()]);
         }
     }
 
+    /** Processes that exist, including any that could not be killed yet. */
     public function runningCount(): int
     {
-        return count($this->running);
+        return count($this->running) + count($this->dying);
     }
 
     /** Brings one session up to date. Returns true when it is waiting to start. */
@@ -128,6 +174,8 @@ final class StreamSupervisor
                 $this->halt($id);
                 $this->cache->delete($id);
                 $this->save($row, ['status' => 'idle', 'process_id' => null]);
+            } elseif ($this->isStalled($id, $now)) {
+                $this->fail($row, "FFmpeg produced no output for {$this->stallSeconds} s.");
             }
 
             return false;
@@ -177,12 +225,23 @@ final class StreamSupervisor
                 return;
             }
 
-            $offset    = $this->inspector->keyframeAtOrBefore($file->absolutePath, (int) $row->start_offset_ms);
+            $offset = $this->inspector->keyframeAtOrBefore($file->absolutePath, (int) $row->start_offset_ms);
+
+            // Probing can take a while; the viewer may have stopped or seeked.
+            if (! $this->isStillWanted($row)) {
+                return;
+            }
+
             $directory = $this->cache->prepare($row->id, (int) $row->generation);
             $command   = $this->ffmpeg->hls($file->absolutePath, $directory, $row->mode, $info, $audio, $offset);
             $process   = $this->runner->start($command, $directory . '/ffmpeg.log');
 
-            $this->running[$row->id] = ['process' => $process, 'generation' => (int) $row->generation];
+            $this->running[$row->id] = [
+                'process'    => $process,
+                'generation' => (int) $row->generation,
+                'bytes'      => 0,
+                'progressAt' => Time::now('UTC')->getTimestamp(),
+            ];
             $this->save($row, ['status' => 'active', 'process_id' => $process->pid(), 'actual_offset_ms' => $offset, 'error' => null]);
         } catch (Throwable $e) {
             $this->fail($row, $e->getMessage());
@@ -201,8 +260,105 @@ final class StreamSupervisor
         $this->fail($row, "FFmpeg exited with {$exitCode}: " . (is_file($log) ? substr((string) file_get_contents($log), -1000) : ''));
     }
 
+    private function isStillWanted(object $row): bool
+    {
+        return $this->db->table(self::TABLE)
+            ->where('id', $row->id)
+            ->where('generation', $row->generation)
+            ->where('revoked_at', null)
+            ->countAllResults() === 1;
+    }
+
+    /** True when the stream's files have not changed in size for too long. */
+    private function isStalled(string $id, int $now): bool
+    {
+        $bytes = $this->cache->sessionBytes($id);
+
+        if ($bytes !== $this->running[$id]['bytes']) {
+            $this->running[$id]['bytes']      = $bytes;
+            $this->running[$id]['progressAt'] = $now;
+
+            return false;
+        }
+
+        return $now - $this->running[$id]['progressAt'] >= $this->stallSeconds;
+    }
+
+    /**
+     * True when a new stream may start. Files of finished streams that nobody is
+     * fetching are given up first, longest unused first.
+     *
+     * @param array<string, object> $rows
+     */
+    private function makeRoom(array $rows): bool
+    {
+        $bytes = $this->cache->bytes();
+
+        if ($bytes < $this->cacheLimitBytes) {
+            return true;
+        }
+
+        $now      = Time::now('UTC')->getTimestamp();
+        $finished = [];
+
+        foreach ($this->cache->sessionIds() as $id) {
+            $row = $rows[$id] ?? null;
+
+            if ($row !== null && ! isset($this->running[$id]) && $row->status === 'complete'
+                && $now - strtotime($row->last_seen_at) >= $this->streamIdleSeconds) {
+                $finished[$id] = strtotime($row->last_seen_at);
+            }
+        }
+
+        asort($finished);
+
+        foreach (array_keys($finished) as $id) {
+            $bytes -= $this->cache->sessionBytes($id);
+            $this->cache->delete($id);
+            $this->save($rows[$id], ['status' => 'idle']);
+            $rows[$id]->status = 'idle';
+
+            if ($bytes < $this->cacheLimitBytes) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Running streams keep every segment, so they can outgrow the cache. At the
+     * hard limit the largest one is stopped, one per tick.
+     *
+     * @param array<string, object> $rows
+     */
+    private function enforceCacheHardLimit(array $rows): void
+    {
+        if ($this->running === [] || $this->cache->bytes() < $this->cacheHardLimitBytes) {
+            return;
+        }
+
+        // Finished streams go first.
+        $this->makeRoom($rows);
+
+        if ($this->cache->bytes() < $this->cacheHardLimitBytes) {
+            return;
+        }
+
+        $sizes = [];
+
+        foreach (array_keys($this->running) as $id) {
+            $sizes[$id] = $this->cache->sessionBytes($id);
+        }
+
+        arsort($sizes);
+        $this->fail($rows[array_key_first($sizes)], 'The stream cache is full.');
+    }
+
     private function fail(object $row, string $message): void
     {
+        // A process may exist already, for example when recording it failed.
+        $this->halt($row->id);
         $this->cache->delete($row->id);
         $this->save($row, ['status' => 'failed', 'process_id' => null, 'error' => mb_scrub($message)]);
         log_message('error', 'Stream {id} failed: {message}', ['id' => $row->id, 'message' => $message]);
@@ -210,9 +366,16 @@ final class StreamSupervisor
 
     private function halt(string $id): void
     {
-        if (isset($this->running[$id])) {
-            $this->running[$id]['process']->stop();
-            unset($this->running[$id]);
+        if (! isset($this->running[$id])) {
+            return;
+        }
+
+        $process = $this->running[$id]['process'];
+        $process->stop();
+        unset($this->running[$id]);
+
+        if ($process->isRunning()) {
+            $this->dying[] = $process;
         }
     }
 
@@ -223,15 +386,5 @@ final class StreamSupervisor
     {
         // The generation guard keeps a concurrent seek from being overwritten.
         $this->db->table(self::TABLE)->where('id', $row->id)->where('generation', $row->generation)->update($values);
-    }
-
-    private function killOrphan(int $pid): void
-    {
-        // Process ids are reused; only kill something that is writing into our cache.
-        $commandLine = @file_get_contents("/proc/{$pid}/cmdline");
-
-        if (is_string($commandLine) && str_contains($commandLine, $this->cache->basePath() . '/') && function_exists('posix_kill')) {
-            posix_kill($pid, 9);
-        }
     }
 }

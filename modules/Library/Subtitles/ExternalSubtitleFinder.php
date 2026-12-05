@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Library\Subtitles;
 
+use Modules\Library\Support\VideoFiles;
+
 /**
  * Finds the subtitle files that belong to a video: same base name in the same
  * folder, or in a "Subs" folder (docs/STREAMING.md section 7). Only lists
@@ -11,10 +13,6 @@ namespace Modules\Library\Subtitles;
  */
 final class ExternalSubtitleFinder
 {
-    private const VIDEO_EXTENSIONS = [
-        'avi', 'flv', 'm2ts', 'm4v', 'mkv', 'mov', 'mp4', 'mpeg', 'mpg', 'mts', 'ogm', 'ogv', 'ts', 'webm', 'wmv',
-    ];
-
     private const SUBTITLE_FOLDERS = ['sub', 'subs', 'subtitle', 'subtitles'];
 
     /** The character that may separate the video's name from the tags. */
@@ -36,21 +34,62 @@ final class ExternalSubtitleFinder
             throw new SubtitleDiscoveryException('The video path must be absolute.');
         }
 
-        $folder  = substr($videoPath, 0, $slash);
-        $base    = mb_strtolower($this->stem(substr($videoPath, $slash + 1)));
+        $name = substr($videoPath, $slash + 1);
+
+        return $this->findForVideos(substr($videoPath, 0, $slash), [$name])[$name];
+    }
+
+    /**
+     * The same for several videos of one folder, listing each directory only once.
+     *
+     * @param string       $folder     Absolute path of the folder.
+     * @param list<string> $videoNames File names of videos in it.
+     *
+     * @return array<string, list<ExternalSubtitle>> By video file name, each ordered by path.
+     *
+     * @throws SubtitleDiscoveryException when a folder cannot be listed.
+     */
+    public function findForVideos(string $folder, array $videoNames): array
+    {
+        $bases = [];
+
+        foreach ($videoNames as $name) {
+            $bases[$name] = mb_strtolower($this->stem($name));
+        }
+
+        $found  = $this->findByBaseName(str_replace('\\', '/', $folder), array_values($bases));
+        $result = [];
+
+        foreach ($bases as $name => $base) {
+            $result[$name] = $found[$base];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param list<string> $bases Lower-case base names of the wanted videos.
+     *
+     * @return array<string, list<ExternalSubtitle>> By base name.
+     */
+    private function findByBaseName(string $folder, array $bases): array
+    {
         $entries = $this->list($folder);
 
-        // Every video next to this one competes for the subtitles: "Film 2.srt" is not "Film"'s.
-        $videos = [$base => true];
+        // Every video next to these competes for the subtitles: "Film 2.srt" is not "Film"'s.
+        $videos = array_fill_keys($bases, true);
 
         foreach ($entries as $entry) {
-            if (in_array($this->extension($entry), self::VIDEO_EXTENSIONS, true) && is_file($folder . '/' . $entry)) {
+            if (VideoFiles::isVideo($entry) && is_file($folder . '/' . $entry)) {
                 $videos[mb_strtolower($this->stem($entry))] = true;
             }
         }
 
-        $videos = array_map(strval(...), array_keys($videos));
-        $found  = $this->inFolder($folder, '', $entries, $base, $videos, false);
+        $found = array_fill_keys($bases, []);
+        // A name made of tags only ("English.srt") belongs to a video that has the folder to itself.
+        $only = count($videos) === 1 ? (string) array_key_first($videos) : null;
+
+        $this->assign($found, $videos, $this->subtitleFiles($folder, '', $entries), null);
 
         foreach ($entries as $entry) {
             if (! in_array(mb_strtolower($entry), self::SUBTITLE_FOLDERS, true) || ! $this->isFolder($folder . '/' . $entry, $folder)) {
@@ -58,79 +97,85 @@ final class ExternalSubtitleFinder
             }
 
             $inside = $this->list($folder . '/' . $entry);
-            array_push($found, ...$this->inFolder($folder, $entry . '/', $inside, $base, $videos, count($videos) === 1));
+            $this->assign($found, $videos, $this->subtitleFiles($folder, $entry . '/', $inside), $only);
 
             // "Subs/<video name>/2_English.srt"
             foreach ($inside as $child) {
+                $base = mb_strtolower($child);
                 $path = $folder . '/' . $entry . '/' . $child;
 
-                if (mb_strtolower($child) === $base && $this->isFolder($path, $folder)) {
+                if (isset($found[$base]) && $this->isFolder($path, $folder)) {
                     foreach ($this->subtitleFiles($folder, $entry . '/' . $child . '/', $this->list($path)) as [$name, $relative, $format]) {
-                        $found[] = $this->describe($relative, $format, SubtitleNameTags::parse($this->stem($name)));
+                        $found[$base][] = $this->describe($relative, $format, SubtitleNameTags::parse($this->stem($name)));
                     }
                 }
             }
         }
 
-        usort($found, static fn (ExternalSubtitle $a, ExternalSubtitle $b): int => strcmp($a->relativePath, $b->relativePath));
+        foreach ($found as $base => $subtitles) {
+            usort($subtitles, static fn (ExternalSubtitle $a, ExternalSubtitle $b): int => strcmp($a->relativePath, $b->relativePath));
+            $found[$base] = $subtitles;
+        }
 
         return $found;
     }
 
     /**
-     * @param list<string> $entries
-     * @param list<string> $videos       Lower-case base names of the videos in the video's folder.
-     * @param bool         $takeTagNames Whether a name made of tags only ("English.srt") belongs to the video.
+     * Gives each subtitle file to the video it belongs to, if that one is wanted.
      *
-     * @return list<ExternalSubtitle>
+     * @param array<string, list<ExternalSubtitle>>       $found        Wanted videos by base name.
+     * @param array<string, true>                         $videos       Base names of all videos in the folder.
+     * @param list<array{string, string, SubtitleFormat}> $files
+     * @param string|null                                 $tagNameOwner Video that gets names made of tags only.
      */
-    private function inFolder(string $root, string $prefix, array $entries, string $base, array $videos, bool $takeTagNames): array
+    private function assign(array &$found, array $videos, array $files, ?string $tagNameOwner): void
     {
-        $found = [];
-
-        foreach ($this->subtitleFiles($root, $prefix, $entries) as [$name, $relative, $format]) {
+        foreach ($files as [$name, $relative, $format]) {
             $stem  = $this->stem($name);
             $owner = $this->owner($stem, $videos);
 
-            if ($owner === $base) {
-                $suffix = mb_substr($stem, mb_strlen($base));
+            if ($owner !== null) {
+                if (! isset($found[$owner])) {
+                    continue;
+                }
+
+                $suffix = mb_substr($stem, mb_strlen($owner));
                 $tags   = SubtitleNameTags::parse($suffix);
 
                 if (trim($suffix, implode('', self::SEPARATORS) . '])') === '' || $tags->endsInTags) {
-                    $found[] = $this->describe($relative, $format, $tags);
+                    $found[$owner][] = $this->describe($relative, $format, $tags);
                 }
-            } elseif ($owner === null && $takeTagNames) {
+            } elseif ($tagNameOwner !== null && isset($found[$tagNameOwner])) {
                 $tags = SubtitleNameTags::parse($stem);
 
                 if ($tags->onlyTags) {
-                    $found[] = $this->describe($relative, $format, $tags);
+                    $found[$tagNameOwner][] = $this->describe($relative, $format, $tags);
                 }
             }
         }
-
-        return $found;
     }
 
     /**
      * The video with the longest name that the subtitle name starts with.
      *
-     * @param list<string> $videos
+     * @param array<string, true> $videos
      */
     private function owner(string $stem, array $videos): ?string
     {
-        $stem  = mb_strtolower($stem);
-        $owner = null;
+        $stem = mb_strtolower($stem);
 
-        foreach ($videos as $video) {
-            $matches = $stem === $video
-                || (str_starts_with($stem, $video) && in_array(substr($stem, strlen($video), 1), self::SEPARATORS, true));
+        if (isset($videos[$stem])) {
+            return $stem;
+        }
 
-            if ($matches && ($owner === null || strlen($video) > strlen($owner))) {
-                $owner = $video;
+        // Every prefix that ends before a separator, longest first.
+        for ($end = strlen($stem) - 1; $end > 0; $end--) {
+            if (in_array($stem[$end], self::SEPARATORS, true) && isset($videos[substr($stem, 0, $end)])) {
+                return substr($stem, 0, $end);
             }
         }
 
-        return $owner;
+        return null;
     }
 
     /**

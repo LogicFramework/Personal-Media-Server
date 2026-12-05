@@ -1,6 +1,6 @@
 # Deployment
 
-Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1); the aaPanel templates, worker, streamer and doctor command do not yet.
+Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1), including the streamer, job worker and scheduler; the aaPanel templates and doctor command do not yet.
 
 ## Layout
 
@@ -10,13 +10,14 @@ compose.yaml  .env.example
 docker/php/                          # development image
 docker/nginx/                        # development server block and paths
 deploy/nginx/                        # shared includes
+deploy/backup/                       # backup and restore script, Compose services
 tools/                               # requirements.txt, guessit_batch.py
 deploy/aapanel/                      # planned: supervisor and cron templates
 ```
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python) and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python), `pms.scanIgnore` (comma-separated wildcards a scan leaves out, for example `*.part.*,extras/*`) and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|
@@ -33,9 +34,9 @@ Production uses the names below in `.env`. When passing them as real environment
 
 | File | Context | Contents |
 |---|---|---|
-| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted |
+| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted; HSTS and fallback policy variables |
 | `deploy/nginx/pms.conf` | `server` | Front controller, `/stream/`, blocked files |
-| `deploy/nginx/pms-headers.conf` | included | Noindex and security headers |
+| `deploy/nginx/pms-headers.conf` | included | Noindex, security headers, HSTS over TLS, fallback Content Security Policy |
 | `deploy/nginx/pms-internal.conf` | `location` | `internal`, CORS, MIME types and transfer settings for media and cache |
 
 Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
@@ -69,7 +70,8 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 | `php` | PHP 8.4 FPM, Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
 | `db` | PostgreSQL 18, named volume |
 | `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
-| `worker` | Planned: same image, added when its commands exist |
+| `worker` | Same image, runs `spark jobs:work` as `www-data` ([Background jobs](#background-jobs)) |
+| `scheduler` | Same image, runs `spark jobs:schedule` at the start of every minute as `www-data`; replaces cron |
 
 - Media is mounted `:ro`. Without `PMS_MEDIA_PATH` it is an empty named volume. Keep a real media folder **outside** the repository, which is mounted writable.
 - Dependencies, `writable/` and the cache are named volumes. Logs: `docker compose exec php ls writable/logs`.
@@ -78,44 +80,45 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 
 ### Test database
 
-Database tests run on PostgreSQL and wipe their database. Until `compose.yaml` provides it, create `compose.override.yaml` (ignored by Git, read automatically by Compose):
-
-```yaml
-services:
-  php:
-    environment:
-      database_tests_hostname: db
-      database_tests_database: pms_test
-      database_tests_username: pms
-      database_tests_password: ${PMS_DB_PASSWORD}
-      database_tests_DBDriver: Postgre
-      database_tests_DBPrefix: ""
-      database_tests_port: 5432
-      database_tests_charset: utf8
-```
-
-Then recreate the containers and create the database once:
+Database tests run on PostgreSQL and wipe their database, `pms_test` (see above for older volumes). `compose.yaml` configures the connection:
 
 ```
-docker compose up -d --wait
-docker compose exec db psql -U pms -d pms -c "CREATE DATABASE pms_test OWNER pms;"
 docker compose exec php vendor/bin/phpunit
 ```
 
 ### Background jobs
 
-There is no `worker` service yet. After `php spark migrate --all`, run the commands by hand:
+The `worker` and `scheduler` services run the queue. The image holds the tools jobs call (FFprobe, FFmpeg, Python with GuessIt), and media stays mounted read-only.
 
-```
-docker compose exec -u www-data php php spark jobs:work
-docker compose exec -u www-data php php spark jobs:schedule
-```
+- Until `php spark migrate --all` has run, both log database errors: the worker exits and is restarted by Compose, and the scheduler tries again the next minute. After the first migration the worker can take up to a minute to come back; `docker compose restart worker` skips the wait.
+- The worker loads code and configuration when it starts. After changing code or configuration that jobs use, run `docker compose restart worker`. The scheduler starts a new process each minute and needs no restart.
+- Follow them with `docker compose logs -f worker scheduler`.
+- One worker runs by default. More are safe (`docker compose up -d --scale worker=2 --wait`).
+- To serve another queue or drain it once, run a second worker by hand: `docker compose exec -u www-data php php spark jobs:work --queue <name> --stop-when-empty`.
+
+How the commands behave, in Docker and natively:
 
 - `jobs:work` serves the queue `default`; `--queue a,b` selects others. `--stop-when-empty`, `--max-jobs` and `--sleep` are optional.
-- On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it; a killed job is recovered after 300 s.
+- On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it (Compose allows 60 s); a killed job is recovered after 300 s.
 - A worker exits with an error when the database goes away. The process manager must restart it.
-- `jobs:schedule` belongs in cron, once a minute. It also recovers stale jobs and prunes old ones.
+- `jobs:schedule` runs once a minute. It also recovers stale jobs and prunes old ones.
 - Both need the `pcntl` extension for clean shutdown (Linux).
+
+### Libraries
+
+There is no administration page yet; libraries are managed with spark (as `www-data`):
+
+```
+php spark library:create "Movies" movies --every 360
+php spark library:add-folder <library id> <root key> [path below the root]
+php spark library:scan <library id> [--full] [--accept-empty]
+php spark library:list
+php spark library:purge-missing <library id>
+php spark library:remove-folder <folder id> [--delete-entries]
+php spark library:delete <library id> [--delete-entries]
+```
+
+`library:scan` only queues: a `jobs:work` process runs it, and `jobs:schedule` queues the `--every` scans. A folder that is unavailable or suddenly empty changes nothing; use `--accept-empty` only after deliberately emptying it. These commands never change media files.
 
 ## aaPanel (production)
 
@@ -126,16 +129,48 @@ docker compose exec -u www-data php php spark jobs:schedule
 5. Create the site with document root `public/`; include `pms.conf`; set up TLS (DNS-01).
 6. Deploy code, `composer install --no-dev`, create `.env`, run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
 7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
-8. Run the two long-running commands under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry.
+8. Run the two long-running commands, `stream:supervise` and `jobs:work`, under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry for `jobs:schedule` ([Worker and scheduler](#worker-and-scheduler)).
 9. Run `php spark pms:doctor`.
+
+### Worker and scheduler
+
+The native equivalent of the `worker` and `scheduler` services. Paths, the user name `www` and the way aaPanel stores these entries are assumptions **(validate)**.
+
+Supervisor program for the worker:
+
+```ini
+[program:pms-worker]
+command=/www/server/php/84/bin/php spark jobs:work
+directory=/www/wwwroot/pms
+user=www
+numprocs=1
+autostart=true
+autorestart=true
+; Keep retrying while PostgreSQL is unavailable instead of giving up.
+startsecs=5
+startretries=1000
+stopsignal=TERM
+; Time to finish or hand back the job in hand.
+stopwaitsecs=60
+```
+
+Cron entry for the scheduler, once a minute. It must run as the same user as the worker, so that log files stay writable; in root's crontab:
+
+```
+* * * * * su -s /bin/sh www -c 'cd /www/wwwroot/pms && /www/server/php/84/bin/php spark jobs:schedule' >/dev/null 2>&1
+```
+
+The worker's PATH must find `ffmpeg` and `ffprobe`, or set `pms.ffmpegPath` and `pms.ffprobePath`; set `pms.pythonPath` to the virtualenv's Python. Restart the program after every update.
 
 ### aaPanel points to verify on the real server
 
-- `disable_functions` in the **CLI** configuration must allow `proc_open` and pcntl functions; FPM may keep them disabled.
+- `disable_functions` in the **CLI** configuration must allow `proc_open`, pcntl functions and `posix_kill`; FPM may keep them disabled.
+- The stream supervisor expects util-linux `setpriv` with `--pdeathsig` ([STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode)); a log warning at the first stream means it is not usable.
 - `zend.exception_ignore_args = On` in the PHP configuration.
 - `open_basedir` (and the site's `.user.ini`) must include the application, cache and media roots where PHP checks files.
 - The web user, worker user and media permissions line up.
 - Panel updates or site regeneration do not overwrite the Nginx include.
+- The panel adds no HSTS or other security header of its own to the site (each must appear once), and its static-file blocks do not use `add_header`, which would drop ours **(validate)**.
 - PostgreSQL version and extension availability.
 - Do not expose the aaPanel interface or PostgreSQL to untrusted networks.
 
@@ -156,7 +191,84 @@ Back up → fetch release → `composer install --no-dev` → `php spark migrate
 
 ## Backups
 
-Nightly `pg_dump`, `.env` (stored securely) and uploaded avatars. Cache and downloaded artwork can be rebuilt. Test a restore before 1.0. PMS never backs up or touches media.
+`deploy/backup/pms-backup.sh` does backup, verification and restore, in Docker and natively. PMS never backs up or touches media.
+
+| Saved | Contents |
+|---|---|
+| `database.dump` | `pg_dump` custom format: accounts, profiles, PIN hashes, settings, jobs, audit events and every later table |
+| `uploads.tar.gz` | `writable/uploads` (uploaded avatars and other files that cannot be rebuilt; anything new of that kind belongs there) |
+| `config.tar.gz` | `.env` (including `encryption.key`), `compose.override.yaml` if present, and the files in `PMS_BACKUP_EXTRA_FILES` |
+| `manifest.txt`, `SHA256SUMS` | Format, time, PostgreSQL version, applied migrations, checksums |
+
+Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, application code (it comes from the release), and the rows of `ci_sessions` and `playback_sessions`, so a restore cannot revive a sign-in or playback grant that ended after the backup. Everyone signs in again. Other changes made after the backup are lost too, including password and PIN changes: the old ones apply again.
+
+- Each backup is a directory `pms-<UTC time>` inside `PMS_BACKUP_PATH`. It appears under that name only when complete and checked. The newest 14 are kept (`PMS_BACKUP_KEEP`; 0 keeps all).
+- The folder must exist. The script refuses one inside a media root (`pms.mediaRoots`, also through symlinks or another mount) or inside the application directory.
+- **A backup is as secret as the server.** It is not encrypted. Directories and files are created for their owner only; keep the folder away from web roots, shares and repositories, and encrypt copies that leave the machine. Without `.env` a restored installation cannot decrypt values encrypted with the old `encryption.key`.
+- Copy backups to another disk or machine; PMS does not do that.
+
+### Docker
+
+Set `PMS_BACKUP_PATH` (in `.env` or the shell) to an existing folder outside the repository and the media folder. The extra Compose file adds one-off `backup` and `restore` services based on the database image. Use the same `-p` project name as for the stack, if any.
+
+```
+docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup
+docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup verify /backup/pms-<time>
+```
+
+Restore (first stop everything that uses the database):
+
+```
+docker compose stop nginx php streamer worker scheduler
+docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm restore /backup/pms-<time> --yes --replace
+docker compose up -d --wait
+docker compose exec -u www-data php php spark migrate --all
+```
+
+- On a new machine, first take `.env` out of `config.tar.gz` (`tar -xzf config.tar.gz` in a private folder), place it in the repository root, then `docker compose up -d --wait db php` to create the database and volumes. `--replace` is not needed for an empty database.
+- Docker Desktop **creates** a missing `PMS_BACKUP_PATH` folder instead of failing, so check the spelling: a new path under the media folder would leave an empty directory there (the script still writes nothing into it). Linux Docker Engine should refuse a missing folder **(validate)**.
+- On Windows the owner-only file modes do not restrict other Windows users; restrict the folder itself.
+- The services protect the media root `main`. A media root added only in `compose.override.yaml` must also be added to `pms_mediaRoots` and mounted in `compose.backup.yaml`.
+
+### Native (aaPanel)
+
+Not yet run on a server **(validate)**. Needs `sh`, GNU coreutils and tar, and `pg_dump`, `pg_restore` and `psql` at least as new as the server; if they are not on `PATH`, set `PMS_PG_BIN` (aaPanel probably uses `/www/server/pgsql/bin`). The database settings and media roots are read from `.env`.
+
+Create the folder once, then add a nightly cron or aaPanel scheduled task for `root`:
+
+```
+install -d -m 700 /www/backup/pms
+PMS_BACKUP_PATH=/www/backup/pms PMS_BACKUP_EXTRA_FILES=/path/to/pms-paths.conf sh /www/wwwroot/pms/deploy/backup/pms-backup.sh backup
+```
+
+List in `PMS_BACKUP_EXTRA_FILES` (colon separated) the hand-written files outside the application: the Nginx site configuration and media paths file, supervisor or systemd units. Make sure a failed run is noticed; the script exits non-zero.
+
+Restore: stop the site (PHP-FPM), worker, scheduler and streamer, then
+
+```
+sh /www/wwwroot/pms/deploy/backup/pms-backup.sh restore /www/backup/pms/pms-<time> --yes --replace
+php spark migrate --all
+```
+
+For a new server: install as in [aaPanel](#aapanel-production) up to the empty database and its extensions, deploy the code, take `.env` and the other files out of `config.tar.gz` and put them in place by hand (the script never overwrites configuration), restore, migrate, start. Run the restore as `root` or the web user, and check that the web user owns `writable/uploads`.
+
+### What restore does
+
+1. Checks the files and checksums. Checksums detect damage, not deliberate changes: restore only backups you trust.
+2. Refuses without `--yes`, while other connections to the database exist, or on a non-empty database without `--replace`.
+3. Loads the database in one transaction; `--replace` first drops the application's objects in `public` (extensions stay). On any error nothing changes.
+4. Puts the saved uploads in place and keeps the former ones as `writable/uploads.before-restore-<time>`; delete that directory after checking.
+
+To roll back a failed update, check out the code the backup was made with (see the migrations in `manifest.txt`), then restore with `--replace`.
+
+### Rehearsals
+
+| Date | Environment | Result |
+|---|---|---|
+| 2026-12-05 | Docker Desktop 29.10.1 on Windows, PostgreSQL 18.7 | Backup, `down -v`, restore into new volumes: all table contents equal except the omitted sessions; uploaded test file identical and writable by the web user; sign-in and PIN profile selection work. `--replace` over changed data: equal again. Unprivileged database owner: backup and restore work. Forced error after the drops: rolled back, data and uploads unchanged. Refused: running stack, missing `--replace` or `--yes`, damaged copy, folder under the media or repository folder (also with different letter case). Native-style run reading a quoted `.env`: backup works |
+| — | aaPanel server | Open |
+
+The uploaded file was placed by hand: avatar upload does not exist yet. The data set was tiny, so timing says nothing about a real library.
 
 ## Capacity notes
 

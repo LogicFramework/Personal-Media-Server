@@ -13,5 +13,9 @@ interface ManagedProcess
     /** Null while running. */
     public function exitCode(): ?int;
 
+    /**
+     * Asks the program to end, then kills it. It can still be running afterwards
+     * when the kernel cannot end it yet.
+     */
     public function stop(): void;
 }
