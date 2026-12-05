@@ -2,6 +2,7 @@
 $entries = [
     'overview'  => '/admin',
     'users'     => '/admin/users',
+    'review'    => '/admin/review',
     'libraries' => '/libraries',
     'folders'   => '/admin/folders',
     'streams'   => '/admin/streams',

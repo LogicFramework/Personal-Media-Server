@@ -5,7 +5,6 @@ return [
     'tagline' => 'Filmele și serialele tale.',
     'home'    => [
         'title' => 'Acasă',
-        'empty' => 'Bibliotecile nu sunt configurate încă.',
     ],
     'nav' => [
         'skip'   => 'Sari la conținut',

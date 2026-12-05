@@ -15,32 +15,11 @@ use Modules\Library\Services\LibraryAccess;
  */
 class Catalog
 {
-    public const PAGE_SIZE = 60;
-
     public function __construct(
         private readonly TitleRepository $titles,
         private readonly LibraryAccess $access,
         private readonly FileMatching $files,
     ) {
-    }
-
-    /**
-     * @param TitleKind $kind movies or shows
-     * @param int       $page from 1; a page outside the list gives the nearest one
-     */
-    public function list(Actor $actor, TitleKind $kind, int $page = 1): TitleListing
-    {
-        $libraries = $this->visibleLibraries($actor);
-        $total     = $this->titles->count($kind, $libraries);
-        $pages     = max(1, (int) ceil($total / self::PAGE_SIZE));
-        $page      = max(1, min($page, $pages));
-
-        return new TitleListing(
-            $this->titles->page($kind, $libraries, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE),
-            $total,
-            $page,
-            $pages,
-        );
     }
 
     /**
@@ -104,6 +83,49 @@ class Catalog
     public function episodesOf(array $showIds): array
     {
         return $this->titles->episodes($showIds);
+    }
+
+    /**
+     * Which movie or show each title belongs to, itself for those. It trusts its
+     * caller: nothing about visibility is decided here.
+     *
+     * @param list<int> $titleIds
+     *
+     * @return array<int, array{top: int, kind: TitleKind}> by title id; unknown ids are absent
+     */
+    public function placesOf(array $titleIds): array
+    {
+        return $this->titles->places($titleIds);
+    }
+
+    /**
+     * Every episode of some shows in brief, for deriving their state. It trusts
+     * its caller.
+     *
+     * @param list<int> $showIds
+     *
+     * @return list<array{id: int, show: int, season: int, episode: int, filed: bool}> filed: a file is linked
+     */
+    public function episodeOutline(array $showIds): array
+    {
+        return $this->titles->outline($showIds);
+    }
+
+    /**
+     * Whether any file is linked to a movie, or to an episode of a show. It
+     * trusts its caller.
+     */
+    public function hasFiles(int $topId): bool
+    {
+        return $this->titles->hasFiles($topId);
+    }
+
+    /**
+     * @return array<int, int> title id of each season of a show that find() returned, by season number
+     */
+    public function seasonIds(Title $show): array
+    {
+        return $this->titles->seasonIds($show->id);
     }
 
     /**

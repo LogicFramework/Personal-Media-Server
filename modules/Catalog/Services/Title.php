@@ -27,7 +27,16 @@ final readonly class Title
         public ?string $overview = null,
         public ?int $tmdbId = null,
         public MetadataState $metadataState = MetadataState::Pending,
+        public ?float $rating = null,
+        public ?int $runtimeMs = null,
+        public ?string $contentRating = null,
     ) {
+    }
+
+    /** The year shown and filtered by: from the file name, otherwise from the release date. */
+    public function releaseYear(): ?int
+    {
+        return $this->year ?? ($this->releaseDate === null ? null : (int) substr($this->releaseDate, 0, 4));
     }
 
     /**
@@ -52,6 +61,9 @@ final readonly class Title
             $row['overview'] ?? null,
             $number('tmdb_id'),
             MetadataState::from($row['metadata_status'] ?? 'pending'),
+            isset($row['rating']) ? (float) $row['rating'] : null,
+            isset($row['runtime_ms']) ? (int) $row['runtime_ms'] : null,
+            $row['content_rating'] ?? null,
         );
     }
 }

@@ -47,6 +47,30 @@ final class ViewingApiTest extends ActivityTestCase
         $this->assertSame($aspen['id'], $this->continueList()[0][0]);
     }
 
+    public function testTheLatestEntriesAreTheFirstOfTheWholeList(): void
+    {
+        $movies = [$this->movie('Aspen'), $this->movie('Birch'), $this->movie('Cedar')];
+        $shows  = [$this->show('Ember', ['1x1', '1x2']), $this->show('Finch', ['1x1']), $this->show('Grove', ['1x1', '1x2'])];
+        $this->watchAs($this->ana);
+        $this->watch($movies[0]['file'], 100_000);
+        $this->watch($shows[0]['files']['1x1'], 590_000);
+        $this->watch($movies[1]['file'], 590_000);
+        // A show watched to its end gives no entry, so more shows must be looked at.
+        $this->watch($shows[1]['files']['1x1'], 590_000);
+        $this->watch($shows[2]['files']['1x1'], 200_000);
+        $this->watch($movies[2]['file'], 300_000);
+        $this->watch($shows[0]['files']['1x2'], 100_000);
+
+        $profile = $this->profiles[(int) $this->ana->id]->id;
+        $actor   = $this->actorOf($this->ana);
+        $whole   = service('viewing')->continueWatching($actor, $profile, 1, 50)['data'];
+        $this->assertCount(4, $whole);
+
+        foreach ([1, 2, 3, 4, 20] as $limit) {
+            $this->assertSame(array_slice($whole, 0, $limit), service('viewing')->continueLatest($actor, $profile, $limit), "limit {$limit}");
+        }
+    }
+
     public function testTheNextEpisodeSkipsMissingOnesAndTheFileJustPlayed(): void
     {
         $show = $this->show('Ember', ['1x1+1x2', '1x3', '1x4', '0x1']);

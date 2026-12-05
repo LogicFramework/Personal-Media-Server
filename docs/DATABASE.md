@@ -134,7 +134,7 @@ Scan rules (`modules/Library`):
 | metadata_fetched_at | timestamptz null | drives the six-month refresh; null on a season or episode not looked up yet |
 | added_at | timestamptz | |
 
-Created so far: all columns above. The trigram index arrives with search.
+Created so far: all columns above. Search folds names with `public.pms_fold(text)`, an immutable SQL function for `unaccent(lower(…))`, and has GIN trigram indexes on `pms_fold(search_name)` and `pms_fold(original_name)`. A part of a name matches; from four characters on also a name whose `word_similarity` to the text is at least 0.4, which forgives typos (threshold chosen on the test examples, untuned **(validate)** against a real library).
 
 Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `season_number`) for seasons; unique (`parent_id`, `episode_number`) for episodes; unique (`library_id`, `kind`, `tmdb_id`) for movies and shows. Indexes: GIN trigram on `search_name`; (`kind`, `sort_name`); (`kind`, `added_at`); `parent_id`.
 
@@ -173,7 +173,7 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **people** (`tmdb_id` unique, `name`, `fetched_at`), **credits** (`title_id`, `person_id`, `role` = `actor`/`director`/`writer`, `character_name`, `position`). Movies and shows: directors, writers and the first 30 actors.
 
-**images**: `title_id` (cascade), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name` null until downloaded (below `pms.cachePath`), `width`, `height`, `attempted_at`, `fetched_at`. Unique (`title_id`, `kind`). Portraits of people, with a `person_id`, arrive with the detail pages (T5.3).
+**images**: `title_id` (cascade), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name` null until downloaded (below `pms.cachePath`), `width`, `height`, `attempted_at`, `fetched_at`. Unique (`title_id`, `kind`). Portraits of people, with a `person_id`, are not built: the cast shows initials. Actor search uses a GIN trigram index on `public.pms_fold(people.name)`.
 
 ## Activity
 
@@ -181,7 +181,7 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
-**favorites**, **watchlist_items** (not created yet): primary key (`profile_id`, `title_id`), `created_at`. Movies and shows.
+**favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
 
 All activity rows cascade from the profile and from the title. Titles are deleted only with their library, never by a scan or a purge, so a missing or purged file leaves activity untouched (LIB-05, LIB-06).
 

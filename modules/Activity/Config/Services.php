@@ -8,7 +8,9 @@ use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Modules\Activity\Listeners\MoveActivity;
 use Modules\Activity\Repositories\HistoryRepository;
+use Modules\Activity\Repositories\ListRepository;
 use Modules\Activity\Repositories\ProgressRepository;
+use Modules\Activity\Services\ListService;
 use Modules\Activity\Services\ProgressService;
 use Modules\Activity\Services\Rules\ContinueWatching;
 use Modules\Activity\Services\Rules\ManualMarking;
@@ -16,6 +18,7 @@ use Modules\Activity\Services\Rules\NextEpisode;
 use Modules\Activity\Services\Rules\ProgressRecorder;
 use Modules\Activity\Services\Rules\ProgressRules;
 use Modules\Activity\Services\Rules\StateAggregator;
+use Modules\Activity\Services\StateOverview;
 use Modules\Activity\Services\TitleSets;
 use Modules\Activity\Services\ViewingService;
 
@@ -62,12 +65,35 @@ class Services extends BaseService
         );
     }
 
+    public static function profileLists(bool $getShared = true): ListService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('profileLists');
+        }
+
+        return new ListService(service('catalog'), new ListRepository(Database::connect()));
+    }
+
+    public static function stateOverview(bool $getShared = true): StateOverview
+    {
+        if ($getShared) {
+            return static::getSharedInstance('stateOverview');
+        }
+
+        return new StateOverview(service('catalog'), new ProgressRepository(Database::connect()), new StateAggregator());
+    }
+
     public static function moveActivity(bool $getShared = true): MoveActivity
     {
         if ($getShared) {
             return static::getSharedInstance('moveActivity');
         }
 
-        return new MoveActivity(new ProgressRepository(Database::connect()), new HistoryRepository(Database::connect()));
+        return new MoveActivity(
+            new ProgressRepository(Database::connect()),
+            new HistoryRepository(Database::connect()),
+            new ListRepository(Database::connect()),
+            service('catalog'),
+        );
     }
 }

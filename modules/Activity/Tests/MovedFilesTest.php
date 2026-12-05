@@ -7,6 +7,7 @@ namespace Modules\Activity\Tests;
 use CodeIgniter\Events\Events;
 use Config\Services;
 use Modules\Activity\Config\Activity;
+use Modules\Activity\Services\ProfileList;
 use Modules\Catalog\Events\TitlesReplaced;
 use Modules\Catalog\Tests\Support\CatalogTestCase;
 use Modules\Identity\Services\AccountService;
@@ -34,7 +35,7 @@ final class MovedFilesTest extends CatalogTestCase
 
         config(Activity::class)->recordAfterSeconds = 5;
 
-        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'moveActivity', 'accounts', 'profiles', 'libraryAccess'] as $name) {
+        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'profileLists', 'moveActivity', 'accounts', 'profiles', 'libraryAccess'] as $name) {
             Services::resetSingle($name);
         }
 
@@ -207,6 +208,74 @@ final class MovedFilesTest extends CatalogTestCase
         $movie = service('catalogCorrection')->assignMovie((int) $this->rows()['Unclear (2003).mkv']['id'], 'Northbound', 2003, 1);
 
         $this->assertSame(30_000, $this->resumeAt($movie));
+    }
+
+    public function testListsFollowAMovieRenamedIntoAnotherOne(): void
+    {
+        $this->file('movies/Aspen (2001) 1080p.mkv', 'big');
+        $this->file('movies/Birch (2001) 720p.mkv', 'small');
+        $library = $this->filled();
+        $target  = $this->titleId('Aspen');
+        $this->keep(ProfileList::Favorites, $this->titleId('Birch'));
+        $this->keep(ProfileList::Watchlist, $this->titleId('Birch'), $this->other);
+        $this->keep(ProfileList::Watchlist, $target, $this->other);
+
+        rename($this->root . '/movies/Birch (2001) 720p.mkv', $this->root . '/movies/Aspen (2001) 720p.mkv');
+        $this->catalogue($library);
+
+        $this->assertSame([[$target], []], [$this->kept(ProfileList::Favorites), $this->kept(ProfileList::Watchlist)]);
+        $this->assertSame([[], [$target]], [$this->kept(ProfileList::Favorites, $this->other), $this->kept(ProfileList::Watchlist, $this->other)]);
+    }
+
+    public function testListsFollowARenamedShowFolderOnlyOnceNothingIsLeft(): void
+    {
+        $this->file('tv/Embr/Season 1/Embr S01E01.mkv', 'one');
+        $this->file('tv/Embr/Season 1/Embr S01E02.mkv', 'two');
+        $library = $this->shows();
+        $this->catalogue($library);
+        $old = $this->titleId('Embr', 'show');
+        $this->keep(ProfileList::Favorites, $old);
+        $this->keep(ProfileList::Watchlist, $old, $this->other);
+        mkdir($this->root . '/tv/Ember/Season 1', recursive: true);
+
+        rename($this->root . '/tv/Embr/Season 1/Embr S01E01.mkv', $this->root . '/tv/Ember/Season 1/Ember S01E01.mkv');
+        $this->catalogue($library);
+
+        // One episode is still there: the show keeps its place.
+        $this->assertSame([$old], $this->kept(ProfileList::Favorites));
+
+        rename($this->root . '/tv/Embr/Season 1/Embr S01E02.mkv', $this->root . '/tv/Ember/Season 1/Ember S01E02.mkv');
+        $this->catalogue($library);
+
+        $new = $this->titleId('Ember', 'show');
+        $this->assertSame([$new], $this->kept(ProfileList::Favorites));
+        $this->assertSame([$new], $this->kept(ProfileList::Watchlist, $this->other));
+        $this->assertSame([], $this->kept(ProfileList::Watchlist));
+    }
+
+    public function testListsFollowWhenAPersonMergesTwoMovies(): void
+    {
+        $this->file('movies/Northbound (2003).mkv', 'north');
+        $this->file('movies/North Bound (2003).mkv', 'again');
+        $this->filled();
+        $from = $this->titleId('North Bound');
+        $into = $this->titleId('Northbound');
+        $this->keep(ProfileList::Favorites, $from);
+
+        service('catalogCorrection')->merge($from, $into);
+
+        $this->assertSame([$into], $this->kept(ProfileList::Favorites));
+    }
+
+    private function keep(ProfileList $list, int $titleId, ?int $profile = null): void
+    {
+        service('profileLists')->set($this->actor, $profile ?? $this->profile, $list, $titleId, true);
+    }
+
+    /** @return list<int> */
+    private function kept(ProfileList $list, ?int $profile = null): array
+    {
+        return array_keys(service('profileLists')->addedAt($profile ?? $this->profile, $list));
     }
 
     private function filled(): Library

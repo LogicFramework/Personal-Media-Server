@@ -3,9 +3,8 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', 'Home::index', ['filter' => 'profile']);
-$routes->get('search', 'Home::search', ['filter' => 'profile']);
-$routes->get('my-list', 'Home::myList', ['filter' => 'profile']);
+
+// Home, the lists, title pages, search and My List are pages of the Browse module.
 
 // Design preview with sample data; answers 404 unless Config\Pms::$uiPreview is on.
 $routes->get('preview', 'Preview::home', ['filter' => 'profile']);

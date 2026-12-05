@@ -107,6 +107,7 @@ return [
         'sections' => [
             'overview' => 'Overview',
             'users' => 'Accounts',
+            'review' => 'Review queue',
             'libraries' => 'Libraries',
             'folders' => 'Folder access',
             'streams' => 'Streams',
