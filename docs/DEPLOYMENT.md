@@ -216,10 +216,10 @@ docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm bac
 docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup verify /backup/pms-<time>
 ```
 
-Restore (stop everything that uses the database, `worker` and `scheduler` too where present):
+Restore (first stop everything that uses the database):
 
 ```
-docker compose stop nginx php streamer
+docker compose stop nginx php streamer worker scheduler
 docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm restore /backup/pms-<time> --yes --replace
 docker compose up -d --wait
 docker compose exec -u www-data php php spark migrate --all
