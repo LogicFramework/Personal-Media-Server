@@ -22,6 +22,13 @@ return [
             'noArgon' => 'indisponibil; parolele și PIN-urile au nevoie de el',
             'argsInTraces' => 'Oprit; porniți-l ca urmele erorilor să nu poată conține secrete',
         ],
+        'basedir' => [
+            'name' => 'open_basedir în {0}',
+            'commandName' => 'open_basedir în PHP din linia de comandă',
+            'none' => 'nicio restricție în PHP din linia de comandă sau într-un .user.ini; setările PHP-FPM și Nginx nu se văd de aici',
+            'allows' => 'permite aplicația, cache-ul și folderele media',
+            'blocks' => 'nu permite: {0}',
+        ],
         'database' => [
             'connection' => 'Bază de date',
             'connected' => 'conectată',

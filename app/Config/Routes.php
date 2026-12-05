@@ -12,4 +12,7 @@ $routes->get('preview', 'Preview::home', ['filter' => 'profile']);
 $routes->get('preview/movies', 'Preview::movies', ['filter' => 'profile']);
 $routes->get('preview/titles/(:segment)', 'Preview::title/$1', ['filter' => 'profile']);
 
+// Version, licenses and the TMDB attribution (MET-03).
+$routes->get('about', 'About::index');
+
 $routes->get('ping', 'Ping::index');

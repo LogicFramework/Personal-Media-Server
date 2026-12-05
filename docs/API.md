@@ -34,7 +34,9 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 ## Catalog
 
-Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. The endpoints below are not built yet.
+Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. `/about` (account) shows the license, the components and the TMDB attribution.
+
+`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. Access with a playback grant is not built yet (Cast, T7). The other endpoints below are not built yet.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -205,6 +207,11 @@ HTML pages with form posts; they need a selected profile. Ownership rules: [SECU
 | POST | `/libraries/{id}/sharing`, `/purge-missing`, `/delete` | Share, purge missing entries, delete |
 | GET, POST | `/admin/folders` | Administrator: list and give folders |
 | POST | `/admin/folders/{id}/delete` | Administrator: take a folder away |
+| GET | `/admin/review` | Administrator: movies and shows waiting for a record (`?page=`) |
+| GET | `/admin/titles/{id}/match` | Administrator: one movie or show; `?q=` and `?year=` search TMDB |
+| POST | `/admin/titles/{id}/match`, `/merge`, `/no-record`, `/automatic`, `/edit` | Choose a record (`tmdb_id`), merge into `into`, no record, withdraw corrections, keep a typed name and description |
+| GET | `/admin/files`, `/admin/files/{id}` | Administrator: files to look at and ignored ones; one file |
+| POST | `/admin/files/{id}/movie`, `/episodes`, `/ignore`, `/recognize` | Say what a file is, ignore it, or hand it back to recognition |
 
 ## Administration pages (`/admin`, admin)
 

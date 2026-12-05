@@ -8,6 +8,7 @@ use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\HealthCheck;
 use Modules\Admin\Health\PhpRuntime;
+use Modules\Admin\Health\Text;
 use Modules\Library\Support\OpenBasedir;
 
 /**
@@ -42,7 +43,7 @@ final class OpenBasedirCheck implements HealthCheck
         $command = $this->php->openBasedir();
 
         if ($command !== '') {
-            $results[] = $this->judge(lang('Admin.doctor.basedir.command'), $command, false);
+            $results[] = $this->judge(Text::of('Admin.doctor.basedir.commandName'), $command, false);
         }
 
         foreach ([$this->publicIni, $this->projectIni] as $file) {
@@ -50,12 +51,12 @@ final class OpenBasedirCheck implements HealthCheck
 
             // PHP does not read the one above the document root by itself.
             if ($setting !== '') {
-                $results[] = $this->judge($file, $setting, $file !== $this->publicIni);
+                $results[] = $this->judge(Text::of('Admin.doctor.basedir.name', [$file]), $setting, $file !== $this->publicIni);
             }
         }
 
         return $results === []
-            ? [CheckResult::ok($this->label(), lang('Admin.doctor.basedir.none'))]
+            ? [CheckResult::ok($this->label(), Text::of('Admin.doctor.basedir.none'))]
             : $results;
     }
 
@@ -67,9 +68,8 @@ final class OpenBasedirCheck implements HealthCheck
         return $values === false ? '' : trim((string) ($values['open_basedir'] ?? ''), " \t\"'");
     }
 
-    private function judge(string $source, string $setting, bool $uncertain): CheckResult
+    private function judge(Text $name, string $setting, bool $uncertain): CheckResult
     {
-        $name = lang('Admin.doctor.basedir.name', [$source]);
         // PHP compares paths with their links resolved.
         $entries = implode(PATH_SEPARATOR, array_map(
             fn (string $entry): string => $this->files->realPath($entry) ?? $entry,
@@ -84,10 +84,10 @@ final class OpenBasedirCheck implements HealthCheck
         }
 
         if ($blocked === []) {
-            return CheckResult::ok($name, lang('Admin.doctor.basedir.allows'));
+            return CheckResult::ok($name, Text::of('Admin.doctor.basedir.allows'));
         }
 
-        $detail = lang('Admin.doctor.basedir.blocks', [implode(', ', $blocked)]);
+        $detail = Text::of('Admin.doctor.basedir.blocks', [implode(', ', $blocked)]);
 
         return $uncertain ? CheckResult::warning($name, $detail) : CheckResult::failed($name, $detail);
     }

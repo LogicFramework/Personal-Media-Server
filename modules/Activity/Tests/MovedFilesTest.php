@@ -34,7 +34,7 @@ final class MovedFilesTest extends CatalogTestCase
 
         config(Activity::class)->recordAfterSeconds = 5;
 
-        foreach (['catalog', 'watchProgress', 'viewing', 'moveActivity', 'accounts', 'profiles', 'libraryAccess'] as $name) {
+        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'moveActivity', 'accounts', 'profiles', 'libraryAccess'] as $name) {
             Services::resetSingle($name);
         }
 
@@ -182,6 +182,31 @@ final class MovedFilesTest extends CatalogTestCase
         $this->file('movies/Northbound (2003).mkv', 'another copy');
         $this->catalogue($library);
         $this->assertCount(2, service('viewing')->continueWatching($this->actor, $this->profile, 1, 50)['data']);
+    }
+
+    public function testProgressFollowsWhenAPersonMergesTwoMovies(): void
+    {
+        $this->file('movies/Northbound (2003).mkv', 'north');
+        $this->file('movies/North Bound (2003).mkv', 'again');
+        $this->filled();
+        $from = $this->titleId('North Bound');
+        $into = $this->titleId('Northbound');
+        $this->play('North Bound (2003).mkv', 30_000);
+
+        service('catalogCorrection')->merge($from, $into);
+
+        $this->assertSame(30_000, $this->resumeAt($into));
+    }
+
+    public function testProgressFollowsWhenAPersonSaysWhatAFileIs(): void
+    {
+        $this->file('movies/Unclear (2003).mkv', 'north');
+        $this->filled();
+        $this->play('Unclear (2003).mkv', 30_000);
+
+        $movie = service('catalogCorrection')->assignMovie((int) $this->rows()['Unclear (2003).mkv']['id'], 'Northbound', 2003, 1);
+
+        $this->assertSame(30_000, $this->resumeAt($movie));
     }
 
     private function filled(): Library

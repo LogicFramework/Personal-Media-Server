@@ -62,13 +62,16 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 ## Phase 4 — Metadata and correction
 
-- [ ] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
-  Client built and faked in tests (`modules/Metadata`). Open: confirm against the catalog once it exists, and one run with a real token.
-- [ ] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
-  Scoring built and tested. Open: storing matches and the review queue (needs `Catalog` and `Jobs`).
+- [x] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
+  Client and `fetch_metadata` job (`modules/Metadata`); outage, rate limit and rejected token tested against a scanned catalog. Not yet run with a real token **(validate)**.
+- [x] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
+  Matches and candidates stored; queue listed with `metadata:review`. Choosing a candidate and the web screen: T4.5. Thresholds untuned **(validate)**.
 - [ ] **T4.3** Local artwork and attribution (MET-02/03). **AC:** no browser request to TMDB; notice and logo on About.
-- [ ] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
-- [ ] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
+  *Status 2026-12-05:* artwork downloaded and served locally (delivery checked through Nginx in Docker); pages reference no TMDB address; About shows the notice. Open: add the unmodified official logo as `public/assets/vendor/tmdb/tmdb-logo.svg` (from themoviedb.org/about/logos-attribution); About shows it once the file exists.
+- [x] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
+  Refresh after 150 days, deletion after 175, run by `schedule_metadata`; tested by ageing the stored times with TMDB reachable and not. Backups are outside the job's reach.
+- [x] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
+  Pages `/admin/review` and `/admin/files`; tested against real scans with a pretend TMDB. Not built: applying a correction to a whole folder at once.
 
 ## Phase 5 — Browsing
 

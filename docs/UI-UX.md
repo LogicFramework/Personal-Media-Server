@@ -54,7 +54,7 @@ Show → season → episode → player
 
 Admin is built as pages under the account menu with a row of section links: Overview, Accounts, Libraries, Folder access, Streams, Jobs and scans, Settings, Health. Destructive forms are folded away and ask for the password when it was not entered recently. The Review queue is not built.
 
-Built so far: Movies and Shows as plain grids by name with numbered pages, and a plain title page with files (versions, parts) or seasons and episodes; no artwork, filters or actions yet.
+Built so far: Movies and Shows as plain grids by name with numbered pages and posters; a plain title page with poster, original name, overview and files (versions, parts) or seasons and episodes; About, reached from the profile menu. No backdrops, genres, cast, filters, actions or review screen yet.
 
 ## Casting on the phone
 
@@ -89,6 +89,8 @@ Built (T6.4), reached with *Play* beside each readable file on a library page: p
 ## Review queue (manual correction)
 
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.
+
+Built so far (T4.5), administrators only, linked from the account menu and from each title page: a list of titles to decide and one of files to look at or ignored; per title the stored candidates, a TMDB search, a record number, merging two titles, name and description, "no record" and "withdraw all corrections"; per file the movie or episodes it holds, ignore and recognize again. Candidates have no pictures (the browser never asks TMDB). Not built: parsed guess beside the candidates, and applying one correction to a whole folder.
 
 ## External sources (optional module, not implemented)
 

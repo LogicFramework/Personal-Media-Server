@@ -8,6 +8,8 @@ use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Catalog\Services\Artwork;
+use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Identity\Services\AccountService;
 use Modules\Library\Services\Actor;
@@ -59,19 +61,23 @@ class CatalogController extends BaseController
             'item'    => $title,
             'files'   => $files,
             'seasons' => $seasons,
+            'correct' => $actor->isAdmin,
+            'poster'  => service('titleArtwork')->urls([$title->id], Artwork::POSTER)[$title->id] ?? null,
         ]);
     }
 
     private function listing(TitleKind $kind, string $nav, string $symbol): string
     {
-        $page = $this->request->getGet('page');
+        $page    = $this->request->getGet('page');
+        $listing = service('catalog')->list($this->actor(), $kind, is_string($page) ? (int) $page : 1);
 
         return view('Modules\Catalog\Views\list', [
             'title'   => lang('App.nav.' . $nav),
             'heading' => lang('App.nav.' . $nav),
             'nav'     => $nav,
             'symbol'  => $symbol,
-            'listing' => service('catalog')->list($this->actor(), $kind, is_string($page) ? (int) $page : 1),
+            'listing' => $listing,
+            'posters' => service('titleArtwork')->urls(array_map(static fn (Title $t): int => $t->id, $listing->titles), Artwork::POSTER),
         ]);
     }
 

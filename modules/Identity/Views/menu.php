@@ -19,6 +19,10 @@
                 <li><a class="dropdown-item" href="/admin"><?= esc(lang('Admin.web.title')) ?></a></li>
             <?php endif ?>
         <?php endif ?>
+        <?php if ($profile !== null && auth()->user()->inGroup(\Modules\Identity\Services\AccountService::ROLE_ADMIN)): ?>
+            <li><a class="dropdown-item" href="/admin/review"><?= esc(lang('Catalog.correction.review')) ?></a></li>
+        <?php endif ?>
+        <li><a class="dropdown-item" href="/about"><?= esc(lang('App.about.title')) ?></a></li>
         <li><hr class="dropdown-divider"></li>
         <li>
             <form method="post" action="/logout">

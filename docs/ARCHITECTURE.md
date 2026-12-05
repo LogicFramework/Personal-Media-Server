@@ -59,12 +59,13 @@ Rules:
 - Dependencies point only in the direction listed; no cycles. `Library` announces changes through CodeIgniter Events, which `Catalog` consumes.
 - Controllers are thin. Business rules live in services. Database access lives in models/repositories.
 - A module reads another module's data through its services, not its tables.
+- Where a module shows something from one that depends on it, it declares the interface and the other registers an implementation through its `Config/Registrar.php`: `Catalog` declares `Artwork`, `Metadata` provides it.
 - Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
 - `Sources` is optional: no core module depends on it, and `Admin` shows its pages only when it is enabled. Its seams are `SourceAdapter`, `AiProvider` and `Fetcher`.
 
 ## 4. Key flows
 
-**Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → `fetch_metadata` jobs → TMDB.
+**Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → a `fetch_metadata` job → TMDB.
 
 `Library` announces results with the CodeIgniter event `library_files_changed` (payload `Modules\Library\Events\LibraryChanges`: library id and the `media_files` ids added, changed, moved, missing, restored or removed), after the rows are committed and once per batch. A listener runs inside the scan job, so it should only enqueue work, must accept repeats, and must not rely on the event alone: `media_files.match_status = 'pending'` is the durable list of unlinked files. The scheduler queues `schedule_library_scans` every 5 minutes, which queues a scan for each library whose interval has passed.
 
@@ -78,11 +79,14 @@ Rules:
 
 **Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. Whether the account may still play the file is asked of `Library` (`PlayableFiles`) on every request. Subtitles are converted by the `convert_subtitle` job. See [STREAMING](STREAMING.md).
 
-**Metadata (`Metadata` module):** callers use `MetadataProvider`; every record carries `fetchedAt` for the six-month limit (MET-04).
+**Corrections:** `Catalog`'s `CatalogCorrection` service changes links, files (through `FileMatching`) and locked fields; `Metadata`'s `TitleCorrections` wraps the decisions about records and deletes what was stored before. The TMDB search on the correction page is the one place PHP-FPM asks TMDB, once and with a short timeout.
 
-- *Failures:* only `MetadataException` subtypes leave the provider, so a TMDB problem never changes the catalog (MET-06). Network errors, 408, 429 and 5xx are tried up to 3 times; a requested wait over 10 s is handed back to the caller to reschedule.
-- *Matching (REC-05):* score = 80 % title similarity + 20 % year (one year off counts half); without a known year, 90 % of the title similarity. A match is applied only with title similarity ≥ 0.9, years at most 1 apart, score ≥ 0.9 and a lead of ≥ 0.1 over the next candidate. Differing sequel numbers cap the similarity at 0.5. Everything else needs review. Only the first search page is read. Thresholds are untuned **(validate)** against a real library.
-- *TMDB behaviour:* endpoints and fields follow the public v3 reference (read 2026-12-04). It does not document the key names of `append_to_response` results (assumed to equal the appended path, for example `credits`), the error body, or a `Retry-After` header **(validate)** with a real token.
+**Metadata (`Metadata` module):** after linking, `Catalog` announces `catalog_titles_linked`; the listener queues one `fetch_metadata` job, and every 15 minutes `schedule_metadata` deletes what has grown too old (also without a token), removes unused picture files, queues pictures whose file is gone and queues a lookup if something waits. Without `pms.tmdbToken` nothing is asked. The job looks up waiting movies and shows, then the seasons of matched shows, then downloads pictures into `<pms.cachePath>/artwork`. It writes titles through `Catalog`'s `CatalogMetadata` service. Pages get pictures from `GET /images/{id}`, which checks that the account may see the title and lets Nginx deliver the file. Every stored record carries the time it was fetched (MET-04): after `metadata.refreshAfterDays` (150) it is fetched again, and what could not be refreshed by `metadata.expireAfterDays` (175, never more than 180) is deleted, rows and files (`MetadataRetention`). This needs the worker and the scheduler to be running.
+
+- *Failures:* only `MetadataException` subtypes leave the provider, so a TMDB problem never changes the catalog (MET-06). Network errors, 408, 429 and 5xx are tried up to 3 times; a requested wait over 10 s is handed back to the caller. The job then gives itself back to the queue for later (the requested time for rate limiting, 5 minutes for an outage) without using up an attempt, and what it had not done stays waiting. A rejected token fails the job. An unusable answer about one title marks that title `failed`; it is asked again after 24 hours.
+- *Matching (REC-05):* score = 80 % title similarity + 20 % year (one year off counts half); without a known year, 90 % of the title similarity. A match is applied only with title similarity ≥ 0.9, years at most 1 apart, score ≥ 0.9, a lead of ≥ 0.1 over the next candidate and no other title of the library already being that record. Everything else is stored with its candidates for review. Only the first search page is read. Thresholds are untuned **(validate)** against a real library.
+- *TMDB behaviour* (official documentation read 2026-12-05): bearer token; rate limit "somewhere in the 40 requests per second range", HTTP 429 beyond it; at most 20 appended requests; image sizes `w500` (poster), `w1280` (backdrop), `w300` (still) and `h632` (portrait) appear in the configuration example. Not documented there, so **(validate)** with a real token: the key names of `append_to_response` results (assumed to equal the appended path), the error body, and a `Retry-After` header.
+- *TMDB terms* ([API Terms of Use](https://www.themoviedb.org/api-terms-of-use), last updated 2023-10-20, read 2026-12-05): non-commercial use only; the notice "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." and the TMDB logo, less prominent than the application's own mark, unmodified, in an About or Credits section; nothing cached longer than 6 months; no derivatives; no use in connection with AI or ML. The FAQ shows a shorter notice; PMS uses the wording of the terms. Neither page mentions serving copies of images from one's own server; PMS treats images as cached content under the same limits **(validate)**.
 
 ## 5. Technology and licensing
 
@@ -103,7 +107,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check in CI (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
 | Nginx | stable | BSD-2-Clause | |
 | util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
-| TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. |
+| TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. Terms read 2026-12-05 (§4). |
 | Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
 | aaPanel | current | Custom aaPanel license | Own use permitted; modified panel source may not be published. PMS does not modify or bundle it. |
 | Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |

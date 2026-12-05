@@ -54,15 +54,16 @@ class Services extends BaseService
             $roots->keys(),
         );
 
-        // What the web PHP must be allowed to look at.
-        $needed = [lang('Admin.doctor.basedir.application') => rtrim(ROOTPATH, '/')];
+        // What the web PHP must be allowed to look at, named as in the settings
+        // so that a recorded result reads the same in every language.
+        $needed = ['app' => rtrim(ROOTPATH, '/')];
 
         if ($pms->cachePath !== '') {
-            $needed[lang('Admin.doctor.directories.cache')] = $pms->cachePath;
+            $needed['pms.cachePath'] = $pms->cachePath;
         }
 
         foreach ($roots->keys() as $key) {
-            $needed[lang('Admin.doctor.media.root', [(string) $key])] = (string) $roots->configuredPath((string) $key, '');
+            $needed['pms.mediaRoots ' . $key] = (string) $roots->configuredPath((string) $key, '');
         }
 
         return new Doctor(

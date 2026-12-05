@@ -6,7 +6,8 @@ namespace Modules\Catalog\Services;
 
 use Closure;
 use CodeIgniter\Events\Events;
-use Modules\Catalog\Events\TitlesReplaced;
+use Modules\Catalog\Events\TitlesLinked;
+use Modules\Catalog\Repositories\TitleMetadataRepository;
 use Modules\Catalog\Repositories\TitleRepository;
 use Modules\Library\Recognition\ParsedKind;
 use Modules\Library\Recognition\ParsedName;
@@ -41,6 +42,7 @@ class CatalogLinker
     public function __construct(
         private readonly TitleRepository $titles,
         private readonly FileMatching $files,
+        private readonly TitleMetadataRepository $metadata,
     ) {
     }
 
@@ -64,6 +66,10 @@ class CatalogLinker
                 $after = $file->id;
                 $handled += $this->link($file) ? 1 : 0;
             }
+        }
+
+        if ($handled > 0) {
+            Events::trigger(TitlesLinked::EVENT, new TitlesLinked($libraryId));
         }
 
         return $handled;
@@ -96,48 +102,11 @@ class CatalogLinker
                 $part    = max(1, min(self::MAX_PART, $file->parsed->part ?? 1));
 
                 $this->titles->linkFile($file->id, $targets, $part, $this->versionLabel($file->parsed));
-                $this->announceReplaced($earlier, $targets);
+                Replacements::announce($this->titles, $earlier, $targets);
             }
 
             return true;
         });
-    }
-
-    /**
-     * Tells which titles took over from those this file was the last one of.
-     * As many new as left titles pair up in viewing order; otherwise every new
-     * title takes over from every left one.
-     *
-     * @param list<int>           $earlier
-     * @param non-empty-list<int> $targets in viewing order
-     */
-    private function announceReplaced(array $earlier, array $targets): void
-    {
-        $added = array_values(array_diff($targets, $earlier));
-        $left  = array_values(array_filter(
-            array_diff($earlier, $targets),
-            fn (int $id): bool => $this->titles->countFiles($id) === 0,
-        ));
-
-        if ($added === [] || $left === []) {
-            return;
-        }
-
-        $order = [];
-
-        foreach ($left as $id) {
-            $title      = $this->titles->find($id);
-            $order[$id] = [$title?->seasonNumber, $title?->episodeNumber, $id];
-        }
-
-        usort($left, static fn (int $a, int $b): int => $order[$a] <=> $order[$b]);
-        $replacements = [];
-
-        foreach ($left as $index => $id) {
-            $replacements[$id] = count($left) === count($added) ? [$added[$index]] : $added;
-        }
-
-        Events::trigger(TitlesReplaced::EVENT, new TitlesReplaced($replacements));
     }
 
     private function isUsable(ParsedName $parsed): bool
@@ -172,6 +141,8 @@ class CatalogLinker
             $movie = $this->titles->find($earlier[0]);
 
             if ($movie?->kind === TitleKind::Movie && ! $movie->matchLocked && $this->titles->countFiles($movie->id) === 1) {
+                // Another name or year: what was looked up for the old one no longer applies.
+                $this->metadata->forget($movie->id);
                 $this->titles->rename($movie->id, $key, $name, $year);
 
                 return $movie->id;
@@ -226,6 +197,10 @@ class CatalogLinker
         }
 
         if ($year !== null && isset($ids[0])) {
+            if ($this->titles->find($ids[0])?->matchLocked === false) {
+                $this->metadata->forget($ids[0]);
+            }
+
             $this->titles->setYear($ids[0], $year);
 
             return $ids[0];
