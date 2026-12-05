@@ -7,6 +7,7 @@ namespace Modules\Playback\Services;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 use InvalidArgumentException;
+use Modules\Identity\Services\AuditLog;
 
 /**
  * Playback grants: short-lived, revocable bearer tokens bound to one media file.
@@ -25,10 +26,17 @@ final class GrantService
         private readonly MediaPathResolver $paths,
         private readonly int $idleSeconds,
         private readonly int $lifetimeSeconds,
+        private readonly PlaybackAccess $access,
+        private readonly AuditLog $audit,
     ) {
     }
 
     /**
+     * Without an owner this is a trial grant of the command line, bound to a path
+     * only. Web requests always pass one, after checking its access.
+     *
+     * @param int|null $audioChannels most channels of transcoded audio
+     *
      * @throws InvalidArgumentException when the path is not a file inside a media root
      */
     public function issue(
@@ -37,6 +45,10 @@ final class GrantService
         string $target = 'browser',
         string $mode = 'direct',
         ?int $audioStream = null,
+        ?SessionOwner $owner = null,
+        int $startOffsetMs = 0,
+        ?int $audioChannels = null,
+        ?int $subtitleId = null,
     ): IssuedGrant {
         if (! in_array($mode, self::MODES, true)) {
             throw new InvalidArgumentException('Unsupported playback mode.');
@@ -56,16 +68,24 @@ final class GrantService
             'id'             => $id,
             'token_hash'     => hash('sha256', $token),
             'media_root_key' => $file->rootKey,
-            'relative_path'  => $file->relativePath,
+            // An owned session keeps the catalog's path, to notice when the file moves.
+            'relative_path'  => $owner === null ? $file->relativePath : $relativePath,
             'target'         => $target,
             'mode'               => $mode,
             'audio_stream_index' => $audioStream,
+            'audio_channels'     => $audioChannels,
+            'start_offset_ms'    => $startOffsetMs,
+            'subtitle_id'        => $subtitleId,
+            'user_id'            => $owner?->userId,
+            'profile_id'         => $owner?->profileId,
+            'media_file_id'      => $owner?->mediaFileId,
+            'auth_mark'          => $owner?->mark,
             'created_at'     => $this->timestamp($now),
             'last_seen_at'   => $this->timestamp($now),
             'expires_at'     => $this->timestamp($now + $this->lifetimeSeconds),
         ]);
 
-        return new IssuedGrant($id, $token);
+        return new IssuedGrant($id, $token, $now + $this->lifetimeSeconds);
     }
 
     /** Returns the file a Direct Play token grants access to, or null when it must be refused. */
@@ -92,21 +112,95 @@ final class GrantService
             return null;
         }
 
-        $now      = $this->now();
-        $lastSeen = strtotime($row->last_seen_at);
-
-        if ($now >= strtotime($row->expires_at) || $now >= $lastSeen + $this->idleSeconds) {
+        if ($this->isExpired($row) || ($row->user_id !== null && $this->accessState($row) !== AccessState::Allowed)) {
             return null;
         }
 
+        $now = $this->now();
+
         // Players send many requests; avoid a write for each one.
-        if ($now - $lastSeen >= self::TOUCH_INTERVAL) {
+        if ($now - strtotime($row->last_seen_at) >= self::TOUCH_INTERVAL) {
             $this->db->table(self::TABLE)->where('id', $row->id)->update(['last_seen_at' => $this->timestamp($now)]);
         }
 
         $file = $this->paths->resolve($row->media_root_key, $row->relative_path);
 
-        return $file === null ? null : new PlaybackGrant($row->id, $row->mode, $row->status, (int) $row->generation, $file);
+        return $file === null ? null : new PlaybackGrant(
+            $row->id,
+            $row->mode,
+            $row->status,
+            (int) $row->generation,
+            $file,
+            $row->media_file_id === null ? null : (int) $row->media_file_id,
+        );
+    }
+
+    /**
+     * The session of an account's profile, or null when there is none it may use:
+     * unknown, someone else's, revoked, expired or no longer permitted. A
+     * session whose file cannot be reached right now is still its owner's to
+     * read and stop.
+     */
+    public function owned(string $id, int $userId, int $profileId): ?object
+    {
+        if (preg_match(self::UUID_PATTERN, $id) !== 1) {
+            return null;
+        }
+
+        $row = $this->db->table(self::TABLE)
+            ->where(['id' => $id, 'user_id' => $userId, 'profile_id' => $profileId, 'revoked_at' => null])
+            ->get()
+            ->getRow();
+
+        return $row === null || $this->isExpired($row) || $this->accessState($row) === AccessState::Lost ? null : $row;
+    }
+
+    /** Whether the file of an owned session can be streamed at this moment. */
+    public function canStream(object $session): bool
+    {
+        return $this->accessState($session) === AccessState::Allowed
+            && $this->paths->resolve($session->media_root_key, $session->relative_path) !== null;
+    }
+
+    /**
+     * HLS sessions, used recently, that occupy a stream slot or wait for one.
+     */
+    public function busyStreams(int $recentSeconds, ?string $exceptId = null): int
+    {
+        $now     = $this->now();
+        $builder = $this->db->table(self::TABLE)
+            ->where('mode !=', 'direct')
+            ->where('revoked_at', null)
+            ->whereIn('status', ['created', 'active'])
+            ->where('expires_at >', $this->timestamp($now))
+            ->where('last_seen_at >', $this->timestamp($now - $recentSeconds));
+
+        if ($exceptId !== null) {
+            $builder->where('id !=', $exceptId);
+        }
+
+        return $builder->countAllResults();
+    }
+
+    /**
+     * Ends every session of an account (sign-out).
+     *
+     * @return int number of sessions revoked
+     */
+    public function revokeAccount(int $userId): int
+    {
+        $this->db->table(self::TABLE)
+            ->where('user_id', $userId)
+            ->where('revoked_at', null)
+            ->update(['revoked_at' => $this->timestamp($this->now())]);
+
+        $count = $this->db->affectedRows();
+
+        if ($count > 0) {
+            $this->audit->record('playback.revoked', $userId, context: ['reason' => 'sign_out', 'sessions' => $count]);
+        }
+
+        return $count;
     }
 
     /** Asks the supervisor to restart a stream it stopped for inactivity. */
@@ -170,6 +264,28 @@ final class GrantService
             ->update(['revoked_at' => $this->timestamp($this->now())]);
 
         return $this->db->affectedRows() === 1;
+    }
+
+    private function isExpired(object $row): bool
+    {
+        $now = $this->now();
+
+        return $now >= strtotime($row->expires_at) || $now >= strtotime($row->last_seen_at) + $this->idleSeconds;
+    }
+
+    /** Revokes the session when its owner has lost the right to it. */
+    private function accessState(object $row): AccessState
+    {
+        $state = $this->access->check($row);
+
+        if ($state === AccessState::Lost && $this->revoke($row->id)) {
+            $this->audit->record('playback.revoked', (int) $row->user_id, context: [
+                'reason'  => 'access_lost',
+                'session' => $row->id,
+            ]);
+        }
+
+        return $state;
     }
 
     private function now(): int

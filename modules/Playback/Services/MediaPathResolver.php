@@ -24,6 +24,14 @@ final class MediaPathResolver
         }
     }
 
+    /**
+     * @return list<string> the configured root directories
+     */
+    public function rootPaths(): array
+    {
+        return array_values($this->roots);
+    }
+
     public function resolve(string $rootKey, string $relativePath): ?MediaFile
     {
         if (! isset($this->roots[$rootKey]) || str_contains($relativePath, "\0")) {

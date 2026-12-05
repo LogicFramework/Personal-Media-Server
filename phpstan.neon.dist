@@ -1,0 +1,37 @@
+# Static analysis (composer analyse). Existing findings are in phpstan-baseline.neon:
+# fix them over time and do not add new ones.
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    # Both supported versions, so that nothing newer than 8.3 slips in.
+    phpVersion:
+        min: 80300
+        max: 80499
+    paths:
+        - app
+        - modules
+        - public
+        - tests
+    excludePaths:
+        # Templates get their variables from the renderer.
+        - app/Views/*
+        - modules/*/Views/*
+    bootstrapFiles:
+        - vendor/codeigniter4/framework/system/util_bootstrap.php
+    # Values differ per environment, so comparisons with them are not constant.
+    dynamicConstantNames:
+        - APP_NAMESPACE
+        - CI_DEBUG
+        - ENVIRONMENT
+    tmpDir: writable/cache/phpstan
+    # A baselined finding that gets fixed must not fail the build.
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # The framework types $this->db in migrations as the narrow interface.
+        -
+            message: '#(method|property) CodeIgniter\\Database\\ConnectionInterface::\$?(prefixTable|DBPrefix)#'
+            paths:
+                - modules/*/Database/Migrations/*
+                - app/Database/Migrations/*

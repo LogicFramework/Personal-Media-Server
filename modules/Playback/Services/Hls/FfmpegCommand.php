@@ -31,6 +31,8 @@ final class FfmpegCommand
     }
 
     /**
+     * @param int|null $maxChannels most channels transcoded audio may have; null for the default of 5.1
+     *
      * @return list<string>
      */
     public function hls(
@@ -40,6 +42,7 @@ final class FfmpegCommand
         MediaInfo $info,
         ?int $audioStream,
         int $offsetMs,
+        ?int $maxChannels = null,
     ): array {
         if (! in_array($mode, ['remux', 'audio_transcode'], true)) {
             throw new InvalidArgumentException('Unsupported streaming mode.');
@@ -76,12 +79,13 @@ final class FfmpegCommand
             if ($mode === 'remux') {
                 array_push($command, '-c:a', 'copy');
             } else {
-                $channels = min(self::MAX_CHANNELS, $info->audioChannels[$audioStream] ?? 2);
+                $ceiling  = min(self::MAX_CHANNELS, $maxChannels ?? self::MAX_CHANNELS);
+                $channels = min($ceiling, $info->audioChannels[$audioStream] ?? 2);
                 array_push(
                     $command,
                     '-c:a', 'aac',
                     // Maps side-channel 5.1 and larger layouts onto layouts players expect.
-                    '-af', 'aformat=channel_layouts=mono|stereo|5.1',
+                    '-af', 'aformat=channel_layouts=' . ($ceiling < self::MAX_CHANNELS ? 'mono|stereo' : 'mono|stereo|5.1'),
                     '-b:a', ($channels * self::BITRATE_PER_CHANNEL) . 'k',
                 );
             }

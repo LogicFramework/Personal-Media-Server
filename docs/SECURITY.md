@@ -37,12 +37,16 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - The scanner follows links that stay inside the media root. A link placed *inside* a given folder that points elsewhere in the same root is therefore scanned with it: only people with write access to the media can create one.
 - The folder picker lists directory names only, so PHP-FPM needs read access to the media roots (under aaPanel also in `open_basedir`) **(validate)**.
 - Sharing, deleting a library, purging missing entries, removing a folder together with its entries, and giving or taking away folders need the password again. These and other changes of folders are audited.
+- Catalog lists and title pages hold only titles of libraries visible to the account; any other title, season or episode answers `404`. They show file names, never folders.
 - To share, an owner sees the names of the other accounts.
 - Folders may not overlap between libraries, so two accounts given the same folder cannot both build a library on it; share the library instead.
 
 ## Playback authorization
 
-See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
+See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, what is checked on every request, and what happens when sharing, a library or a folder changes. Additionally:
+
+- A session is created only by a signed-in account with a selected profile, for a file in a library it may see and that is enabled. Anything else answers `404`, and the session endpoints answer only to the profile that created the session.
+- Grants are bearer tokens: whoever holds the URL plays that one file until the grant ends, without signing in.
 
 - Tokens are bearer secrets: HTTPS only, hashed at rest, redacted from Nginx and application logs, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` on playlists.
 - Nginx file locations are `internal`; media roots and cache are never directly addressable.

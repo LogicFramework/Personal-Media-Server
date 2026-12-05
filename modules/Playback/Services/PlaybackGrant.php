@@ -13,6 +13,7 @@ final readonly class PlaybackGrant
         public string $status,
         public int $generation,
         public MediaFile $file,
+        public ?int $mediaFileId = null,
     ) {
     }
 }

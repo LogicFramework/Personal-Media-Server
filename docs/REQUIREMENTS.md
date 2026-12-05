@@ -153,7 +153,7 @@ Content discovery or recommendations; downloading or acquiring media (except EXT
 
 ## 6. Open questions and accepted defaults
 
-The defaults below were accepted on 2026-12-04. Those about hardware, devices, library contents and the domain (Q-02 to Q-06) are working assumptions: replace them with real values during Phase 1.
+The defaults below were accepted on 2026-12-04. Those about hardware, devices, library contents and the domain (Q-02 to Q-06) are working assumptions: replace them with real values during Phase 1. Q-02 is confirmed (2026-12-05): the owner has a domain for the server; the host name is configured on the server only.
 
 | ID | Question | Proposed default | Affects |
 |---|---|---|---|

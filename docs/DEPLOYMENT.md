@@ -1,6 +1,6 @@
 # Deployment
 
-Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1), including the streamer, job worker and scheduler; the aaPanel templates and doctor command do not yet.
+Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1), including the streamer, job worker and scheduler, and so does the [health check](#health-check) command; the aaPanel templates do not yet.
 
 ## Layout
 
@@ -30,6 +30,24 @@ Production uses the names below in `.env`. When passing them as real environment
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
 | `pms.castAppId` | Empty for the Default Media Receiver |
 
+A production `.env` has at least the following. `pms.example.com` stands for your own host name: set it only in the server's `.env`, never in the repository.
+
+```ini
+CI_ENVIRONMENT = production
+app.baseURL = 'https://pms.example.com/'
+
+database.default.hostname = 127.0.0.1
+database.default.database = pms
+database.default.username = pms
+database.default.password = ''
+database.default.DBDriver = Postgre
+database.default.port = 5432
+
+pms.mediaRoots = 'main:/path/to/media'
+```
+
+`app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`.
+
 ## Nginx (shared)
 
 | File | Context | Contents |
@@ -52,6 +70,8 @@ Setup:
 5. Create the first administrator: `docker compose exec -u www-data php php spark pms:user:create <name> --admin` (add `--password-stdin` and `-T` to pipe the password; without `--admin` the account is a member). Reset a password with `spark shield:user password -n <name>`, which shows the typed text.
 6. Open `http://localhost:8080` and sign in.
 
+Check the stack with `docker compose exec -u www-data php php spark pms:doctor` ([Health check](#health-check)).
+
 Run spark as `www-data` so that log files stay writable by PHP-FPM. The `pms_test` database used by the tests is created with a new database volume; on an older volume create it once:
 
 ```
@@ -62,12 +82,12 @@ HLS trial: add `--mode remux` or `--mode audio` (and optionally `--audio <stream
 
 The Compose project is named `pms`. A second checkout (for example a Git worktree) must set its own project name with `-p`, or its commands act on the containers of the first one.
 
-Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a playback URL, and `php spark poc:revoke <id>` withdraws it.
+Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a playback URL, and `php spark poc:revoke <id>` withdraws it (any session, also those of accounts). Scanned files are played through `POST /api/v1/playback` ([API](API.md#playback)). Subtitles need a running worker, which reads the media and writes WebVTT into `pms.cachePath`; the `convert_subtitle` job can read a whole video file and take minutes.
 
 | Service | Contents |
 |---|---|
 | `nginx` | Shared includes; bound to `127.0.0.1` until authentication and TLS exist |
-| `php` | PHP 8.4 FPM, Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
+| `php` | PHP 8.4 FPM (8.3 with `PMS_PHP_VERSION=8.3` in `.env`, then rebuild), Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
 | `db` | PostgreSQL 18, named volume |
 | `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
 | `worker` | Same image, runs `spark jobs:work` as `www-data` ([Background jobs](#background-jobs)) |
@@ -85,6 +105,8 @@ Database tests run on PostgreSQL and wipe their database, `pms_test` (see above 
 ```
 docker compose exec php vendor/bin/phpunit
 ```
+
+`docker compose exec php composer check` runs the tests together with the other CI checks ([Contributing](../CONTRIBUTING.md#checks)).
 
 ### Background jobs
 
@@ -124,7 +146,7 @@ php spark library:delete <library id> [--delete-entries]
 
 ## aaPanel (production)
 
-1. Install Nginx, PHP 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
+1. Install Nginx, PHP 8.3 or 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
 2. PHP extensions: intl, mbstring, iconv, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
 4. Create the database and a dedicated user; create `pg_trgm` and `unaccent`.
@@ -132,9 +154,11 @@ php spark library:delete <library id> [--delete-entries]
 6. Deploy code, `composer install --no-dev`, create `.env`, run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
 7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
 8. Run the two long-running commands, `stream:supervise` and `jobs:work`, under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry for `jobs:schedule` ([Worker and scheduler](#worker-and-scheduler)).
-9. Run `php spark pms:doctor`.
+9. Run `php spark pms:doctor` as the web user ([Health check](#health-check)).
 
 ### Worker and scheduler
+
+The examples use PHP 8.4; with PHP 8.3 the aaPanel path is `/www/server/php/83/bin/php` **(validate)**.
 
 The native equivalent of the `worker` and `scheduler` services. Paths, the user name `www` and the way aaPanel stores these entries are assumptions **(validate)**.
 
@@ -185,7 +209,28 @@ The worker's PATH must find `ffmpeg` and `ffprobe`, or set `pms.ffmpegPath` and 
 
 ## Health check
 
-`php spark pms:doctor` verifies PHP version and extensions, database and extensions, binaries and versions, GuessIt import, writable directories, media roots readable and not writable, TMDB reachability, and running workers. The admin Health page shows the same results as recorded by the worker.
+`php spark pms:doctor` verifies PHP version and extensions, database and extensions, binaries and versions, GuessIt import, writable directories, media roots readable and not writable, TMDB reachability, and running workers. The admin Health page, not built yet, will show the same results as recorded by the worker.
+
+Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anything failed; warnings do not change the exit code. It changes nothing: permissions are asked, never tried, external programs run without a shell, and no token, password or key is printed.
+
+```
+docker compose exec -u www-data php php spark pms:doctor
+```
+
+**Run it as the account of PHP-FPM and the workers** (`www-data` in Docker; natively the web user): permissions are reported for the account that runs it, and as root they mean little. It sees the command line PHP only, not the PHP-FPM configuration, and runs with the environment of that shell, which can differ from the environment of the workers (`PATH` for example).
+
+| Area | Fails | Warns |
+|---|---|---|
+| PHP | older than 8.3; a missing extension (list under [aaPanel](#aapanel-production)); `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
+| Database | no connection; tables missing; `pg_trgm` or `unaccent` not offered by the server | older than PostgreSQL 18; an extension not created yet (nothing uses them so far, and the development database does not create them) |
+| Binaries | FFmpeg, FFprobe or Python cannot run; Python older than 3.10 | FFmpeg or FFprobe older than 6.1 or of unknown version; `setpriv` unusable or switched off |
+| GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
+| Directories | `writable/{cache,logs,session,uploads}` or `pms.cachePath` missing, not writable or inside a media root | run as root |
+| Media roots | none or an invalid entry; a root missing or unreadable; the root or one of its first 200 entries writable (deeper levels are not inspected) | |
+| TMDB (only with `pms.tmdbToken`) | token rejected | no usable answer |
+| Processes | no job worker connected to this database; stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
+
+Right after the first start, give the worker and scheduler about a minute. A worker is recognized by its database connection, so a connection pooler that drops the application name would hide it. The scheduler is recognized by the jobs it queued, so one that stopped moments ago still passes.
 
 ## Updates
 
@@ -278,4 +323,4 @@ The uploaded file was placed by hand: avatar upload does not exist yet. The data
 
 ## Continuous integration
 
-Linux runner with PHP 8.4, PostgreSQL, FFmpeg and Python: tests, static analysis, coding standard, dependency audit.
+Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), PostgreSQL, FFmpeg and Python: tests, static analysis, coding standard, dependency audit.

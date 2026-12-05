@@ -50,8 +50,8 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |
-| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Library, Catalog, Activity |
-| `Admin` | Administration UI only; calls other modules' services | all |
+| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
+| `Admin` | Administration UI and the health check (`pms:doctor`); calls other modules' services | all |
 | `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
 
 Rules:
@@ -66,13 +66,15 @@ Rules:
 
 **Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → `fetch_metadata` jobs → TMDB.
 
-`Library` announces results with the CodeIgniter event `library_files_changed` (payload `Modules\Library\Events\LibraryChanges`: library id and the `media_files` ids added, changed, moved, missing, restored or removed), after the rows are committed and once per batch. A listener runs inside the scan job, so it should only enqueue work, must accept repeats, and must not rely on the event alone: `media_files.match_status = 'pending'` is the durable list of unlinked files. `Catalog` does not exist yet. The scheduler queues `schedule_library_scans` every 5 minutes, which queues a scan for each library whose interval has passed.
+`Library` announces results with the CodeIgniter event `library_files_changed` (payload `Modules\Library\Events\LibraryChanges`: library id and the `media_files` ids added, changed, moved, missing, restored or removed), after the rows are committed and once per batch. A listener runs inside the scan job, so it should only enqueue work, must accept repeats, and must not rely on the event alone: `media_files.match_status = 'pending'` is the durable list of unlinked files. The scheduler queues `schedule_library_scans` every 5 minutes, which queues a scan for each library whose interval has passed.
+
+**Catalog linking:** the `Catalog` listener only queues a `catalog_link` job, one per library at a time; every 5 minutes `schedule_catalog_links` queues one for each library with pending files, which covers an announcement that arrived as a job was finishing. The job asks `Library` (`FileMatching`) for the pending files, reads `parsed` the way the scanner does, and in one transaction per file takes the file off the pending list (only if it has not moved meanwhile) and creates or links its titles. Rules: [DATABASE](DATABASE.md#catalog-linking-rules). Pages ask `LibraryAccess` which libraries the account may see.
 
 **GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
 
 **Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell and refuses to run outside the CLI.
 
-**Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. See [STREAMING](STREAMING.md).
+**Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. Whether the account may still play the file is asked of `Library` (`PlayableFiles`) on every request. Subtitles are converted by the `convert_subtitle` job. See [STREAMING](STREAMING.md).
 
 **Metadata (`Metadata` module):** callers use `MetadataProvider`; every record carries `fetchedAt` for the six-month limit (MET-04).
 
@@ -86,7 +88,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 
 | Component | Version seen | License | Notes |
 |---|---|---|---|
-| PHP | 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
+| PHP | 8.3 or 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
 | CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
 | CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
 | codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |
@@ -95,6 +97,8 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | hls.js | 1.7.4 | Apache-2.0 | Vendored in `public/assets/vendor/hls.js/` with its license. Loaded only for HLS playback where Media Source is available; native HLS in Chromium cannot seek a growing playlist (STREAMING §10). |
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
 | FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |
+| PHPStan | 2.4.0 | MIT | Development only: static analysis in CI (`composer analyse`). License and release checked with Composer on 2026-12-05. |
+| PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check in CI (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
 | Nginx | stable | BSD-2-Clause | |
 | util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. |

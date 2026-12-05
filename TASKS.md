@@ -33,6 +33,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [x] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
 - [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
+  *Status 2026-12-05:* PSR-12 check, PHPStan (level 5, baseline) and `composer audit` added to CI; all checks and tests pass in Docker, the quality checks also on a clean copy without `.env`. Open: green on GitHub.
 - [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
 - [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [x] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
@@ -40,6 +41,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
   Compose runs it as the `worker` and `scheduler` services; the native Supervisor and cron setup is described in DEPLOYMENT (templates and a server check: T2.7).
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
+  *Status 2026-12-05:* `pms:doctor` built and tested; in Docker no check fails (warnings: `zend.exception_ignore_args`, `pg_trgm` and `unaccent` not created; TMDB skipped without a token). Open: run on the server, a run with a real TMDB token, aaPanel templates.
 - [ ] **T2.8** Interface design ([UI-UX](docs/UI-UX.md)): theme, icons, navigation, restyled account pages, English and Romanian, and components shown with sample data under `/preview`. **AC:** every UI string exists in both languages; preview off by default and behind sign-in; usable at 360 px and by keyboard.
   *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review. Library pages and 404 restyled later: checked at 360 px and 1280 px (dark theme; library list and new-library form also light).
 
@@ -50,10 +52,10 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
 - [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
-  Done: moved files keep their `media_files` id within a library (tested). Remaining: prove progress survives once `playback_progress` and `title_files` exist (T6.5, T3.6).
+  Done: moved files keep their `media_files` id within a library, and a renamed movie file keeps its title (tested). Remaining: prove progress survives once `playback_progress` exists (T6.5); a renamed show folder or episode file moves to other titles.
 - [x] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
-- [ ] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
-  Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. `parsed` is stored by the scan (T3.2). Remaining: creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
+- [x] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
+  `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names; `parsed` is stored by the scan (T3.2). The `Catalog` module creates and links movies, shows, seasons, episodes and `title_files` (multi-episode files, parts, versions) and flags assumed or unrecognized names for review.
 - [x] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
   External files and embedded streams are stored as `subtitles` rows during a scan.
 - [x] **T3.8** Libraries per account, managed in the web interface (LIB-11/12/13). **AC:** another account cannot see or change a private library; an account cannot reach folders it was not given, also through links.
@@ -73,13 +75,15 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T5.1** Lists and grid, sort, filters, pagination (BRW-03/04/06). **AC:** NFR-04 met with 20,000 seeded files.
 - [ ] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
 - [ ] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
+  Plain `/movies`, `/shows` and title pages exist (with T3.6), checked at 375 px. Open: design, metadata, artwork, actions, 360 px and keyboard check.
 - [ ] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
 - [ ] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
 
 ## Phase 6 — Playback (MVP)
 
 - [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
-- [ ] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
+- [x] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
+  `/api/v1/playback` and `/stream/` for scanned files, with WebVTT delivery. Left to later tasks: progress reporting and next episode (T6.5), playing by title (T3.6), profile language preferences and the player (T6.4), listing and stopping streams as administrator (T8.1).
 - [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.

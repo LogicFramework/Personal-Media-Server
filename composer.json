@@ -4,14 +4,16 @@
     "license": "MIT",
     "type": "project",
     "require": {
-        "php": "^8.4",
+        "php": "^8.3",
         "codeigniter4/framework": "^4.7",
         "codeigniter4/shield": "^1.5"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",
         "mikey179/vfsstream": "^1.6",
-        "phpunit/phpunit": "^10.5.16"
+        "phpstan/phpstan": "^2.2",
+        "phpunit/phpunit": "^10.5.16",
+        "squizlabs/php_codesniffer": "^4.0"
     },
     "autoload": {
         "psr-4": {
@@ -29,10 +31,31 @@
     },
     "config": {
         "optimize-autoloader": true,
+        "platform": {
+            "php": "8.3.0"
+        },
         "preferred-install": "dist",
         "sort-packages": true
     },
     "scripts": {
-        "test": "phpunit"
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "check": [
+            "@composer validate --no-check-publish",
+            "@cs",
+            "@analyse",
+            "@composer audit",
+            "@test"
+        ],
+        "cs": "phpcs",
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "phpunit"
+        ]
+    },
+    "scripts-descriptions": {
+        "analyse": "Static analysis with PHPStan",
+        "check": "Everything CI checks: validate, coding standard, analysis, audit and tests",
+        "cs": "PSR-12 coding standard check with PHP_CodeSniffer",
+        "test": "PHPUnit test suite"
     }
 }

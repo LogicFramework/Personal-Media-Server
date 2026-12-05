@@ -8,8 +8,21 @@ Follow [Deployment](docs/DEPLOYMENT.md#docker-compose-development). PHP and Comp
 
 ```sh
 docker compose up -d --build --wait
-docker compose exec php vendor/bin/phpunit
+docker compose exec php composer check
 ```
+
+## Checks
+
+CI runs the same checks on every pull request. `composer check` runs all of them; run one at a time with:
+
+| Command (after `docker compose exec php`) | Check |
+|---|---|
+| `composer cs` | PSR-12 with PHP_CodeSniffer (`phpcs.xml.dist`); view templates are not checked |
+| `composer analyse` | PHPStan level 5 (`phpstan.neon.dist`) |
+| `composer audit` | Known vulnerabilities in the locked Composer packages |
+| `composer test` | PHPUnit; wipes the `pms_test` database |
+
+Findings that existed when the checks were introduced are listed per file in `phpcs.xml.dist` and in `phpstan-baseline.neon`. Fix new findings instead of adding to either; when you clean up a listed file, remove its entries.
 
 ## Non-negotiable rules
 
