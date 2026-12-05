@@ -193,8 +193,8 @@ final class SupervisorProcessTest extends PlaybackTestCase
             [
                 ...getenv(),
                 // The "testing" environment only boots inside PHPUnit.
-                'CI_ENVIRONMENT'            => 'development',
-                'database_default_database' => Database::connect()->getDatabase(),
+                'CI_ENVIRONMENT' => 'development',
+                ...$this->testDatabaseAsDefault(),
                 'pms_mediaRoots'            => 'main:' . $this->root,
                 'pms_cachePath'             => $this->base . '/cache',
                 // Slow enough that FFmpeg is still working when it is killed.
@@ -211,6 +211,25 @@ final class SupervisorProcessTest extends PlaybackTestCase
         }
 
         return $supervisor;
+    }
+
+    /**
+     * The whole test connection, as the child's default group. Nothing may be
+     * inherited from the surrounding "database_default_*" variables: CI sets
+     * none, and the development stack points them at another database.
+     *
+     * @return array<string, string>
+     */
+    private function testDatabaseAsDefault(): array
+    {
+        $tests     = config(Database::class)->tests;
+        $variables = [];
+
+        foreach (['DSN', 'hostname', 'username', 'password', 'database', 'DBDriver', 'DBPrefix', 'port', 'charset'] as $key) {
+            $variables['database_default_' . $key] = (string) $tests[$key];
+        }
+
+        return $variables;
     }
 
     private function issue(): IssuedGrant
