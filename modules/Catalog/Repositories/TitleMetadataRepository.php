@@ -29,16 +29,26 @@ class TitleMetadataRepository
     /**
      * @return list<MetadataTarget>
      */
-    public function pending(int $retryFailedAfterHours, int $limit): array
+    public function pending(int $retryAfterHours, int $limit, ?int $staleAfterDays = null): array
     {
         $titles = $this->table('titles');
         $files  = $this->table('title_files');
+        $binds  = [$retryAfterHours];
+        $stale  = '';
+
+        if ($staleAfterDays !== null) {
+            $stale = "OR (t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL
+                          AND t.metadata_fetched_at < now() - make_interval(days => ?)
+                          AND t.metadata_attempted_at < now() - make_interval(hours => ?))";
+            array_push($binds, $staleAfterDays, $retryAfterHours);
+        }
 
         $rows = $this->rows(
             "SELECT t.* FROM {$titles} AS t
              WHERE t.kind IN ('movie', 'show')
                AND (t.metadata_status = 'pending'
-                    OR (t.metadata_status = 'failed' AND t.metadata_attempted_at < now() - make_interval(hours => ?)))
+                    OR (t.metadata_status = 'failed' AND t.metadata_attempted_at < now() - make_interval(hours => ?))
+                    {$stale})
                AND (NOT t.match_locked OR t.tmdb_id IS NOT NULL)
                AND (EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = t.id)
                     OR EXISTS (SELECT 1 FROM {$titles} AS s
@@ -47,7 +57,7 @@ class TitleMetadataRepository
                                WHERE s.parent_id = t.id))
              ORDER BY t.metadata_attempted_at NULLS FIRST, t.id
              LIMIT ?",
-            [$retryFailedAfterHours, $limit],
+            [...$binds, $limit],
         );
 
         return array_map(fn (array $row): MetadataTarget => new MetadataTarget(
@@ -58,28 +68,38 @@ class TitleMetadataRepository
             (string) $row['match_key'],
             $row['year'] === null ? null : (int) $row['year'],
             $row['tmdb_id'] === null ? null : (int) $row['tmdb_id'],
-            in_array($row['match_locked'], [true, 't', '1', 1], true),
+            $this->bool($row['match_locked']),
+            $row['metadata_status'] === MetadataState::Matched->value,
         ), $rows);
     }
 
     /**
      * @return list<SeasonTarget>
      */
-    public function pendingSeasons(int $limit): array
+    public function pendingSeasons(int $retryAfterHours, int $limit, ?int $staleAfterDays = null): array
     {
         $titles = $this->table('titles');
         $files  = $this->table('title_files');
         $filed  = "EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = e.id)";
+        $binds  = [];
+        $stale  = '';
+
+        if ($staleAfterDays !== null) {
+            $stale = 'OR ((s.metadata_fetched_at < now() - make_interval(days => ?)
+                          OR e.metadata_fetched_at < now() - make_interval(days => ?))
+                         AND (s.metadata_attempted_at IS NULL OR s.metadata_attempted_at < now() - make_interval(hours => ?)))';
+            array_push($binds, $staleAfterDays, $staleAfterDays, $retryAfterHours);
+        }
 
         $seasons = $this->rows(
             "SELECT s.id, s.season_number, p.tmdb_id FROM {$titles} AS s
              JOIN {$titles} AS p ON p.id = s.parent_id
              WHERE s.kind = 'season' AND p.metadata_status = 'matched' AND p.tmdb_id IS NOT NULL
                AND EXISTS (SELECT 1 FROM {$titles} AS e WHERE e.parent_id = s.id AND {$filed}
-                           AND (s.metadata_fetched_at IS NULL OR e.metadata_fetched_at IS NULL))
+                           AND (s.metadata_fetched_at IS NULL OR e.metadata_fetched_at IS NULL {$stale}))
              ORDER BY s.metadata_attempted_at NULLS FIRST, s.id
              LIMIT ?",
-            [$limit],
+            [...$binds, $limit],
         );
         $found = [];
 
@@ -138,7 +158,11 @@ class TitleMetadataRepository
         $this->execute('UPDATE ' . $this->table('titles') . ' SET metadata_attempted_at = now() WHERE id = ?', [$id]);
     }
 
-    /** Fills the metadata of a title, keeping locked fields and, where none is given, the name. */
+    /**
+     * Fills the metadata of a title, keeping locked fields. Where the source
+     * gives no name, the one from the file returns: an older answer would
+     * otherwise pass for a fresh one.
+     */
     public function write(int $id, TitleDetails $details): void
     {
         $locked = $this->lockedFields($id);
@@ -162,9 +186,8 @@ class TitleMetadataRepository
 
         $values = array_diff_key($values, array_flip($locked));
 
-        if ($details->name !== null && ! in_array('name', $locked, true)) {
-            $key    = TitleKey::of($details->name);
-            $values += ['name' => $details->name, 'sort_name' => $key, 'search_name' => $key];
+        if (! in_array('name', $locked, true)) {
+            $values += $this->names($details->name ?? $this->recognizedName($id));
         }
 
         $values['metadata_status']     = MetadataState::Matched->value;
@@ -173,18 +196,23 @@ class TitleMetadataRepository
     }
 
     /**
-     * Discards what a source said about a title and everything below it, leaving
-     * the names from the files. Locked fields stay.
+     * Discards what a source said about a title and, unless told otherwise,
+     * everything below it, leaving the names from the files. Locked fields stay.
+     *
+     * @param bool $keepChoice keep the record number a person chose
+     *
+     * @return list<int> ids of the titles concerned
      */
-    public function forget(int $id): void
+    public function forget(int $id, bool $keepChoice = false, bool $below = true): array
     {
         $titles = $this->table('titles');
+        $down   = $below ? "UNION ALL SELECT c.id FROM {$titles} AS c JOIN tree ON c.parent_id = tree.id" : '';
         $rows   = $this->rows(
             "WITH RECURSIVE tree AS (
                  SELECT id FROM {$titles} WHERE id = ?
-                 UNION ALL SELECT c.id FROM {$titles} AS c JOIN tree ON c.parent_id = tree.id
+                 {$down}
              )
-             SELECT t.id, t.recognized_name FROM {$titles} AS t JOIN tree ON tree.id = t.id",
+             SELECT t.id, t.match_locked FROM {$titles} AS t JOIN tree ON tree.id = t.id",
             [$id],
         );
 
@@ -193,16 +221,65 @@ class TitleMetadataRepository
             $values = array_diff_key(array_fill_keys(self::OPTIONAL, null), array_flip($locked));
 
             if (! in_array('name', $locked, true)) {
-                $name = $row['recognized_name'];
-                $key  = $name === '' ? '' : TitleKey::of($name);
-                $values += ['name' => $name, 'sort_name' => $key, 'search_name' => $key];
+                $values += $this->names($this->recognizedName((int) $row['id']));
             }
 
-            $values['tmdb_id']               = null;
+            if (! $keepChoice || ! $this->bool($row['match_locked'])) {
+                $values['tmdb_id'] = null;
+            }
+
             $values['metadata_status']       = MetadataState::Pending->value;
             $values['metadata_attempted_at'] = null;
             $values['metadata_fetched_at']   = null;
             $this->update((int) $row['id'], $values);
+        }
+
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /**
+     * Titles holding something fetched longer ago than this, movies and shows
+     * first.
+     *
+     * @return list<array{id: int, whole: bool}> whole: a movie or show, with all below it
+     */
+    public function fetchedBefore(int $days): array
+    {
+        return array_map(static fn (array $row): array => [
+            'id'    => (int) $row['id'],
+            'whole' => in_array($row['kind'], [TitleKind::Movie->value, TitleKind::Show->value], true),
+        ], $this->rows(
+            'SELECT id, kind FROM ' . $this->table('titles') . "
+             WHERE metadata_fetched_at < now() - make_interval(days => ?)
+             ORDER BY (kind IN ('movie', 'show')) DESC, id",
+            [$days],
+        ));
+    }
+
+    /** Puts unmatched movies and shows back in line when their lookup is this old. */
+    public function resetUnmatchedBefore(int $days): int
+    {
+        return count($this->rows(
+            'UPDATE ' . $this->table('titles') . " SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
+             WHERE kind IN ('movie', 'show') AND metadata_status IN ('review', 'none') AND NOT match_locked
+               AND metadata_attempted_at < now() - make_interval(days => ?) RETURNING id",
+            [$days],
+        ));
+    }
+
+    /**
+     * Puts these titles back in line if they wait for a person.
+     *
+     * @param list<int> $titleIds
+     */
+    public function resetUnmatched(array $titleIds): void
+    {
+        if ($titleIds !== []) {
+            $this->execute(
+                'UPDATE ' . $this->table('titles') . " SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
+                 WHERE id IN ? AND metadata_status IN ('review', 'none')",
+                [$titleIds],
+            );
         }
     }
 
@@ -274,6 +351,28 @@ class TitleMetadataRepository
         $locked = json_decode((string) $row['locked_fields'], true);
 
         return is_array($locked) ? array_values(array_filter($locked, is_string(...))) : [];
+    }
+
+    private function recognizedName(int $id): string
+    {
+        $row = $this->rows('SELECT recognized_name FROM ' . $this->table('titles') . ' WHERE id = ?', [$id])[0] ?? null;
+
+        return (string) ($row['recognized_name'] ?? '');
+    }
+
+    /**
+     * @return array{name: string, sort_name: string, search_name: string}
+     */
+    private function names(string $name): array
+    {
+        $key = $name === '' ? '' : TitleKey::of($name);
+
+        return ['name' => $name, 'sort_name' => $key, 'search_name' => $key];
+    }
+
+    private function bool(mixed $value): bool
+    {
+        return in_array($value, [true, 't', '1', 1], true);
     }
 
     /**

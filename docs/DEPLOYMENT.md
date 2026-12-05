@@ -153,6 +153,8 @@ php spark metadata:fetch [--retry]   # queue a lookup; --retry also repeats unma
 php spark metadata:review [--page N] # titles whose match waits for a decision
 ```
 
+TMDB allows keeping its data for six months at most. The scheduled job refreshes it after `metadata.refreshAfterDays` (150) and deletes what it could not refresh after `metadata.expireAfterDays` (175, capped at 180); both need the worker and cron to run. Database backups contain TMDB data too: do not keep them, or restore them without starting the worker, longer than that **(validate)**.
+
 The cache can be emptied: missing pictures are downloaded again within 15 minutes. The web server user needs read access to the files the worker writes there **(validate under aaPanel)**.
 
 ## aaPanel (production)

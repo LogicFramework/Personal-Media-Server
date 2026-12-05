@@ -154,7 +154,9 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 - Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name` or file links, and never a field listed in `locked_fields`.
 - A title with `match_locked` is not searched for; if it has a `tmdb_id`, that record is fetched.
 - When the linker renames a movie, or gives a show its first year, an unlocked title forgets its metadata, its seasons and episodes included, and is `pending` again. Pictures are shown only for `matched` titles.
-- A season or episode TMDB does not know is marked as looked up and not asked about again until a refresh (T4.4).
+- A season or episode TMDB does not know is marked as looked up and not asked about again until a refresh.
+- Refresh (MET-04): matched titles, their seasons and episodes and their pictures older than 150 days are fetched again; unmatched search results of that age are searched anew. A refresh that fails keeps the old data and is tried again a day later. A record TMDB no longer has takes its data with it.
+- Expiry: at 175 days (at most 180) everything from TMDB is deleted: title columns (names return to those from the files), search results, genres, people, credits and pictures. Identity, links to files, locked fields and records a person chose stay, and the title is looked up again later.
 
 **title_matches** (module `Metadata`): `title_id` (primary key, cascade), `status` (`matched`, `needs_review`, `no_candidates`), `reason` null (`title_mismatch`, `year_mismatch`, `low_score`, `ambiguous`, `duplicate`), `confidence` null, `candidates` jsonb (at most 10: `tmdb_id`, names, year, overview, poster path, scores), `fetched_at`. The review queue is the titles in `review` or `none` with these rows.
 

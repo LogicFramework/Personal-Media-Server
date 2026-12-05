@@ -10,8 +10,9 @@ namespace Modules\Catalog\Services;
 final readonly class MetadataTarget
 {
     /**
-     * @param string   $name   As recognized from the file name.
-     * @param int|null $tmdbId Set already when a person chose the record.
+     * @param string   $name    As recognized from the file name.
+     * @param int|null $tmdbId  Set already when the record is known.
+     * @param bool     $refresh The title is matched, and what it holds is getting old.
      */
     public function __construct(
         public int $id,
@@ -22,6 +23,7 @@ final readonly class MetadataTarget
         public ?int $year,
         public ?int $tmdbId,
         public bool $matchLocked,
+        public bool $refresh = false,
     ) {
     }
 }

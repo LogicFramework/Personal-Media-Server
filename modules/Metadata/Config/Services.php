@@ -17,6 +17,7 @@ use Modules\Metadata\Services\Matching\MatchScorer;
 use Modules\Metadata\Services\Matching\TitleMatcher;
 use Modules\Metadata\Services\MetadataProvider;
 use Modules\Metadata\Services\Review\ReviewQueue;
+use Modules\Metadata\Services\Sync\MetadataRetention;
 use Modules\Metadata\Services\Sync\MetadataSync;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Metadata\Services\Tmdb\TmdbProvider;
@@ -58,6 +59,27 @@ class Services extends BaseService
             static::metadataRepository(),
             new ImageRepository(Database::connect()),
             AppServices::logger(),
+            config(Metadata::class)->refreshAfterDays,
+        );
+    }
+
+    public static function metadataRetention(bool $getShared = true): MetadataRetention
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataRetention');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new MetadataRetention(
+            service('catalogMetadata'),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            static::artworkStore(),
+            AppServices::logger(),
+            $config->refreshAfterDays,
+            $config->expireAfterDays,
         );
     }
 
@@ -95,6 +117,7 @@ class Services extends BaseService
             new ImageDownloader(AppServices::curlrequest(getShared: false), $config),
             static::metadataProvider(),
             AppServices::logger(),
+            $config->refreshAfterDays,
         );
     }
 

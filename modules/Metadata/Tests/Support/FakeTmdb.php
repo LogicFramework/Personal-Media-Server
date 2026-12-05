@@ -24,7 +24,7 @@ final class FakeTmdb
 
     private const SERVICES = [
         'metadataProvider', 'titleMatcher', 'metadataSync', 'artworkSync', 'artworkStore', 'metadataRepository',
-        'reviewQueue', 'catalogMetadata', 'titleArtwork',
+        'reviewQueue', 'catalogMetadata', 'titleArtwork', 'metadataRetention',
     ];
 
     public readonly RoutedTransport $api;
@@ -55,6 +55,7 @@ final class FakeTmdb
             new ImageDownloader($this->pictures, $config),
             $provider,
             $this->logger,
+            $config->refreshAfterDays,
         ));
     }
 

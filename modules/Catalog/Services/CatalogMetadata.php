@@ -14,8 +14,8 @@ use Modules\Catalog\Repositories\TitleMetadataRepository;
  */
 class CatalogMetadata
 {
-    /** A title whose lookup gave unusable answers is tried again after this. */
-    private const RETRY_FAILED_AFTER_HOURS = 24;
+    /** A lookup that gave unusable answers, or a refresh that did not work, is tried again after this. */
+    private const RETRY_AFTER_HOURS = 24;
 
     public function __construct(private readonly TitleMetadataRepository $titles)
     {
@@ -25,27 +25,31 @@ class CatalogMetadata
      * Movies and shows with files that wait for a lookup, those tried longest
      * ago first. A title a person locked without choosing a record is left alone.
      *
+     * @param int|null $staleAfterDays also matched ones fetched longer ago than this
+     *
      * @return list<MetadataTarget>
      */
-    public function pending(int $limit): array
+    public function pending(int $limit, ?int $staleAfterDays = null): array
     {
-        return $this->titles->pending(self::RETRY_FAILED_AFTER_HOURS, $limit);
+        return $this->titles->pending(self::RETRY_AFTER_HOURS, $limit, $staleAfterDays);
     }
 
     /**
      * Seasons of matched shows that have files, where the season or one of
      * those episodes has not been looked up yet.
      *
+     * @param int|null $staleAfterDays also seasons holding something fetched longer ago than this
+     *
      * @return list<SeasonTarget>
      */
-    public function pendingSeasons(int $limit): array
+    public function pendingSeasons(int $limit, ?int $staleAfterDays = null): array
     {
-        return $this->titles->pendingSeasons($limit);
+        return $this->titles->pendingSeasons(self::RETRY_AFTER_HOURS, $limit, $staleAfterDays);
     }
 
-    public function hasPending(): bool
+    public function hasPending(?int $staleAfterDays = null): bool
     {
-        return $this->pending(1) !== [] || $this->pendingSeasons(1) !== [];
+        return $this->pending(1, $staleAfterDays) !== [] || $this->pendingSeasons(1, $staleAfterDays) !== [];
     }
 
     /** Whether another movie or show of the library already is this record. */
@@ -78,6 +82,60 @@ class CatalogMetadata
     public function settle(MetadataTarget $target, MetadataState $state): bool
     {
         return $this->titles->claim($target, $state);
+    }
+
+    /**
+     * Drops what is held about a title whose record the source no longer has. A
+     * record a person chose stays chosen. Call inside a transaction.
+     *
+     * @return list<int> ids of the titles concerned; none when the title changed meanwhile
+     */
+    public function discard(MetadataTarget $target): array
+    {
+        return $this->titles->claim($target, MetadataState::Pending)
+            ? $this->titles->forget($target->id, keepChoice: true)
+            : [];
+    }
+
+    /**
+     * Drops everything fetched longer ago than this (MET-04). Identity, links to
+     * files, locked fields and records a person chose stay. Call inside a
+     * transaction.
+     *
+     * @return list<int> ids of the titles concerned
+     */
+    public function expire(int $days): array
+    {
+        $done = [];
+
+        foreach ($this->titles->fetchedBefore($days) as $title) {
+            if (! isset($done[$title['id']])) {
+                $done += array_fill_keys($this->titles->forget($title['id'], keepChoice: true, below: $title['whole']), true);
+            }
+        }
+
+        return array_keys($done);
+    }
+
+    /**
+     * Puts titles back in line whose unsuccessful lookup is this old.
+     *
+     * @return int number of titles
+     */
+    public function retryUnmatchedOlderThan(int $days): int
+    {
+        return $this->titles->resetUnmatchedBefore($days);
+    }
+
+    /**
+     * Puts those of these titles back in line that wait for a person, for
+     * example because what they were to choose from is gone.
+     *
+     * @param list<int> $titleIds
+     */
+    public function lookUpAgain(array $titleIds): void
+    {
+        $this->titles->resetUnmatched($titleIds);
     }
 
     /** Notes a lookup that could not be made, so that other titles are tried first. */

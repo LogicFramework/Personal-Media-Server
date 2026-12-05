@@ -59,11 +59,13 @@ class MetadataSync
         private readonly MetadataRepository $metadata,
         private readonly ImageRepository $images,
         private readonly LoggerInterface $logger,
+        private readonly int $refreshAfterDays,
     ) {
     }
 
     /**
-     * Movies and shows first, then the seasons of the matched shows.
+     * Movies and shows first, then the seasons of the matched shows. What is
+     * getting old is fetched again (MET-04).
      *
      * @param Closure(): void $tick called before each lookup; may throw to stop
      *
@@ -72,12 +74,12 @@ class MetadataSync
     public function run(Closure $tick): void
     {
         $this->each(
-            fn (): array => $this->catalog->pending(self::BATCH),
+            fn (): array => $this->catalog->pending(self::BATCH, $this->refreshAfterDays),
             $this->title(...),
             $tick,
         );
         $this->each(
-            fn (): array => $this->catalog->pendingSeasons(self::BATCH),
+            fn (): array => $this->catalog->pendingSeasons(self::BATCH, $this->refreshAfterDays),
             $this->season(...),
             $tick,
         );
@@ -137,7 +139,26 @@ class MetadataSync
             }
         } catch (NotFoundException | InvalidResponseException $e) {
             $this->logger->warning("Metadata of title {$target->id} failed: {$e->getMessage()}");
+            $this->failed($target, $e);
+        }
+    }
+
+    /**
+     * A title that is being refreshed keeps what it has while the answer is
+     * merely unusable; when the record is gone, so is what came from it.
+     */
+    private function failed(MetadataTarget $target, MetadataException $why): void
+    {
+        if (! $target->refresh) {
             $this->catalog->settle($target, MetadataState::Failed);
+        } elseif ($why instanceof NotFoundException) {
+            $this->metadata->transaction(function () use ($target): void {
+                $titles = $this->catalog->discard($target);
+                $this->metadata->removeOfTitles($titles);
+                $this->images->removeTmdbOfTitles($titles);
+            });
+        } else {
+            $this->catalog->postpone($target->id);
         }
     }
 

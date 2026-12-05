@@ -27,11 +27,12 @@ class ArtworkSync
         private readonly ImageDownloader $downloader,
         private readonly MetadataProvider $provider,
         private readonly LoggerInterface $logger,
+        private readonly int $refreshAfterDays,
     ) {
     }
 
     /**
-     * Downloads every waiting picture.
+     * Downloads every waiting picture, and again those that are getting old.
      *
      * @param Closure(): void $tick called before each one; may throw to stop
      *
@@ -45,7 +46,7 @@ class ArtworkSync
         $stored = 0;
         $seen   = [];
 
-        while (($batch = array_filter($this->images->waiting(self::BATCH), static fn (array $row): bool => ! isset($seen[$row['id']]))) !== []) {
+        while (($batch = array_filter($this->images->waiting(self::BATCH, $this->refreshAfterDays), static fn (array $row): bool => ! isset($seen[$row['id']]))) !== []) {
             foreach ($batch as $image) {
                 $tick();
                 $seen[$image['id']] = true;
@@ -75,7 +76,7 @@ class ArtworkSync
 
     public function hasWaiting(): bool
     {
-        return $this->images->waiting(1) !== [];
+        return $this->images->waiting(1, $this->refreshAfterDays) !== [];
     }
 
     /**

@@ -82,6 +82,13 @@ class ArtworkStore
         return preg_match(self::NAME, $name) === 1 && is_file($this->base . '/' . $name);
     }
 
+    public function delete(string $name): void
+    {
+        if ($this->exists($name)) {
+            @unlink($this->base . '/' . $name);
+        }
+    }
+
     public function accelUri(string $name): string
     {
         return '/_cache/' . $name;

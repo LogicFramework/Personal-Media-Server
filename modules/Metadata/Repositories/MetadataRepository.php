@@ -149,6 +149,39 @@ class MetadataRepository
         }
     }
 
+    /**
+     * Removes what was stored about these titles beside the titles themselves.
+     *
+     * @param list<int> $titleIds
+     */
+    public function removeOfTitles(array $titleIds): void
+    {
+        if ($titleIds === []) {
+            return;
+        }
+
+        foreach (['title_matches', 'title_genres', 'credits'] as $table) {
+            $this->execute('DELETE FROM ' . $this->table($table) . ' WHERE title_id IN ?', [$titleIds]);
+        }
+    }
+
+    /**
+     * Deletes search results, genres and people fetched longer ago than this.
+     *
+     * @return list<int> ids of the titles whose search results went
+     */
+    public function removeFetchedBefore(int $days): array
+    {
+        $old    = 'fetched_at < now() - make_interval(days => ?)';
+        $titles = $this->rows('DELETE FROM ' . $this->table('title_matches') . " WHERE {$old} RETURNING title_id", [$days]);
+
+        foreach (['genres', 'people'] as $table) {
+            $this->execute('DELETE FROM ' . $this->table($table) . " WHERE {$old}", [$days]);
+        }
+
+        return array_map('intval', array_column($titles, 'title_id'));
+    }
+
     /** Genres and people that no title refers to any more. */
     public function removeUnused(): void
     {

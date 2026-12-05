@@ -9,8 +9,9 @@ use Modules\Jobs\Services\JobHandler;
 use Modules\Metadata\Config\Metadata;
 
 /**
- * The "schedule_metadata" job: tidies the local pictures, and queues a lookup
- * when something waits that no announcement led to.
+ * The "schedule_metadata" job: deletes what has grown too old (MET-04), tidies
+ * the local pictures, and queues a lookup when something waits that no
+ * announcement led to.
  */
 final class ScheduleMetadataJob implements JobHandler
 {
@@ -18,14 +19,23 @@ final class ScheduleMetadataJob implements JobHandler
 
     public function handle(array $payload, JobContext $context): void
     {
+        $retention = service('metadataRetention');
+        // First, and also without a token: the terms do not wait.
+        $retention->purge();
+
         $artwork = service('artworkSync');
         $artwork?->maintain();
-        service('metadataRepository')->removeUnused();
 
         /** @var Metadata $config */
         $config = config(Metadata::class);
 
-        if ($config->tmdbToken !== '' && (service('catalogMetadata')->hasPending() || ($artwork?->hasWaiting() ?? false))) {
+        if ($config->tmdbToken === '') {
+            return;
+        }
+
+        $retention->requeue();
+
+        if ($retention->hasWork() || ($artwork?->hasWaiting() ?? false)) {
             FetchRequest::push();
         }
     }
