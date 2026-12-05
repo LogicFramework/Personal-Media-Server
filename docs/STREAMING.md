@@ -67,7 +67,7 @@ Grants are not bound to an IP address, because the Cast device differs from the 
 Implementation notes (from T1.4):
 
 - Tokens look like `pmsg_` plus 43 characters. The fixed prefix lets logs be redacted reliably.
-- Nginx drops most upstream headers on `X-Accel-Redirect`, so CORS headers for files are set in `deploy/nginx/pms-internal.conf`.
+- Nginx drops most upstream headers on `X-Accel-Redirect`, so CORS headers for files are set in `deploy/nginx/pms-internal.conf`, which also includes the security headers.
 - **Limitation:** revocation and expiry stop new requests only. A response already being sent continues to its end. A player that requests the whole file in one open range can therefore keep receiving it after revocation. Capping response length is an open option.
 
 ## 5. HLS pipeline (remux and transcode)

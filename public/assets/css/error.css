@@ -1,0 +1,28 @@
+/* Stand-alone error pages. Linked, because the policy forbids inline styles. */
+body {
+    margin: 0;
+    background: #fafafa;
+    color: #555;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+h1 {
+    margin: 0;
+    color: #222;
+    font-size: 3rem;
+    font-weight: lighter;
+}
+
+.wrap {
+    max-width: 64rem;
+    margin: 5rem auto;
+    padding: 2rem;
+    background: #fff;
+    border: 1px solid #efefef;
+    border-radius: 0.5rem;
+    text-align: center;
+}
+
+p {
+    margin-block-start: 1.5rem;
+}

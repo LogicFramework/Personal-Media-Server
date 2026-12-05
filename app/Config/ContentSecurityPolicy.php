@@ -5,9 +5,10 @@ namespace Config;
 use CodeIgniter\Config\BaseConfig;
 
 /**
- * Stores the default settings for the ContentSecurityPolicy, if you
- * choose to use it. The values here will be read in and set as defaults
- * for the site. If needed, they can be overridden on a page-by-page basis.
+ * Policy for every response built by PHP (docs/SECURITY.md): this origin only.
+ * A page that needs more adds it at run time through the response, for example
+ * the Cast sender SDK. Responses without it (error pages) get the fallback in
+ * deploy/nginx/pms-http.conf. No inline scripts or styles anywhere.
  *
  * Suggested reference for explanations:
  *
@@ -52,7 +53,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $defaultSrc;
+    public $defaultSrc = 'self';
 
     /**
      * Lists allowed scripts' URLs.
@@ -66,7 +67,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public array|string $scriptSrcElem = 'self';
+    public array|string $scriptSrcElem = [];
 
     /**
      * Specifies valid sources for JavaScript inline event
@@ -74,7 +75,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public array|string $scriptSrcAttr = 'self';
+    public array|string $scriptSrcAttr = [];
 
     /**
      * Lists allowed stylesheets' URLs.
@@ -88,7 +89,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public array|string $styleSrcElem = 'self';
+    public array|string $styleSrcElem = [];
 
     /**
      * Specifies valid sources for stylesheets inline
@@ -96,14 +97,14 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public array|string $styleSrcAttr = 'self';
+    public array|string $styleSrcAttr = [];
 
     /**
      * Defines the origins from which images can be loaded.
      *
      * @var list<string>|string
      */
-    public $imageSrc = 'self';
+    public $imageSrc = ['self', 'data:']; // Bootstrap uses data: images
 
     /**
      * Restricts the URLs that can appear in a page's `<base>` element.
@@ -112,14 +113,14 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $baseURI;
+    public $baseURI = 'none';
 
     /**
      * Lists the URLs for workers and embedded frame contents
      *
      * @var list<string>|string
      */
-    public $childSrc = 'self';
+    public $childSrc = [];
 
     /**
      * Limits the origins that you can connect to (via XHR,
@@ -151,7 +152,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $frameAncestors;
+    public $frameAncestors = 'none';
 
     /**
      * The frame-src directive restricts the URLs which may
@@ -166,14 +167,14 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $mediaSrc;
+    public $mediaSrc = ['self', 'blob:']; // hls.js plays through a blob: URL
 
     /**
      * Allows control over Flash and other plugins.
      *
      * @var list<string>|string
      */
-    public $objectSrc = 'self';
+    public $objectSrc = 'none';
 
     /**
      * @var list<string>|string|null
@@ -183,7 +184,7 @@ class ContentSecurityPolicy extends BaseConfig
     /**
      * @var list<string>|string
      */
-    public array|string $workerSrc = [];
+    public array|string $workerSrc = ['self', 'blob:']; // hls.js worker
 
     /**
      * Limits the kinds of plugins a page may invoke.
@@ -210,7 +211,15 @@ class ContentSecurityPolicy extends BaseConfig
     public string $scriptNonceTag = '{csp-script-nonce}';
 
     /**
-     * Replace nonce tag automatically?
+     * Replace nonce tag automatically? Only the debug toolbar needs it. Outside
+     * development, text that happens to contain a tag is left alone.
      */
-    public bool $autoNonce = true;
+    public bool $autoNonce = false;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->autoNonce = ENVIRONMENT === 'development';
+    }
 }

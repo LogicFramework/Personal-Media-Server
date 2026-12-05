@@ -33,9 +33,9 @@ Production uses the names below in `.env`. When passing them as real environment
 
 | File | Context | Contents |
 |---|---|---|
-| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted |
+| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted; HSTS and fallback policy variables |
 | `deploy/nginx/pms.conf` | `server` | Front controller, `/stream/`, blocked files |
-| `deploy/nginx/pms-headers.conf` | included | Noindex and security headers |
+| `deploy/nginx/pms-headers.conf` | included | Noindex, security headers, HSTS over TLS, fallback Content Security Policy |
 | `deploy/nginx/pms-internal.conf` | `location` | `internal`, CORS, MIME types and transfer settings for media and cache |
 
 Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
@@ -169,6 +169,7 @@ The worker's PATH must find `ffmpeg` and `ffprobe`, or set `pms.ffmpegPath` and 
 - `open_basedir` (and the site's `.user.ini`) must include the application, cache and media roots where PHP checks files.
 - The web user, worker user and media permissions line up.
 - Panel updates or site regeneration do not overwrite the Nginx include.
+- The panel adds no HSTS or other security header of its own to the site (each must appear once), and its static-file blocks do not use `add_header`, which would drop ours **(validate)**.
 - PostgreSQL version and extension availability.
 - Do not expose the aaPanel interface or PostgreSQL to untrusted networks.
 
