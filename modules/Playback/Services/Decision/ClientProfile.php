@@ -76,7 +76,7 @@ final readonly class ClientProfile
 
     public function decodesVideoCodec(string $codec): bool
     {
-        return array_any($this->video, static fn (VideoCapability $c): bool => $c->codec === $codec);
+        return array_filter($this->video, static fn (VideoCapability $c): bool => $c->codec === $codec) !== [];
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class ClientProfile
     {
         $value = $data[$key] ?? [];
 
-        if (! is_array($value) || ! array_all($value, static fn (mixed $item): bool => is_string($item))) {
+        if (! is_array($value) || count(array_filter($value, is_string(...))) !== count($value)) {
             throw new InvalidArgumentException("Capability \"{$key}\" must be a list of strings.");
         }
 

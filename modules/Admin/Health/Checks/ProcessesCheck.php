@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Health\Checks;
+
+use Closure;
+use CodeIgniter\Database\BaseConnection;
+use Modules\Admin\Health\CheckResult;
+use Modules\Admin\Health\HealthCheck;
+use Modules\Jobs\Config\Jobs;
+use Modules\Jobs\Services\Scheduler;
+use Modules\Jobs\Services\Worker;
+use Modules\Playback\Services\Hls\SupervisorLock;
+use Throwable;
+
+/**
+ * The job worker, the stream supervisor and the per-minute scheduler. Each is
+ * recognized by what it leaves visible: a database connection, a file lock and
+ * the jobs it enqueued. This also works when they run in other containers.
+ */
+final class ProcessesCheck implements HealthCheck
+{
+    /** Minutes beyond its interval before a scheduled job counts as overdue. */
+    private const SCHEDULER_GRACE_MINUTES = 3;
+
+    /**
+     * @param Closure(): BaseConnection $connect
+     */
+    public function __construct(
+        private readonly Closure $connect,
+        private readonly SupervisorLock $supervisorLock,
+        private readonly Jobs $jobs,
+    ) {
+    }
+
+    public function label(): string
+    {
+        return lang('Admin.doctor.processes.label');
+    }
+
+    public function run(): array
+    {
+        return [
+            $this->guard(lang('Admin.doctor.processes.worker'), $this->worker(...)),
+            $this->guard(lang('Admin.doctor.processes.supervisor'), $this->supervisor(...)),
+            $this->guard(lang('Admin.doctor.processes.scheduler'), $this->scheduler(...)),
+        ];
+    }
+
+    /**
+     * Without the database the supervisor can still be checked.
+     *
+     * @param Closure(string): CheckResult $check
+     */
+    private function guard(string $name, Closure $check): CheckResult
+    {
+        try {
+            return $check($name);
+        } catch (Throwable $e) {
+            return CheckResult::failed($name, lang('Admin.doctor.checkBroke', [$e::class]));
+        }
+    }
+
+    private function worker(string $name): CheckResult
+    {
+        $count = (int) ($this->connect)()->query(
+            'SELECT count(*) AS total FROM pg_stat_activity WHERE datname = current_database() AND application_name = ?',
+            [Worker::CONNECTION_NAME],
+        )->getRow()->total;
+
+        return $count > 0
+            ? CheckResult::ok($name, lang('Admin.doctor.processes.workers', [(string) $count]))
+            : CheckResult::failed($name, lang('Admin.doctor.processes.noWorker'));
+    }
+
+    private function supervisor(string $name): CheckResult
+    {
+        return $this->supervisorLock->isHeld()
+            ? CheckResult::ok($name, lang('Admin.doctor.processes.running'))
+            : CheckResult::failed($name, lang('Admin.doctor.processes.noSupervisor'));
+    }
+
+    private function scheduler(string $name): CheckResult
+    {
+        $entries = $this->jobs->schedule;
+
+        if ($entries === []) {
+            return CheckResult::skipped($name, lang('Admin.doctor.processes.nothingScheduled'));
+        }
+
+        // The most frequent entry shows soonest that the scheduler has stopped.
+        uasort($entries, static fn (array $a, array $b): int => $a['everyMinutes'] <=> $b['everyMinutes']);
+        $entry = (string) array_key_first($entries);
+
+        $db  = ($this->connect)();
+        $row = $db->query(
+            'SELECT floor(extract(epoch FROM now() - created_at) / 60) AS age,
+                    (status IN (\'queued\', \'running\'))::int AS active
+             FROM ' . $db->prefixTable('jobs') . ' WHERE dedupe_key = ? ORDER BY id DESC LIMIT 1',
+            [Scheduler::KEY_PREFIX . $entry],
+        )->getRowArray();
+
+        if ($row === null) {
+            return CheckResult::failed($name, lang('Admin.doctor.processes.neverScheduled'));
+        }
+
+        $age = (int) $row['age'];
+
+        if ($age <= $entries[$entry]['everyMinutes'] + self::SCHEDULER_GRACE_MINUTES) {
+            return CheckResult::ok($name, lang('Admin.doctor.processes.lastScheduled', [(string) $age]));
+        }
+
+        // Nothing new is enqueued while the last job waits or runs.
+        return (int) $row['active'] === 1
+            ? CheckResult::warning($name, lang('Admin.doctor.processes.waiting', [(string) $age]))
+            : CheckResult::failed($name, lang('Admin.doctor.processes.overdue', [(string) $age]));
+    }
+}

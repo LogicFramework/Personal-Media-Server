@@ -51,7 +51,7 @@ final class Work extends BaseCommand
         $config = config(Jobs::class);
         $worker = new Worker(
             // A connection of its own: see Worker.
-            new JobQueue(DedicatedConnection::open('pms-jobs-worker'), $config),
+            new JobQueue(DedicatedConnection::open(Worker::CONNECTION_NAME), $config),
             $config,
             Database::connect(),
         );

@@ -64,13 +64,16 @@ class MediaFileRepository extends Repository
 
     /**
      * The same content under a new path (LIB-07). The id, and with it everything
-     * linked to the file, survives. The name is read again, so `parsed` is cleared.
+     * linked to the file, survives. The name is read again, so `parsed` is cleared,
+     * and the catalog looks at the new one unless a person decided the match.
      */
     public function move(int $id, int $folderId, FoundFile $file): void
     {
         $this->execute(
             'UPDATE ' . $this->table('media_files') . " SET library_folder_id = ?, relative_path = ?, size_bytes = ?,
                  modified_at = to_timestamp(?), missing_since = NULL, parsed = NULL, updated_at = now(),
+                 match_status = CASE WHEN match_status IN ('manual', 'ignored') THEN match_status ELSE 'pending' END,
+                 match_confidence = CASE WHEN match_status IN ('manual', 'ignored') THEN match_confidence END,
                  status = CASE WHEN last_error IS NULL THEN 'present' ELSE 'error' END
              WHERE id = ?",
             [$folderId, $file->relativePath, $file->size, $file->modifiedAt, $id],
@@ -292,6 +295,68 @@ class MediaFileRepository extends Repository
              WHERE d.library_id = ? ORDER BY lower(f.relative_path), f.id LIMIT ?',
             [$libraryId, $limit],
         );
+    }
+
+    /**
+     * @return list<int> ids of the libraries with recognized files that wait for the catalog
+     */
+    public function librariesWithPending(): array
+    {
+        $rows = $this->rows(
+            'SELECT DISTINCT d.library_id FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . " AS d ON d.id = f.library_folder_id
+             WHERE f.match_status = 'pending' AND f.parsed IS NOT NULL ORDER BY d.library_id",
+        );
+
+        return array_map(static fn (array $row): int => (int) $row['library_id'], $rows);
+    }
+
+    /**
+     * @return list<array<string, mixed>> id, library_folder_id, relative_path, parsed and the library's kind.
+     */
+    public function pendingOfLibrary(int $libraryId, int $afterId, int $limit): array
+    {
+        return $this->rows(
+            'SELECT f.id, f.library_folder_id, f.relative_path, f.parsed, l.kind
+             FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             JOIN ' . $this->table('libraries') . " AS l ON l.id = d.library_id
+             WHERE d.library_id = ? AND f.match_status = 'pending' AND f.parsed IS NOT NULL AND f.id > ?
+             ORDER BY f.id LIMIT ?",
+            [$libraryId, $afterId, $limit],
+        );
+    }
+
+    /**
+     * @return bool false unless the file is still pending, under this path, with a stored name
+     */
+    public function resolvePending(int $id, int $folderId, string $relativePath, string $status, ?float $confidence): bool
+    {
+        return $this->row(
+            'UPDATE ' . $this->table('media_files') . " SET match_status = ?, match_confidence = ?, updated_at = now()
+             WHERE id = ? AND library_folder_id = ? AND relative_path = ? AND match_status = 'pending' AND parsed IS NOT NULL
+             RETURNING id",
+            [$status, $confidence, $id, $folderId, $relativePath],
+        ) !== null;
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<array<string, mixed>> id, relative_path, status and duration_ms.
+     */
+    public function summaries(array $ids): array
+    {
+        $rows = [];
+
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            array_push($rows, ...$this->rows(
+                'SELECT id, relative_path, status, duration_ms FROM ' . $this->table('media_files') . ' WHERE id IN ?',
+                [$chunk],
+            ));
+        }
+
+        return $rows;
     }
 
     public function countInFolder(int $folderId): int

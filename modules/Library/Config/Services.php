@@ -21,8 +21,11 @@ use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
 use Modules\Library\Scan\LibraryScanner;
+use Modules\Library\Services\FileMatching;
 use Modules\Library\Services\LibraryAccess;
 use Modules\Library\Services\LibraryService;
+use Modules\Library\Services\MediaDetails;
+use Modules\Library\Services\PlayableFiles;
 use Modules\Library\Subtitles\ExternalSubtitleFinder;
 use Modules\Library\Support\MediaRoots;
 
@@ -89,6 +92,15 @@ class Services extends BaseService
         );
     }
 
+    public static function fileMatching(bool $getShared = true): FileMatching
+    {
+        if ($getShared) {
+            return static::getSharedInstance('fileMatching');
+        }
+
+        return new FileMatching(new MediaFileRepository(Database::connect()), new GuessItResultMapper());
+    }
+
     public static function libraryAccess(bool $getShared = true): LibraryAccess
     {
         if ($getShared) {
@@ -107,6 +119,24 @@ class Services extends BaseService
             service('auditLog'),
             service('jobQueue'),
         );
+    }
+
+    public static function mediaDetails(bool $getShared = true): MediaDetails
+    {
+        if ($getShared) {
+            return static::getSharedInstance('mediaDetails');
+        }
+
+        return new MediaDetails(Database::connect());
+    }
+
+    public static function playableFiles(bool $getShared = true): PlayableFiles
+    {
+        if ($getShared) {
+            return static::getSharedInstance('playableFiles');
+        }
+
+        return new PlayableFiles(static::libraryAccess(), static::mediaDetails());
     }
 
     /** CLI only: it runs FFprobe and GuessIt. */

@@ -6,7 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-05: PHP 8.3 is supported besides 8.4: no 8.4-only functions, dependencies resolved for 8.3, tests on both versions in CI, and `PMS_PHP_VERSION` selects the development image.
+- 2026-12-05: `Catalog` module (completes T3.6): movies, shows, seasons and episodes created from recognized names and linked to files, with multi-episode files, parts and versions; assumed or unrecognized names flagged for review; `catalog_link` and scheduled `schedule_catalog_links` jobs; plain Movies, TV Shows and title pages limited to the libraries an account may see, in English and Romanian. A moved or renamed file is now looked at again unless its match was set by a person. Database migration required; already scanned files are linked within 5 minutes.
+- 2026-12-05: Quality checks (T2.2): PSR-12 with PHP_CodeSniffer, static analysis with PHPStan (level 5, existing findings baselined) and `composer audit` in a separate CI job; Composer scripts `cs`, `analyse`, `test` and `check`. New development dependencies: `phpstan/phpstan` and `squizlabs/php_codesniffer`. Not yet run on GitHub.
+- 2026-12-05: Playback endpoints for scanned files (T6.2, PLY-08): `/api/v1/playback` (create, status, seek, stop) for a signed-in account with a selected profile, grants bound to account, profile and media file and checked again on every request (sharing, disabled library, taken-away folder, password, PIN, sign-out), stream limit, Cast device profiles, and WebVTT subtitles under `/stream/{token}/subtitles/` converted by the `convert_subtitle` job. Transcoded audio now keeps the client's channel limit. Database migration required.
 - 2026-12-05: Libraries per account (T3.8, LIB-11 to LIB-13): library pages in the web interface, an owner for each library, folders an administrator gives to accounts, a folder picker, private libraries that can be shared for viewing, scans and settings from the browser, English and Romanian. Database migration required.
+- 2026-12-05: Health check `php spark pms:doctor` (part of T2.7), in a new `Admin` module: PHP, database, binaries, GuessIt, writable directories, read-only media roots, TMDB (only with a token) and the worker, stream supervisor and scheduler. Read-only; exits non-zero on failure. Passes in Docker; not yet run on a server.
 - 2026-12-05: Interface design (T2.8): graphite theme with an amber accent, own icon sprite, top and bottom navigation, restyled account pages, interface language per profile (English and Romanian), and a design preview with sample data under `/preview` (home, movies with *Surprise me*, title page, casting remote), switched by `pms.uiPreview`.
 - 2026-12-05: `worker` and `scheduler` services in the Compose development stack (T2.6), and the native aaPanel Supervisor and cron equivalent in DEPLOYMENT (not yet validated on a server). Removed the outdated test database override instructions there.
 - 2026-12-05: Library scanning (T3.1 to T3.3, T3.5, T3.7, file level of T3.4): library tables, folders validated against the media roots, incremental `scan_library` job with scheduled and manual scans, safety guards for unavailable or emptied folders, FFprobe, GuessIt and subtitle results stored, move detection by fingerprint, `library_files_changed` event and `library:*` spark commands. `NativeProcessRunner` no longer fails when a signal interrupts its wait.
@@ -35,6 +40,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Fixed
 
+- 2026-12-05: Retrying a job whose de-duplication key was taken at the same moment threw a database error instead of refusing the retry.
 - 2026-12-05: A seek restart of a Matroska file with B-frames began one keyframe before the recorded offset, which would have shifted subtitles and positions; transcoded audio also started late in restarted runs.
 
 ### Changed

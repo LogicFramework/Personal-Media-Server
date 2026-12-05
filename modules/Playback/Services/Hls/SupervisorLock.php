@@ -50,6 +50,29 @@ final class SupervisorLock
         return true;
     }
 
+    /**
+     * Whether a supervisor holds the lock. Creates and changes nothing; the
+     * shared lock taken to find out is given back at once.
+     */
+    public function isHeld(): bool
+    {
+        if (! is_file($this->path)) {
+            return false;
+        }
+
+        $handle = @fopen($this->path, 're');
+
+        if ($handle === false) {
+            throw new RuntimeException('Could not open the supervisor lock file.');
+        }
+
+        $free = flock($handle, LOCK_SH | LOCK_NB);
+        // Closing releases whatever was taken.
+        fclose($handle);
+
+        return ! $free;
+    }
+
     public function release(): void
     {
         if ($this->handle !== null) {

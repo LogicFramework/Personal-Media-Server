@@ -369,6 +369,33 @@ class LibraryAccess
         return $library->ownerUserId === null || $this->accounts->isAdmin($library->ownerUserId) ? null : $library->ownerUserId;
     }
 
+    /**
+     * A folder of a library may be used only while the owner whose grants limit
+     * it still has it, both as stored and as it resolves now. An unavailable
+     * disk is not a lost permission.
+     *
+     * @throws LibraryException "notGranted"
+     */
+    public function assertFolderGranted(Library $library, string $rootKey, string $relativePath): void
+    {
+        $owner = $this->restrictedOwner($library);
+
+        if ($owner === null) {
+            return;
+        }
+
+        $grants  = $this->access->grants($owner);
+        $covered = static fn (string $key, string $relative): bool => array_filter(
+            $grants,
+            static fn (FolderGrant $g): bool => $g->covers($key, $relative),
+        ) !== [];
+        $resolved = $this->roots->resolveFolder($rootKey, $relativePath);
+
+        if (! $covered($rootKey, $relativePath) || ($resolved !== null && ! $covered($resolved->rootKey, $resolved->relativePath))) {
+            throw new LibraryException('notGranted');
+        }
+    }
+
     private function isAllowed(?int $restrictedTo, string $rootKey, string $path): bool
     {
         try {

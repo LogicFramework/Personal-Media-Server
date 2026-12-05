@@ -1,5 +1,6 @@
 # Development image only. Do not publish: it contains FFmpeg (see docs/ARCHITECTURE.md §5).
-FROM php:8.4-fpm-trixie
+ARG PHP_VERSION=8.4
+FROM php:${PHP_VERSION}-fpm-trixie
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

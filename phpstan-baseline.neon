@@ -1,0 +1,169 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Filters\\Csrf\:\:before\(\) should return CodeIgniter\\HTTP\\RedirectResponse\|null but returns CodeIgniter\\HTTP\\ResponseInterface\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filters/Csrf.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>playCount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Activity/Services/Rules/ManualMarking.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>playCount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Activity/Services/Rules/ProgressRecorder.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{id\: int, username\: string, isAdmin\: bool\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: modules/Identity/Services/AccountService.php
+
+		-
+			message: '#^Call to an undefined method CodeIgniter\\Throttle\\ThrottlerInterface\:\:remove\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/Identity/Services/AttemptThrottle.php
+
+		-
+			message: '#^Method CodeIgniter\\Throttle\\ThrottlerInterface\:\:check\(\) invoked with 3 parameters, 4 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: modules/Identity/Services/AttemptThrottle.php
+
+		-
+			message: '#^Parameter &\$errors by\-ref type of method Modules\\Identity\\Services\\ProfileService\:\:checkAvatar\(\) expects array\<string, string\>, array\<string, list\<string\>\|string\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: modules/Identity/Services/ProfileService.php
+
+		-
+			message: '#^Parameter &\$errors by\-ref type of method Modules\\Identity\\Services\\ProfileService\:\:checkLocale\(\) expects array\<string, string\>, array\<string, list\<string\>\|string\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: modules/Identity/Services/ProfileService.php
+
+		-
+			message: '#^Parameter &\$errors by\-ref type of method Modules\\Identity\\Services\\ProfileService\:\:checkName\(\) expects array\<string, string\>, array\<string, list\<string\>\|string\> given\.$#'
+			identifier: parameterByRef.type
+			count: 2
+			path: modules/Identity/Services/ProfileService.php
+
+		-
+			message: '#^Parameter &\$errors by\-ref type of method Modules\\Identity\\Services\\ProfileService\:\:checkPin\(\) expects array\<string, string\>, array\<string, list\<string\>\|string\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: modules/Identity/Services/ProfileService.php
+
+		-
+			message: '#^Offset ''id'' does not exist on null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: modules/Identity/Tests/ProfileTest.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: modules/Jobs/Services/JobQueue.php
+
+		-
+			message: '#^Offset ''everyMinutes'' on array\{type\: non\-empty\-string, everyMinutes\: int, queue\?\: string, payload\?\: array\<string, mixed\>, priority\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: modules/Jobs/Services/Scheduler.php
+
+		-
+			message: '#^Offset ''type'' on array\{type\: string, everyMinutes\: int, queue\?\: string, payload\?\: array\<string, mixed\>, priority\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: modules/Jobs/Services/Scheduler.php
+
+		-
+			message: '#^Parameter \#2 \$descriptor_spec of function proc_open expects array\<1\|2, list\<string\>\|resource\>, array\{1\: array\{''pipe'', ''w''\}, 2\: array\{''redirect'', 1\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Jobs/Tests/ConcurrencyTest.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type \*NEVER\*\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Jobs/Tests/ConcurrencyTest.php
+
+		-
+			message: '#^Call to function array_is_list\(\) with non\-empty\-list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: modules/Library/Process/NativeProcessRunner.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>path" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Library/Services/LibraryService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-string and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: modules/Library/Subtitles/ExternalSubtitleFinder.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with array\{\} and array\{\} will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: modules/Library/Tests/ScanJobTest.php
+
+		-
+			message: '#^Property Modules\\Library\\Tests\\Support\\FakeProber\:\:\$before \(\(Closure\(string\)\: void\)\|null\) does not accept Closure\(\)\: bool\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: modules/Library/Tests/ScanJobTest.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: modules/Playback/Services/Decision/ClientProfile.php
+
+		-
+			message: '#^Call to function array_is_list\(\) with non\-empty\-list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: modules/Playback/Services/ProcessRunner.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: modules/Playback/Services/ProcessRunner.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-list\<string\> and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: modules/Playback/Services/ProcessRunner.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: modules/Playback/Services/SubtitleConverter.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: public/index.php
+
+		-
+			message: '#^Parameter \#2 \$descriptor_spec of function proc_open expects array\<1\|2, list\<string\>\|resource\>, array\{1\: array\{''pipe'', ''w''\}, 2\: array\{''redirect'', 1\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/feature/BackupScriptTest.php

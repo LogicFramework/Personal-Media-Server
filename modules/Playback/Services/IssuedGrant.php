@@ -10,6 +10,7 @@ final readonly class IssuedGrant
     public function __construct(
         public string $id,
         public string $token,
+        public int $expiresAt,
     ) {
     }
 }

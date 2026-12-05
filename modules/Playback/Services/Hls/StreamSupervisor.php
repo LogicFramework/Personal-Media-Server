@@ -233,7 +233,8 @@ final class StreamSupervisor
             }
 
             $directory = $this->cache->prepare($row->id, (int) $row->generation);
-            $command   = $this->ffmpeg->hls($file->absolutePath, $directory, $row->mode, $info, $audio, $offset);
+            $channels  = $row->audio_channels === null ? null : (int) $row->audio_channels;
+            $command   = $this->ffmpeg->hls($file->absolutePath, $directory, $row->mode, $info, $audio, $offset, $channels);
             $process   = $this->runner->start($command, $directory . '/ffmpeg.log');
 
             $this->running[$row->id] = [

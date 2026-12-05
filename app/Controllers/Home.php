@@ -11,16 +11,6 @@ class Home extends BaseController
         return view('home', ['title' => lang('App.home.title'), 'nav' => 'home']);
     }
 
-    public function movies(): string
-    {
-        return $this->section('movies', 'movie');
-    }
-
-    public function shows(): string
-    {
-        return $this->section('shows', 'tv');
-    }
-
     public function search(): string
     {
         return $this->section('search', 'search');

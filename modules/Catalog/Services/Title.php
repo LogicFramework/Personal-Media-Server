@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Catalog\Services;
+
+/**
+ * A row of the titles table.
+ */
+final readonly class Title
+{
+    /**
+     * @param string $name Empty for a season, and for an episode whose name is not known.
+     */
+    public function __construct(
+        public int $id,
+        public TitleKind $kind,
+        public ?int $parentId,
+        public ?int $libraryId,
+        public string $name,
+        public ?int $year,
+        public ?int $seasonNumber,
+        public ?int $episodeNumber,
+        public bool $matchLocked,
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    public static function fromRow(array $row): self
+    {
+        $number = static fn (string $column): ?int => $row[$column] === null ? null : (int) $row[$column];
+
+        return new self(
+            (int) $row['id'],
+            TitleKind::from($row['kind']),
+            $number('parent_id'),
+            $number('library_id'),
+            $row['name'],
+            $number('year'),
+            $number('season_number'),
+            $number('episode_number'),
+            in_array($row['match_locked'], [true, 't', '1', 1], true),
+        );
+    }
+}

@@ -193,6 +193,35 @@ final class JobQueueTest extends JobsTestCase
         $this->assertSame(JobStatus::Cancelled, $this->job($old)->status);
     }
 
+    public function testRetryLosingARaceForTheKeyIsRefused(): void
+    {
+        $old = $this->queue->push('test', dedupeKey: 'scan:1')->id;
+        $this->queue->cancel($old);
+
+        // Stands in for a push committed after retry() looked for an active twin:
+        // the twin appears while the row is being updated.
+        $table = $this->db->prefixTable('jobs');
+        $this->db->query(
+            "CREATE FUNCTION pms_test_twin() RETURNS trigger LANGUAGE plpgsql AS \$\$
+             BEGIN
+                 INSERT INTO {$table} (type, max_attempts, dedupe_key) VALUES ('test', 1, OLD.dedupe_key);
+                 RETURN NEW;
+             END \$\$",
+        );
+
+        try {
+            $this->db->query(
+                "CREATE TRIGGER pms_test_twin BEFORE UPDATE ON {$table}
+                 FOR EACH ROW EXECUTE FUNCTION pms_test_twin()",
+            );
+
+            $this->assertFalse($this->queue->retry($old));
+            $this->assertSame(JobStatus::Cancelled, $this->job($old)->status);
+        } finally {
+            $this->db->query('DROP FUNCTION pms_test_twin() CASCADE');
+        }
+    }
+
     public function testStaleRunningJobIsRecovered(): void
     {
         $id   = $this->queue->push('test')->id;

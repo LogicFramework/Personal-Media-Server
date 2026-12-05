@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
+use Throwable;
 
 /**
  * Runs an external program from an argument array, never through a shell, with a
@@ -15,8 +17,14 @@ final class ProcessRunner
 {
     private const MAX_OUTPUT_BYTES = 1_048_576;
 
-    public function __construct(private readonly string $sapi = PHP_SAPI)
-    {
+    /**
+     * @param (Closure(): void)|null $whileWaiting called repeatedly while the program runs;
+     *                                             if it throws, the program is killed
+     */
+    public function __construct(
+        private readonly string $sapi = PHP_SAPI,
+        private readonly ?Closure $whileWaiting = null,
+    ) {
     }
 
     /**
@@ -58,11 +66,24 @@ final class ProcessRunner
                 throw new SubtitleException(sprintf('%s exceeded the limit of %d s.', $command[0], $timeoutSeconds));
             }
 
+            if ($this->whileWaiting !== null) {
+                try {
+                    ($this->whileWaiting)();
+                } catch (Throwable $e) {
+                    proc_terminate($process, 9);
+                    array_map(fclose(...), $pipes);
+                    proc_close($process);
+
+                    throw $e;
+                }
+            }
+
             $read   = $pipes;
             $write  = null;
             $except = null;
 
-            if (stream_select($read, $write, $except, 0, 200_000) === false) {
+            // A signal interrupts the wait with a warning; wait again.
+            if (@stream_select($read, $write, $except, 0, 200_000) === false) {
                 usleep(10_000);
 
                 continue;

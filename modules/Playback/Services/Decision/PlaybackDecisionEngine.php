@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services\Decision;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -106,7 +107,7 @@ final class PlaybackDecisionEngine
      */
     private function defaultStream(array $streams): VideoStream|AudioStream|null
     {
-        return array_find($streams, static fn (VideoStream|AudioStream $s): bool => $s->isDefault)
+        return $this->first($streams, static fn (VideoStream|AudioStream $s): bool => $s->isDefault)
             ?? $streams[0]
             ?? null;
     }
@@ -117,7 +118,7 @@ final class PlaybackDecisionEngine
             return null;
         }
 
-        return array_find($media->audioStreams, static fn (AudioStream $s): bool => $s->index === $requested->audioStreamIndex)
+        return $this->first($media->audioStreams, static fn (AudioStream $s): bool => $s->index === $requested->audioStreamIndex)
             ?? throw new InvalidArgumentException('Unknown audio stream.');
     }
 
@@ -127,8 +128,29 @@ final class PlaybackDecisionEngine
             return null;
         }
 
-        return array_find($media->subtitles, static fn (SubtitleTrack $s): bool => $s->id === $requested->subtitleId)
+        return $this->first($media->subtitles, static fn (SubtitleTrack $s): bool => $s->id === $requested->subtitleId)
             ?? throw new InvalidArgumentException('Unknown subtitle.');
+    }
+
+    /**
+     * array_find() needs PHP 8.4; this project also runs on 8.3.
+     *
+     * @template T
+     *
+     * @param list<T>          $items
+     * @param Closure(T): bool $matches
+     *
+     * @return T|null
+     */
+    private function first(array $items, Closure $matches): mixed
+    {
+        foreach ($items as $item) {
+            if ($matches($item)) {
+                return $item;
+            }
+        }
+
+        return null;
     }
 
     /** @return list<ReasonCode> */
@@ -141,7 +163,7 @@ final class PlaybackDecisionEngine
             $problems[] = ReasonCode::VideoCodecUnsupported;
         } elseif ($matching === []) {
             $problems[] = ReasonCode::VideoProfileUnsupported;
-        } elseif (! array_any($matching, static fn (VideoCapability $c): bool => $c->coversLevel($video))) {
+        } elseif (array_filter($matching, static fn (VideoCapability $c): bool => $c->coversLevel($video)) === []) {
             $problems[] = ReasonCode::VideoLevelUnsupported;
         }
 

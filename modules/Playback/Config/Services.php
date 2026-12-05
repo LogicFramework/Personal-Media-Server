@@ -7,6 +7,7 @@ namespace Modules\Playback\Config;
 use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Config\Pms;
+use Modules\Playback\Services\Decision\PlaybackDecisionEngine;
 use Modules\Playback\Services\GrantService;
 use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\FfprobeInspector;
@@ -15,7 +16,11 @@ use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\Hls\SupervisorLock;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\MediaInfoMapper;
 use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\PlaybackAccess;
+use Modules\Playback\Services\PlaybackService;
+use Modules\Playback\Services\SubtitleCache;
 
 class Services extends BaseService
 {
@@ -32,6 +37,49 @@ class Services extends BaseService
             new MediaPathResolver($config->mediaRoots),
             $config->grantIdleSeconds,
             $config->grantLifetimeSeconds,
+            static::playbackAccess(),
+            service('auditLog'),
+        );
+    }
+
+    public static function playbackAccess(bool $getShared = true): PlaybackAccess
+    {
+        if ($getShared) {
+            return static::getSharedInstance('playbackAccess');
+        }
+
+        return new PlaybackAccess(service('playableFiles'), service('profiles'));
+    }
+
+    public static function subtitleCache(bool $getShared = true): SubtitleCache
+    {
+        if ($getShared) {
+            return static::getSharedInstance('subtitleCache');
+        }
+
+        return new SubtitleCache(service('mediaDetails'), service('jobQueue'), config(Pms::class)->cachePath);
+    }
+
+    public static function playback(bool $getShared = true): PlaybackService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('playback');
+        }
+
+        $config = config(Pms::class);
+
+        return new PlaybackService(
+            static::grants(),
+            static::playbackAccess(),
+            service('playableFiles'),
+            service('mediaDetails'),
+            new MediaInfoMapper(),
+            new PlaybackDecisionEngine(),
+            static::subtitleCache(),
+            new MediaPathResolver($config->mediaRoots),
+            service('auditLog'),
+            $config->maxStreams,
+            $config->streamIdleSeconds,
         );
     }
 
