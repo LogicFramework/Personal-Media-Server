@@ -28,6 +28,12 @@ final readonly class Progress
         }
     }
 
+    /** The same activity, now waiting at the beginning of a title's following part. */
+    public function atStartOfNextPart(): self
+    {
+        return new self(WatchState::Partial, 0, null, $this->playCount, $this->lastPlayedAt);
+    }
+
     /** Where playback starts: a watched title starts over. */
     public function resumePositionMs(): int
     {

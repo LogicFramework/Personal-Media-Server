@@ -260,6 +260,101 @@ class TitleRepository
         ], $rows);
     }
 
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return array<int, array{Title, Title}> each title found with the movie or show it belongs to, by id
+     */
+    public function withTop(array $titleIds): array
+    {
+        $titles = $this->table('titles');
+        $rows   = [];
+
+        foreach (array_chunk($titleIds, 1000) as $chunk) {
+            array_push($rows, ...$this->rows(
+                "SELECT t.*, COALESCE(g.id, p.id, t.id) AS top_id FROM {$titles} AS t
+                 LEFT JOIN {$titles} AS p ON p.id = t.parent_id
+                 LEFT JOIN {$titles} AS g ON g.id = p.parent_id
+                 WHERE t.id IN ?",
+                [$chunk],
+            ));
+        }
+
+        $tops = [];
+
+        foreach (array_chunk(array_values(array_unique(array_column($rows, 'top_id'))), 1000) as $chunk) {
+            foreach ($this->titles("SELECT * FROM {$titles} WHERE id IN ?", [$chunk]) as $top) {
+                $tops[$top->id] = $top;
+            }
+        }
+
+        $found = [];
+
+        foreach ($rows as $row) {
+            $found[(int) $row['id']] = [Title::fromRow($row), $tops[(int) $row['top_id']]];
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<int> $showIds
+     *
+     * @return array<int, list<Title>> the episodes of each show, by show id
+     */
+    public function episodes(array $showIds): array
+    {
+        if ($showIds === []) {
+            return [];
+        }
+
+        $titles = $this->table('titles');
+        $rows   = $this->rows(
+            "SELECT e.*, s.parent_id AS show_id FROM {$titles} AS s
+             JOIN {$titles} AS e ON e.parent_id = s.id
+             WHERE s.kind = 'season' AND s.parent_id IN ?
+             ORDER BY e.season_number, e.episode_number",
+            [$showIds],
+        );
+        $found = [];
+
+        foreach ($rows as $row) {
+            $found[(int) $row['show_id']][] = Title::fromRow($row);
+        }
+
+        return $found;
+    }
+
+    /**
+     * The movies and episodes of a file, each with the file of the next part of
+     * the same version, if there is one.
+     *
+     * @return list<array{title_id: int, next_file_id: int|null}>
+     */
+    public function partsOfFile(int $fileId): array
+    {
+        $links  = $this->table('title_files');
+        $titles = $this->table('titles');
+        $rows   = $this->rows(
+            "SELECT f.title_id, (
+                 SELECT n.media_file_id FROM {$links} AS n
+                 WHERE n.title_id = f.title_id AND n.part_number > f.part_number
+                     AND n.version_label IS NOT DISTINCT FROM f.version_label
+                 ORDER BY n.part_number, n.media_file_id LIMIT 1
+             ) AS next_file_id
+             FROM {$links} AS f
+             JOIN {$titles} AS t ON t.id = f.title_id
+             WHERE f.media_file_id = ? AND t.kind IN ('movie', 'episode')
+             ORDER BY f.title_id",
+            [$fileId],
+        );
+
+        return array_map(static fn (array $row): array => [
+            'title_id'     => (int) $row['title_id'],
+            'next_file_id' => $row['next_file_id'] === null ? null : (int) $row['next_file_id'],
+        ], $rows);
+    }
+
     /** SQL telling whether the movie or show "t" has a file. */
     private function playable(TitleKind $kind): string
     {

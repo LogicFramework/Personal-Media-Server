@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Controllers;
 
+use App\Support\Problem;
 use Closure;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Playback\Config\Services;
+use Modules\Playback\Services\PlaybackException;
 use Throwable;
 
 /**
@@ -15,6 +17,7 @@ use Throwable;
  */
 class StreamController extends Controller
 {
+    private const PLAYER_STATES = ['playing', 'paused', 'ended'];
     private const HLS_FILE      = '/^(?:index\.m3u8|init\.mp4|seg\d{5}\.m4s)$/D';
     private const SUBTITLE_FILE = '/^([1-9]\d{0,17})\.vtt$/D';
 
@@ -101,11 +104,50 @@ class StreamController extends Controller
     }
 
     /**
+     * The position a player has reached, stored for the profile of the grant
+     * (docs/API.md, Streaming). The body is JSON.
+     */
+    public function progress(string $token): ResponseInterface
+    {
+        return $this->guarded(function () use ($token): ResponseInterface {
+            $body     = json_decode((string) $this->request->getBody(), true);
+            $position = is_array($body) ? ($body['position_ms'] ?? null) : null;
+            $state    = is_array($body) ? ($body['state'] ?? null) : null;
+            // A paused player must not hold a stream and its FFmpeg process for hours.
+            $grant = Services::grants()->authorize($token, $state !== 'paused');
+
+            // Trial grants of the command line belong to no profile.
+            if ($grant?->profileId === null || $grant->mediaFileId === null) {
+                return $this->response->setStatusCode(404);
+            }
+
+            $invalid = match (true) {
+                ! is_int($position) || $position < 0             => 'position_ms',
+                ! in_array($state, self::PLAYER_STATES, true) => 'state',
+                default                                          => null,
+            };
+
+            if ($invalid !== null) {
+                $problem = PlaybackException::invalid($invalid);
+
+                // A response of its own, so the header set for all of them is missing.
+                return Problem::response($problem->status, $problem->errorCode, $problem->getMessage(), $problem->errors)
+                    ->setHeader('Access-Control-Allow-Origin', '*');
+            }
+
+            service('watchProgress')->report($grant->profileId, $grant->mediaFileId, $position, $state === 'ended', $grant->target);
+
+            return $this->response->setStatusCode(204);
+        }, 'POST');
+    }
+
+    /**
      * Common CORS handling, preflight and error handling for streaming endpoints.
      *
      * @param Closure(): ResponseInterface $action
+     * @param string                       $methods allowed besides OPTIONS
      */
-    private function guarded(Closure $action): ResponseInterface
+    private function guarded(Closure $action, string $methods = 'GET, HEAD'): ResponseInterface
     {
         // Cast receivers fetch from another origin and send no credentials.
         // setHeader() merges into the framework's default Cache-Control, so drop it first.
@@ -118,8 +160,8 @@ class StreamController extends Controller
         if (strtoupper($this->request->getMethod()) === 'OPTIONS') {
             return $this->response
                 ->setStatusCode(204)
-                ->setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS')
-                ->setHeader('Access-Control-Allow-Headers', 'Range')
+                ->setHeader('Access-Control-Allow-Methods', $methods . ', OPTIONS')
+                ->setHeader('Access-Control-Allow-Headers', $methods === 'POST' ? 'Content-Type' : 'Range')
                 ->setHeader('Access-Control-Max-Age', '600');
         }
 

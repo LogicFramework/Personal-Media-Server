@@ -65,6 +65,70 @@ class Catalog
     }
 
     /**
+     * Many titles at once, as find() decides what the account may see.
+     *
+     * @param list<int> $titleIds
+     *
+     * @return array<int, TitleContext> by title id; those not visible are absent
+     */
+    public function contexts(Actor $actor, array $titleIds): array
+    {
+        $found = $this->titles->withTop($titleIds);
+
+        if ($found === []) {
+            return [];
+        }
+
+        $libraries = [];
+
+        foreach ($this->access->visible($actor) as $library) {
+            $libraries[$library->id] = $library->enabled;
+        }
+
+        $contexts = [];
+
+        foreach ($found as $id => [$title, $top]) {
+            if (isset($libraries[$top->libraryId])) {
+                $contexts[$id] = new TitleContext($title, $top, $libraries[$top->libraryId]);
+            }
+        }
+
+        return $contexts;
+    }
+
+    /**
+     * @param list<int> $showIds shows the account may see
+     *
+     * @return array<int, list<Title>> every episode of each show, with or without a file
+     */
+    public function episodesOf(array $showIds): array
+    {
+        return $this->titles->episodes($showIds);
+    }
+
+    /**
+     * The movies or episodes a media file plays. It trusts its caller: who may
+     * play the file is decided by Playback.
+     *
+     * @return list<PlayedTitle>
+     */
+    public function playedBy(int $mediaFileId): array
+    {
+        $links = $this->titles->partsOfFile($mediaFileId);
+
+        if ($links === []) {
+            return [];
+        }
+
+        $duration = ($this->files->summaries([$mediaFileId])[$mediaFileId] ?? null)?->durationMs;
+
+        return array_map(
+            static fn (array $link): PlayedTitle => new PlayedTitle($link['title_id'], $duration, $link['next_file_id']),
+            $links,
+        );
+    }
+
+    /**
      * @return list<TitleFile> of a movie that find() returned
      */
     public function filesOf(Title $movie): array
@@ -91,11 +155,11 @@ class Catalog
     }
 
     /**
-     * @param list<int> $titleIds
+     * @param list<int> $titleIds movies and episodes the account may see
      *
-     * @return array<int, list<TitleFile>>
+     * @return array<int, list<TitleFile>> every linked file, present or not; titles without one are absent
      */
-    private function filesByTitle(array $titleIds): array
+    public function filesByTitle(array $titleIds): array
     {
         $links     = $this->titles->files($titleIds);
         $summaries = $this->files->summaries(array_values(array_unique(array_column($links, 'media_file_id'))));
