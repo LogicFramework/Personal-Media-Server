@@ -5,6 +5,10 @@ includes:
 
 parameters:
     level: 5
+    # Both supported versions, so that nothing newer than 8.3 slips in.
+    phpVersion:
+        min: 80300
+        max: 80499
     paths:
         - app
         - modules

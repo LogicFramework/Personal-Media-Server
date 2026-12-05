@@ -79,8 +79,8 @@ final class MediaInfoMapper
 
         if (in_array('matroska', $names, true)) {
             $isWebm = $extension === 'webm'
-                && array_all($video, static fn (VideoStream $s): bool => in_array($s->codec, ['vp8', 'vp9', 'av1'], true))
-                && array_all($audio, static fn (AudioStream $s): bool => in_array($s->codec, ['opus', 'vorbis'], true));
+                && array_diff(array_column($video, 'codec'), ['vp8', 'vp9', 'av1']) === []
+                && array_diff(array_column($audio, 'codec'), ['opus', 'vorbis']) === [];
 
             return $isWebm ? 'webm' : 'mkv';
         }

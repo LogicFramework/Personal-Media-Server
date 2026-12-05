@@ -14,7 +14,7 @@ use Modules\Admin\Health\PhpRuntime;
  */
 final class PhpCheck implements HealthCheck
 {
-    public const MINIMUM_VERSION = '8.4.0';
+    public const MINIMUM_VERSION = '8.3.0';
 
     private const EXTENSIONS = [
         'intl', 'mbstring', 'iconv', 'pgsql', 'curl', 'fileinfo', 'gd', 'Zend OPcache', 'pcntl', 'posix',

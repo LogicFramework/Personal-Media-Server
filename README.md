@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![PHP 8.4](https://img.shields.io/badge/PHP-8.4-777BB4.svg)
+![PHP 8.3 | 8.4](https://img.shields.io/badge/PHP-8.3%20%7C%208.4-777BB4.svg)
 
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
@@ -26,7 +26,7 @@ Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `dock
 
 ## Stack
 
-PHP 8.4 · CodeIgniter 4 · PostgreSQL · Bootstrap 5 · vanilla JavaScript · Nginx · FFmpeg/FFprobe · GuessIt · TMDB API · Google Cast SDK. Docker Compose for development, aaPanel for production.
+PHP 8.3 or 8.4 · CodeIgniter 4 · PostgreSQL · Bootstrap 5 · vanilla JavaScript · Nginx · FFmpeg/FFprobe · GuessIt · TMDB API · Google Cast SDK. Docker Compose for development, aaPanel for production.
 
 ## Documentation
 

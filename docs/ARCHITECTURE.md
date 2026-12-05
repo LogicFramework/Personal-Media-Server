@@ -88,7 +88,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 
 | Component | Version seen | License | Notes |
 |---|---|---|---|
-| PHP | 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
+| PHP | 8.3 or 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
 | CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
 | CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
 | codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |

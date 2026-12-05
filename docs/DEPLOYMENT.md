@@ -30,6 +30,24 @@ Production uses the names below in `.env`. When passing them as real environment
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
 | `pms.castAppId` | Empty for the Default Media Receiver |
 
+A production `.env` has at least the following. `pms.example.com` stands for your own host name: set it only in the server's `.env`, never in the repository.
+
+```ini
+CI_ENVIRONMENT = production
+app.baseURL = 'https://pms.example.com/'
+
+database.default.hostname = 127.0.0.1
+database.default.database = pms
+database.default.username = pms
+database.default.password = ''
+database.default.DBDriver = Postgre
+database.default.port = 5432
+
+pms.mediaRoots = 'main:/path/to/media'
+```
+
+`app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`.
+
 ## Nginx (shared)
 
 | File | Context | Contents |
@@ -69,7 +87,7 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 | Service | Contents |
 |---|---|
 | `nginx` | Shared includes; bound to `127.0.0.1` until authentication and TLS exist |
-| `php` | PHP 8.4 FPM, Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
+| `php` | PHP 8.4 FPM (8.3 with `PMS_PHP_VERSION=8.3` in `.env`, then rebuild), Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
 | `db` | PostgreSQL 18, named volume |
 | `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
 | `worker` | Same image, runs `spark jobs:work` as `www-data` ([Background jobs](#background-jobs)) |
@@ -128,7 +146,7 @@ php spark library:delete <library id> [--delete-entries]
 
 ## aaPanel (production)
 
-1. Install Nginx, PHP 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
+1. Install Nginx, PHP 8.3 or 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
 2. PHP extensions: intl, mbstring, iconv, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
 4. Create the database and a dedicated user; create `pg_trgm` and `unaccent`.
@@ -139,6 +157,8 @@ php spark library:delete <library id> [--delete-entries]
 9. Run `php spark pms:doctor` as the web user ([Health check](#health-check)).
 
 ### Worker and scheduler
+
+The examples use PHP 8.4; with PHP 8.3 the aaPanel path is `/www/server/php/83/bin/php` **(validate)**.
 
 The native equivalent of the `worker` and `scheduler` services. Paths, the user name `www` and the way aaPanel stores these entries are assumptions **(validate)**.
 
@@ -201,7 +221,7 @@ docker compose exec -u www-data php php spark pms:doctor
 
 | Area | Fails | Warns |
 |---|---|---|
-| PHP | older than 8.4; a missing extension (list under [aaPanel](#aapanel-production)); `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
+| PHP | older than 8.3; a missing extension (list under [aaPanel](#aapanel-production)); `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
 | Database | no connection; tables missing; `pg_trgm` or `unaccent` not offered by the server | older than PostgreSQL 18; an extension not created yet (nothing uses them so far, and the development database does not create them) |
 | Binaries | FFmpeg, FFprobe or Python cannot run; Python older than 3.10 | FFmpeg or FFprobe older than 6.1 or of unknown version; `setpriv` unusable or switched off |
 | GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
@@ -303,4 +323,4 @@ The uploaded file was placed by hand: avatar upload does not exist yet. The data
 
 ## Continuous integration
 
-Linux runner with PHP 8.4, PostgreSQL, FFmpeg and Python: tests, static analysis, coding standard, dependency audit.
+Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), PostgreSQL, FFmpeg and Python: tests, static analysis, coding standard, dependency audit.

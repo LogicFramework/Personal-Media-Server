@@ -71,7 +71,7 @@ class PlaybackService
         $streams = $this->details->streams($file->id);
         $rows    = array_column($this->details->subtitles($file->id), null, 'id');
 
-        if ($audio !== null && ! array_any($streams, static fn (array $s): bool => $s['kind'] === 'audio' && (int) $s['stream_index'] === $audio)) {
+        if ($audio !== null && array_filter($streams, static fn (array $s): bool => $s['kind'] === 'audio' && (int) $s['stream_index'] === $audio) === []) {
             throw PlaybackException::invalid('audio_stream_index');
         }
 

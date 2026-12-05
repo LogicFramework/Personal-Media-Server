@@ -29,10 +29,18 @@ final class RuntimeChecksTest extends HealthTestCase
         $this->assertSame([Status::Ok], array_values(array_unique($this->statuses($results), SORT_REGULAR)));
     }
 
+    public function testAcceptsTheOldestSupportedPhp(): void
+    {
+        $php          = new FakePhpRuntime();
+        $php->version = '8.3.0';
+
+        $this->assertSame(Status::Ok, $this->statuses((new PhpCheck($php))->run())[lang('Admin.doctor.php.version')]);
+    }
+
     public function testReportsWhatPhpLacks(): void
     {
         $php          = new FakePhpRuntime();
-        $php->version = '8.3.9';
+        $php->version = '8.2.29';
         $php->without = ['gd', 'pcntl', 'proc_open', 'argon2id', 'zend.exception_ignore_args'];
 
         $results  = (new PhpCheck($php))->run();
