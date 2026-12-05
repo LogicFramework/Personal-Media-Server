@@ -23,6 +23,8 @@ return [
         'unknownAccount'   => 'Contul nu există.',
     ],
     'web' => [
+        'play'               => 'Redă',
+        'playFile'           => 'Redă {0}',
         'title'              => 'Biblioteci',
         'access'             => 'Acces la foldere',
         'create'             => 'Bibliotecă nouă',

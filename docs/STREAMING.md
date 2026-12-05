@@ -100,9 +100,9 @@ Implementation notes (from T1.4):
 - The supervisor runs FFmpeg with an argument array (no shell), writing init and media segments to `<cache>/hls/{session}/{generation}/`.
 - fMP4 segments, target 6 s. With `-c copy`, segments can only cut on keyframes, so real durations vary.
 - Playlist type `EVENT`; it becomes complete when FFmpeg finishes.
-- Seeking inside the produced range is local. Beyond it, FFmpeg restarts at the last keyframe before the target (found with FFprobe), the generation number rises and `actual_offset_ms` records where the new run begins. The player must add that offset to show and report **source** time. The offset is not yet delivered to a player. **(validate)**
+- Seeking inside the produced range is local. Beyond it, FFmpeg restarts at the last keyframe before the target (found with FFprobe), the generation number rises and `actual_offset_ms` records where the new run begins. The player must add that offset to show and report **source** time; it reads it from the status request before attaching the run.
 - A restart passes `-noaccurate_seek -ss <keyframe + 140 ms>`. For containers such as Matroska with B-frames FFmpeg seeks 3/23 s (130 ms) before the given time; with the earlier 1 ms margin such runs began one whole keyframe interval before `actual_offset_ms`. Without `-noaccurate_seek`, transcoded audio started later than the copied video. A file with another keyframe less than 140 ms after the chosen one may start at that one (MP4) **(validate)**; the margin must be rechecked with the server's FFmpeg version **(validate, T1.10)**.
-- The picture at `actual_offset_ms` does not sit at playlist time 0 but at the run's first video timestamp, 83–126 ms in the test media (B-frame delay and audio that starts slightly earlier). Source time is therefore `actual_offset_ms + playlist time − that start`; the start is not recorded yet (§7).
+- The picture at `actual_offset_ms` does not sit at playlist time 0 but at the run's first video timestamp, 83–126 ms in the test media (B-frame delay and audio that starts slightly earlier). Source time is therefore `actual_offset_ms + playlist time − that start`. The server does not record the start; the web player takes it from hls.js, which reports the first video timestamp of the first segment (0.083 s in the test media), also for runs from the beginning of a file. With native HLS it only has the start of the buffered range **(validate)**.
 - Native HLS in Chromium plays a growing playlist as a live stream with no seekable range (see P2 results), so the web player uses hls.js (vendored in `public/assets/vendor/hls.js/`, started with `startPosition: 0`) while FFmpeg is still producing. A seek beyond the produced range stops at its end, so the player must request a restart itself. Right after a start the playlist may hold only one segment.
 - Read rate is throttled after an initial burst so a stream does not copy an entire large file needlessly.
 - A running FFmpeg with no request for 90 s is stopped and its files removed; the next request restarts it. Files of a finished run are kept for 30 minutes after the last request. A separate grace period for paused players needs progress reporting and does not exist yet.
@@ -138,8 +138,8 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - A subtitle belongs to the video with the longest matching base name. In a `Subs` folder, `Subs/<video name>/*` also matches, and names made only of tags (`2_English.srt`) match when the folder above holds one video.
 - `forced` or `foreign` mark forced; `sdh`, `cc` or `hearing impaired` mark SDH. `hi` means Hindi alone and SDH next to another language. Region tags (`pt-BR`) keep only the language.
 - Delivery: `/stream/{token}/subtitles/{id}.vtt` serves the cached WebVTT in **source time**. PHP-FPM only queues a `convert_subtitle` job (when the subtitle is chosen at creation, or first requested) and answers `503` with `Retry-After` until a worker has converted it; a failed conversion answers `404` and is tried again when a new session chooses that subtitle. A source changed on disk is picked up at that moment too.
-- When an HLS run starts at an offset, the player moves cues earlier by `actual_offset_ms` (status request) and drops cues that end before the run, as `SubtitleMarkup::shiftWebVtt` does (trial: `poc:subtitle … --offset <ms>`). In browser playback this leaves cues 83–104 ms early (see P4 below). Whether the run's first video timestamp is also subtracted is open until the player exists (T6.4). Cast **(validate, T1.7)**.
-- The web player supports a manual delay adjustment.
+- When an HLS run starts at an offset, the player moves cues earlier by `actual_offset_ms` (status request) and drops cues that end before the run, as `SubtitleMarkup::shiftWebVtt` does (trial: `poc:subtitle … --offset <ms>`). Shifting by the offset alone left cues 83–104 ms early (see P4 below), so the web player also adds the run's first video timestamp (§5). Cast **(validate, T1.7)**.
+- The web player supports a manual delay adjustment, in steps of 0.25 s, kept until the page is left.
 
 Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
 
@@ -189,6 +189,30 @@ Docker Desktop on Windows, FFmpeg 7.1.5, [synthetic samples](TEST-MEDIA.md) (108
 - **Residual:** the picture lags the cues by the run's first video timestamp: 83 ms (`08`), 104 ms (`01`) and 92 ms (`03`), from FFprobe on the playlists and consistent with the burned-in clock. Subtracting that value from the shift would remove it (calculated, not tried in the browser). Runs from the start of a file have a similar offset of 62 ms.
 - Before the seek fix in §5, the two MKV cases began one keyframe (2 s) early, so every cue after a restart was 2 s late relative to the picture. An automated test now compares the first picture of a restarted run with the source frame at the offset, and the position of a tone against it (within 50 ms), for remux and audio transcode.
 - Not checked: perceived sync by ear, native HLS, other browsers, plain playback of the Windows-1252 and SDH/forced files after a seek, HEVC, long or irregular keyframe intervals, subtitles while a playlist is still growing, Cast.
+
+### Web player (T6.4)
+
+The player (`/play/{media_file_id}`, `public/assets/js/player/`) declares what `canPlayType` reports and never claims audio track switching, so choosing another track starts a new session at the current position. HLS uses the vendored hls.js where Media Source exists and native HLS otherwise. Seeking inside the produced range is local; beyond it, or before the run's start, the player calls `seek` and waits for the new run. Text subtitles are fetched in file time and moved on the element's clock; choosing one needs no new session. A source that fails is reopened once at the same position (an ended grant, a network fault); a file that cannot be decoded in Direct Play is offered as a stream with AAC-only audio. Leaving the page ends the session.
+
+Manual matrix, 2026-12-05. **Only one browser has been checked**: the built-in Chromium 156 of the development environment (Windows, Docker Desktop, FFmpeg 7.1.5, [synthetic samples](TEST-MEDIA.md) plus a generated 20 min H.264 + AC-3 MKV). This Chromium reports MKV support.
+
+| Case | Result in Chromium 156 |
+|---|---|
+| `01`, `02` (HEVC) MP4; `08`, `09`, `10` | Direct Play; picture and audio decoded |
+| `03`, `04`, `05`, `12` (AC-3, DTS, E-AC-3) | Audio converted; picture and audio decoded |
+| `06` audio menu | French AC-3 and German DTS: converted, resumed at the same position; back to the default track: Direct Play |
+| `06` Arabic AAC 5.1 | **Fails**: remuxed with `-c copy`, Chromium cannot parse the audio (`CHUNK_DEMUXER_ERROR_APPEND_FAILED`); the player says it could not play it. The track has an unnamed channel layout (custom AAC configuration) **(validate)** as the cause |
+| `09` after a Direct Play failure provoked by a script | Offered the converted stream, which played (remux) |
+| `11` (4K HDR10) on an SDR screen | Refused with the HDR reason |
+| Subtitles: external SRT (English, French Windows-1252, Arabic), ASS; embedded `mov_text`, SubRip | Cues loaded; Arabic and English seen on the picture; image subtitles listed but not selectable |
+| `12`: seek ahead of the produced range, back before the run, three seeks within 0.3 s | New run each time, playback continued at the target |
+| `12` after a restart at 15 min | Position and picture agree to the frame with the run's start subtracted; cue shown over its time |
+| `12`: end of file, then play | Ends at 20:00 and starts again from 0 |
+| `12`: grant revoked in the database while playing | A new session took over without an error |
+| Leaving the page | No session left unrevoked; no token in container logs |
+| Keyboard (←, →, ↓, K, Space, M, C), double tap, 360 px, Romanian | As described in [UI-UX](UI-UX.md#player) (keys and taps sent by script) |
+
+**Not checked:** Chrome, Edge, Firefox, Safari (macOS and iOS, including native HLS and the `video.webkitEnterFullscreen` path), any Android browser, a real phone or touch screen; fullscreen and its hiding controls (the test pane grants none); perceived audio/video sync by ear; HDR screens; surround output; resuming after FFmpeg was stopped for idleness or after hours paused; a PIN profile locking during Direct Play; real household files; the target server.
 
 ## 8. Video transcoding (opt-in)
 

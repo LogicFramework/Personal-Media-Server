@@ -285,12 +285,14 @@ class MediaFileRepository extends Repository
     }
 
     /**
-     * @return list<array<string, mixed>> relative_path and status, ordered by path.
+     * @return list<array<string, mixed>> id, relative_path, status and whether the
+     *                                    file has been read (is_read), ordered by path.
      */
     public function listing(int $libraryId, int $limit): array
     {
         return $this->rows(
-            'SELECT f.relative_path, f.status FROM ' . $this->table('media_files') . ' AS f
+            'SELECT f.id, f.relative_path, f.status, (f.probed_at IS NOT NULL AND f.container IS NOT NULL)::int AS is_read
+             FROM ' . $this->table('media_files') . ' AS f
              JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
              WHERE d.library_id = ? ORDER BY lower(f.relative_path), f.id LIMIT ?',
             [$libraryId, $limit],

@@ -1,0 +1,77 @@
+<?php
+/** The web player. Variables: $name, $fileId, $libraryId, $startMs. */
+$t       = static fn (string $key): string => esc(lang('Playback.player.' . $key));
+$attr    = static fn (string $key): string => esc(lang('Playback.player.' . $key), 'attr');
+$strings = json_encode(lang('Playback.player'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+// A button with two states: its icons and labels are switched by the script.
+$switch = static fn (string $off, string $on, string $offLabel, string $onLabel): string => sprintf(
+    'aria-label="%1$s" title="%1$s" data-label-off="%1$s" data-label-on="%2$s"><span data-when="off">%3$s</span><span data-when="on" hidden>%4$s</span>',
+    $attr($offLabel),
+    $attr($onLabel),
+    icon($off),
+    icon($on),
+);
+?>
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<div class="pms-player" data-player data-file="<?= $fileId ?>" data-start-ms="<?= $startMs ?>"
+     data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>">
+    <a class="pms-back" data-back href="/libraries/<?= $libraryId ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= $t('back') ?></a>
+    <h1 class="h5 text-break" dir="auto"><?= esc($name) ?></h1>
+    <noscript><p class="alert alert-secondary"><?= $t('script') ?></p></noscript>
+
+    <div class="pms-stage" data-stage>
+        <div class="pms-screen">
+            <video data-video playsinline preload="metadata" tabindex="0" aria-label="<?= esc($name, 'attr') ?>"></video>
+            <div class="pms-overlay">
+                <p class="pms-message" role="status" data-status hidden></p>
+                <button type="button" class="btn btn-primary pms-big-play" data-play data-big-play hidden
+                        aria-label="<?= $attr('play') ?>"><?= icon('play') ?></button>
+                <div data-failure hidden>
+                    <p class="pms-message mb-2" role="alert" data-failure-text></p>
+                    <button type="button" class="btn btn-primary" data-retry><?= $t('retry') ?></button>
+                    <button type="button" class="btn btn-quiet" data-convert hidden><?= $t('convert') ?></button>
+                </div>
+            </div>
+        </div>
+        <div class="pms-controls">
+            <input type="range" class="form-range" data-timeline min="0" max="0" step="1" value="0" dir="ltr" aria-label="<?= $attr('position') ?>">
+            <div class="pms-control-row">
+                <button type="button" class="btn btn-primary" data-play <?= $switch('play', 'pause', 'play', 'pause') ?></button>
+                <button type="button" class="btn btn-quiet" data-skip="-10" aria-label="<?= $attr('rewind') ?>" title="<?= $attr('rewind') ?>"><?= icon('back') ?></button>
+                <button type="button" class="btn btn-quiet" data-skip="10" aria-label="<?= $attr('forward') ?>" title="<?= $attr('forward') ?>"><?= icon('forward') ?></button>
+                <span class="pms-time small" data-time dir="ltr"></span>
+                <button type="button" class="btn btn-quiet ms-auto" data-mute <?= $switch('volume', 'volume-off', 'mute', 'unmute') ?></button>
+                <input type="range" class="form-range pms-volume d-none d-sm-block" data-volume min="0" max="1" step="0.05" value="1" aria-label="<?= $attr('volume') ?>">
+                <button type="button" class="btn btn-quiet" data-fullscreen <?= $switch('fullscreen', 'fullscreen-exit', 'fullscreen', 'exitFullscreen') ?></button>
+            </div>
+            <div class="pms-menus">
+                <div>
+                    <label for="player-audio"><?= $t('audio') ?></label>
+                    <select class="form-select" id="player-audio" data-audio disabled></select>
+                </div>
+                <div>
+                    <label for="player-subtitles"><?= $t('subtitles') ?></label>
+                    <select class="form-select" id="player-subtitles" data-subtitles disabled></select>
+                </div>
+                <div data-delay hidden>
+                    <span class="d-block small text-body-secondary"><?= $t('delay') ?></span>
+                    <div class="pms-control-row">
+                        <button type="button" class="btn btn-quiet" data-delay-step="-1" aria-label="<?= $attr('earlier') ?>" title="<?= $attr('earlier') ?>">&minus;</button>
+                        <span class="pms-time" data-delay-value dir="ltr" aria-live="polite"></span>
+                        <button type="button" class="btn btn-quiet" data-delay-step="1" aria-label="<?= $attr('later') ?>" title="<?= $attr('later') ?>">+</button>
+                    </div>
+                </div>
+            </div>
+            <p class="small text-body-secondary mb-0 mt-2" role="status" data-notice hidden></p>
+        </div>
+    </div>
+
+    <details class="mt-3">
+        <summary><?= $t('about') ?></summary>
+        <p class="mb-1" data-mode></p>
+        <ul class="small text-body-secondary mb-0" data-reasons></ul>
+    </details>
+</div>
+<?= $this->endSection() ?>

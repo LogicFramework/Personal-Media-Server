@@ -23,6 +23,8 @@ return [
         'unknownAccount'   => 'There is no such account.',
     ],
     'web' => [
+        'play'               => 'Play',
+        'playFile'           => 'Play {0}',
         'title'              => 'Libraries',
         'access'             => 'Folder access',
         'create'             => 'New library',

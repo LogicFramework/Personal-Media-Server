@@ -82,6 +82,8 @@ Show and season cards display the unwatched episode count. State is never convey
 - While casting: see [Casting on the phone](#casting-on-the-phone).
 - Errors explain the cause and offer an action.
 
+Built (T6.4), reached with *Play* beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above except N, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. Nothing resumes yet and there is no next episode (T6.5), no Cast button (phase 7), and no link from title pages yet.
+
 ## Review queue (manual correction)
 
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.

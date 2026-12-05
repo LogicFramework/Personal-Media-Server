@@ -87,8 +87,9 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
+  *Status 2026-12-05:* player built, reached from the library pages; tests pass; checked only in the built-in Chromium ([results and what is untested](docs/STREAMING.md#web-player-t64)). Open: the matrix on Chrome, Edge, Firefox, Android and Safari; remuxed AAC with a custom channel layout fails in Chromium; links from title pages; profile audio and subtitle language preferences (PRO-03).
 - [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
-  - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.
+  - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player. The player already announces state and position (`pms:playback` events) and begins at `data-start-ms`.
 
 ## Phase 7 — Google Cast
 
