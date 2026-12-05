@@ -94,7 +94,7 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testEveryInterfaceStringExistsInRomanian(): void
     {
-        foreach ([APPPATH . 'Language', ROOTPATH . 'modules/Identity/Language'] as $directory) {
+        foreach ([APPPATH . 'Language', ROOTPATH . 'modules/Identity/Language', ROOTPATH . 'modules/Library/Language'] as $directory) {
             foreach (glob($directory . '/en/*.php') as $english) {
                 $strings = require $english;
 

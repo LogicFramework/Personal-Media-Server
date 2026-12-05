@@ -1,28 +1,57 @@
-/* Stand-alone error pages. Linked, because the policy forbids inline styles. */
+/* Stand-alone error pages. Linked, because the policy forbids inline styles.
+   Same graphite and amber as the app; no theme cookie is read here. */
+:root {
+    color-scheme: dark light;
+    --page: #111214;
+    --surface: #1c1e22;
+    --border: #2c3036;
+    --text: #f2f3f5;
+    --muted: #a6abb5;
+    --accent: #e5a83b;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --page: #f6f5f2;
+        --surface: #ffffff;
+        --border: #dee2e6;
+        --text: #212529;
+        --muted: #555b64;
+        --accent: #7a5200;
+    }
+}
+
 body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
     margin: 0;
-    background: #fafafa;
-    color: #555;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--page);
+    color: var(--muted);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
 }
 
 h1 {
     margin: 0;
-    color: #222;
+    color: var(--accent);
     font-size: 3rem;
-    font-weight: lighter;
+    font-weight: 700;
 }
 
 .wrap {
-    max-width: 64rem;
-    margin: 5rem auto;
+    box-sizing: border-box;
+    width: min(32rem, calc(100% - 2rem));
     padding: 2rem;
-    background: #fff;
-    border: 1px solid #efefef;
-    border-radius: 0.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
     text-align: center;
+    overflow-wrap: anywhere;
 }
 
 p {
-    margin-block-start: 1.5rem;
+    margin-block: 1rem 0;
+    color: var(--text);
 }
