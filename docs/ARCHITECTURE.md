@@ -66,6 +66,8 @@ Rules:
 
 **Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → `fetch_metadata` jobs → TMDB.
 
+`Library` announces results with the CodeIgniter event `library_files_changed` (payload `Modules\Library\Events\LibraryChanges`: library id and the `media_files` ids added, changed, moved, missing, restored or removed), after the rows are committed and once per batch. A listener runs inside the scan job, so it should only enqueue work, must accept repeats, and must not rely on the event alone: `media_files.match_status = 'pending'` is the durable list of unlinked files. `Catalog` does not exist yet. The scheduler queues `schedule_library_scans` every 5 minutes, which queues a scan for each library whose interval has passed.
+
 **GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
 
 **Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell and refuses to run outside the CLI.

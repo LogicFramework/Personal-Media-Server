@@ -16,7 +16,7 @@ deploy/aapanel/                      # planned: supervisor and cron templates
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python) and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python), `pms.scanIgnore` (comma-separated wildcards a scan leaves out, for example `*.part.*,extras/*`) and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|
@@ -102,6 +102,22 @@ How the commands behave, in Docker and natively:
 - A worker exits with an error when the database goes away. The process manager must restart it.
 - `jobs:schedule` runs once a minute. It also recovers stale jobs and prunes old ones.
 - Both need the `pcntl` extension for clean shutdown (Linux).
+
+### Libraries
+
+There is no administration page yet; libraries are managed with spark (as `www-data`):
+
+```
+php spark library:create "Movies" movies --every 360
+php spark library:add-folder <library id> <root key> [path below the root]
+php spark library:scan <library id> [--full] [--accept-empty]
+php spark library:list
+php spark library:purge-missing <library id>
+php spark library:remove-folder <folder id> [--delete-entries]
+php spark library:delete <library id> [--delete-entries]
+```
+
+`library:scan` only queues: a `jobs:work` process runs it, and `jobs:schedule` queues the `--every` scans. A folder that is unavailable or suddenly empty changes nothing; use `--accept-empty` only after deliberately emptying it. These commands never change media files.
 
 ## aaPanel (production)
 
