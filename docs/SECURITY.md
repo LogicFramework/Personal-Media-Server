@@ -44,8 +44,9 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
 
 - CSRF protection on all cookie-authenticated unsafe requests.
 - Output escaping with `esc()`; no unescaped metadata or file names; DOM updates with `textContent`.
-- Content Security Policy: self only, plus `www.gstatic.com` scripts on pages with casting enabled; the receiver page has its own policy.
-- `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, HSTS.
+- Content Security Policy: this origin only, without inline scripts or styles. Exceptions: `data:` images (Bootstrap's stylesheet) and `blob:` media and workers (hls.js). Pages with casting enabled will add `www.gstatic.com` scripts; the receiver page will have its own policy (neither exists yet).
+- PHP sends the policy (`app/Config/ContentSecurityPolicy.php`; a page widens it through the response). Responses without it (static files, error pages, files delivered by Nginx) get a fallback from `deploy/nginx/pms-http.conf`, never both. In debug mode CodeIgniter adds nonces for its own tools; its detailed error page appears unstyled.
+- Nginx adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, the noindex header and, over TLS only, `Strict-Transport-Security: max-age=31536000` (no `includeSubDomains`). `frame-ancestors 'none'` is part of both policies.
 - Query builder or bound parameters only.
 - Avatar uploads: size and type limits, re-encoded, random names, served from outside the web root.
 
@@ -62,6 +63,7 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
 - `.env` outside version control; `.env.example` holds placeholders only.
 - TMDB credentials stay server side.
 - Encryption key generated per installation; file permissions `600`/`640`.
+- Backups hold password and PIN hashes, history and `.env`: unencrypted, owner-only, never under a media root or the application directory. Restores omit sessions and playback grants ([DEPLOYMENT](DEPLOYMENT.md#backups)).
 
 ## Privacy and indexing
 

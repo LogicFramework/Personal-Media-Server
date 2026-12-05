@@ -7,6 +7,7 @@ namespace Modules\Playback\Commands;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use Config\Database;
+use Config\Pms;
 use Modules\Playback\Config\Services;
 use Throwable;
 
@@ -22,40 +23,74 @@ class Supervise extends BaseCommand
 
     public function run(array $params): int
     {
-        pcntl_async_signals(true);
+        // Held until this process ends: booting kills streams another one owns.
+        $lock = Services::supervisorLock();
 
-        foreach ([SIGTERM, SIGINT, SIGQUIT] as $signal) {
-            pcntl_signal($signal, function (): void {
-                $this->stopping = true;
-            });
+        if (! $lock->acquire()) {
+            CLI::error('Another stream supervisor is already running.');
+
+            return EXIT_ERROR;
         }
 
         $supervisor = Services::supervisor();
-        $booted     = false;
-        CLI::write('Stream supervisor started.');
 
-        while (! $this->stopping) {
-            try {
-                // Retried until it works: the database or its migrations may not be ready yet.
-                if (! $booted) {
-                    $supervisor->boot();
-                    $booted = true;
-                }
+        pcntl_async_signals(true);
 
-                $supervisor->tick();
-            } catch (Throwable $e) {
-                log_message('error', 'Stream supervisor: ' . $e::class . ': ' . $e->getMessage());
-                CLI::error('Tick failed: ' . $e::class);
-                sleep(2);
-                Database::connect()->reconnect();
-            }
-
-            usleep(self::POLL_MICROSECONDS);
+        foreach ([SIGTERM, SIGINT, SIGQUIT, SIGHUP] as $signal) {
+            pcntl_signal($signal, function () use ($supervisor): void {
+                $this->stopping = true;
+                $supervisor->requestStop();
+            });
         }
 
-        $supervisor->shutdown();
+        $booted       = false;
+        $failingSince = null;
+        CLI::write('Stream supervisor started.');
+
+        try {
+            while (! $this->stopping) {
+                try {
+                    // Retried until it works: the database or its migrations may not be ready yet.
+                    if (! $booted) {
+                        $supervisor->boot();
+                        $booted = true;
+                    }
+
+                    $supervisor->tick();
+                    $failingSince = null;
+                } catch (Throwable $e) {
+                    log_message('error', 'Stream supervisor: ' . $e::class . ': ' . $e->getMessage());
+                    CLI::error('Tick failed: ' . $e::class);
+                    $failingSince ??= time();
+
+                    // Without the database no request is authorized and no
+                    // revocation is seen, so streams must not simply carry on.
+                    if (time() - $failingSince >= config(Pms::class)->streamIdleSeconds) {
+                        $supervisor->shutdown();
+                    }
+
+                    sleep(2);
+                    $this->reconnect();
+                }
+
+                usleep(self::POLL_MICROSECONDS);
+            }
+        } finally {
+            $supervisor->shutdown();
+            $lock->release();
+        }
+
         CLI::write('Stream supervisor stopped.');
 
         return EXIT_SUCCESS;
+    }
+
+    private function reconnect(): void
+    {
+        try {
+            Database::connect()->reconnect();
+        } catch (Throwable $e) {
+            log_message('error', 'Stream supervisor could not reconnect: ' . $e::class);
+        }
     }
 }

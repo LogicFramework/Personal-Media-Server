@@ -12,6 +12,7 @@ use Modules\Playback\Services\ConvertedSubtitle;
 use Modules\Playback\Services\ProcessRunner;
 use Modules\Playback\Services\SubtitleConverter;
 use Modules\Playback\Services\SubtitleException;
+use Modules\Playback\Services\SubtitleMarkup;
 
 /**
  * Proof of concept only: stands in for the subtitle conversion job.
@@ -21,12 +22,13 @@ class Subtitle extends BaseCommand
     protected $group       = 'PoC';
     protected $name        = 'poc:subtitle';
     protected $description = 'Converts a subtitle file or an embedded text subtitle to WebVTT in the cache.';
-    protected $usage       = 'poc:subtitle <file> [--stream <index>] [--language <code>] [--encoding <name>]';
+    protected $usage       = 'poc:subtitle <file> [--stream <index>] [--language <code>] [--encoding <name>] [--offset <ms>]';
     protected $arguments   = ['file' => 'Subtitle or video file. A video without --stream lists its subtitle streams.'];
     protected $options     = [
         '--stream'   => 'Index of the embedded subtitle stream to extract',
         '--language' => 'Language code used to choose a legacy encoding',
         '--encoding' => 'Source encoding, for example CP1256',
+        '--offset'   => 'Print the result moved to an HLS run: its actual_offset_ms (poc:seek)',
     ];
 
     public function run(array $params): int
@@ -36,6 +38,16 @@ class Subtitle extends BaseCommand
         $language = $this->option('language');
         $encoding = $this->option('encoding');
 
+        $offset = $this->option('offset');
+
+        if ($offset !== null && ! ctype_digit($offset)) {
+            CLI::error('--offset needs a position in milliseconds.');
+
+            return EXIT_ERROR;
+        }
+
+        $offset = $offset === null ? null : (int) $offset;
+
         try {
             $converter = $this->converter();
 
@@ -44,9 +56,9 @@ class Subtitle extends BaseCommand
                     throw new SubtitleException('--stream needs a stream index.');
                 }
 
-                $this->report(static fn (): ConvertedSubtitle => $converter->extractTrack($path, (int) $stream, $language, $encoding));
+                $this->report(static fn (): ConvertedSubtitle => $converter->extractTrack($path, (int) $stream, $language, $encoding), $offset);
             } elseif (preg_match('/\.(srt|ass|ssa|vtt)$/i', $path) === 1) {
-                $this->report(static fn (): ConvertedSubtitle => $converter->convertFile($path, $language, $encoding));
+                $this->report(static fn (): ConvertedSubtitle => $converter->convertFile($path, $language, $encoding), $offset);
             } else {
                 foreach ($converter->tracks($path) as $track) {
                     CLI::write(sprintf(
@@ -93,11 +105,17 @@ class Subtitle extends BaseCommand
     /**
      * @param callable(): ConvertedSubtitle $convert
      */
-    private function report(callable $convert): void
+    private function report(callable $convert, ?int $offset): void
     {
         $start  = hrtime(true);
         $result = $convert();
         $millis = (hrtime(true) - $start) / 1e6;
+
+        if ($offset !== null) {
+            CLI::print(SubtitleMarkup::shiftWebVtt((string) file_get_contents($result->path), $offset));
+
+            return;
+        }
 
         CLI::write('file:     ' . $result->path);
 

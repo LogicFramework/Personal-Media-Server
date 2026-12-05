@@ -11,7 +11,9 @@ use Modules\Playback\Services\GrantService;
 use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\HlsCache;
+use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
+use Modules\Playback\Services\Hls\SupervisorLock;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
 use Modules\Playback\Services\MediaPathResolver;
 
@@ -50,19 +52,33 @@ class Services extends BaseService
         }
 
         $config = config(Pms::class);
+        $cache  = static::hlsCache();
 
         return new StreamSupervisor(
             Database::connect(),
             new MediaPathResolver($config->mediaRoots),
             new FfprobeInspector($config->ffprobePath),
-            new SystemProcessRunner(),
+            new SystemProcessRunner($config->setprivPath),
             new FfmpegCommand($config->ffmpegPath, $config->readRate, $config->readRateBurstSeconds),
-            static::hlsCache(),
+            $cache,
             $config->maxStreams,
             $config->streamIdleSeconds,
             $config->completedCacheSeconds,
             $config->grantIdleSeconds,
             $config->cacheLimitBytes,
+            $config->cacheHardLimitBytes,
+            $config->streamStallSeconds,
+            new OrphanReaper($cache->basePath()),
         );
+    }
+
+    /** CLI only. */
+    public static function supervisorLock(bool $getShared = true): SupervisorLock
+    {
+        if ($getShared) {
+            return static::getSharedInstance('supervisorLock');
+        }
+
+        return new SupervisorLock(rtrim(config(Pms::class)->cachePath, '/') . '/stream-supervisor.lock');
     }
 }

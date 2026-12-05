@@ -62,9 +62,9 @@ The `Identity` module also owns `ci_sessions` and `audit_events`; other modules 
 
 ## Library
 
-**libraries**: `name` (unique), `kind` (`movies`, `shows`), `enabled`, `scan_interval_minutes` null, `last_scanned_at`.
+**libraries**: `name` (unique, ignoring case), `kind` (`movies`, `shows`), `enabled`, `scan_interval_minutes` null (at least 5), `last_scanned_at`.
 
-**library_folders**: `library_id` (cascade), `root_key` (allow-listed media root), `relative_path`. Unique (`root_key`, `relative_path`). Nested or overlapping folders are rejected.
+**library_folders**: `library_id` (cascade), `root_key` (allow-listed media root), `relative_path`. Unique (`root_key`, `relative_path`). The path is stored with symbolic links resolved; `""` means the whole root. Nested or overlapping folders are rejected.
 
 **media_files**
 
@@ -87,9 +87,17 @@ The `Identity` module also owns `ci_sessions` and `audit_events`; other modules 
 
 **media_streams**: `media_file_id` (cascade), `stream_index`, `kind` (`video`, `audio`, `subtitle`), `codec`, `profile`, `level`, `width`, `height`, `bit_depth`, `frame_rate`, `hdr_format`, `channels`, `language`, `label`, `is_default`, `is_forced`. Unique (`media_file_id`, `stream_index`).
 
-**subtitles**: `media_file_id` (cascade), `source` (`embedded`, `external`), `stream_index` null, `relative_path` null, `format`, `is_text`, `language` null, `is_forced`, `is_sdh`, `cache_status` (`none`, `pending`, `ready`, `failed`), `cache_name` null.
+**subtitles**: `media_file_id` (cascade), `source` (`embedded`, `external`), `stream_index` null (embedded), `relative_path` null (external; below the library folder, like `media_files`), `format` (codec of an embedded stream), `is_text` null when the codec is unknown, `language` null, `is_forced`, `is_sdh`, `cache_status` (`none`, `pending`, `ready`, `failed`), `cache_name` null.
 
-**scan_runs**: `library_id` (cascade), `kind` (`full`, `incremental`), `status`, `started_at`, `finished_at`, `files_seen`, `files_added`, `files_changed`, `files_missing`, `errors`, `message`.
+**scan_runs**: `library_id` (cascade), `kind` (`full`, `incremental`), `status` (`running`, `completed`, `incomplete` when part of the library could not be examined, `failed`, `cancelled`), `started_at`, `finished_at`, `files_seen`, `files_added`, `files_changed`, `files_moved`, `files_missing`, `errors`, `message`.
+
+Scan rules (`modules/Library`):
+
+- A file is unchanged when path, size and modification time (whole seconds) match. An incremental scan does not read it again unless probing or recognition is unfinished (`probed_at` or `parsed` null). External subtitles are listed for every present file.
+- Nothing is deleted by a scan. A file not found becomes `missing`. A folder that cannot be resolved or listed, or that holds no video although entries exist, is left untouched; so are entries below a sub-folder or link that cannot be examined. `library:scan --accept-empty` confirms that a folder was emptied on purpose.
+- `fingerprint` is the size plus a SHA-256 of the first and last 64 KiB; empty files have none. A missing file and a new one with the same fingerprint in the same library are one moved file when that is unambiguous (one on each side, or equal file names): the row keeps its id and `parsed` is read again. Moves between libraries are not detected.
+- A file FFprobe cannot read gets `status` `error` and `last_error`; it is read again when it changes, in a full scan, or, if it could not even be opened, in the next scan.
+- Entries are removed only on request: purging missing files, or removing a folder or library with `--delete-entries`.
 
 ## Catalog and metadata
 
@@ -196,6 +204,8 @@ A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A 
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 
 Sessions use CI4's database handler (`ci_sessions`).
+
+Backups contain every table, but no rows of `ci_sessions` and `playback_sessions` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. Restore replaces objects in schema `public` only.
 
 ## External sources (optional module, not implemented)
 

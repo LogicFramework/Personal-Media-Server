@@ -60,6 +60,47 @@ services:
       php:
         condition: service_healthy
 
+  # Runs queued background jobs. Restarts until `spark migrate --all` has been run.
+  worker:
+    <<: *php
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["php", "spark", "jobs:work"]
+    user: www-data
+    init: true
+    stop_signal: SIGTERM
+    # Time to finish or hand back the job in hand.
+    stop_grace_period: 60s
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      php:
+        condition: service_healthy
+
+  # Stands in for the per-minute cron entry of a native installation.
+  scheduler:
+    <<: *php
+    entrypoint: ["docker-php-entrypoint"]
+    command:
+      - sh
+      - -c
+      - |
+        trap 'exit 0' TERM INT
+        while true; do
+          php spark jobs:schedule
+          sleep $$((60 - $$(date +%s) % 60)) &
+          wait $$!
+        done
+    user: www-data
+    init: true
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      php:
+        condition: service_healthy
+
   nginx:
     image: nginx:stable-alpine
     ports:

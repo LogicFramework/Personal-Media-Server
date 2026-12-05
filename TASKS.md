@@ -20,7 +20,7 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
   *Status 2026-12-04:* implemented; tests and local measurements done. Seeking in a growing playlist works with the vendored hls.js. Open: run P2 and P3 on the target server.
 - [ ] **T1.6** Subtitle conversion and sync (P4). **AC:** P4 results recorded.
-  *Status 2026-12-04:* conversion implemented and extraction time recorded. Open: synchronization after seek (needs T1.5), check during playback, run on the target server.
+  *Status 2026-12-05:* conversion implemented, extraction time recorded; synchronization after seek and browser playback checked locally with generated media (cues within about 0.1 s). Open: run on the target server with real files.
 - [ ] **T1.7** Cast with Default Media Receiver (P5, P6). **AC:** results per device and codec recorded.
 - [ ] **T1.8** Custom receiver progress (P7). **AC:** ADR-08 decided.
 - [ ] **T1.9** Measurements and transcode benchmark (P8, P9). **AC:** numbers recorded in STREAMING.
@@ -35,24 +35,27 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
 - [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
 - [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
-- [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
+- [x] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
+  Real Nginx responses are checked only where a web server is reachable (the Compose stack), not in CI. HSTS and the policy still need a look on the target server (with T1.10).
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
+  Compose runs it as the `worker` and `scheduler` services; the native Supervisor and cron setup is described in DEPLOYMENT (templates and a server check: T2.7).
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
 - [ ] **T2.8** Interface design ([UI-UX](docs/UI-UX.md)): theme, icons, navigation, restyled account pages, English and Romanian, and components shown with sample data under `/preview`. **AC:** every UI string exists in both languages; preview off by default and behind sign-in; usable at 360 px and by keyboard.
   *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review.
 
 ## Phase 3 — Library
 
-- [ ] **T3.1** Libraries and folders with media root validation (LIB-01/02). **AC:** traversal and symlink escape rejected.
-- [ ] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
-- [ ] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
+- [x] **T3.1** Libraries and folders with media root validation (LIB-01/02). **AC:** traversal and symlink escape rejected.
+  Managed with `library:*` spark commands; admin API and pages remain (T8.1).
+- [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
+- [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
-- [ ] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
-  Done: `MediaProber` with typed streams; corrupt files raise `ProbeException`, an unusable binary `ProcessException`. Remaining: migrations, storing streams and `last_error`, the scan job that carries on after an error (needs T2.6, T3.2).
+  Done: moved files keep their `media_files` id within a library (tested). Remaining: prove progress survives once `playback_progress` and `title_files` exist (T6.5, T3.6).
+- [x] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
 - [ ] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
-  Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. Remaining: storing `parsed`, creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
-- [ ] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
-  Done: `ExternalSubtitleFinder` for external files; embedded streams are reported by the prober. Remaining: storing `subtitles` rows during a scan.
+  Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. `parsed` is stored by the scan (T3.2). Remaining: creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
+- [x] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
+  External files and embedded streams are stored as `subtitles` rows during a scan.
 
 ## Phase 4 — Metadata and correction
 
@@ -76,7 +79,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
 - [ ] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
-- [ ] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
+- [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
+  Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
 - [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
   - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.
@@ -92,6 +96,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T8.1** Admin pages: jobs, streams, users, settings, health (ADM-01 to ADM-05).
   **AC:** every action authorized and audited.
 - [ ] **T8.2** Backup and restore procedure. **AC:** restore rehearsed.
+  *Status 2026-12-05:* built ahead (`deploy/backup/`, [DEPLOYMENT](docs/DEPLOYMENT.md#backups)); restore rehearsed in Docker, script safety tests pass. Open: backup and restore on the aaPanel server.
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.
 - [ ] **T8.4** Security review and dependency/license audit. **AC:** no open high findings.
 - [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.

@@ -16,6 +16,8 @@ use RuntimeException;
  */
 final class HlsCache
 {
+    private const SESSION_ID = '/^[0-9a-f-]{36}$/D';
+
     private readonly string $base;
 
     public function __construct(string $cachePath)
@@ -69,13 +71,47 @@ final class HlsCache
 
     public function bytes(): int
     {
+        return $this->size($this->base);
+    }
+
+    public function sessionBytes(string $sessionId): int
+    {
+        return $this->size($this->sessionDirectory($sessionId));
+    }
+
+    /**
+     * Sessions that have files in the cache.
+     *
+     * @return list<string>
+     */
+    public function sessionIds(): array
+    {
         if (! is_dir($this->base)) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach (new FilesystemIterator($this->base) as $item) {
+            if ($item->isDir() && preg_match(self::SESSION_ID, $item->getFilename()) === 1) {
+                $ids[] = $item->getFilename();
+            }
+        }
+
+        return $ids;
+    }
+
+    private function size(string $directory): int
+    {
+        if (! is_dir($directory)) {
             return 0;
         }
 
+        // The supervisor runs for a long time and files grow underneath it.
+        clearstatcache();
         $bytes = 0;
 
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->base, FilesystemIterator::SKIP_DOTS)) as $file) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
             // FFmpeg renames temporary files while this runs.
             $bytes += (int) @filesize($file->getPathname());
         }
@@ -85,7 +121,7 @@ final class HlsCache
 
     private function sessionDirectory(string $sessionId): string
     {
-        if (preg_match('/^[0-9a-f-]{36}$/D', $sessionId) !== 1) {
+        if (preg_match(self::SESSION_ID, $sessionId) !== 1) {
             throw new InvalidArgumentException('Invalid session id.');
         }
 
