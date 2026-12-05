@@ -11,10 +11,11 @@
 __pycache__/
 
 # Runtime data
-/writable/*
-!/writable/.gitkeep
+/writable/**
+!/writable/**/
 !/writable/**/index.html
 /cache/
+/build/
 
 # Media and test samples are never committed
 /media/
@@ -26,7 +27,7 @@ __pycache__/
 *.m3u8
 
 # Local overrides and tooling
-/docker/compose.override.yaml
+/compose.override.yaml
 .phpunit.cache/
 .phpunit.result.cache
 .claude/settings.local.json

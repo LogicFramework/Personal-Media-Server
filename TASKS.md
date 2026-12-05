@@ -11,12 +11,16 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 
 ## Phase 1 — Proof of concept (disposable code, on a `poc/` branch)
 
-- [ ] **T1.1** Minimal environment: CI4 skeleton, Compose stack, Nginx include. **AC:** `docker compose up` serves a page; media mounted read-only.
+- [x] **T1.1** Minimal environment: CI4 skeleton, Compose stack, Nginx include. **AC:** `docker compose up` serves a page; media mounted read-only.
 - [ ] **T1.2** TLS and LAN hostname usable by the Google TV. **AC:** the device loads a test MP4 from PMS over HTTPS.
 - [ ] **T1.3** Test media set (MP4/MKV, H.264/HEVC, AAC/AC-3/DTS, multiple audio, SRT/ASS/embedded/PGS, one 4K HDR). **AC:** list with FFprobe output recorded; samples not committed.
-- [ ] **T1.4** Grant tokens with `X-Accel-Redirect` (P1). **AC:** P1 passes; automated tests for expiry, revocation and wrong file.
+  Synthetic set done ([TEST-MEDIA](docs/TEST-MEDIA.md)); real household files still needed.
+- [ ] **T1.4** Grant tokens with `X-Accel-Redirect` (P1). **AC:** P1 passes; automated tests for expiry, revocation and wrong file; no token in Nginx error or PHP logs.
+  *Status 2026-12-04:* implemented; tests and local checks pass. Open: run P1 on the target server (with T1.10).
 - [ ] **T1.5** HLS remux and stream supervisor spike (P2, P3). **AC:** P2 and P3 pass or a fallback is chosen with measurements.
+  *Status 2026-12-04:* implemented; tests and local measurements done. Seeking in a growing playlist works with the vendored hls.js. Open: run P2 and P3 on the target server.
 - [ ] **T1.6** Subtitle conversion and sync (P4). **AC:** P4 results recorded.
+  *Status 2026-12-04:* conversion implemented and extraction time recorded. Open: synchronization after seek (needs T1.5), check during playback, run on the target server.
 - [ ] **T1.7** Cast with Default Media Receiver (P5, P6). **AC:** results per device and codec recorded.
 - [ ] **T1.8** Custom receiver progress (P7). **AC:** ADR-08 decided.
 - [ ] **T1.9** Measurements and transcode benchmark (P8, P9). **AC:** numbers recorded in STREAMING.
@@ -25,12 +29,14 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 
 ## Phase 2 — Core platform
 
-- [ ] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
+T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's request (2026-12-04), because they do not depend on its outcome.
+
+- [x] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
 - [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
-- [ ] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
-- [ ] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
+- [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
+- [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
-- [ ] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
+- [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
 
 ## Phase 3 — Library
@@ -40,13 +46,18 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
 - [ ] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
+  Done: `MediaProber` with typed streams; corrupt files raise `ProbeException`, an unusable binary `ProcessException`. Remaining: migrations, storing streams and `last_error`, the scan job that carries on after an error (needs T2.6, T3.2).
 - [ ] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
+  Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. Remaining: storing `parsed`, creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
 - [ ] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
+  Done: `ExternalSubtitleFinder` for external files; embedded streams are reported by the prober. Remaining: storing `subtitles` rows during a scan.
 
 ## Phase 4 — Metadata and correction
 
 - [ ] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
+  Client built and faked in tests (`modules/Metadata`). Open: confirm against the catalog once it exists, and one run with a real token.
 - [ ] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
+  Scoring built and tested. Open: storing matches and the review queue (needs `Catalog` and `Jobs`).
 - [ ] **T4.3** Local artwork and attribution (MET-02/03). **AC:** no browser request to TMDB; notice and logo on About.
 - [ ] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
 - [ ] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
@@ -60,11 +71,12 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 
 ## Phase 6 — Playback (MVP)
 
-- [ ] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
+- [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
 - [ ] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
 - [ ] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
 - [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
+  - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.
 
 ## Phase 7 — Google Cast
 
@@ -80,3 +92,19 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.
 - [ ] **T8.4** Security review and dependency/license audit. **AC:** no open high findings.
 - [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.
+
+## Phase 9 — External sources (optional, not started)
+
+Do not start without an explicit request. Design: [EXTERNAL-SOURCES](docs/EXTERNAL-SOURCES.md).
+
+- [ ] **T9.1** Terms and legal validation (X6, Q-15 to Q-20). **AC:** answers and go/no-go recorded.
+- [ ] **T9.2** Module skeleton and switch (EXT-01). **AC:** disabled: routes return 404, no schedules, no outbound requests; core tests pass with the module removed.
+- [ ] **T9.3** Guarded fetcher and access policy (EXT-09/10, X1). **AC:** SSRF, redirect and rebinding tests refused; robots, back-off and blocked states tested.
+- [ ] **T9.4** WordPress REST, feed and structured-data adapters; official API adapter interface (EXT-02, X2). **AC:** order of the chain tested with fixtures; no AI configured needed.
+- [ ] **T9.5** Rule schema, interpreter, validation and versions (EXT-03/04). **AC:** disallowed operations rejected; rollback works; stored rules reused with zero AI requests.
+- [ ] **T9.6** AI provider adapters, key storage, limits and cost (EXT-06/07, X3). **AC:** faked provider tests; budget stops calls; keys never appear in logs or responses.
+- [ ] **T9.7** AI analysis and injection defences (EXT-03/09, X4). **AC:** injection corpus causes no setting change and no accepted invalid rule.
+- [ ] **T9.8** Scheduling and self-healing (EXT-05/08, X5). **AC:** errors never trigger AI; layout change does after two runs; cool-down and attempt limit tested.
+- [ ] **T9.9** Following and episode status with watch history (EXT-11/12). **AC:** status derivation tested per profile; degraded scans remove nothing.
+- [ ] **T9.10** Authorized downloads and import (EXT-13). **AC:** every condition in design §10 tested; no overwrite; no write outside the import root.
+- [ ] **T9.11** Admin and profile interface. **AC:** nothing visible while disabled.

@@ -39,17 +39,20 @@ erDiagram
 
 ## Identity
 
-Account tables (`users`, `auth_identities`, `auth_logins`, `auth_groups_users`, and so on) and `settings` come from Shield and `codeigniter4/settings` migrations. Roles: `admin`, `member`.
+Account tables (`users`, `auth_identities`, `auth_logins`, `auth_groups_users`, and so on) and `settings` come from Shield and `codeigniter4/settings` migrations. Roles: `admin`, `member`. `users.id` is Shield's `integer`, so foreign keys to it are `integer` too. Accounts have no e-mail address; Shield's password identity holds the placeholder `<username>@pms.invalid`.
+
+The `Identity` module also owns `ci_sessions` and `audit_events`; other modules record events through its `auditLog` service.
 
 **profiles**
 
 | Column | Type | Notes |
 |---|---|---|
 | user_id | FK users | cascade |
-| name | text | unique per user |
-| avatar | text | built-in key or uploaded file name |
+| name | text | 1–30 characters; unique per user, ignoring case |
+| avatar | text | built-in key; uploaded file names later |
 | pin_hash | text null | password hash, never the PIN |
 | pin_failed_attempts | smallint | default 0 |
+| pin_lockouts | smallint | default 0; consecutive lockouts, doubles the next one |
 | pin_locked_until | timestamptz null | |
 | locale | text | default `en` |
 | preferred_audio_lang, preferred_subtitle_lang | text null | ISO 639 |
@@ -131,32 +134,88 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 All activity rows cascade from the profile. Titles with activity are not deleted automatically (LIB-06).
 
+### Watch state rules
+
+Implemented without database access in `modules/Activity/Services/Rules`.
+
+- Reports under 60 s are ignored and leave existing progress untouched; reaching 90 % counts even below 60 s. Both thresholds are configurable.
+- With an unknown or zero duration a title is watched only when the player reports `ended`.
+- Rewatching past 60 s turns a watched title partial again; `play_count` rises each time it becomes watched.
+- A report for a multi-episode file applies to each of its episodes.
+- Marking watched skips titles already watched, resets the position, keeps `play_count` and sets `last_played_at`. Clearing deletes the row. A show cascade includes specials and missing episodes.
+- A season or show is watched when all its episodes are, unwatched when none has progress, otherwise partial. Specials count towards a show only if it has nothing else.
+- Next episode: viewing order across seasons and numbering gaps, skipping missing episodes and the others in the file just played. Specials and regular episodes never lead into each other.
+- Continue watching: partial movies and one entry per show, newest activity first, missing files left out. Per show: the latest activity if partial; else the first unwatched or partial episode after the last watched one; else the latest partial left behind.
+
 ## Playback
 
 **playback_sessions**
 
+The proof of concept migrations (T1.4, T1.5) create a subset: no user, profile, title or subtitle, and the file is identified by `media_root_key` and `relative_path` until `media_files` exists. A grant is refused after `expires_at` (absolute) or after 4 hours without use since `last_seen_at`.
+
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid | public session id |
-| token_hash | bytea unique | SHA-256 of the grant token |
+| token_hash | text unique | SHA-256 of the grant token, hexadecimal |
 | user_id, profile_id | FK | cascade |
 | title_id, media_file_id | FK | cascade |
 | target | text | `browser`, `cast` |
 | mode | text | `direct`, `remux`, `audio_transcode`, `video_transcode` |
 | audio_stream_index, subtitle_id | null | |
-| start_offset_ms | bigint | source time of the current HLS run |
-| status | text | `created`, `starting`, `active`, `stopped`, `failed`, `expired` |
+| generation | int | raised by every seek restart |
+| start_offset_ms | bigint | requested position of the current HLS run |
+| actual_offset_ms | bigint null | keyframe where that run really begins |
+| status | text | `created` (waiting), `active` (FFmpeg running), `complete`, `idle` (restarted on request), `failed`, `stopped` (grant no longer valid) |
 | process_id | int null | owned by the supervisor |
 | last_seen_at, expires_at, revoked_at | timestamptz | |
 | error | text null | |
 
 ## Jobs and audit
 
-**jobs**: `type`, `payload` jsonb, `status` (`queued`, `running`, `done`, `failed`, `cancelled`), `priority`, `attempts`, `max_attempts`, `available_at`, `reserved_at`, `heartbeat_at`, `progress`, `dedupe_key` null (partial unique index while queued or running), `error`. Stale `running` jobs are re-queued. Finished jobs are pruned.
+**jobs** (module `Jobs`):
+
+| Column | Type | Notes |
+|---|---|---|
+| queue | text | default `default`; each worker serves one or more |
+| type | text | selects the handler |
+| payload | jsonb | key order is not preserved |
+| status | text | `queued`, `running`, `done`, `failed`, `cancelled` |
+| priority | smallint | higher runs first, then by `available_at` |
+| attempts, max_attempts | int | default maximum 3 |
+| available_at | timestamptz | delayed start and retry back-off |
+| reservation | text null | random per run; every worker write requires it |
+| reserved_at, heartbeat_at | timestamptz null | |
+| cancel_requested_at | timestamptz null | a running job stops at its next heartbeat |
+| progress | smallint | percent |
+| dedupe_key | text null | partial unique index while `queued` or `running`, across queues |
+| error | text null | last failure, at most 2000 characters |
+| created_at, updated_at | timestamptz | |
+
+A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
 
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 
 Sessions use CI4's database handler (`ci_sessions`).
+
+## External sources (optional module, not implemented)
+
+Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EXTERNAL-SOURCES.md).
+
+| Table | Main columns and constraints |
+|---|---|
+| `external_sources` | `name`, `base_url`, `allowed_hosts` jsonb, `download_hosts` jsonb, `enabled`, `method`, `method_config` jsonb, `scan_interval_minutes` (≥ 60), `next_scan_at`, `status` (`ok`, `degraded`, `blocked`, `needs_attention`), `terms_confirmed_by`, `terms_confirmed_at`, `ai_allowed` default false, `download_authorized` default false, `authorization_basis`, `authorized_by`, `authorized_at`, `credentials_encrypted` null |
+| `extraction_rule_sets` | `source_id`, `page_type`, `version`, `schema_version`, `rules` jsonb, `origin` (`ai`, `manual`), `status` (`candidate`, `active`, `degraded`, `retired`, `rejected`), `validation_report` jsonb, `structure_fingerprint`, `ai_request_id` null, `approved_by`, `activated_at`. Unique (`source_id`, `page_type`, `version`); one active per source and page type (partial unique index) |
+| `page_samples` | `source_id`, `page_type`, `url`, `content_reduced`, `fetched_at`; few per source, for validation |
+| `source_scan_runs` | `source_id`, `rule_set_id` null, `status`, counts, `requests`, `message`, timestamps |
+| `external_items` | `source_id`, `kind` (`movie`, `show`, `season`, `episode`), `external_key`, `name`, `season_number`, `episode_number`, `published_at`, `canonical_url`, `enclosure_url` null, `series_id` null, `match_status`, `first_seen_at`, `last_seen_at`. Unique (`source_id`, `external_key`) |
+| `tracked_series` | `title_id` null (library show), `name`, `tmdb_id` null |
+| `tracked_episodes` | `series_id`, `season_number`, `episode_number`, `air_date`, `published_at`, `title_id` null. Unique (`series_id`, `season_number`, `episode_number`). Status is derived, not stored |
+| `series_follows` | primary key (`profile_id`, `series_id`), `include_specials`, `created_at`; cascades from profile |
+| `ai_providers` | `kind`, `label`, `base_url`, `model`, `api_key_encrypted` null, `enabled`, `input_price`, `output_price` (per million tokens), `currency` |
+| `ai_requests` | `provider_id`, `source_id`, `purpose`, `status`, `input_tokens`, `output_tokens`, `estimated_cost`, `error`, `created_at`. No prompts or keys |
+| `download_tasks` | `source_id`, `external_item_id`, `url`, `status`, `requires_approval`, `approved_by`, `size_bytes`, `sha256`, `destination_path`, `error`, timestamps |
+
+AI limits live in `settings`. Watch state is read from `playback_progress`; nothing is duplicated.
 
 ## Open points
 

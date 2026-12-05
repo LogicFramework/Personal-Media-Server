@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Config;
+
+use CodeIgniter\Config\BaseConfig;
+
+/**
+ * Account, session and PIN limits (docs/SECURITY.md). Durations in seconds.
+ */
+class Identity extends BaseConfig
+{
+    /** Signed out after this long without a request. Keep Config\Session::$expiration in line. */
+    public int $sessionIdleSeconds = 604_800;
+
+    /** Signed out this long after sign-in, however active. */
+    public int $sessionAbsoluteSeconds = 2_592_000;
+
+    /** A protected profile asks for its PIN again after this much inactivity. */
+    public int $profileIdleSeconds = 1800;
+
+    /** Password attempts allowed per window, per username and per address. */
+    public int $attemptsPerUsername = 5;
+
+    public int $attemptsPerAddress = 20;
+    public int $attemptWindowSeconds = 300;
+
+    /** Wrong PINs before a profile is locked. */
+    public int $pinMaxAttempts = 5;
+
+    /** First lockout; it doubles on each repetition up to the maximum. */
+    public int $pinLockSeconds = 300;
+
+    public int $pinMaxLockSeconds = 86_400;
+
+    /** How long a re-entered account password counts as recent. */
+    public int $passwordConfirmationSeconds = 900;
+
+    /** How long a device remembers a profile that has no PIN. */
+    public int $rememberProfileSeconds = 31_536_000;
+
+    /** Built-in avatars: public/assets/avatars/<key>.svg. */
+    public array $avatars = ['fox', 'owl', 'cat', 'bear', 'frog', 'panda', 'rocket', 'star'];
+}

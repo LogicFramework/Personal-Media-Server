@@ -1,0 +1,1242 @@
+[
+ {
+  "path": "The Glass Harbor (2014)/The Glass Harbor (2014).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Glass Harbor",
+   "year": 2014
+  }
+ },
+ {
+  "path": "The.Glass.Harbor.2014.1080p.BluRay.x264-NOVA.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Glass Harbor",
+   "year": 2014
+  }
+ },
+ {
+  "path": "Silent Orchard 1998 720p WEB-DL AAC2.0 H.264.mp4",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Silent Orchard",
+   "year": 1998
+  }
+ },
+ {
+  "path": "Paper Lanterns [2021] [2160p] [HDR].mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Paper Lanterns",
+   "year": 2021
+  }
+ },
+ {
+  "path": "paper_lanterns_2021_dvdrip_xvid.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "paper lanterns",
+   "year": 2021
+  }
+ },
+ {
+  "path": "Northbound.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Northbound"
+  }
+ },
+ {
+  "path": "Northbound (2003)/northbound.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Northbound",
+   "year": 2003
+  }
+ },
+ {
+  "path": "Iron Meadow (2010)/movie.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Iron Meadow",
+   "year": 2010
+  }
+ },
+ {
+  "path": "A Quiet Kind of Thunder (2019).mp4",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "A Quiet Kind of Thunder",
+   "year": 2019
+  }
+ },
+ {
+  "path": "The Last Cartographer 2017 Extended Cut 1080p.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Last Cartographer",
+   "year": 2017
+  }
+ },
+ {
+  "path": "Velvet.Static.2008.REMASTERED.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Velvet Static",
+   "year": 2008
+  }
+ },
+ {
+  "path": "Copper.Sky.2022.2160p.UHD.BluRay.HDR10.HEVC.TrueHD.7.1.Atmos-GROUP.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Copper Sky",
+   "year": 2022
+  }
+ },
+ {
+  "path": "Harvest of Salt (1976).avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Harvest of Salt",
+   "year": 1976
+  }
+ },
+ {
+  "path": "2041 The Return (2012).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "2041 The Return",
+   "year": 2012
+  }
+ },
+ {
+  "path": "1923 (1999)/1923 (1999).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "1923",
+   "year": 1999
+  }
+ },
+ {
+  "path": "Winter 1987 (2015).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Winter 1987",
+   "year": 2015
+  }
+ },
+ {
+  "path": "Seven Little Engines (2006) {edition-Directors Cut}.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Seven Little Engines",
+   "year": 2006
+  }
+ },
+ {
+  "path": "Ocean of Clocks (2018) - 4K.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Ocean of Clocks",
+   "year": 2018
+  }
+ },
+ {
+  "path": "Ocean of Clocks (2018) - 1080p.mp4",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Ocean of Clocks",
+   "year": 2018
+  }
+ },
+ {
+  "path": "L'Été Indien (2001).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "L'Été Indien",
+   "year": 2001
+  }
+ },
+ {
+  "path": "Über den Dächern (1964).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Über den Dächern",
+   "year": 1964
+  }
+ },
+ {
+  "path": "ليلة في المدينة (2016).mp4",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "ليلة في المدينة",
+   "year": 2016
+  }
+ },
+ {
+  "path": "Kitchen.Table.Astronomy.2020.GERMAN.DL.1080p.WEB.H264.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Kitchen Table Astronomy",
+   "year": 2020
+  }
+ },
+ {
+  "path": "Lost Signal (2011)/Lost.Signal.2011.BDRip.x265.10bit.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Lost Signal",
+   "year": 2011
+  }
+ },
+ {
+  "path": "Collections/Thriller/Red Ledger (2009).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Red Ledger",
+   "year": 2009
+  }
+ },
+ {
+  "path": "The Weight of Feathers, 2013.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Weight of Feathers",
+   "year": 2013
+  }
+ },
+ {
+  "path": "Dust & Daylight (2024).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Dust & Daylight",
+   "year": 2024
+  }
+ },
+ {
+  "path": "Mr. Pemberton Goes Home (1955).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Mr Pemberton Goes Home",
+   "year": 1955
+  }
+ },
+ {
+  "path": "Moonlit.Ferry.2005.PROPER.DVDRip.XviD-ABC.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Moonlit Ferry",
+   "year": 2005
+  }
+ },
+ {
+  "path": "Moonlit Ferry (2005) [imdbid-tt0000000].mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Moonlit Ferry",
+   "year": 2005
+  }
+ },
+ {
+  "path": "The Long March Home (1969)/The Long March Home (1969) - cd1.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Long March Home",
+   "year": 1969,
+   "part": 1
+  }
+ },
+ {
+  "path": "The Long March Home (1969)/The Long March Home (1969) - cd2.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Long March Home",
+   "year": 1969,
+   "part": 2
+  }
+ },
+ {
+  "path": "Amber.Fields.1995.CD1.DVDRip.XviD.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Amber Fields",
+   "year": 1995,
+   "part": 1
+  }
+ },
+ {
+  "path": "Amber.Fields.1995.CD2.DVDRip.XviD.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Amber Fields",
+   "year": 1995,
+   "part": 2
+  }
+ },
+ {
+  "path": "Grand Observatory (2002) disc1.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Grand Observatory",
+   "year": 2002,
+   "part": 1
+  }
+ },
+ {
+  "path": "Grand Observatory (2002) Disc 2.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Grand Observatory",
+   "year": 2002,
+   "part": 2
+  }
+ },
+ {
+  "path": "Salt Road (2007) pt1.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Salt Road",
+   "year": 2007,
+   "part": 1
+  }
+ },
+ {
+  "path": "Salt Road (2007) - Part 2.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Salt Road",
+   "year": 2007,
+   "part": 2
+  }
+ },
+ {
+  "path": "Harbor Nights cd2.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Harbor Nights",
+   "part": 2
+  }
+ },
+ {
+  "path": "Tidewater (1990)/cd1.avi",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Tidewater",
+   "year": 1990,
+   "part": 1
+  }
+ },
+ {
+  "path": "The.Vanishing.Coast.2012.1080p.part2.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Vanishing Coast",
+   "year": 2012,
+   "part": 2
+  }
+ },
+ {
+  "path": "The Ember Crown Part 2 (2015).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Ember Crown Part 2",
+   "year": 2015
+  }
+ },
+ {
+  "path": "The.Ember.Crown.Part.Two.2015.1080p.BluRay.mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "The Ember Crown Part Two",
+   "year": 2015
+  }
+ },
+ {
+  "path": "Night Shift Part II (1988).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Night Shift Part II",
+   "year": 1988
+  }
+ },
+ {
+  "path": "Atlas of Rain Part 1 (2010)/Atlas of Rain Part 1 (2010).mkv",
+  "library": "movies",
+  "expect": {
+   "type": "movie",
+   "title": "Atlas of Rain Part 1",
+   "year": 2010
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 1/Harbor Watch - S01E01 - Arrival.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 1/Harbor Watch - S01E02 - Low Tide.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 1,
+   "episodes": [
+    2
+   ]
+  }
+ },
+ {
+  "path": "Harbor.Watch.S02E05.1080p.WEB.h264-NOVA.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 2,
+   "episodes": [
+    5
+   ]
+  }
+ },
+ {
+  "path": "harbor.watch.s02e06.720p.hdtv.x264.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "harbor watch",
+   "season": 2,
+   "episodes": [
+    6
+   ]
+  }
+ },
+ {
+  "path": "The Quiet Division/The Quiet Division 1x03.avi",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "The Quiet Division",
+   "season": 1,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "The Quiet Division 3x11 Closing Time.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "The Quiet Division",
+   "season": 3,
+   "episodes": [
+    11
+   ]
+  }
+ },
+ {
+  "path": "Orbital (2019)/Season 01/Orbital (2019) - S01E04.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Orbital",
+   "season": 1,
+   "episodes": [
+    4
+   ],
+   "year": 2019
+  }
+ },
+ {
+  "path": "Orbital.2019.S01E05.2160p.WEB.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Orbital",
+   "season": 1,
+   "episodes": [
+    5
+   ],
+   "year": 2019
+  }
+ },
+ {
+  "path": "Copper Kettle/Season 2/05 - The Auction.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 2,
+   "episodes": [
+    5
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle/Season 2/E06.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 2,
+   "episodes": [
+    6
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle/Season 2/Episode 7.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 2,
+   "episodes": [
+    7
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle/Season 02/S02E08.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 2,
+   "episodes": [
+    8
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle/S03/Copper Kettle E01.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 3,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle (2008)/Season 4/Copper Kettle S04E10 720p.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 4,
+   "episodes": [
+    10
+   ],
+   "year": 2008
+  }
+ },
+ {
+  "path": "Deep Field/Season 1/1x01 - Pilot.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Deep Field",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Deep Field/Season 1/Deep.Field.101.Pilot.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Deep Field",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Lantern Street Season 3 Episode 9.mp4",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Lantern Street",
+   "season": 3,
+   "episodes": [
+    9
+   ]
+  }
+ },
+ {
+  "path": "Lantern.Street.S10E22.Finale.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Lantern Street",
+   "season": 10,
+   "episodes": [
+    22
+   ]
+  }
+ },
+ {
+  "path": "Lantern Street - s01e100 - The Hundredth.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Lantern Street",
+   "season": 1,
+   "episodes": [
+    100
+   ]
+  }
+ },
+ {
+  "path": "The 99th Floor/Season 1/The 99th Floor S01E03.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "The 99th Floor",
+   "season": 1,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "Station 12/Season 2/Station 12 - S02E12.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Station 12",
+   "season": 2,
+   "episodes": [
+    12
+   ]
+  }
+ },
+ {
+  "path": "24 Hours North/Season 1/24 Hours North - 1x07.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "24 Hours North",
+   "season": 1,
+   "episodes": [
+    7
+   ]
+  }
+ },
+ {
+  "path": "Les Voisins/Saison 1/Les Voisins S01E02.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Les Voisins",
+   "season": 1,
+   "episodes": [
+    2
+   ]
+  }
+ },
+ {
+  "path": "Die Werkstatt/Staffel 2/Die Werkstatt - S02E03.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Die Werkstatt",
+   "season": 2,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "La Marea/Temporada 1/La Marea 1x05.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "La Marea",
+   "season": 1,
+   "episodes": [
+    5
+   ]
+  }
+ },
+ {
+  "path": "الحارة/Season 1/الحارة S01E01.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "الحارة",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Kids/Animated/Pip and the Fox/Season 1/Pip and the Fox - S01E09.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Pip and the Fox",
+   "season": 1,
+   "episodes": [
+    9
+   ]
+  }
+ },
+ {
+  "path": "Signal House/Signal.House.S01.1080p.WEB-DL/Signal.House.S01E01.1080p.WEB-DL.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Signal House",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Signal House/Season 1/s01e02.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Signal House",
+   "season": 1,
+   "episodes": [
+    2
+   ]
+  }
+ },
+ {
+  "path": "Signal House/Season 1/S01E03 - Static.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Signal House",
+   "season": 1,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "Signal House (2016)/Season 2/Signal House - S02E01 - 1080p.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Signal House",
+   "season": 2,
+   "episodes": [
+    1
+   ],
+   "year": 2016
+  }
+ },
+ {
+  "path": "[Group] Pocket Dragons - S01E04 [1080p][ABCD1234].mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Pocket Dragons",
+   "season": 1,
+   "episodes": [
+    4
+   ]
+  }
+ },
+ {
+  "path": "Night Market/Season 1/Night Market - S01E01 - 1999.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Night Market",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Night Market/Season 1/Night Market S01E02 The 7 Keys.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Night Market",
+   "season": 1,
+   "episodes": [
+    2
+   ]
+  }
+ },
+ {
+  "path": "Salt and Cedar/Season 1/Salt and Cedar - S01E03 - Part 2.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Salt and Cedar",
+   "season": 1,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "Bright Hollow - S05E13 - REPACK 720p.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Bright Hollow",
+   "season": 5,
+   "episodes": [
+    13
+   ]
+  }
+ },
+ {
+  "path": "Bright Hollow/Bright Hollow S2E4.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Bright Hollow",
+   "season": 2,
+   "episodes": [
+    4
+   ]
+  }
+ },
+ {
+  "path": "Bright Hollow/Season 3/Bright.Hollow.S03.E07.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Bright Hollow",
+   "season": 3,
+   "episodes": [
+    7
+   ]
+  }
+ },
+ {
+  "path": "Bright Hollow/Season 3/Bright Hollow - s03 e08.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Bright Hollow",
+   "season": 3,
+   "episodes": [
+    8
+   ]
+  }
+ },
+ {
+  "path": "Marble Arcade/Season 1/01.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Marble Arcade",
+   "season": 1,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Marble Arcade/Season 1/12 The Long Night.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Marble Arcade",
+   "season": 1,
+   "episodes": [
+    12
+   ]
+  }
+ },
+ {
+  "path": "Marble Arcade/Season 2/2x03.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Marble Arcade",
+   "season": 2,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "Marble Arcade (2012)/S01E01.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Marble Arcade",
+   "season": 1,
+   "episodes": [
+    1
+   ],
+   "year": 2012
+  }
+ },
+ {
+  "path": "Little Comet/Little Comet - E03.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Little Comet",
+   "season": 1,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "Little Comet/Little Comet Episode 4.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Little Comet",
+   "season": 1,
+   "episodes": [
+    4
+   ]
+  }
+ },
+ {
+  "path": "Little Comet/04 - Home Again.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Little Comet",
+   "season": 1,
+   "episodes": [
+    4
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 1/Harbor Watch - S01E03E04.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 1,
+   "episodes": [
+    3,
+    4
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 1/Harbor Watch - S01E05-E06 - Two Tides.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 1,
+   "episodes": [
+    5,
+    6
+   ]
+  }
+ },
+ {
+  "path": "Harbor.Watch.S01E07-08.1080p.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 1,
+   "episodes": [
+    7,
+    8
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch S01E09-E11.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 1,
+   "episodes": [
+    9,
+    10,
+    11
+   ]
+  }
+ },
+ {
+  "path": "The Quiet Division 2x01-2x02.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "The Quiet Division",
+   "season": 2,
+   "episodes": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "path": "The Quiet Division - 2x03x04.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "The Quiet Division",
+   "season": 2,
+   "episodes": [
+    3,
+    4
+   ]
+  }
+ },
+ {
+  "path": "Orbital/Season 1/Orbital S01E01 E02.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Orbital",
+   "season": 1,
+   "episodes": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle/Season 1/S01E01E02E03.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 1,
+   "episodes": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "path": "Copper Kettle/Season 5/E01-E02.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Copper Kettle",
+   "season": 5,
+   "episodes": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "path": "Deep Field - S01E12 & E13.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Deep Field",
+   "season": 1,
+   "episodes": [
+    12,
+    13
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Specials/Harbor Watch - S00E01 - Behind the Scenes.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 0,
+   "episodes": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 0/Harbor Watch - S00E02.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 0,
+   "episodes": [
+    2
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 00/S00E03.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 0,
+   "episodes": [
+    3
+   ]
+  }
+ },
+ {
+  "path": "Harbor.Watch.S00E04.Holiday.Special.720p.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Harbor Watch",
+   "season": 0,
+   "episodes": [
+    4
+   ]
+  }
+ },
+ {
+  "path": "Orbital/Specials/E05.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Orbital",
+   "season": 0,
+   "episodes": [
+    5
+   ]
+  }
+ },
+ {
+  "path": "Orbital/Specials/02 - The Making Of.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Orbital",
+   "season": 0,
+   "episodes": [
+    2
+   ]
+  }
+ },
+ {
+  "path": "Orbital/Specials/Orbital - E06.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Orbital",
+   "season": 0,
+   "episodes": [
+    6
+   ]
+  }
+ },
+ {
+  "path": "Signal House/Special/Signal House 0x07.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Signal House",
+   "season": 0,
+   "episodes": [
+    7
+   ]
+  }
+ },
+ {
+  "path": "Signal House/Specials/S00E08-E09.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "episode",
+   "title": "Signal House",
+   "season": 0,
+   "episodes": [
+    8,
+    9
+   ]
+  }
+ },
+ {
+  "path": "Harbor Watch/Specials/Christmas Reunion.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "unrecognized"
+  }
+ },
+ {
+  "path": "Harbor Watch/Season 1/Interview with the cast.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "unrecognized"
+  }
+ },
+ {
+  "path": "The Daily Draft/The.Daily.Draft.2023.03.14.720p.WEB.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "unrecognized"
+  }
+ },
+ {
+  "path": "Orbital/orbital.mkv",
+  "library": "shows",
+  "expect": {
+   "type": "unrecognized"
+  }
+ }
+]

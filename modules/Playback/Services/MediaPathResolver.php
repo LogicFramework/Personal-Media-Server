@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Playback\Services;
+
+/**
+ * Turns a (root key, relative path) pair into a file that is provably inside an
+ * allow-listed media root. Read-only: never writes to media folders.
+ */
+final class MediaPathResolver
+{
+    /** @var array<string, string> */
+    private array $roots = [];
+
+    public function __construct(string $mediaRoots)
+    {
+        foreach (array_filter(array_map('trim', explode(',', $mediaRoots))) as $pair) {
+            [$key, $path] = array_pad(explode(':', $pair, 2), 2, '');
+
+            if (preg_match('/^[a-z0-9_-]+$/D', $key) === 1 && str_starts_with($path, '/')) {
+                $this->roots[$key] = $path;
+            }
+        }
+    }
+
+    public function resolve(string $rootKey, string $relativePath): ?MediaFile
+    {
+        if (! isset($this->roots[$rootKey]) || str_contains($relativePath, "\0")) {
+            return null;
+        }
+
+        // Rejects empty and absolute paths as well as traversal.
+        if (array_intersect(explode('/', $relativePath), ['', '.', '..']) !== []) {
+            return null;
+        }
+
+        $root = realpath($this->roots[$rootKey]);
+
+        if ($root === false) {
+            return null;
+        }
+
+        // realpath() follows symlinks, so a link leaving the root fails the prefix test.
+        $real   = realpath($root . '/' . $relativePath);
+        $prefix = rtrim($root, '/') . '/';
+
+        if ($real === false || ! str_starts_with($real, $prefix) || ! is_file($real)) {
+            return null;
+        }
+
+        return new MediaFile($rootKey, substr($real, strlen($prefix)), $real);
+    }
+}

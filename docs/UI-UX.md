@@ -62,6 +62,19 @@ Show and season cards display the unwatched episode count. State is never convey
 
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.
 
+## External sources (optional module, not implemented)
+
+Nothing appears while the module is disabled.
+
+| Screen | Content |
+|---|---|
+| Following (profile) | Followed shows: next unwatched, new, upcoming, missing; compact list, no recommendations |
+| Show detail | *Follow* action and episode status badges (upcoming, new, missing, available) beside watch state |
+| Admin → Sources | List with method used, health, last and next scan; add source with terms confirmation and AI switch |
+| Admin → Rules | Candidate preview of extracted items, validation report, approve, reject, version history, rollback |
+| Admin → AI | Providers, write-only keys, limits, usage and estimated cost |
+| Admin → Downloads | Authorization per source, queue, items awaiting approval |
+
 ## Responsive behavior
 
 | Width | Layout |

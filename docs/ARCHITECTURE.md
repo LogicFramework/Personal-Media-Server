@@ -52,6 +52,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Library, Catalog, Activity |
 | `Admin` | Administration UI only; calls other modules' services | all |
+| `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
 
 Rules:
 
@@ -59,14 +60,23 @@ Rules:
 - Controllers are thin. Business rules live in services. Database access lives in models/repositories.
 - A module reads another module's data through its services, not its tables.
 - Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
+- `Sources` is optional: no core module depends on it, and `Admin` shows its pages only when it is enabled. Its seams are `SourceAdapter`, `AiProvider` and `Fetcher`.
 
 ## 4. Key flows
 
 **Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → `fetch_metadata` jobs → TMDB.
 
-**GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service.
+**GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
+
+**Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell and refuses to run outside the CLI.
 
 **Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. See [STREAMING](STREAMING.md).
+
+**Metadata (`Metadata` module):** callers use `MetadataProvider`; every record carries `fetchedAt` for the six-month limit (MET-04).
+
+- *Failures:* only `MetadataException` subtypes leave the provider, so a TMDB problem never changes the catalog (MET-06). Network errors, 408, 429 and 5xx are tried up to 3 times; a requested wait over 10 s is handed back to the caller to reschedule.
+- *Matching (REC-05):* score = 80 % title similarity + 20 % year (one year off counts half); without a known year, 90 % of the title similarity. A match is applied only with title similarity ≥ 0.9, years at most 1 apart, score ≥ 0.9 and a lead of ≥ 0.1 over the next candidate. Differing sequel numbers cap the similarity at 0.5. Everything else needs review. Only the first search page is read. Thresholds are untuned **(validate)** against a real library.
+- *TMDB behaviour:* endpoints and fields follow the public v3 reference (read 2026-12-04). It does not document the key names of `append_to_response` results (assumed to equal the appended path, for example `credits`), the error body, or a `Retry-After` header **(validate)** with a real token.
 
 ## 5. Technology and licensing
 
@@ -76,10 +86,11 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 |---|---|---|---|
 | PHP | 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
 | CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
-| CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Pulls `codeigniter4/settings`. |
+| CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
+| codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |
 | PostgreSQL | 18.x proposed (18.7) | PostgreSQL | 19.0 was released 2026-11-19; too new for a first deployment. Confirm aaPanel offers 18. |
-| Bootstrap | 5.3.9 | MIT | Vendored; no CDN. Popper needed for dropdowns (use the bundle). |
-| hls.js | 1.7.4 | Apache-2.0 | Vendored. Only loaded when HLS is needed and not natively supported. |
+| Bootstrap | 5.3.9 | MIT | Vendored in `public/assets/vendor/` with its license; no CDN. The bundle includes Popper (MIT) for dropdowns. |
+| hls.js | 1.7.4 | Apache-2.0 | Vendored in `public/assets/vendor/hls.js/` with its license. Loaded only for HLS playback where Media Source is available; native HLS in Chromium cannot seek a growing playlist (STREAMING §10). |
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
 | FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |
 | Nginx | stable | BSD-2-Clause | |
@@ -87,6 +98,8 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
 | aaPanel | current | Custom aaPanel license | Own use permitted; modified panel source may not be published. PMS does not modify or bundle it. |
 | Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |
+
+The optional `Sources` module adds no service or runtime. AI providers are external services under their own terms, used with the user's own keys; Ollama and its models have their own licenses. Libraries for feed or selector handling, if needed, are checked when proposed.
 
 New dependencies require: a stated need, a license check, maintenance check, and an entry in this table.
 
@@ -97,15 +110,19 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-01 | Modular monolith with CI4 modules | Simple deployment, clear boundaries | Flat `app/` | review |
 | ADR-02 | PostgreSQL-backed job queue (`FOR UPDATE SKIP LOCKED`) | No extra service; progress, de-duplication and cancellation under our control | `codeigniter4/queue`, Redis | review |
 | ADR-03 | Shield for account authentication; custom profile/PIN layer | Do not hand-roll password auth | Fully custom | PoC |
-| ADR-04 | Opaque grant tokens in the URL path, stored hashed | Works for Cast (no cookies), revocable, relative HLS URLs inherit it | Signed stateless URLs, Nginx `secure_link` | **PoC** |
-| ADR-05 | PHP authorizes, Nginx delivers via `X-Accel-Redirect` | Revocation and per-profile checks; no bytes through PHP | `auth_request`, `secure_link` | **PoC** (cost per segment) |
-| ADR-06 | HLS with fMP4 segments for remux and transcode | Seekable, works with hls.js and Cast; HEVC is not supported by Cast in MPEG-TS | Progressive fMP4 pipe, pre-remuxed MP4 file | **PoC** |
-| ADR-07 | A dedicated stream supervisor process | PHP-FPM never spawns processes; central limits and cleanup | Spawning from FPM | **PoC** |
+| ADR-04 | Opaque grant tokens in the URL path, stored hashed | Works for Cast (no cookies), revocable, relative HLS URLs inherit it | Signed stateless URLs, Nginx `secure_link` | **PoC** (works locally, T1.4) |
+| ADR-05 | PHP authorizes, Nginx delivers via `X-Accel-Redirect` | Revocation and per-profile checks; no bytes through PHP | `auth_request`, `secure_link` | **PoC** (works locally; cost per segment still open) |
+| ADR-06 | HLS with fMP4 segments for remux and transcode | Seekable, works with hls.js and Cast; HEVC is not supported by Cast in MPEG-TS | Progressive fMP4 pipe, pre-remuxed MP4 file | **PoC** (works locally, T1.5; seeking while producing works with hls.js) |
+| ADR-07 | A dedicated stream supervisor process | PHP-FPM never spawns processes; central limits and cleanup | Spawning from FPM | **PoC** (works locally, T1.5) |
 | ADR-08 | Start Cast with the Default Media Receiver, expect to need a custom receiver | The default receiver cannot report progress to PMS itself (CST-04) | Custom from day one | **PoC** |
 | ADR-09 | Single `titles` table for movies, shows, seasons and episodes | Real foreign keys for progress, favorites and credits | One table per kind with polymorphic references | review |
 | ADR-10 | Server-rendered views plus vanilla JS modules and a JSON API; no build step | Low complexity; the API also serves a future TV app | SPA framework | review |
 | ADR-11 | Media paths live under allow-listed roots, each with a matching Nginx internal location | Keeps `X-Accel-Redirect` from exposing the filesystem | Alias to `/` | PoC |
 | ADR-12 | Audio-only transcoding enabled by default, video transcoding disabled | Low cost, large compatibility gain (see Q-07) | Both disabled | accepted (Q-07) |
+| ADR-13 | External sources as an optional module, disabled by default | Core stays private and simple | Part of the core | accepted |
+| ADR-14 | AI only writes declarative extraction rules, interpreted by PMS | Reusable, auditable, no code execution, few AI calls | AI extracting every page; generated scraper code | X3, X4 |
+| ADR-15 | One guarded fetcher for all source traffic | Single place for SSRF and access policy | Per-adapter HTTP clients | X1 |
+| ADR-16 | Downloads go only to a dedicated import root | Keeps original media read-only | Writing into library folders | accepted (Q-16) |
 
 ## 7. Technical risks
 
@@ -130,6 +147,12 @@ Likelihood and impact: H/M/L.
 | R-15 | TMDB six-month cache limit conflicts with long offline operation. | M | M | Scheduled refresh well before expiry; purge when expired. |
 | R-16 | Remux and transcode caches fill the disk or wear an SSD. | M | M | Size cap, read-rate throttle, eager cleanup. |
 | R-17 | Development on Windows/Docker differs from Linux production (case sensitivity, bind-mount speed, LAN access for Cast). | M | M | CI on Linux; test Cast against a Linux host. |
+| R-18 | TMDB terms prohibit using its content in connection with AI/ML applications; an AI feature may raise the question even if no TMDB data reaches a model. | M | H | Strict separation; Q-19 before release. |
+| R-19 | Sources forbid automated access or AI processing, or block it. | H | M | Per-source confirmation, access policy, no circumvention. |
+| R-20 | SSRF or prompt injection through external pages. | M | H | Guarded fetcher, no model tools, schema-only output, X1 and X4. |
+| R-21 | AI-generated rules extract plausible but wrong data, or self-healing loops and spends money. | M | M | Validation, approval, cool-down, hard budgets. |
+| R-22 | Local models are too slow or weak on this hardware; JavaScript-rendered sites are unsupported. | H | M | Measure in X3; state limits. |
+| R-23 | Downloading content without permission. | M | H | Off by default, recorded authorization, no discovery of sources, restricted URL origins. |
 
 ## 8. Cross-cutting
 
