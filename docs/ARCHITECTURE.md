@@ -49,7 +49,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
-| `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |
+| `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Library, Catalog |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
 | `Admin` | Administration UI and the health check (`pms:doctor`); calls other modules' services | all |
 | `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
@@ -69,6 +69,8 @@ Rules:
 `Library` announces results with the CodeIgniter event `library_files_changed` (payload `Modules\Library\Events\LibraryChanges`: library id and the `media_files` ids added, changed, moved, missing, restored or removed), after the rows are committed and once per batch. A listener runs inside the scan job, so it should only enqueue work, must accept repeats, and must not rely on the event alone: `media_files.match_status = 'pending'` is the durable list of unlinked files. The scheduler queues `schedule_library_scans` every 5 minutes, which queues a scan for each library whose interval has passed.
 
 **Catalog linking:** the `Catalog` listener only queues a `catalog_link` job, one per library at a time; every 5 minutes `schedule_catalog_links` queues one for each library with pending files, which covers an announcement that arrived as a job was finishing. The job asks `Library` (`FileMatching`) for the pending files, reads `parsed` the way the scanner does, and in one transaction per file takes the file off the pending list (only if it has not moved meanwhile) and creates or links its titles. Rules: [DATABASE](DATABASE.md#catalog-linking-rules). Pages ask `LibraryAccess` which libraries the account may see.
+
+**Activity:** a player reports to `/stream/{token}/progress`; `Playback` checks the grant and hands profile, file and position to `Activity`, which asks `Catalog` for the movies or episodes the file plays. When linking moves a file to other titles, `Catalog` triggers `catalog_titles_replaced` (`Modules\Catalog\Events\TitlesReplaced`) **inside** its transaction and `Activity` moves the watch data with it ([DATABASE](DATABASE.md#activity-follows-moved-files)).
 
 **GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
 

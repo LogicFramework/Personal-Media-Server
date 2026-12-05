@@ -144,6 +144,7 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 - A movie is found by library, reduced name and year. A show too, except that a file without a year joins the only show of that name, and the first year seen is given to a show that had none.
 - A multi-episode file is linked to each of its episodes. `part_number` comes from the part or disc marker; `version_label` from edition and screen size.
 - A renamed file is read again. If it was the only file of its movie and no movie has the new name and year, the title is renamed and keeps its id; otherwise the link moves to the other movie or episode.
+- When a file leaves titles without any file for other ones, the catalog announces it inside the same transaction, so that activity [follows](#activity-follows-moved-files).
 - Linking never deletes titles. A title without files (after a purge or a rename) is not shown and takes files back under the same name; it goes with its library.
 
 **genres** (`tmdb_id`, `name`), **title_genres**.
@@ -154,19 +155,25 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 ## Activity
 
-**playback_progress**: primary key (`profile_id`, `title_id`); `media_file_id` null (set null), `position_ms`, `duration_ms`, `state` (`partial`, `watched`), `play_count`, `last_played_at`. No row means unwatched. Applies to movies and episodes only; season and show state is derived. Index (`profile_id`, `last_played_at desc`).
+**playback_progress**: primary key (`profile_id`, `title_id`); `media_file_id` null (set null; the file last played, or the next part to play), `position_ms`, `duration_ms` null, `state` (`partial`, `watched`), `play_count`, `last_played_at`, `created_at`, `updated_at`. No row means unwatched. Applies to movies and episodes only; season and show state is derived. Index (`profile_id`, `last_played_at desc`).
 
-**watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`).
+**watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
-**favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`. Movies and shows.
+**favorites**, **watchlist_items** (not created yet): primary key (`profile_id`, `title_id`), `created_at`. Movies and shows.
 
-All activity rows cascade from the profile. Titles with activity are not deleted automatically (LIB-06).
+All activity rows cascade from the profile and from the title. Titles are deleted only with their library, never by a scan or a purge, so a missing or purged file leaves activity untouched (LIB-05, LIB-06).
+
+### Activity follows moved files
+
+A moved or renamed file keeps its `media_files` id ([scan rules](#library)) and usually its title. When linking it gives it other titles instead (a renumbered episode, a renamed show folder, a name that is another movie's), progress and history of each title it leaves **without any file** move to the titles that took over, in the same transaction, for every profile. As many new titles as left ones pair up in viewing order; otherwise each new one takes over from each left one. Where a profile already has progress on the new title, the later activity wins and play counts add up. A title that keeps another file keeps its activity. Not covered: files renamed onto paths other files just had (seen as changed content, not as moves), and moves between libraries.
 
 ### Watch state rules
 
 Implemented without database access in `modules/Activity/Services/Rules`.
 
-- Reports under 60 s are ignored and leave existing progress untouched; reaching 90 % counts even below 60 s. Both thresholds are configurable.
+- Reports under 60 s are ignored and leave existing progress untouched; reaching 90 % counts even below 60 s. Both thresholds are configurable (`activity.recordAfterSeconds`, `activity.watchedPercent`; the history gap is `activity.historyGapMinutes`).
+- A part with a following part of the same version never makes a title watched; at its end the progress points to the start of the next part.
+- An episode counts towards its season and show while a file is linked to it, present or not, or while the profile has progress on it.
 - With an unknown or zero duration a title is watched only when the player reports `ended`.
 - Rewatching past 60 s turns a watched title partial again; `play_count` rises each time it becomes watched.
 - A report for a multi-episode file applies to each of its episodes.

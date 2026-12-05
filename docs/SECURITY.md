@@ -28,6 +28,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
+- Watch data is read and changed only for the profile in the session, and only for titles of libraries the account may see. Progress reports carry no cookie: the grant names the profile and the file, and the whole playback permission is checked first.
 
 ### Libraries
 

@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-05: Watch data (server side of T6.5, ACT-01, ACT-03 to ACT-06; T3.4, LIB-07): progress and watch history per profile, progress reports on `/stream/{token}/progress`, `/api/v1/continue-watching`, `/history`, `/titles/{id}/state`, `/next` and `/watched`, configurable thresholds, and watch data that follows renamed and renumbered files. Missing or purged files delete none. No player yet. Database migration required.
 - 2026-12-05: The library pages (list, new library, library, add folder, folder access) and the error pages use the graphite and amber design: library tiles, file counts, a two-column library page on wide screens and a folder picker with icons (T2.8).
 - 2026-12-05: PHP 8.3 is supported besides 8.4: no 8.4-only functions, dependencies resolved for 8.3, tests on both versions in CI, and `PMS_PHP_VERSION` selects the development image.
 - 2026-12-05: `Catalog` module (completes T3.6): movies, shows, seasons and episodes created from recognized names and linked to files, with multi-episode files, parts and versions; assumed or unrecognized names flagged for review; `catalog_link` and scheduled `schedule_catalog_links` jobs; plain Movies, TV Shows and title pages limited to the libraries an account may see, in English and Romanian. A moved or renamed file is now looked at again unless its match was set by a person. Database migration required; already scanned files are linked within 5 minutes.

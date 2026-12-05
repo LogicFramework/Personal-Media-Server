@@ -51,8 +51,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
   Managed with `library:*` spark commands and the library pages (T3.8); the admin API remains (T8.1).
 - [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
 - [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
-- [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
-  Done: moved files keep their `media_files` id within a library, and a renamed movie file keeps its title (tested). Remaining: prove progress survives once `playback_progress` exists (T6.5); a renamed show folder or episode file moves to other titles.
+- [x] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
+  Moved files keep their `media_files` id within a library; progress and history stay with a renamed title, or follow the file to the titles that take over (renumbered episode, renamed show folder), tested with real scans. Not covered: moves between libraries and renames onto paths other files just had.
 - [x] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
 - [x] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
   `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names; `parsed` is stored by the scan (T3.2). The `Catalog` module creates and links movies, shows, seasons, episodes and `title_files` (multi-episode files, parts, versions) and flags assumed or unrecognized names for review.
@@ -77,6 +77,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
   Plain `/movies`, `/shows` and title pages exist (with T3.6), checked at 375 px. Open: design, metadata, artwork, actions, 360 px and keyboard check.
 - [ ] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
+  Watched marks and derived state exist in the API (with T6.5). Open: favorites, watchlist, interface. Favorites of a renamed show must follow it as activity does.
 - [ ] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
 
 ## Phase 6 — Playback (MVP)
@@ -88,7 +89,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
 - [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
-  - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.
+  *Status 2026-12-05:* server side done and tested on PostgreSQL: storage, progress reports through playback grants, continue-watching, history, state, watched and next-episode endpoints, configurable thresholds, per-profile isolation. Open: the player (T6.4) reports progress, resumes and offers the next episode with optional autoplay ([API](docs/API.md#progress-reports)).
 
 ## Phase 7 — Google Cast
 
