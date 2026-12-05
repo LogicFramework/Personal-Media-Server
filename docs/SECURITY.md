@@ -27,6 +27,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 
 - Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
+- Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
 
 ### Libraries

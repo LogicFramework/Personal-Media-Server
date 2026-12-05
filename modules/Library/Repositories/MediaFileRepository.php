@@ -359,6 +359,58 @@ class MediaFileRepository extends Repository
         return $rows;
     }
 
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<array<string, mixed>> by library and path
+     */
+    public function details(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->rows(
+            'SELECT f.id, f.relative_path, f.status, f.match_status, f.parsed, d.root_key, d.relative_path AS folder_path,
+                    l.id AS library_id, l.name AS library_name, l.kind
+             FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             JOIN ' . $this->table('libraries') . ' AS l ON l.id = d.library_id
+             WHERE f.id IN ? ORDER BY l.name, l.id, f.relative_path, f.id',
+            [$ids],
+        );
+    }
+
+    public function countInMatchState(string $state): int
+    {
+        return (int) $this->row('SELECT count(*) AS n FROM ' . $this->table('media_files') . ' WHERE match_status = ?', [$state])['n'];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function idsInMatchState(string $state, int $limit, int $offset): array
+    {
+        $rows = $this->rows(
+            'SELECT f.id FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             JOIN ' . $this->table('libraries') . ' AS l ON l.id = d.library_id
+             WHERE f.match_status = ? ORDER BY l.name, l.id, f.relative_path, f.id LIMIT ? OFFSET ?',
+            [$state, $limit, $offset],
+        );
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
+    public function setMatchState(int $id, string $state): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('media_files') . ' SET match_status = ?, match_confidence = NULL, updated_at = now()
+             WHERE id = ?',
+            [$state, $id],
+        );
+    }
+
     public function countInFolder(int $folderId): int
     {
         return (int) $this->row('SELECT count(*) AS n FROM ' . $this->table('media_files') . ' WHERE library_folder_id = ?', [$folderId])['n'];

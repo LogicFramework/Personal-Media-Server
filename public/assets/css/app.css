@@ -791,3 +791,8 @@ summary {
     inline-size: auto;
     max-inline-size: 100%;
 }
+
+.nav-pills {
+    --bs-nav-pills-link-active-bg: var(--pms-accent);
+    --bs-nav-pills-link-active-color: var(--pms-on-accent);
+}

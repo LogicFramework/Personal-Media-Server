@@ -17,6 +17,7 @@ use Modules\Metadata\Services\Matching\MatchScorer;
 use Modules\Metadata\Services\Matching\TitleMatcher;
 use Modules\Metadata\Services\MetadataProvider;
 use Modules\Metadata\Services\Review\ReviewQueue;
+use Modules\Metadata\Services\Review\TitleCorrections;
 use Modules\Metadata\Services\Sync\MetadataRetention;
 use Modules\Metadata\Services\Sync\MetadataSync;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
@@ -35,6 +36,38 @@ class Services extends BaseService
         $client = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
 
         return new TmdbProvider($client, $config);
+    }
+
+    /** For a person who waits at a page: one try, and not for long. */
+    public static function metadataSearch(bool $getShared = true): MetadataProvider
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataSearch');
+        }
+
+        /** @var Metadata $config */
+        $config                       = clone config(Metadata::class);
+        $config->maxAttempts          = 1;
+        $config->connectTimeoutSeconds = 4.0;
+        $config->timeoutSeconds       = 8.0;
+        $client                       = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
+
+        return new TmdbProvider($client, $config);
+    }
+
+    public static function titleCorrections(bool $getShared = true): TitleCorrections
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleCorrections');
+        }
+
+        return new TitleCorrections(
+            service('catalogCorrection'),
+            static::metadataSearch(),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            static::artworkStore(),
+        );
     }
 
     public static function metadataRepository(bool $getShared = true): MetadataRepository

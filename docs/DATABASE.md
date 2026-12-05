@@ -158,6 +158,14 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 - Refresh (MET-04): matched titles, their seasons and episodes and their pictures older than 150 days are fetched again; unmatched search results of that age are searched anew. A refresh that fails keeps the old data and is tried again a day later. A record TMDB no longer has takes its data with it.
 - Expiry: at 175 days (at most 180) everything from TMDB is deleted: title columns (names return to those from the files), search results, genres, people, credits and pictures. Identity, links to files, locked fields and records a person chose stay, and the title is looked up again later.
 
+#### Manual corrections (REC-06, REC-07)
+
+- Assigning a file sets `match_status` `manual`, ignoring it `ignored` (and unlinks it); scans and linking never change either, also after a move. "Recognize again" makes it `pending`.
+- Choosing a record sets `tmdb_id` and `match_locked`; "no record" sets `match_locked` without one, and the title is neither looked up nor listed for review. Both also make the title's files `manual`, so a later rename keeps them there. What was stored from TMDB before is deleted.
+- A typed name or description is listed in `locked_fields`; neither metadata, expiry nor a renamed file replaces it.
+- Merging moves the files of one movie or show to another of the same library and makes them `manual`. The empty title stays, hidden; a new file under its old name would join it again.
+- "Withdraw all corrections" clears `match_locked` and `locked_fields`; files stay `manual` until recognized again one by one.
+
 **title_matches** (module `Metadata`): `title_id` (primary key, cascade), `status` (`matched`, `needs_review`, `no_candidates`), `reason` null (`title_mismatch`, `year_mismatch`, `low_score`, `ambiguous`, `duplicate`), `confidence` null, `candidates` jsonb (at most 10: `tmdb_id`, names, year, overview, poster path, scores), `fetched_at`. The review queue is the titles in `review` or `none` with these rows.
 
 **genres** (`tmdb_id` unique, `name`, `fetched_at`), **title_genres**.

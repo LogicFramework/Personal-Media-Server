@@ -179,6 +179,11 @@ HTML pages with form posts; they need a selected profile. Ownership rules: [SECU
 | POST | `/libraries/{id}/sharing`, `/purge-missing`, `/delete` | Share, purge missing entries, delete |
 | GET, POST | `/admin/folders` | Administrator: list and give folders |
 | POST | `/admin/folders/{id}/delete` | Administrator: take a folder away |
+| GET | `/admin/review` | Administrator: movies and shows waiting for a record (`?page=`) |
+| GET | `/admin/titles/{id}/match` | Administrator: one movie or show; `?q=` and `?year=` search TMDB |
+| POST | `/admin/titles/{id}/match`, `/merge`, `/no-record`, `/automatic`, `/edit` | Choose a record (`tmdb_id`), merge into `into`, no record, withdraw corrections, keep a typed name and description |
+| GET | `/admin/files`, `/admin/files/{id}` | Administrator: files to look at and ignored ones; one file |
+| POST | `/admin/files/{id}/movie`, `/episodes`, `/ignore`, `/recognize` | Say what a file is, ignore it, or hand it back to recognition |
 
 ## Administration (`/api/v1/admin`, admin)
 

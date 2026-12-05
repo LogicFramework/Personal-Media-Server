@@ -1,4 +1,4 @@
-<?php /** One movie or show. Variables: $item, $nav, $files (movie), $seasons (show), $poster. */ ?>
+<?php /** One movie or show. Variables: $item, $nav, $files (movie), $seasons (show), $poster, $correct. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
@@ -19,13 +19,16 @@
         <?php if ($item->overview !== null): ?>
             <p class="mb-0 text-break" dir="auto"><?= esc($item->overview) ?></p>
         <?php endif ?>
+        <?php if ($correct): ?>
+            <p class="mt-2 mb-0"><a href="/admin/titles/<?= $item->id ?>/match"><?= esc(lang('Catalog.correction.open')) ?></a></p>
+        <?php endif ?>
     </div>
 </div>
 
 <?php if ($files !== []): ?>
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Catalog.files')) ?></h2>
-        <?= view('Modules\Catalog\Views\files', ['files' => $files], ['saveData' => false]) ?>
+        <?= view('Modules\Catalog\Views\files', ['files' => $files, 'correct' => $correct], ['saveData' => false]) ?>
     </section>
 <?php endif ?>
 
@@ -41,7 +44,7 @@
                             <span class="d-block fw-normal text-break" dir="auto"><?= esc($episode->name) ?></span>
                         <?php endif ?>
                     </h3>
-                    <?= view('Modules\Catalog\Views\files', ['files' => $episodeFiles], ['saveData' => false]) ?>
+                    <?= view('Modules\Catalog\Views\files', ['files' => $episodeFiles, 'correct' => $correct], ['saveData' => false]) ?>
                 </li>
             <?php endforeach ?>
         </ul>

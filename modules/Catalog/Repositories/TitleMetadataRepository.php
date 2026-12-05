@@ -136,8 +136,9 @@ class TitleMetadataRepository
         return $this->rows(
             'UPDATE ' . $this->table('titles') . ' SET metadata_status = ?, metadata_attempted_at = now(), updated_at = now()
              WHERE id = ? AND match_key IS NOT DISTINCT FROM ? AND year IS NOT DISTINCT FROM ? AND match_locked = ?
+               AND tmdb_id IS NOT DISTINCT FROM ?
              RETURNING id',
-            [$state->value, $target->id, $target->matchKey, $target->year, $target->matchLocked ? 'true' : 'false'],
+            [$state->value, $target->id, $target->matchKey, $target->year, $target->matchLocked ? 'true' : 'false', $target->tmdbId],
         ) !== [];
     }
 
@@ -291,8 +292,8 @@ class TitleMetadataRepository
     public function inStates(array $states, int $limit, int $offset): array
     {
         return array_map(Title::fromRow(...), $this->rows(
-            'SELECT * FROM ' . $this->table('titles') . " WHERE kind IN ('movie', 'show') AND metadata_status IN ?
-             ORDER BY sort_name, year, id LIMIT ? OFFSET ?",
+            'SELECT t.* FROM ' . $this->table('titles') . ' AS t WHERE ' . $this->undecided() . '
+             ORDER BY t.sort_name, t.year, t.id LIMIT ? OFFSET ?',
             [$this->values($states), $limit, $offset],
         ));
     }
@@ -303,7 +304,7 @@ class TitleMetadataRepository
     public function countInStates(array $states): int
     {
         return (int) $this->rows(
-            'SELECT count(*) AS n FROM ' . $this->table('titles') . " WHERE kind IN ('movie', 'show') AND metadata_status IN ?",
+            'SELECT count(*) AS n FROM ' . $this->table('titles') . ' AS t WHERE ' . $this->undecided(),
             [$this->values($states)],
         )[0]['n'];
     }
@@ -315,7 +316,7 @@ class TitleMetadataRepository
     {
         return count($this->rows(
             'UPDATE ' . $this->table('titles') . " SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
-             WHERE kind IN ('movie', 'show') AND metadata_status IN ? RETURNING id",
+             WHERE kind IN ('movie', 'show') AND metadata_status IN ? AND NOT match_locked RETURNING id",
             [$this->values($states)],
         ));
     }
@@ -335,6 +336,23 @@ class TitleMetadataRepository
             'SELECT id FROM ' . $this->table('titles') . " WHERE id IN ? AND metadata_status = 'matched'",
             [$titleIds],
         ), 'id'));
+    }
+
+    /**
+     * SQL telling whether the movie or show "t" waits for a person: it is in one
+     * of the states bound to it, nobody decided about it, and it has a file.
+     */
+    private function undecided(): string
+    {
+        $files  = $this->table('title_files');
+        $titles = $this->table('titles');
+
+        return "t.kind IN ('movie', 'show') AND t.metadata_status IN ? AND NOT t.match_locked
+            AND (EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = t.id)
+                 OR EXISTS (SELECT 1 FROM {$titles} AS s
+                            JOIN {$titles} AS e ON e.parent_id = s.id
+                            JOIN {$files} AS f ON f.title_id = e.id
+                            WHERE s.parent_id = t.id))";
     }
 
     /**

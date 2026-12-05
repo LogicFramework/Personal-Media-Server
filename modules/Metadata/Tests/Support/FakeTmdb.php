@@ -24,7 +24,7 @@ final class FakeTmdb
 
     private const SERVICES = [
         'metadataProvider', 'titleMatcher', 'metadataSync', 'artworkSync', 'artworkStore', 'metadataRepository',
-        'reviewQueue', 'catalogMetadata', 'titleArtwork', 'metadataRetention',
+        'reviewQueue', 'catalogMetadata', 'titleArtwork', 'metadataRetention', 'metadataSearch', 'titleCorrections', 'catalogCorrection',
     ];
 
     public readonly RoutedTransport $api;
@@ -49,6 +49,7 @@ final class FakeTmdb
 
         $provider = new TmdbProvider(new TmdbClient($this->api, $config, $this->logger), $config);
         Services::injectMock('metadataProvider', $provider);
+        Services::injectMock('metadataSearch', $provider);
         Services::injectMock('artworkSync', new ArtworkSync(
             new ImageRepository(\Config\Database::connect()),
             new ArtworkStore($cachePath),

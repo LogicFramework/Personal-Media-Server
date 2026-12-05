@@ -88,14 +88,111 @@ class TitleRepository
         )['id'];
     }
 
+    /** A new identity. A name a person wrote stays the one shown (REC-07). */
     public function rename(int $id, string $key, string $name, ?int $year): void
     {
+        $kept = "jsonb_exists(locked_fields, 'name')";
         $this->execute(
-            'UPDATE ' . $this->table('titles') . ' SET match_key = ?, name = ?, recognized_name = ?, sort_name = ?,
-                 search_name = ?, year = ?, updated_at = now()
-             WHERE id = ?',
+            'UPDATE ' . $this->table('titles') . " SET match_key = ?, recognized_name = ?,
+                 name = CASE WHEN {$kept} THEN name ELSE ? END,
+                 sort_name = CASE WHEN {$kept} THEN sort_name ELSE ? END,
+                 search_name = CASE WHEN {$kept} THEN search_name ELSE ? END,
+                 year = ?, updated_at = now()
+             WHERE id = ?",
             [$key, $name, $name, $key, $key, $year, $id],
         );
+    }
+
+    /**
+     * @return list<Title> The movies or shows of a library shown under this name.
+     */
+    public function shownAs(int $libraryId, TitleKind $kind, string $key): array
+    {
+        return $this->titles(
+            'SELECT * FROM ' . $this->table('titles') . ' WHERE library_id = ? AND kind = ? AND search_name = ? ORDER BY id',
+            [$libraryId, $kind->value, $key],
+        );
+    }
+
+    /** The movie or show of a library that is this record. */
+    public function ofRecord(int $libraryId, TitleKind $kind, int $tmdbId, int $exceptId): ?Title
+    {
+        $row = $this->row(
+            'SELECT * FROM ' . $this->table('titles') . ' WHERE library_id = ? AND kind = ? AND tmdb_id = ? AND id <> ?',
+            [$libraryId, $kind->value, $tmdbId, $exceptId],
+        );
+
+        return $row === null ? null : Title::fromRow($row);
+    }
+
+    /**
+     * A person's decision about the record of a movie or show.
+     *
+     * @param string|null $status null to leave it as it is
+     */
+    public function decideRecord(int $id, ?int $tmdbId, bool $locked, ?string $status = null): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . ' SET tmdb_id = ?, match_locked = ?,
+                 metadata_status = COALESCE(?, metadata_status), updated_at = now()
+             WHERE id = ?',
+            [$tmdbId, $locked ? 'true' : 'false', $status, $id],
+        );
+    }
+
+    /** Forgets what a person wrote, in a title and everything below it. */
+    public function unlockFields(int $id): void
+    {
+        $titles = $this->table('titles');
+        $this->execute(
+            "WITH RECURSIVE tree AS (
+                 SELECT id FROM {$titles} WHERE id = ?
+                 UNION ALL SELECT c.id FROM {$titles} AS c JOIN tree ON c.parent_id = tree.id
+             )
+             UPDATE {$titles} SET locked_fields = '[]'::jsonb, updated_at = now() WHERE id IN (SELECT id FROM tree)",
+            [$id],
+        );
+    }
+
+    /**
+     * Writes what a person typed and keeps it from automation.
+     *
+     * @param array<string, string|null> $values by column: name with sort_name and search_name, overview
+     * @param list<string>               $fields to add to the locked ones
+     */
+    public function correct(int $id, array $values, array $fields): void
+    {
+        $set = implode(', ', array_map(static fn (string $column): string => "{$column} = ?", array_keys($values)));
+        $row = $this->row('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ? FOR UPDATE', [$id]);
+
+        if ($row === null) {
+            return;
+        }
+
+        $locked = json_decode((string) $row['locked_fields'], true);
+        $locked = array_values(array_unique([...(is_array($locked) ? $locked : []), ...$fields]));
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . " SET {$set}, locked_fields = ?::jsonb, updated_at = now() WHERE id = ?",
+            [...array_values($values), json_encode($locked, JSON_THROW_ON_ERROR), $id],
+        );
+    }
+
+    public function unlinkFile(int $fileId): void
+    {
+        $this->execute('DELETE FROM ' . $this->table('title_files') . ' WHERE media_file_id = ?', [$fileId]);
+    }
+
+    /** Makes the files of one title play another instead. Call inside a transaction. */
+    public function moveFiles(int $fromId, int $toId): void
+    {
+        $table = $this->table('title_files');
+        $this->execute(
+            "INSERT INTO {$table} (title_id, media_file_id, part_number, version_label)
+             SELECT ?, media_file_id, part_number, version_label FROM {$table} WHERE title_id = ?
+             ON CONFLICT (title_id, media_file_id) DO NOTHING",
+            [$toId, $fromId],
+        );
+        $this->execute("DELETE FROM {$table} WHERE title_id = ?", [$fromId]);
     }
 
     public function setYear(int $id, int $year): void

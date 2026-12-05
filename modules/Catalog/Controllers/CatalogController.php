@@ -61,6 +61,7 @@ class CatalogController extends BaseController
             'item'    => $title,
             'files'   => $files,
             'seasons' => $seasons,
+            'correct' => $actor->isAdmin,
             'poster'  => service('titleArtwork')->urls([$title->id], Artwork::POSTER)[$title->id] ?? null,
         ]);
     }

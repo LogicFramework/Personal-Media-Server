@@ -1,5 +1,5 @@
 <?php
-/** The files that play a title. Variables: $files. */
+/** The files that play a title. Variables: $files, $correct. */
 $parts = count(array_unique(array_column($files, 'part'))) > 1;
 ?>
 <ul class="list-unstyled mb-0">
@@ -18,6 +18,9 @@ $parts = count(array_unique(array_column($files, 'part'))) > 1;
                 <?php endif ?>
                 <?php if ($entry->file->status !== 'present'): ?>
                     <span class="badge text-bg-warning"><?= esc(lang('Catalog.statuses.' . $entry->file->status)) ?></span>
+                <?php endif ?>
+                <?php if ($correct): ?>
+                    <a href="/admin/files/<?= $entry->file->id ?>"><?= esc(lang('Catalog.correction.openFile')) ?></a>
                 <?php endif ?>
             </span>
         </li>
