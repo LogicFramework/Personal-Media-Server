@@ -14,6 +14,7 @@ use Modules\Admin\Health\Checks\DatabaseCheck;
 use Modules\Admin\Health\Checks\DirectoriesCheck;
 use Modules\Admin\Health\Checks\GuessItCheck;
 use Modules\Admin\Health\Checks\MediaRootsCheck;
+use Modules\Admin\Health\Checks\OpenBasedirCheck;
 use Modules\Admin\Health\Checks\PhpCheck;
 use Modules\Admin\Health\Checks\ProcessesCheck;
 use Modules\Admin\Health\Checks\TmdbCheck;
@@ -50,9 +51,21 @@ class Services extends BaseService
             $roots->keys(),
         );
 
+        // What the web PHP must be allowed to look at.
+        $needed = [lang('Admin.doctor.basedir.application') => rtrim(ROOTPATH, '/')];
+
+        if ($pms->cachePath !== '') {
+            $needed[lang('Admin.doctor.directories.cache')] = $pms->cachePath;
+        }
+
+        foreach ($roots->keys() as $key) {
+            $needed[lang('Admin.doctor.media.root', [(string) $key])] = (string) $roots->configuredPath((string) $key, '');
+        }
+
         return new Doctor(
             [
                 new PhpCheck($php),
+                new OpenBasedirCheck($files, $php, $needed, FCPATH . '.user.ini', ROOTPATH . '.user.ini'),
                 new DatabaseCheck($connect),
                 new BinariesCheck($processes, $pms->ffmpegPath, $library->ffprobePath, $library->pythonPath, $pms->setprivPath),
                 new GuessItCheck($processes, $library->pythonPath, $library->guessitScript),

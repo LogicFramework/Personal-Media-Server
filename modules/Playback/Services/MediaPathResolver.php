@@ -43,17 +43,18 @@ final class MediaPathResolver
             return null;
         }
 
-        $root = realpath($this->roots[$rootKey]);
+        // Suppressed: outside open_basedir these raise a warning, which would end the request.
+        $root = @realpath($this->roots[$rootKey]);
 
         if ($root === false) {
             return null;
         }
 
         // realpath() follows symlinks, so a link leaving the root fails the prefix test.
-        $real   = realpath($root . '/' . $relativePath);
+        $real   = @realpath($root . '/' . $relativePath);
         $prefix = rtrim($root, '/') . '/';
 
-        if ($real === false || ! str_starts_with($real, $prefix) || ! is_file($real)) {
+        if ($real === false || ! str_starts_with($real, $prefix) || ! @is_file($real)) {
             return null;
         }
 

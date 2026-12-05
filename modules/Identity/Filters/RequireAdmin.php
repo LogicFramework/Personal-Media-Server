@@ -49,6 +49,6 @@ class RequireAdmin implements FilterInterface
 
         return service('response', null, false)
             ->setStatusCode(403)
-            ->setBody(view('Modules\Identity\Views\forbidden', ['message' => $message]));
+            ->setBody(view('Modules\Identity\Views\forbidden', ['title' => lang('Identity.forbidden.title'), 'message' => $message]));
     }
 }

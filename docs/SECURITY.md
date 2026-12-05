@@ -35,7 +35,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - An account sees its own libraries and enabled ones shared with it. Another account's library answers `404`; a change to one that is only shared answers `403`. Administrators see and manage all.
 - An account that is not an administrator uses only folders given to it. Paths are resolved, links included, before they are compared, and outside the given folders the answer does not reveal whether something exists. An administrator working on such a library is bound by the owner's folders.
 - The scanner follows links that stay inside the media root. A link placed *inside* a given folder that points elsewhere in the same root is therefore scanned with it: only people with write access to the media can create one.
-- The folder picker lists directory names only, so PHP-FPM needs read access to the media roots (under aaPanel also in `open_basedir`) **(validate)**.
+- The folder picker lists directory names only, so PHP-FPM needs read access to the media roots (under aaPanel also in [`open_basedir`](DEPLOYMENT.md#open_basedir)) **(validate)**. A root PHP may not or cannot read is reported on the page, by cause and without its path.
 - Sharing, deleting a library, purging missing entries, removing a folder together with its entries, and giving or taking away folders need the password again. These and other changes of folders are audited.
 - Catalog lists and title pages hold only titles of libraries visible to the account; any other title, season or episode answers `404`. They show file names, never folders.
 - To share, an owner sees the names of the other accounts.

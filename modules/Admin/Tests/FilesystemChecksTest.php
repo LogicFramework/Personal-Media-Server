@@ -6,6 +6,7 @@ namespace Modules\Admin\Tests;
 
 use Modules\Admin\Health\Checks\DirectoriesCheck;
 use Modules\Admin\Health\Checks\MediaRootsCheck;
+use Modules\Admin\Health\Checks\OpenBasedirCheck;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\Status;
 use Modules\Admin\Tests\Support\FakeFileAccess;
@@ -100,6 +101,52 @@ final class FilesystemChecksTest extends HealthTestCase
         );
     }
 
+    public function testWithoutAnOpenBasedirNothingIsBlocked(): void
+    {
+        $results = $this->basedir(new FakeFileAccess(), new FakePhpRuntime())->run();
+
+        $this->assertSame(['open_basedir' => Status::Ok], $this->statuses($results));
+        $this->assertSame(lang('Admin.doctor.basedir.none'), $results[0]->detail);
+    }
+
+    public function testAnOpenBasedirOfTheCommandLineThatBlocksMediaFails(): void
+    {
+        $php              = new FakePhpRuntime();
+        $php->openBasedir = '/app/:/cache';
+
+        $results = $this->basedir(new FakeFileAccess(), $php)->run();
+
+        $this->assertSame(Status::Failed, $results[0]->status);
+        $this->assertSame(lang('Admin.doctor.basedir.blocks', ['media (/media/main)']), $results[0]->detail);
+    }
+
+    public function testReadsTheUserIniFilesOfTheSite(): void
+    {
+        $files = new FakeFileAccess(contents: [
+            '/app/public/.user.ini' => "open_basedir=/app/:/tmp/\n",
+            '/app/.user.ini'        => "open_basedir=/app/public/:/tmp/\n",
+        ]);
+
+        $results = $this->basedir($files, new FakePhpRuntime())->run();
+
+        $this->assertSame([Status::Failed, Status::Warning], array_column($results, 'status'));
+        $this->assertStringContainsString('cache (/cache), media (/media/main)', $results[0]->detail);
+        $this->assertStringContainsString('application (/app)', $results[1]->detail);
+    }
+
+    public function testAnOpenBasedirThatAllowsEverythingNeededPasses(): void
+    {
+        // "/srv" is where the configured media path really leads.
+        $files = new FakeFileAccess(
+            links: ['/media/main' => '/srv/media'],
+            contents: ['/app/public/.user.ini' => 'open_basedir="/app/:/cache/:/srv/"'],
+        );
+
+        $results = $this->basedir($files, new FakePhpRuntime())->run();
+
+        $this->assertSame([Status::Ok], array_column($results, 'status'));
+    }
+
     public function testLookingAtRealDirectoriesChangesNothing(): void
     {
         $media = new TemporaryDirectory();
@@ -117,6 +164,17 @@ final class FilesystemChecksTest extends HealthTestCase
         } finally {
             $media->remove();
         }
+    }
+
+    private function basedir(FakeFileAccess $files, FakePhpRuntime $php): OpenBasedirCheck
+    {
+        return new OpenBasedirCheck(
+            $files,
+            $php,
+            ['application' => '/app', 'cache' => '/cache', 'media' => '/media/main'],
+            '/app/public/.user.ini',
+            '/app/.user.ini',
+        );
     }
 
     private function directories(FakeFileAccess $files): DirectoriesCheck

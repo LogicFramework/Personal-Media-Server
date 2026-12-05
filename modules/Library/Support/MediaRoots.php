@@ -13,11 +13,16 @@ final class MediaRoots
     /** @var array<string, string> */
     private array $roots = [];
 
+    private readonly string $openBasedir;
+
     /**
-     * @param string $mediaRoots "key:/absolute/path" pairs, comma separated.
+     * @param string      $mediaRoots  "key:/absolute/path" pairs, comma separated.
+     * @param string|null $openBasedir the restriction used to explain a problem; that of the running PHP by default
      */
-    public function __construct(string $mediaRoots)
+    public function __construct(string $mediaRoots, ?string $openBasedir = null)
     {
+        $this->openBasedir = $openBasedir ?? OpenBasedir::current();
+
         foreach (array_filter(array_map(trim(...), explode(',', $mediaRoots))) as $pair) {
             [$key, $path] = array_pad(explode(':', $pair, 2), 2, '');
 
@@ -53,9 +58,39 @@ final class MediaRoots
     }
 
     /**
+     * Why a configured root cannot be used; null when it can be listed, or
+     * when the key is not configured.
+     */
+    public function rootProblem(string $rootKey): ?RootProblem
+    {
+        if (! isset($this->roots[$rootKey])) {
+            return null;
+        }
+
+        $path = $this->roots[$rootKey];
+        clearstatcache(true);
+        // PHP warns instead of only answering when open_basedir forbids a path.
+        $real = @realpath($path);
+
+        if ($real === false || ! @is_dir($real)) {
+            return OpenBasedir::allows($this->openBasedir, $path) ? RootProblem::Missing : RootProblem::Blocked;
+        }
+
+        $handle = @opendir($real);
+
+        if ($handle === false) {
+            return RootProblem::Unreadable;
+        }
+
+        closedir($handle);
+
+        return null;
+    }
+
+    /**
      * A directory that is provably inside the root, with all symbolic links
      * resolved. Null when it cannot be proven: unknown root, traversal, a link
-     * leading outside, or nothing there.
+     * leading outside, nothing there, or a path PHP may not look at.
      *
      * @param string $relativePath "/" separated; empty for the root itself.
      */
@@ -71,15 +106,16 @@ final class MediaRoots
         }
 
         clearstatcache(true);
-        $root = realpath($this->roots[$rootKey]);
+        // Suppressed: outside open_basedir these raise a warning, which would end the request.
+        $root = @realpath($this->roots[$rootKey]);
 
         if ($root === false) {
             return null;
         }
 
-        $real = $relativePath === '' ? $root : realpath(rtrim($root, '/') . '/' . $relativePath);
+        $real = $relativePath === '' ? $root : @realpath(rtrim($root, '/') . '/' . $relativePath);
 
-        if ($real === false || ! self::isInside($real, $root) || ! is_dir($real)) {
+        if ($real === false || ! self::isInside($real, $root) || ! @is_dir($real)) {
             return null;
         }
 

@@ -111,6 +111,8 @@ Nothing appears while the module is disabled.
 
 - WCAG 2.1 AA: contrast, visible focus, labels, keyboard operation, reduced motion.
 - Dark theme default, light available.
+- Keyboard focus is a 2 px outline in the accent text color on every control, replacing Bootstrap's shadows. Form control borders keep enough contrast to be seen in both themes, and focused content stays clear of the bottom bar.
+- The stand-alone error pages follow the system's light or dark preference, not the theme chosen in the app.
 - English and Romanian, chosen per profile; before a profile is chosen the browser's language decides.
 - All strings in language files; CSS logical properties and Bootstrap's RTL build for right-to-left languages; locale-aware dates and numbers.
 - Titles in mixed scripts render with `dir="auto"`.

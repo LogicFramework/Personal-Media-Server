@@ -238,9 +238,10 @@ class LibraryController extends WebController
         }
 
         return view($view, $data + [
-            'address' => $address,
-            'folder'  => $folder,
-            'starts'  => $access->startingPoints($restrictedTo),
+            'address'  => $address,
+            'folder'   => $folder,
+            'starts'   => $access->startingPoints($restrictedTo),
+            'hasRoots' => $access->hasMediaRoots(),
         ]);
     }
 

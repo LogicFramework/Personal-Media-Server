@@ -32,8 +32,8 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's request (2026-12-04), because they do not depend on its outcome.
 
 - [x] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
-- [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
-  *Status 2026-12-05:* PSR-12 check, PHPStan (level 5, baseline) and `composer audit` added to CI; all checks and tests pass in Docker, the quality checks also on a clean copy without `.env`. Open: green on GitHub.
+- [x] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
+  PSR-12 check, PHPStan (level 5, baseline) and `composer audit`. Green on GitHub for `main` at `a75c141` (checked 2026-12-05): the quality job and the tests on PHP 8.3 and 8.4.
 - [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
 - [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [x] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
@@ -41,9 +41,9 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
   Compose runs it as the `worker` and `scheduler` services; the native Supervisor and cron setup is described in DEPLOYMENT (templates and a server check: T2.7).
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
-  *Status 2026-12-05:* `pms:doctor` built and tested; in Docker no check fails (warnings: `zend.exception_ignore_args`, `pg_trgm` and `unaccent` not created; TMDB skipped without a token). Open: run on the server, a run with a real TMDB token, aaPanel templates.
+  *Status 2026-12-05:* `pms:doctor` built and tested, now also reporting an `open_basedir` that blocks the application, cache or media; in Docker with all services running no check fails (warnings: `zend.exception_ignore_args`, `pg_trgm` and `unaccent` not created; TMDB skipped without a token). aaPanel templates in `deploy/aapanel/`, their Nginx syntax checked against an imitated panel site; nothing proven on a panel. Open: run doctor and the templates on the server, a run with a real TMDB token.
 - [ ] **T2.8** Interface design ([UI-UX](docs/UI-UX.md)): theme, icons, navigation, restyled account pages, English and Romanian, and components shown with sample data under `/preview`. **AC:** every UI string exists in both languages; preview off by default and behind sign-in; usable at 360 px and by keyboard.
-  *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review. Library pages and 404 restyled later: checked at 360 px and 1280 px (dark theme; library list and new-library form also light).
+  *Status 2026-12-05:* built; tests pass. In an emulated 360 px browser: sign-in, profiles, PIN, home, movies, shows, title, search, My List, library, folder access, refusal, 404 and preview pages (with the casting remote) show no horizontal overflow, in English and in places Romanian. Keyboard pass and light theme review done on the main flows; fixed: invisible or faint focus on buttons and fields, hard to see control borders and checkbox marks, small links on the profile pages, untitled refusal page. Pages added after this check need their own. Open: check on a real phone.
 
 ## Phase 3 — Library
 

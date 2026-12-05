@@ -14,6 +14,7 @@ use Modules\Identity\Tests\Support\IdentityTestCase;
 use Modules\Library\Jobs\ScanLibraryJob;
 use Modules\Library\Services\Library;
 use Modules\Library\Tests\Support\TemporaryDirectory;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Per-account libraries through their pages (LIB-11 to LIB-13): who sees what,
@@ -290,6 +291,22 @@ final class LibraryAccessTest extends IdentityTestCase
         return ['name' => $name, 'kind' => 'movies', 'root' => 'main', 'path' => $path];
     }
 
+    private function assertRootRefused(string $error): void
+    {
+        $message = lang('Library.error.' . $error);
+        $this->signIn($this->admin);
+
+        foreach (['/libraries/new', '/admin/folders'] as $address) {
+            $this->visit($address . '?root=main&path=')->assertRedirectTo($address);
+            $this->assertSame($message, $_SESSION['error'] ?? null);
+            $this->visit($address)->assertSee($message);
+        }
+
+        $this->submit('/libraries', $this->newLibrary(''));
+        $this->assertSame($message, $_SESSION['error'] ?? null);
+        $this->assertSame(0, $this->db->table('libraries')->countAllResults());
+    }
+
     private function anasLibrary(): Library
     {
         $this->give($this->ana, 'ana');
@@ -297,6 +314,56 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->submit('/libraries', $this->newLibrary('ana/films'));
 
         return service('libraries')->all()[0];
+    }
+
+    public function testThePagesSayWhenNoMediaRootIsConfigured(): void
+    {
+        config(Pms::class)->mediaRoots = '';
+        $this->signIn($this->admin);
+
+        foreach (['/libraries/new', '/admin/folders'] as $address) {
+            $page = $this->visit($address);
+            $page->assertStatus(200);
+            $page->assertSee(lang('Library.web.noRoots'));
+        }
+    }
+
+    public function testAMissingMediaRootIsExplained(): void
+    {
+        config(Pms::class)->mediaRoots = 'main:' . $this->root . '/unmounted';
+
+        $this->assertRootRefused('rootMissing');
+    }
+
+    public function testAnUnreadableMediaRootIsExplained(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('Root can read everything.');
+        }
+
+        chmod($this->root, 0o111);
+
+        try {
+            $this->assertRootRefused('rootUnreadable');
+        } finally {
+            chmod($this->root, 0o755);
+        }
+    }
+
+    /**
+     * In a process of its own, because open_basedir cannot be lifted again.
+     * PHP warns about a forbidden path, which ends a request with a 500.
+     */
+    #[RunInSeparateProcess]
+    public function testAMediaRootOutsideOpenBasedirIsExplained(): void
+    {
+        config(Pms::class)->mediaRoots = 'main:/etc';
+        // The test bootstrap maps this namespace to "/", which the restriction forbids to search.
+        service('autoloader')->removeNamespace('Tests\Support');
+        Services::resetSingle('locator');
+        ini_set('open_basedir', implode(PATH_SEPARATOR, [ROOTPATH, sys_get_temp_dir(), '/var/cache/pms']));
+
+        $this->assertRootRefused('rootBlocked');
     }
 
     /**

@@ -71,7 +71,7 @@ abstract class WebController extends BaseController
 
         return $this->response
             ->setStatusCode(403)
-            ->setBody(view('Modules\Identity\Views\forbidden', ['message' => $e->getMessage()]));
+            ->setBody(view('Modules\Identity\Views\forbidden', ['title' => lang('Identity.forbidden.title'), 'message' => $e->getMessage()]));
     }
 
     protected function failed(string $to, string $message): RedirectResponse
