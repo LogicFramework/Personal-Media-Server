@@ -30,16 +30,28 @@ class LibraryRepository extends Repository
         return array_map(Library::fromRow(...), $this->rows('SELECT * FROM ' . $this->table('libraries') . ' ORDER BY lower(name)'));
     }
 
-    public function nameExists(string $name): bool
+    /** Names are unique among the libraries of one owner. */
+    public function nameExists(string $name, ?int $ownerUserId = null, int $exceptId = 0): bool
     {
-        return $this->row('SELECT 1 FROM ' . $this->table('libraries') . ' WHERE lower(name) = lower(?)', [$name]) !== null;
+        return $this->row(
+            'SELECT 1 FROM ' . $this->table('libraries') . ' WHERE lower(name) = lower(?) AND COALESCE(owner_user_id, 0) = ? AND id <> ?',
+            [$name, $ownerUserId ?? 0, $exceptId],
+        ) !== null;
     }
 
-    public function insert(string $name, LibraryKind $kind, ?int $scanIntervalMinutes): int
+    public function update(int $id, string $name, ?int $scanIntervalMinutes, bool $enabled): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('libraries') . ' SET name = ?, scan_interval_minutes = ?, enabled = ?, updated_at = now() WHERE id = ?',
+            [$name, $scanIntervalMinutes, $enabled ? 'true' : 'false', $id],
+        );
+    }
+
+    public function insert(string $name, LibraryKind $kind, ?int $scanIntervalMinutes, ?int $ownerUserId = null): int
     {
         return (int) $this->row(
-            'INSERT INTO ' . $this->table('libraries') . ' (name, kind, scan_interval_minutes) VALUES (?, ?, ?) RETURNING id',
-            [$name, $kind->value, $scanIntervalMinutes],
+            'INSERT INTO ' . $this->table('libraries') . ' (name, kind, scan_interval_minutes, owner_user_id) VALUES (?, ?, ?, ?) RETURNING id',
+            [$name, $kind->value, $scanIntervalMinutes, $ownerUserId],
         )['id'];
     }
 

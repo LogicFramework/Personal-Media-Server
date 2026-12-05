@@ -16,13 +16,15 @@ use Modules\Library\Scan\ScanKind;
 use Modules\Library\Support\MediaRoots;
 
 /**
- * What an administrator does with libraries (LIB-01/02/06/09). Callers check
- * that the request comes from an administrator. Nothing here writes to a media
+ * Operations on libraries (LIB-01/02/06/09). It trusts its caller: the command
+ * line, scheduled jobs, or LibraryAccess for requests from an account.
+ * Nothing here writes to a media
  * folder: only catalog entries are ever removed.
  */
 class LibraryService
 {
     public const MIN_SCAN_INTERVAL = 5;
+    public const MAX_SCAN_INTERVAL = 525_600;
 
     public function __construct(
         private readonly LibraryRepository $libraries,
@@ -58,26 +60,25 @@ class LibraryService
 
     /**
      * @param int|null $scanIntervalMinutes null for manual scans only
+     * @param int|null $ownerUserId         null for a server library
      *
      * @throws LibraryException
      */
-    public function create(string $name, LibraryKind $kind, ?int $scanIntervalMinutes = null): Library
+    public function create(string $name, LibraryKind $kind, ?int $scanIntervalMinutes = null, ?int $ownerUserId = null): Library
     {
-        $name = trim($name);
+        $name = $this->checked($name, $scanIntervalMinutes, $ownerUserId);
 
-        if (! mb_check_encoding($name, 'UTF-8') || $name === '' || mb_strlen($name) > 100 || preg_match('/\p{Cc}/u', $name) === 1) {
-            throw new LibraryException('name');
-        }
+        return $this->get($this->libraries->insert($name, $kind, $scanIntervalMinutes, $ownerUserId));
+    }
 
-        if ($scanIntervalMinutes !== null && $scanIntervalMinutes < self::MIN_SCAN_INTERVAL) {
-            throw new LibraryException('interval');
-        }
-
-        if ($this->libraries->nameExists($name)) {
-            throw new LibraryException('nameTaken');
-        }
-
-        return $this->get($this->libraries->insert($name, $kind, $scanIntervalMinutes));
+    /**
+     * @throws LibraryException
+     */
+    public function update(int $libraryId, string $name, ?int $scanIntervalMinutes, bool $enabled): void
+    {
+        $library = $this->get($libraryId);
+        $name    = $this->checked($name, $scanIntervalMinutes, $library->ownerUserId, $libraryId);
+        $this->libraries->update($libraryId, $name, $scanIntervalMinutes, $enabled);
     }
 
     /**
@@ -218,6 +219,30 @@ class LibraryService
         }
 
         return $queued;
+    }
+
+    /**
+     * @return string the name, trimmed
+     *
+     * @throws LibraryException
+     */
+    private function checked(string $name, ?int $scanIntervalMinutes, ?int $ownerUserId, int $exceptId = 0): string
+    {
+        $name = trim($name);
+
+        if (! mb_check_encoding($name, 'UTF-8') || $name === '' || mb_strlen($name) > 100 || preg_match('/\p{Cc}/u', $name) === 1) {
+            throw new LibraryException('name');
+        }
+
+        if ($scanIntervalMinutes !== null && ($scanIntervalMinutes < self::MIN_SCAN_INTERVAL || $scanIntervalMinutes > self::MAX_SCAN_INTERVAL)) {
+            throw new LibraryException('interval');
+        }
+
+        if ($this->libraries->nameExists($name, $ownerUserId, $exceptId)) {
+            throw new LibraryException('nameTaken');
+        }
+
+        return $name;
     }
 
     /**

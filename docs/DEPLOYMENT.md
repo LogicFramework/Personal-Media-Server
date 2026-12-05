@@ -106,7 +106,9 @@ How the commands behave, in Docker and natively:
 
 ### Libraries
 
-There is no administration page yet; libraries are managed with spark (as `www-data`):
+Accounts manage their libraries in the browser (account menu → *Libraries*). Put your media folder in `PMS_MEDIA_PATH` (Docker) or `pms.mediaRoots` (native); it appears in the folder picker as the root `main`. Administrators can use all of it and give other accounts parts of it under *Folder access*. After updating, run `php spark migrate --all`.
+
+Libraries can also be managed with spark (as `www-data`). Those created this way belong to the server and only administrators see them:
 
 ```
 php spark library:create "Movies" movies --every 360

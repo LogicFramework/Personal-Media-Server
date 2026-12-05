@@ -84,6 +84,14 @@ final class JobQueue
         throw new RuntimeException('Could not add the job.');
     }
 
+    /**
+     * Whether a job with this de-duplication key is queued or running.
+     */
+    public function isActive(string $dedupeKey): bool
+    {
+        return $this->row("SELECT id FROM {$this->table} WHERE dedupe_key = ? AND status IN ('queued', 'running')", [$dedupeKey]) !== null;
+    }
+
     public function find(int $id): ?Job
     {
         $row = $this->row("SELECT * FROM {$this->table} WHERE id = ?", [$id]);

@@ -21,6 +21,25 @@ class AccountService
     }
 
     /**
+     * @return list<array{id: int, username: string, isAdmin: bool}> Ordered by username.
+     */
+    public function all(): array
+    {
+        $accounts = array_map(static fn (User $user): array => [
+            'id'       => (int) $user->id,
+            'username' => (string) $user->username,
+            'isAdmin'  => $user->inGroup(self::ROLE_ADMIN),
+        ], auth()->getProvider()->orderBy('username')->findAll());
+
+        return array_values($accounts);
+    }
+
+    public function isAdmin(int $userId): bool
+    {
+        return auth()->getProvider()->findById($userId)?->inGroup(self::ROLE_ADMIN) ?? false;
+    }
+
+    /**
      * @throws IdentityException
      */
     public function create(string $username, #[SensitiveParameter] string $password, string $role): User

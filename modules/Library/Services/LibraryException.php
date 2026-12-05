@@ -7,7 +7,7 @@ namespace Modules\Library\Services;
 use RuntimeException;
 
 /**
- * A refused administrator request. The message is translated and safe to show.
+ * A refused request about libraries. The message is translated and safe to show.
  */
 class LibraryException extends RuntimeException
 {

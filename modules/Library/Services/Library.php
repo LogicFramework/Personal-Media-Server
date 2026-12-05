@@ -17,6 +17,8 @@ final readonly class Library
         public LibraryKind $kind,
         public bool $enabled,
         public ?int $scanIntervalMinutes,
+        public ?int $ownerUserId = null,
+        public bool $sharedAll = false,
     ) {
     }
 
@@ -31,6 +33,8 @@ final readonly class Library
             LibraryKind::from($row['kind']),
             in_array($row['enabled'], [true, 't', '1', 1], true),
             $row['scan_interval_minutes'] === null ? null : (int) $row['scan_interval_minutes'],
+            $row['owner_user_id'] === null ? null : (int) $row['owner_user_id'],
+            in_array($row['shared_all'], [true, 't', '1', 1], true),
         );
     }
 }

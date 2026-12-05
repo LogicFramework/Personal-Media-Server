@@ -46,7 +46,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 |---|---|---|
 | `Identity` | Accounts (Shield), profiles, avatars, PIN, authorization | — |
 | `Jobs` | Queue, scheduler, worker, job status | — |
-| `Library` | Libraries, folders, scanning, media files, FFprobe, subtitle discovery | Jobs |
+| `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |

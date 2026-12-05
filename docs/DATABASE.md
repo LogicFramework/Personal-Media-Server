@@ -16,6 +16,10 @@ PostgreSQL 18 (proposed). Schema changes only through CodeIgniter migrations, ke
 ```mermaid
 erDiagram
   users ||--o{ profiles : owns
+  users ||--o{ libraries : owns
+  users ||--o{ library_shares : receives
+  users ||--o{ account_folders : "may use"
+  libraries ||--o{ library_shares : "shared by"
   libraries ||--o{ library_folders : has
   library_folders ||--o{ media_files : contains
   media_files ||--o{ media_streams : has
@@ -62,7 +66,11 @@ The `Identity` module also owns `ci_sessions` and `audit_events`; other modules 
 
 ## Library
 
-**libraries**: `name` (unique, ignoring case), `kind` (`movies`, `shows`), `enabled`, `scan_interval_minutes` null (at least 5), `last_scanned_at`.
+**libraries**: `owner_user_id` (FK users, restrict; null for a server library), `shared_all` (default false), `name` (unique per owner, ignoring case), `kind` (`movies`, `shows`), `enabled`, `scan_interval_minutes` null (at least 5), `last_scanned_at`. An account with libraries cannot be removed until they are dealt with.
+
+**library_shares**: `library_id`, `user_id` (both cascade; together the primary key). Accounts a library is shared with one by one.
+
+**account_folders**: `user_id` (cascade), `root_key`, `relative_path` (links resolved; `""` is the whole root), unique together. Folders an administrator lets an account build libraries from (LIB-12).
 
 **library_folders**: `library_id` (cascade), `root_key` (allow-listed media root), `relative_path`. Unique (`root_key`, `relative_path`). The path is stored with symbolic links resolved; `""` means the whole root. Nested or overlapping folders are rejected.
 

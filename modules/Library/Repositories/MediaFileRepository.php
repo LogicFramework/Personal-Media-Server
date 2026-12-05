@@ -266,6 +266,34 @@ class MediaFileRepository extends Repository
         return array_map(static fn (array $row): int => (int) $row['id'], $rows);
     }
 
+    /**
+     * @return array<string, int> Number of files by status.
+     */
+    public function statusCounts(int $libraryId): array
+    {
+        $rows = $this->rows(
+            'SELECT f.status, count(*) AS total FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             WHERE d.library_id = ? GROUP BY f.status',
+            [$libraryId],
+        );
+
+        return array_map(intval(...), array_column($rows, 'total', 'status'));
+    }
+
+    /**
+     * @return list<array<string, mixed>> relative_path and status, ordered by path.
+     */
+    public function listing(int $libraryId, int $limit): array
+    {
+        return $this->rows(
+            'SELECT f.relative_path, f.status FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             WHERE d.library_id = ? ORDER BY lower(f.relative_path), f.id LIMIT ?',
+            [$libraryId, $limit],
+        );
+    }
+
     public function countInFolder(int $folderId): int
     {
         return (int) $this->row('SELECT count(*) AS n FROM ' . $this->table('media_files') . ' WHERE library_folder_id = ?', [$folderId])['n'];

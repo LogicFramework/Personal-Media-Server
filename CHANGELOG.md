@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-05: Libraries per account (T3.8, LIB-11 to LIB-13): library pages in the web interface, an owner for each library, folders an administrator gives to accounts, a folder picker, private libraries that can be shared for viewing, scans and settings from the browser, English and Romanian. Database migration required.
 - 2026-12-05: Interface design (T2.8): graphite theme with an amber accent, own icon sprite, top and bottom navigation, restyled account pages, interface language per profile (English and Romanian), and a design preview with sample data under `/preview` (home, movies with *Surprise me*, title page, casting remote), switched by `pms.uiPreview`.
 - 2026-12-05: `worker` and `scheduler` services in the Compose development stack (T2.6), and the native aaPanel Supervisor and cron equivalent in DEPLOYMENT (not yet validated on a server). Removed the outdated test database override instructions there.
 - 2026-12-05: Library scanning (T3.1 to T3.3, T3.5, T3.7, file level of T3.4): library tables, folders validated against the media roots, incremental `scan_library` job with scheduled and manual scans, safety guards for unavailable or emptied folders, FFprobe, GuessIt and subtitle results stored, move detection by fingerprint, `library_files_changed` event and `library:*` spark commands. `NativeProcessRunner` no longer fails when a signal interrupts its wait.
