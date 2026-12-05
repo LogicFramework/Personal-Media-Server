@@ -14,6 +14,7 @@ use Modules\Library\Repositories\LibraryRepository;
 use Modules\Library\Repositories\MediaFileRepository;
 use Modules\Library\Support\MediaRoots;
 use Modules\Library\Support\ResolvedFolder;
+use Modules\Library\Support\RootProblem;
 
 /**
  * What a signed-in account may do with libraries. Every request from the web
@@ -302,6 +303,12 @@ class LibraryAccess
         ];
     }
 
+    /** Whether pms.mediaRoots names at least one usable entry. */
+    public function hasMediaRoots(): bool
+    {
+        return $this->roots->keys() !== [];
+    }
+
     /**
      * Where the folder picker starts: the granted folders of an account, or
      * every media root when it is not restricted.
@@ -329,11 +336,16 @@ class LibraryAccess
      */
     public function browse(?int $restrictedTo, string $rootKey, string $path): array
     {
-        $folder   = $this->allowedFolder($restrictedTo, $rootKey, $path);
-        $entries  = is_readable($folder->path) ? @scandir($folder->path) : false;
+        $folder  = $this->allowedFolder($restrictedTo, $rootKey, $path);
+        $entries = @is_readable($folder->path) ? @scandir($folder->path) : false;
+
+        if ($entries === false) {
+            throw new LibraryException($folder->relativePath === '' ? RootProblem::Unreadable->value : 'folderUnreadable');
+        }
+
         $children = [];
 
-        foreach ($entries === false ? [] : $entries as $name) {
+        foreach ($entries as $name) {
             if (str_starts_with($name, '.') || ! mb_check_encoding($name, 'UTF-8')) {
                 continue;
             }
@@ -442,7 +454,8 @@ class LibraryAccess
      */
     private function resolve(string $rootKey, string $path): ResolvedFolder
     {
-        return $this->roots->resolveFolder($rootKey, trim($path, '/')) ?? throw new LibraryException('folder');
+        return $this->roots->resolveFolder($rootKey, trim($path, '/'))
+            ?? throw new LibraryException($this->roots->rootProblem($rootKey)->value ?? 'folder');
     }
 
     private function foldersGranted(Library $library): bool

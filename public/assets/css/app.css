@@ -25,6 +25,7 @@
     --bs-link-hover-color-rgb: 240, 185, 85;
     --pms-surface: #1c1e22;
     --pms-accent-text: #e5a83b;
+    --pms-control-border: #6b717c;
 }
 
 [data-bs-theme="light"] {
@@ -38,6 +39,7 @@
     --bs-link-hover-color-rgb: 87, 58, 0;
     --pms-surface: #ffffff;
     --pms-accent-text: #7a5200;
+    --pms-control-border: #83878f;
 }
 
 body {
@@ -47,6 +49,23 @@ body {
 :focus-visible {
     outline: 2px solid var(--pms-accent-text);
     outline-offset: 2px;
+}
+
+/* Bootstrap removes the outline of its controls and puts a faint or, for some,
+   no shadow in its place. */
+.btn:focus-visible,
+.btn-check:focus-visible + .btn,
+.form-check-input:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-range:focus-visible {
+    outline: 2px solid var(--pms-accent-text);
+    outline-offset: 2px;
+}
+
+/* What gets the focus stays clear of the fixed bottom bar. */
+html:has(> body.pms-has-dock) {
+    scroll-padding-block-end: calc(var(--pms-nav-height) + 5rem);
 }
 
 /* Bootstrap components in the accent color */
@@ -99,6 +118,7 @@ body {
 
 .form-control,
 .form-select {
+    border-color: var(--pms-control-border);
     background-color: var(--pms-surface);
     border-radius: .625rem;
     min-block-size: 2.75rem;
@@ -111,9 +131,18 @@ body {
     box-shadow: 0 0 0 .2rem rgba(229, 168, 59, .25);
 }
 
+.form-check-input {
+    border-color: var(--pms-control-border);
+}
+
 .form-check-input:checked {
     background-color: var(--pms-accent);
-    border-color: var(--pms-accent);
+    border-color: var(--pms-accent-text);
+}
+
+/* A dark tick: Bootstrap's white one is hard to see on amber. */
+.form-check-input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%231a1204' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
 }
 
 .dropdown-menu {

@@ -14,13 +14,14 @@ class FileAccess
     {
         clearstatcache(true, $path);
 
-        return is_dir($path);
+        // Suppressed here and below: open_basedir answers with a warning (OpenBasedirCheck says why).
+        return @is_dir($path);
     }
 
     /** Whether the directory can be listed and entered. */
     public function isReadableDirectory(string $path): bool
     {
-        if (! is_readable($path) || ! is_executable($path)) {
+        if (! @is_readable($path) || ! @is_executable($path)) {
             return false;
         }
 
@@ -40,7 +41,7 @@ class FileAccess
     {
         clearstatcache(true, $path);
 
-        return is_writable($path);
+        return @is_writable($path);
     }
 
     /**
@@ -69,10 +70,18 @@ class FileAccess
         return $entries;
     }
 
+    /** The content of a small file, or null if it cannot be read. */
+    public function read(string $path): ?string
+    {
+        $content = @is_file($path) ? @file_get_contents($path, length: 65536) : false;
+
+        return $content === false ? null : $content;
+    }
+
     /** The path with all links resolved, or null if there is nothing there. */
     public function realPath(string $path): ?string
     {
-        $real = realpath($path);
+        $real = @realpath($path);
 
         return $real === false ? null : $real;
     }

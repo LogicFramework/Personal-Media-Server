@@ -22,6 +22,14 @@ return [
             'noArgon'      => 'not available; passwords and PINs need it',
             'argsInTraces' => 'Off; set it to On so that error traces cannot hold secrets',
         ],
+        'basedir' => [
+            'name'        => 'open_basedir in {0}',
+            'command'     => 'the command line PHP',
+            'application' => 'application',
+            'none'        => 'no restriction in the command line PHP or a .user.ini; PHP-FPM and Nginx settings are not seen from here',
+            'allows'      => 'allows the application, cache and media roots',
+            'blocks'      => 'does not allow: {0}',
+        ],
         'database' => [
             'connection'  => 'Database',
             'connected'   => 'connected',

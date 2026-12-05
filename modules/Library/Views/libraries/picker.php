@@ -1,10 +1,15 @@
 <?php
 /**
  * Folder picker. Variables: $address, $starts (list of root and path), $folder
- * (the folder being looked at, or null).
+ * (the folder being looked at, or null), $hasRoots (whether the server has any
+ * media root).
  */
 $link = static fn (string $root, string $path): string => $address . '?' . http_build_query(['root' => $root, 'path' => $path]);
 ?>
+<?php if (! $hasRoots): ?>
+    <div class="alert alert-warning" role="status"><?= esc(lang('Library.web.noRoots')) ?></div>
+    <?php return ?>
+<?php endif ?>
 <h2 class="h6 text-body-secondary"><?= esc(lang('Library.web.startingPoints')) ?></h2>
 <div class="d-flex flex-wrap gap-2 mb-3">
     <?php foreach ($starts as $start): ?>

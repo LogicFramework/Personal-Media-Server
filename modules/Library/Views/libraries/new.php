@@ -6,7 +6,7 @@
     <div class="pms-panel">
         <h1 class="h3 mb-3"><?= esc(lang('Library.web.create')) ?></h1>
         <p class="text-body-secondary"><?= esc(lang('Library.web.chooseFolder')) ?></p>
-        <?= view('Modules\Library\Views\libraries\picker', ['address' => $address, 'starts' => $starts, 'folder' => $folder], ['saveData' => false]) ?>
+        <?= view('Modules\Library\Views\libraries\picker', ['address' => $address, 'starts' => $starts, 'folder' => $folder, 'hasRoots' => $hasRoots], ['saveData' => false]) ?>
 
         <?php if ($folder !== null): ?>
             <form method="post" action="/libraries">

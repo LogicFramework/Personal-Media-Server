@@ -1,6 +1,6 @@
 # Deployment
 
-Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1), including the streamer, job worker and scheduler, and so does the [health check](#health-check) command; the aaPanel templates do not yet.
+Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1), including the streamer, job worker and scheduler, and so do the [health check](#health-check) command and the [aaPanel templates](#aapanel-templates), which no real panel has run yet.
 
 ## Layout
 
@@ -12,7 +12,7 @@ docker/nginx/                        # development server block and paths
 deploy/nginx/                        # shared includes
 deploy/backup/                       # backup and restore script, Compose services
 tools/                               # requirements.txt, guessit_batch.py
-deploy/aapanel/                      # planned: supervisor and cron templates
+deploy/aapanel/                      # Nginx, Supervisor and cron templates
 ```
 
 ## Configuration
@@ -44,6 +44,7 @@ database.default.DBDriver = Postgre
 database.default.port = 5432
 
 pms.mediaRoots = 'main:/path/to/media'
+pms.cachePath = '/path/to/cache'
 ```
 
 `app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`.
@@ -150,50 +151,53 @@ php spark library:delete <library id> [--delete-entries]
 2. PHP extensions: intl, mbstring, iconv, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
 4. Create the database and a dedicated user; create `pg_trgm` and `unaccent`.
-5. Create the site with document root `public/`; include `pms.conf`; set up TLS (DNS-01).
-6. Deploy code, `composer install --no-dev`, create `.env`, run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
+5. Create the site with document root `public/`; adapt it with the [Nginx templates](#aapanel-templates); set up TLS (DNS-01).
+6. Deploy code, `composer install --no-dev`, create `.env`, [allow the directories in `open_basedir`](#open_basedir), run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
 7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
-8. Run the two long-running commands, `stream:supervise` and `jobs:work`, under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry for `jobs:schedule` ([Worker and scheduler](#worker-and-scheduler)).
+8. Run the two long-running commands, `stream:supervise` and `jobs:work`, under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry for `jobs:schedule` ([Worker, streamer and scheduler](#worker-streamer-and-scheduler)).
 9. Run `php spark pms:doctor` as the web user ([Health check](#health-check)).
 
-### Worker and scheduler
+### aaPanel templates
 
-The examples use PHP 8.4; with PHP 8.3 the aaPanel path is `/www/server/php/83/bin/php` **(validate)**.
+Files in `deploy/aapanel/`. **None has been used on a real panel (validate)**: how aaPanel lays out and rewrites its configuration, its paths, the socket and the user name `www` are assumptions. The Nginx files passed `nginx -t` (2026-12-05, `nginx:stable-alpine`) inside a hand-written imitation of a panel site, which proves their syntax and that they combine with such a block, not that a panel generates one.
 
-The native equivalent of the `worker` and `scheduler` services. Paths, the user name `www` and the way aaPanel stores these entries are assumptions **(validate)**.
+| Template | Goes to |
+|---|---|
+| `nginx/pms-http.conf` | a file the panel includes in `http {}`: shared log format and the `pms_php` upstream |
+| `nginx/pms-site.conf` | lines for the site's `server {}` block; its comments list the generated lines to remove |
+| `nginx/pms-paths.conf` | `/etc/nginx/pms-env/pms-paths.conf`: your media roots and cache |
+| `supervisor/pms-worker.ini`, `supervisor/pms-streamer.ini` | Supervisor programs |
+| `cron/pms-crontab` | scheduler and nightly backup lines |
 
-Supervisor program for the worker:
+Link `/etc/nginx/pms` to the application's `deploy/nginx/` ([Nginx](#nginx-shared)). Copy the other files and change the copies: files inside the application are replaced by an update. Run `nginx -t` before reloading.
+
+### Worker, streamer and scheduler
+
+The native equivalent of the `worker`, `streamer` and `scheduler` services, in the templates above. The examples use PHP 8.4; with PHP 8.3 the aaPanel path is `/www/server/php/83/bin/php` **(validate)**.
+
+- The scheduler's cron entry must run as the same user as the worker, so that log files stay writable.
+- The PATH of the worker and streamer must find `ffmpeg`, `ffprobe` and `setpriv`, or set `pms.ffmpegPath`, `pms.ffprobePath` and `pms.setprivPath`; set `pms.pythonPath` to the virtualenv's Python.
+- Run exactly one streamer. Restart both programs after every update.
+
+### open_basedir
+
+aaPanel is expected to restrict PHP-FPM to the site's own directories, probably through a `.user.ini` that its "anti cross-site attack" site option writes **(validate)**. PMS needs the web PHP to reach the application, the cache and every media root:
 
 ```ini
-[program:pms-worker]
-command=/www/server/php/84/bin/php spark jobs:work
-directory=/www/wwwroot/pms
-user=www
-numprocs=1
-autostart=true
-autorestart=true
-; Keep retrying while PostgreSQL is unavailable instead of giving up.
-startsecs=5
-startretries=1000
-stopsignal=TERM
-; Time to finish or hand back the job in hand.
-stopwaitsecs=60
+open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
 ```
 
-Cron entry for the scheduler, once a minute. It must run as the same user as the worker, so that log files stay writable; in root's crontab:
-
-```
-* * * * * su -s /bin/sh www -c 'cd /www/wwwroot/pms && /www/server/php/84/bin/php spark jobs:schedule' >/dev/null 2>&1
-```
-
-The worker's PATH must find `ffmpeg` and `ffprobe`, or set `pms.ffmpegPath` and `pms.ffprobePath`; set `pms.pythonPath` to the virtualenv's Python. Restart the program after every update.
+- PHP reads `public/.user.ini` for the site and caches it for five minutes (`user_ini.cache_ttl`); restart PHP-FPM to apply a change at once. The panel may protect the file against editing, and may set the restriction in its Nginx FastCGI settings or the PHP-FPM pool instead **(validate)**.
+- A path outside the restriction is reported on the library pages ("PHP is not allowed to open this media root").
+- `pms:doctor` checks the restriction of the command line PHP and of `public/.user.ini` (failure), and of a `.user.ini` in the application directory (warning, since PHP does not read it when the document root is `public/`). It cannot see PHP-FPM pool or Nginx settings.
+- Symbolic links count where they lead: list the real directory.
 
 ### aaPanel points to verify on the real server
 
 - `disable_functions` in the **CLI** configuration must allow `proc_open`, pcntl functions and `posix_kill`; FPM may keep them disabled.
 - The stream supervisor expects util-linux `setpriv` with `--pdeathsig` ([STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode)); a log warning at the first stream means it is not usable.
 - `zend.exception_ignore_args = On` in the PHP configuration.
-- `open_basedir` (and the site's `.user.ini`) must include the application, cache and media roots where PHP checks files.
+- [`open_basedir`](#open_basedir) allows the application, cache and media roots.
 - The web user, worker user and media permissions line up.
 - Panel updates or site regeneration do not overwrite the Nginx include.
 - The panel adds no HSTS or other security header of its own to the site (each must appear once), and its static-file blocks do not use `add_header`, which would drop ours **(validate)**.
@@ -217,7 +221,7 @@ Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anyth
 docker compose exec -u www-data php php spark pms:doctor
 ```
 
-**Run it as the account of PHP-FPM and the workers** (`www-data` in Docker; natively the web user): permissions are reported for the account that runs it, and as root they mean little. It sees the command line PHP only, not the PHP-FPM configuration, and runs with the environment of that shell, which can differ from the environment of the workers (`PATH` for example).
+**Run it as the account of PHP-FPM and the workers** (`www-data` in Docker; natively the web user): permissions are reported for the account that runs it, and as root they mean little. It sees the command line PHP and the site's `.user.ini` files, not the PHP-FPM or Nginx configuration, and runs with the environment of that shell, which can differ from the environment of the workers (`PATH` for example).
 
 | Area | Fails | Warns |
 |---|---|---|
@@ -226,6 +230,7 @@ docker compose exec -u www-data php php spark pms:doctor
 | Binaries | FFmpeg, FFprobe or Python cannot run; Python older than 3.10 | FFmpeg or FFprobe older than 6.1 or of unknown version; `setpriv` unusable or switched off |
 | GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
 | Directories | `writable/{cache,logs,session,uploads}` or `pms.cachePath` missing, not writable or inside a media root | run as root |
+| `open_basedir` | the command line PHP or `public/.user.ini` does not allow the application, cache or a media root | a `.user.ini` in the application directory does not ([`open_basedir`](#open_basedir)) |
 | Media roots | none or an invalid entry; a root missing or unreadable; the root or one of its first 200 entries writable (deeper levels are not inspected) | |
 | TMDB (only with `pms.tmdbToken`) | token rejected | no usable answer |
 | Processes | no job worker connected to this database; stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
@@ -281,7 +286,7 @@ docker compose exec -u www-data php php spark migrate --all
 
 Not yet run on a server **(validate)**. Needs `sh`, GNU coreutils and tar, and `pg_dump`, `pg_restore` and `psql` at least as new as the server; if they are not on `PATH`, set `PMS_PG_BIN` (aaPanel probably uses `/www/server/pgsql/bin`). The database settings and media roots are read from `.env`.
 
-Create the folder once, then add a nightly cron or aaPanel scheduled task for `root`:
+Create the folder once, then add a nightly cron or aaPanel scheduled task for `root` (also in `deploy/aapanel/cron/pms-crontab`):
 
 ```
 install -d -m 700 /www/backup/pms

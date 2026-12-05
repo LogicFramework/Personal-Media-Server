@@ -18,6 +18,7 @@ final class FakeFileAccess extends FileAccess
      * @param list<string>                $unreadable
      * @param array<string, list<string>> $entries     paths below a directory
      * @param array<string, string>       $links       path => where it really leads
+     * @param array<string, string>       $contents    path => content of a file
      */
     public function __construct(
         private readonly array $directories = [],
@@ -25,6 +26,7 @@ final class FakeFileAccess extends FileAccess
         private readonly array $unreadable = [],
         private readonly array $entries = [],
         private readonly array $links = [],
+        private readonly array $contents = [],
     ) {
     }
 
@@ -46,6 +48,11 @@ final class FakeFileAccess extends FileAccess
     public function entries(string $directory, int $limit): array
     {
         return array_slice($this->entries[$directory] ?? [], 0, $limit);
+    }
+
+    public function read(string $path): ?string
+    {
+        return $this->contents[$path] ?? null;
     }
 
     public function realPath(string $path): string
