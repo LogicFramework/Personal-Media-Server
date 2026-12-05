@@ -33,6 +33,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [x] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
 - [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
+  *Status 2026-12-05:* PSR-12 check, PHPStan (level 5, baseline) and `composer audit` added to CI; all checks and tests pass in Docker, the quality checks also on a clean copy without `.env`. Open: green on GitHub.
 - [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
 - [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [x] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.

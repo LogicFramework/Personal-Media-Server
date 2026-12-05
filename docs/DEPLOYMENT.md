@@ -88,6 +88,8 @@ Database tests run on PostgreSQL and wipe their database, `pms_test` (see above 
 docker compose exec php vendor/bin/phpunit
 ```
 
+`docker compose exec php composer check` runs the tests together with the other CI checks ([Contributing](../CONTRIBUTING.md#checks)).
+
 ### Background jobs
 
 The `worker` and `scheduler` services run the queue. The image holds the tools jobs call (FFprobe, FFmpeg, Python with GuessIt), and media stays mounted read-only.

@@ -6,7 +6,6 @@ namespace Modules\Jobs\Services;
 
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
-use CodeIgniter\Database\Exceptions\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use Modules\Jobs\Config\Jobs;
 use RuntimeException;
@@ -242,7 +241,13 @@ final class JobQueue
                  RETURNING j.id",
                 [$id],
             ) !== null;
-        } catch (UniqueConstraintViolationException) {
+        } catch (DatabaseException $e) {
+            // The framework has no exception of its own for this; the index name
+            // is in the message whatever the server language is.
+            if (! str_contains($e->getMessage(), 'jobs_dedupe_active')) {
+                throw $e;
+            }
+
             // A job with the same key was pushed at the same moment.
             return false;
         }

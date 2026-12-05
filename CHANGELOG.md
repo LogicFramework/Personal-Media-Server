@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 ### Added
 
 - 2026-12-05: `Catalog` module (completes T3.6): movies, shows, seasons and episodes created from recognized names and linked to files, with multi-episode files, parts and versions; assumed or unrecognized names flagged for review; `catalog_link` and scheduled `schedule_catalog_links` jobs; plain Movies, TV Shows and title pages limited to the libraries an account may see, in English and Romanian. A moved or renamed file is now looked at again unless its match was set by a person. Database migration required; already scanned files are linked within 5 minutes.
+- 2026-12-05: Quality checks (T2.2): PSR-12 with PHP_CodeSniffer, static analysis with PHPStan (level 5, existing findings baselined) and `composer audit` in a separate CI job; Composer scripts `cs`, `analyse`, `test` and `check`. New development dependencies: `phpstan/phpstan` and `squizlabs/php_codesniffer`. Not yet run on GitHub.
 - 2026-12-05: Libraries per account (T3.8, LIB-11 to LIB-13): library pages in the web interface, an owner for each library, folders an administrator gives to accounts, a folder picker, private libraries that can be shared for viewing, scans and settings from the browser, English and Romanian. Database migration required.
 - 2026-12-05: Health check `php spark pms:doctor` (part of T2.7), in a new `Admin` module: PHP, database, binaries, GuessIt, writable directories, read-only media roots, TMDB (only with a token) and the worker, stream supervisor and scheduler. Read-only; exits non-zero on failure. Passes in Docker; not yet run on a server.
 - 2026-12-05: Interface design (T2.8): graphite theme with an amber accent, own icon sprite, top and bottom navigation, restyled account pages, interface language per profile (English and Romanian), and a design preview with sample data under `/preview` (home, movies with *Surprise me*, title page, casting remote), switched by `pms.uiPreview`.
@@ -37,6 +38,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Fixed
 
+- 2026-12-05: Retrying a job whose de-duplication key was taken at the same moment threw a database error instead of refusing the retry.
 - 2026-12-05: A seek restart of a Matroska file with B-frames began one keyframe before the recorded offset, which would have shifted subtitles and positions; transcoded audio also started late in restarted runs.
 
 ### Changed
