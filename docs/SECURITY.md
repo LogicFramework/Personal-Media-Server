@@ -43,7 +43,10 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 
 ## Playback authorization
 
-See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
+See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, what is checked on every request, and what happens when sharing, a library or a folder changes. Additionally:
+
+- A session is created only by a signed-in account with a selected profile, for a file in a library it may see and that is enabled. Anything else answers `404`, and the session endpoints answer only to the profile that created the session.
+- Grants are bearer tokens: whoever holds the URL plays that one file until the grant ends, without signing in.
 
 - Tokens are bearer secrets: HTTPS only, hashed at rest, redacted from Nginx and application logs, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` on playlists.
 - Nginx file locations are `internal`; media roots and cache are never directly addressable.

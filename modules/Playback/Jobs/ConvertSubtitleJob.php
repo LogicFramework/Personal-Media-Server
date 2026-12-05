@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Playback\Jobs;
+
+use Config\Pms;
+use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
+use Modules\Jobs\Services\JobContext;
+use Modules\Jobs\Services\JobHandler;
+use Modules\Playback\Config\Subtitles;
+use Modules\Playback\Services\MediaFile;
+use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\ProcessRunner;
+use Modules\Playback\Services\SubtitleConverter;
+use Modules\Playback\Services\SubtitleException;
+
+/**
+ * The "convert_subtitle" job: one subtitle to WebVTT in the cache. Payload: subtitle_id.
+ */
+final class ConvertSubtitleJob implements JobHandler
+{
+    public const TYPE = 'convert_subtitle';
+
+    public function handle(array $payload, JobContext $context): void
+    {
+        $id = $payload['subtitle_id'] ?? null;
+
+        if (! is_int($id)) {
+            throw new PermanentJobFailure('Invalid subtitle job payload.');
+        }
+
+        $details  = service('mediaDetails');
+        $subtitle = $details->subtitle($id);
+        $file     = $subtitle === null ? null : $details->file((int) $subtitle['media_file_id']);
+
+        // The entry was removed while the job waited.
+        if ($file === null) {
+            return;
+        }
+
+        $config   = config(Pms::class);
+        $paths    = new MediaPathResolver($config->mediaRoots);
+        $external = $subtitle['source'] === 'external';
+        // Both kinds of path are relative to the library folder.
+        $name     = $external ? $subtitle['relative_path'] : $file['relative_path'];
+        $source   = $paths->resolve($file['root_key'], ltrim($file['folder_path'] . '/' . $name, '/'));
+
+        if (! $source instanceof MediaFile) {
+            $details->setSubtitleCache($id, 'failed');
+
+            throw new PermanentJobFailure('The subtitle source is not available.');
+        }
+
+        $converter = new SubtitleConverter(
+            // Extraction reads the whole video, which can outlast the job's reservation.
+            new ProcessRunner(whileWaiting: $context->heartbeat(...)),
+            $config->cachePath,
+            $paths->rootPaths(),
+            $config->ffmpegPath,
+            $config->ffprobePath,
+            config(Subtitles::class)->extractTimeoutSeconds,
+        );
+
+        try {
+            $result = $external
+                ? $converter->convertFile($source->absolutePath, $subtitle['language'])
+                : $converter->extractTrack($source->absolutePath, (int) $subtitle['stream_index'], $subtitle['language']);
+        } catch (SubtitleException $e) {
+            $details->setSubtitleCache($id, 'failed');
+
+            throw new PermanentJobFailure($e->getMessage());
+        }
+
+        $details->setSubtitleCache($id, 'ready', substr($result->path, strlen(rtrim($config->cachePath, '/')) + 1));
+    }
+}

@@ -82,7 +82,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 ## Phase 6 — Playback (MVP)
 
 - [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
-- [ ] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
+- [x] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
+  `/api/v1/playback` and `/stream/` for scanned files, with WebVTT delivery. Left to later tasks: progress reporting and next episode (T6.5), playing by title (T3.6), profile language preferences and the player (T6.4), listing and stopping streams as administrator (T8.1).
 - [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.

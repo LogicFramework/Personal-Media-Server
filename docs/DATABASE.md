@@ -179,24 +179,30 @@ Implemented without database access in `modules/Activity/Services/Rules`.
 
 **playback_sessions**
 
-The proof of concept migrations (T1.4, T1.5) create a subset: no user, profile, title or subtitle, and the file is identified by `media_root_key` and `relative_path` until `media_files` exists. A grant is refused after `expires_at` (absolute) or after 4 hours without use since `last_seen_at`.
+Created by the proof of concept migrations (T1.4, T1.5) and given owners by T6.2. There is no title until the catalog exists. A row with `user_id`, `profile_id`, `media_file_id` and `auth_mark` all null is a command-line trial grant (`poc:grant`); a constraint allows only all or none. A grant is refused after `expires_at` (absolute) or after 4 hours without use since `last_seen_at`.
 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid | public session id |
 | token_hash | text unique | SHA-256 of the grant token, hexadecimal |
-| user_id, profile_id | FK | cascade |
-| title_id, media_file_id | FK | cascade |
+| user_id, profile_id | FK null | cascade |
+| media_file_id | FK null | cascade |
+| media_root_key, relative_path | text | the file's path when the grant was made; a request is refused if the file has another one now |
+| auth_mark | text null | SHA-256 over the password and PIN hashes at creation; a difference revokes |
 | target | text | `browser`, `cast` |
 | mode | text | `direct`, `remux`, `audio_transcode`, `video_transcode` |
-| audio_stream_index, subtitle_id | null | |
+| audio_stream_index | int null | |
+| audio_channels | smallint null | most channels of transcoded audio |
+| subtitle_id | FK null | chosen at creation; set null with the subtitle |
 | generation | int | raised by every seek restart |
 | start_offset_ms | bigint | requested position of the current HLS run |
 | actual_offset_ms | bigint null | keyframe where that run really begins |
 | status | text | `created` (waiting), `active` (FFmpeg running), `complete`, `idle` (restarted on request), `failed`, `stopped` (grant no longer valid) |
 | process_id | int null | owned by the supervisor |
-| last_seen_at, expires_at, revoked_at | timestamptz | |
-| error | text null | |
+| created_at, last_seen_at, expires_at, revoked_at | timestamptz | |
+| error | text null | for operators; may quote paths |
+
+Old rows are not pruned yet.
 
 ## Jobs and audit
 

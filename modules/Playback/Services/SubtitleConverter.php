@@ -54,6 +54,18 @@ final class SubtitleConverter
         }
     }
 
+    /** Whether convertFile() accepts a file with this name. */
+    public static function acceptsFile(string $path): bool
+    {
+        return isset(self::EXTERNAL[strtolower(pathinfo($path, PATHINFO_EXTENSION))]);
+    }
+
+    /** Whether extractTrack() accepts a stream of this codec in a video with this name. */
+    public static function acceptsStream(string $videoPath, string $codec): bool
+    {
+        return isset(self::CONTAINERS[strtolower(pathinfo($videoPath, PATHINFO_EXTENSION))], self::TEXT_CODECS[strtolower($codec)]);
+    }
+
     /**
      * Converts a .srt, .ass, .ssa or .vtt file.
      */

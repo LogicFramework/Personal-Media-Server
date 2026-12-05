@@ -1,0 +1,353 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Playback\Services;
+
+use CodeIgniter\Shield\Entities\User;
+use InvalidArgumentException;
+use Modules\Identity\Services\AuditLog;
+use Modules\Identity\Services\Profile;
+use Modules\Library\Services\LibraryException;
+use Modules\Library\Services\MediaDetails;
+use Modules\Library\Services\PlayableFile;
+use Modules\Library\Services\PlayableFiles;
+use Modules\Playback\Services\Decision\CastDevice;
+use Modules\Playback\Services\Decision\ClientProfile;
+use Modules\Playback\Services\Decision\PlaybackDecision;
+use Modules\Playback\Services\Decision\PlaybackDecisionEngine;
+use Modules\Playback\Services\Decision\PlaybackMode;
+use Modules\Playback\Services\Decision\ReasonCode;
+use Modules\Playback\Services\Decision\RequestedTracks;
+use Modules\Playback\Services\Decision\ServerPolicy;
+
+/**
+ * Playback sessions of a signed-in profile: decide, grant, report, seek, stop
+ * (docs/API.md, Playback). Writes rows only; FFmpeg belongs to the CLI processes.
+ */
+class PlaybackService
+{
+    public function __construct(
+        private readonly GrantService $grants,
+        private readonly PlaybackAccess $access,
+        private readonly PlayableFiles $files,
+        private readonly MediaDetails $details,
+        private readonly MediaInfoMapper $mapper,
+        private readonly PlaybackDecisionEngine $engine,
+        private readonly SubtitleCache $subtitles,
+        private readonly MediaPathResolver $paths,
+        private readonly AuditLog $audit,
+        private readonly int $maxStreams,
+        private readonly int $streamIdleSeconds,
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $input the request body
+     *
+     * @return array<string, mixed> the response body; the only place the token ever appears
+     *
+     * @throws PlaybackException
+     */
+    public function create(User $account, Profile $profile, array $input): array
+    {
+        $fileId     = $this->integer($input, 'media_file_id', 1) ?? throw PlaybackException::invalid('media_file_id');
+        $startMs    = $this->integer($input, 'start_ms', 0) ?? 0;
+        $audio      = $this->integer($input, 'audio_stream_index', 0);
+        $subtitleId = $this->integer($input, 'subtitle_id', 1);
+        $target     = $input['target'] ?? 'browser';
+
+        if (! in_array($target, ['browser', 'cast'], true)) {
+            throw PlaybackException::invalid('target');
+        }
+
+        $client = $target === 'cast' ? $this->castProfile($input) : $this->browserProfile($input);
+        $file   = $this->playable($account, $fileId);
+
+        if ($file->durationMs !== null && $startMs >= $file->durationMs) {
+            throw PlaybackException::invalid('start_ms');
+        }
+
+        $streams = $this->details->streams($file->id);
+        $rows    = array_column($this->details->subtitles($file->id), null, 'id');
+
+        if ($audio !== null && ! array_any($streams, static fn (array $s): bool => $s['kind'] === 'audio' && (int) $s['stream_index'] === $audio)) {
+            throw PlaybackException::invalid('audio_stream_index');
+        }
+
+        $chosen = $subtitleId === null ? null : ($rows[$subtitleId] ?? throw PlaybackException::invalid('subtitle_id'));
+
+        // Image subtitles are left to the engine; text from an unsupported place cannot be converted.
+        if ($chosen !== null && MediaInfoMapper::flag($chosen['is_text']) && ! $this->subtitles->isDeliverable($chosen, $file->relativePath)) {
+            throw new PlaybackException('subtitle_unavailable');
+        }
+
+        // Video transcoding stays disabled: nothing here can run it.
+        $decision = $this->engine->decide(
+            $this->mapper->map($file, $streams, array_values($rows)),
+            $client,
+            new RequestedTracks($audio, $subtitleId),
+            new ServerPolicy(videoTranscodeEnabled: false),
+        );
+
+        if ($decision->mode === PlaybackMode::Unplayable) {
+            throw new PlaybackException(($decision->error ?? ReasonCode::VideoStreamMissing)->value);
+        }
+
+        if ($decision->mode !== PlaybackMode::Direct) {
+            $this->assertStreamSlot();
+        }
+
+        try {
+            $grant = $this->grants->issue(
+                $file->rootKey,
+                $file->relativePath,
+                $target,
+                $decision->mode->value,
+                $decision->audio?->streamIndex,
+                new SessionOwner((int) $account->id, $profile->id, $file->id, $this->access->mark($account, $profile)),
+                $startMs,
+                $decision->audio?->channels,
+                $subtitleId,
+            );
+        } catch (InvalidArgumentException) {
+            throw new PlaybackException('file_missing');
+        }
+
+        if ($chosen !== null) {
+            $this->subtitles->request($chosen);
+        }
+
+        return $this->describe($grant, $file, $decision, $startMs, $streams, $rows, $subtitleId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws PlaybackException
+     */
+    public function status(User $account, Profile $profile, string $id): array
+    {
+        $row = $this->owned($account, $profile, $id);
+
+        return [
+            'id'            => $row->id,
+            'media_file_id' => (int) $row->media_file_id,
+            'target'        => $row->target,
+            'mode'          => $row->mode,
+            // Direct Play needs no process and is ready as soon as it exists.
+            'status'           => $row->mode === 'direct' ? 'ready' : $row->status,
+            'start_offset_ms'  => (int) $row->start_offset_ms,
+            'actual_offset_ms' => $row->actual_offset_ms === null ? null : (int) $row->actual_offset_ms,
+            // The stored message can quote paths and FFmpeg output: for operators only.
+            'error'      => $row->status === 'failed' ? 'stream_failed' : null,
+            'expires_at' => $this->iso(strtotime($row->expires_at)),
+        ];
+    }
+
+    /**
+     * Restarts an HLS session at another position. The URL stays the same.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array<string, mixed> as status()
+     *
+     * @throws PlaybackException
+     */
+    public function seek(User $account, Profile $profile, string $id, array $input): array
+    {
+        $row      = $this->owned($account, $profile, $id);
+        $position = $this->integer($input, 'position_ms', 0) ?? throw PlaybackException::invalid('position_ms');
+
+        if ($row->mode === 'direct') {
+            throw new PlaybackException('not_streaming');
+        }
+
+        $duration = $this->details->file((int) $row->media_file_id)['duration_ms'] ?? null;
+
+        if ($duration !== null && $position >= (int) $duration) {
+            throw PlaybackException::invalid('position_ms');
+        }
+
+        if (! $this->grants->canStream($row)) {
+            throw new PlaybackException('file_missing');
+        }
+
+        $this->assertStreamSlot($row->id);
+
+        if (! $this->grants->seek($row->id, $position)) {
+            throw PlaybackException::notFound();
+        }
+
+        return $this->status($account, $profile, $id);
+    }
+
+    /**
+     * @throws PlaybackException
+     */
+    public function stop(User $account, Profile $profile, string $id, string $address): void
+    {
+        $row = $this->owned($account, $profile, $id);
+
+        if ($this->grants->revoke($row->id)) {
+            $this->audit->record('playback.revoked', (int) $account->id, address: $address, context: [
+                'reason'  => 'stopped',
+                'session' => $row->id,
+            ]);
+        }
+    }
+
+    /**
+     * The file, when this account may play it and it can be played at this moment.
+     *
+     * @throws PlaybackException
+     */
+    private function playable(User $account, int $fileId): PlayableFile
+    {
+        try {
+            $file = $this->files->find(PlaybackAccess::actor($account), $fileId);
+        } catch (LibraryException) {
+            throw PlaybackException::notFound();
+        }
+
+        if ($file->status === 'missing') {
+            throw new PlaybackException('file_missing');
+        }
+
+        if ($file->status !== 'present' || ! $file->isProbed) {
+            throw new PlaybackException('file_not_ready');
+        }
+
+        return $this->paths->resolve($file->rootKey, $file->relativePath) === null
+            ? throw new PlaybackException('file_missing')
+            : $file;
+    }
+
+    private function owned(User $account, Profile $profile, string $id): object
+    {
+        return $this->grants->owned($id, (int) $account->id, $profile->id) ?? throw PlaybackException::notFound();
+    }
+
+    /**
+     * Refuses early what the supervisor would only keep waiting. The supervisor
+     * enforces the limit itself, so two requests passing at once do no harm.
+     */
+    private function assertStreamSlot(?string $exceptId = null): void
+    {
+        if ($this->grants->busyStreams($this->streamIdleSeconds, $exceptId) >= $this->maxStreams) {
+            throw new PlaybackException('stream_limit_reached');
+        }
+    }
+
+    /** @param array<string, mixed> $input */
+    private function browserProfile(array $input): ClientProfile
+    {
+        if (! is_array($input['capabilities'] ?? null)) {
+            throw PlaybackException::invalid('capabilities');
+        }
+
+        try {
+            return ClientProfile::fromArray($input['capabilities']);
+        } catch (InvalidArgumentException) {
+            throw PlaybackException::invalid('capabilities');
+        }
+    }
+
+    /**
+     * Cast devices are described by server-side profiles, not by what the sender claims.
+     *
+     * @param array<string, mixed> $input
+     */
+    private function castProfile(array $input): ClientProfile
+    {
+        $device = $input['cast_device'] ?? CastDevice::ChromecastWithGoogleTv->value;
+
+        return (is_string($device) ? CastDevice::tryFrom($device) : null)?->profile()
+            ?? throw PlaybackException::invalid('cast_device');
+    }
+
+    /**
+     * An optional whole number; null when absent.
+     *
+     * @param array<string, mixed> $input
+     */
+    private function integer(array $input, string $key, int $minimum): ?int
+    {
+        $value = $input[$key] ?? null;
+
+        if ($value !== null && (! is_int($value) || $value < $minimum)) {
+            throw PlaybackException::invalid($key);
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param list<array<string, mixed>>       $streams
+     * @param array<int, array<string, mixed>> $subtitles rows by id
+     *
+     * @return array<string, mixed>
+     */
+    private function describe(
+        IssuedGrant $grant,
+        PlayableFile $file,
+        PlaybackDecision $decision,
+        int $startMs,
+        array $streams,
+        array $subtitles,
+        ?int $subtitleId,
+    ): array {
+        $base   = '/stream/' . $grant->token;
+        $direct = $decision->mode === PlaybackMode::Direct;
+        $audio  = [];
+
+        foreach ($streams as $stream) {
+            if ($stream['kind'] === 'audio') {
+                $audio[] = [
+                    'index'    => (int) $stream['stream_index'],
+                    'codec'    => $stream['codec'],
+                    'channels' => $stream['channels'] === null ? null : (int) $stream['channels'],
+                    'language' => $stream['language'],
+                    'label'    => $stream['label'],
+                    'default'  => MediaInfoMapper::flag($stream['is_default']),
+                    'selected' => (int) $stream['stream_index'] === $decision->audio?->streamIndex,
+                ];
+            }
+        }
+
+        $tracks = [];
+
+        foreach ($subtitles as $id => $row) {
+            $tracks[] = [
+                'id'       => (int) $id,
+                'language' => $row['language'],
+                'forced'   => MediaInfoMapper::flag($row['is_forced']),
+                'sdh'      => MediaInfoMapper::flag($row['is_sdh']),
+                'format'   => $row['format'],
+                // Null: an image subtitle, or text that cannot be converted.
+                'url'      => $this->subtitles->isDeliverable($row, $file->relativePath) ? "{$base}/subtitles/{$id}.vtt" : null,
+                'selected' => (int) $id === $subtitleId,
+            ];
+        }
+
+        return [
+            'id'           => $grant->id,
+            'mode'         => $decision->mode->value,
+            'reasons'      => array_map(static fn (ReasonCode $r): string => $r->value, $decision->reasons),
+            'url'          => $base . ($direct ? '/file' : '/hls/index.m3u8'),
+            'content_type' => $direct
+                ? (new MediaFile($file->rootKey, $file->relativePath, ''))->contentType()
+                : 'application/vnd.apple.mpegurl',
+            'start_offset_ms' => $startMs,
+            'duration_ms'     => $file->durationMs,
+            'audio_tracks'    => $audio,
+            'subtitles'       => $tracks,
+            'expires_at'      => $this->iso($grant->expiresAt),
+        ];
+    }
+
+    private function iso(int $unixTime): string
+    {
+        return gmdate('Y-m-d\TH:i:s\Z', $unixTime);
+    }
+}

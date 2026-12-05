@@ -61,17 +61,18 @@ Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/v1/playback` | profile | Decide mode and create a grant |
+| POST | `/api/v1/playback` | profile | Decide mode and create a session with its grant; `201` |
 | GET | `/api/v1/playback/{id}` | profile | Session status |
-| POST | `/api/v1/playback/{id}/seek` | profile | Restart HLS at a position outside the produced range |
-| DELETE | `/api/v1/playback/{id}` | profile | Stop and revoke |
-| GET | `/api/v1/titles/{id}/next` | profile | Next episode |
+| POST | `/api/v1/playback/{id}/seek` | profile | Restart HLS at `{ "position_ms" }`; answers like the status request |
+| DELETE | `/api/v1/playback/{id}` | profile | Stop and revoke; `204` |
+| GET | `/api/v1/titles/{id}/next` | profile | Next episode (not built yet) |
+
+A session belongs to the account and profile that created it. For anyone else, administrators included, and once it is revoked, expired or no longer permitted, these endpoints answer `404`.
 
 Create request:
 
 ```json
 {
-  "title_id": 42,
   "media_file_id": 77,
   "target": "browser",
   "start_ms": 0,
@@ -101,15 +102,22 @@ Response:
   "content_type": "application/vnd.apple.mpegurl",
   "start_offset_ms": 0,
   "duration_ms": 5400000,
-  "audio_tracks": [],
-  "subtitles": [{ "id": 3, "language": "en", "url": "/stream/{token}/subtitles/3.vtt" }],
+  "audio_tracks": [{ "index": 1, "codec": "aac", "channels": 2, "language": "en", "label": null, "default": true, "selected": true }],
+  "subtitles": [{ "id": 3, "language": "en", "forced": false, "sdh": false, "format": "srt", "url": "/stream/{token}/subtitles/3.vtt", "selected": false }],
   "expires_at": "2026-12-04T22:00:00Z"
 }
 ```
 
-`video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional.
+- The file is named by `media_file_id`, and the account must be allowed to play it ([SECURITY](SECURITY.md#playback-authorization)); otherwise `404`. `title_id` is not accepted until the catalog exists.
+- `start_ms` is where playback begins: an HLS run starts at the keyframe before it; with Direct Play the player seeks there itself.
+- `target` is `browser` (default) or `cast`. For `cast`, `capabilities` is ignored and a server-side device profile applies, named by `cast_device`: `chromecast_google_tv` (default) or `google_tv_streamer`.
+- `video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional. Profile language preferences are not applied yet: without `audio_stream_index` the file's default track plays.
+- `subtitles` lists every subtitle of the file. `url` is null for images and for text that cannot be converted. Choosing one with `subtitle_id` prepares it early.
+- The token appears only in this response (`Cache-Control: no-store`). URLs are relative to the server.
 
-`422` with `code`: one of the error codes below, `file_missing` or `stream_limit_reached`.
+Status response: `id`, `media_file_id`, `target`, `mode`, `status` (`ready` for Direct Play; otherwise `created`, `active`, `complete`, `idle`, `failed` or `stopped`), `start_offset_ms` (requested), `actual_offset_ms` (where the current HLS run really begins, null until it started), `error` (`stream_failed` or null; details are in the server log) and `expires_at`.
+
+`422` with `code`: one of the error codes below, or `validation_failed`, `file_missing`, `file_not_ready` (the scan could not read the file, or has not yet), `subtitle_unavailable` (text that cannot be converted), `stream_limit_reached` (HLS only; Direct Play is not limited) or `not_streaming` (seek on a Direct Play session).
 
 ### Reason and error codes
 
@@ -149,10 +157,10 @@ Capabilities are a hint from an authenticated client. The server still enforces 
 | GET, HEAD | `/stream/{token}/file` | Direct Play with byte ranges |
 | GET | `/stream/{token}/hls/index.m3u8` | Playlist |
 | GET | `/stream/{token}/hls/{segment}` | Init and media segments; `503` with `Retry-After` while a stream is starting |
-| GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT |
-| POST | `/stream/{token}/progress` | `{ "position_ms", "state": "playing" \| "paused" \| "ended" }`, every 10 s |
+| GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT of a subtitle of the grant's file, in source time; `503` with `Retry-After` while a worker converts it |
+| POST | `/stream/{token}/progress` | `{ "position_ms", "state": "playing" \| "paused" \| "ended" }`, every 10 s (not built yet, T6.5) |
 
-These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are exempt from CSRF because they carry no ambient credentials. An invalid, expired or revoked token returns `404`.
+These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are exempt from CSRF because they carry no ambient credentials. An invalid, expired or revoked token returns `404`, and so does one whose account may no longer play the file.
 
 ## Library pages
 

@@ -56,13 +56,38 @@ The server-side profiles follow this table, with these choices:
 
 ## 4. Playback authorization
 
-1. The signed-in profile calls `POST /api/v1/playback`.
-2. PMS creates a `playback_sessions` row and a 256-bit random token; only its hash is stored.
+1. The signed-in profile calls `POST /api/v1/playback` with a scanned `media_files` id.
+2. PMS checks that the account may play the file, decides the mode from the stored probe results (§3), and creates a `playback_sessions` row and a 256-bit random token; only its hash is stored.
 3. Media URLs are `/stream/{token}/…`. One grant covers one profile, one media file and its subtitles and segments.
-4. Each request: hash lookup, expiry, revocation, profile still allowed → `X-Accel-Redirect` to an `internal` Nginx location.
-5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password or PIN change, or by an administrator.
+4. Each request: hash lookup, expiry, revocation, then the whole permission again (below) → `X-Accel-Redirect` to an `internal` Nginx location.
+5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password or PIN change, loss of access, or by an administrator (until the administration pages exist: `poc:revoke <id>`).
+
+### Permission, checked at creation and on every request
+
+- The account exists and is not banned; the profile belongs to it; password and profile PIN are unchanged since the grant was made (a fingerprint of both hashes is stored).
+- The file's library is visible to the account ([SECURITY, Libraries](SECURITY.md#libraries)) **and enabled**: owners and administrators still see a disabled library, but nothing plays from it.
+- A library of an account that is not an administrator: the owner still has the folder, both as stored and with links resolved. This applies to everyone who plays from it.
+- The file is not marked missing, still has the path the grant was made for, and resolves inside its media root.
+
+### When access is lost
+
+| Change | Effect on existing grants |
+|---|---|
+| Library unshared, or deleted by its owner | Next request: refused and revoked |
+| Library disabled | Next request: refused and revoked |
+| Folder taken away from the owner (this also disables the library) | Next request: refused and revoked, also if the library is later enabled again without the folder |
+| Account banned; password or PIN changed | Next request: refused and revoked |
+| Sign-out, including session timeout | All grants of the **account** are revoked at once, also those started on its other devices |
+| Profile, account or catalog entry deleted | The session row is deleted with it |
+| File missing, moved, or its disk unavailable | Refused, not revoked: it works again if the same path returns before the grant expires. Its owner can still read and stop the session; seek answers `file_missing`. A moved file needs a new session |
+
+A revoked grant never becomes valid again, for example by sharing the library once more. Nothing watches for these changes: a grant that makes no further request simply expires, and FFmpeg for it stops after 90 s without an accepted request, or at once when the refused request revokes it. A session that was waiting to start when access was lost can still be started by the supervisor; its files cannot be fetched.
 
 Grants are not bound to an IP address, because the Cast device differs from the sender. Redirect paths are built only from database records, re-checked against the media root on every request, and URL-encoded.
+
+Streaming requests do not carry the profile's PIN lock: a television keeps playing after the browser's PIN has timed out. The `/api/v1/playback` endpoints need the profile unlocked.
+
+`poc:grant` (command line only) still creates trial grants bound to a path, without account or file id; the checks above do not apply to them, and they have no subtitles.
 
 Implementation notes (from T1.4):
 
@@ -97,7 +122,7 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - Direct Play: browsers generally cannot switch audio tracks in progressive files, so choosing a non-default track in a browser uses remux.
 - Remux/transcode: one selected audio track is mapped; switching restarts at the current position. Alternate HLS audio renditions are a later improvement.
 - Cast: whether the receiver can switch tracks in progressive MP4 is not documented on the pages checked. **(validate)**
-- Multichannel to AAC: keep up to 5.1 where the client declares at least six channels, otherwise downmix to stereo.
+- Multichannel to AAC: keep up to 5.1 where the client declares at least six channels, otherwise downmix to stereo. The session records the limit and the supervisor passes it to FFmpeg.
 
 ## 7. Subtitles
 
@@ -112,7 +137,8 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - Recognized files: SRT, VTT, ASS, SSA; SUP and IDX+SUB (image). A lone `.sub` is ignored.
 - A subtitle belongs to the video with the longest matching base name. In a `Subs` folder, `Subs/<video name>/*` also matches, and names made only of tags (`2_English.srt`) match when the folder above holds one video.
 - `forced` or `foreign` mark forced; `sdh`, `cc` or `hearing impaired` mark SDH. `hi` means Hindi alone and SDH next to another language. Region tags (`pt-BR`) keep only the language.
-- When an HLS run starts at an offset, cues are moved earlier by `actual_offset_ms`; cues that end before the run are dropped (`SubtitleMarkup::shiftWebVtt`, trial: `poc:subtitle … --offset <ms>`). In browser playback this leaves cues 83–104 ms early (see P4 below). Whether the cues are moved by the server or the player, and whether the run's first video timestamp is also subtracted, is open until the player and subtitle delivery exist (T6.2, T6.4). Cast **(validate, T1.7)**.
+- Delivery: `/stream/{token}/subtitles/{id}.vtt` serves the cached WebVTT in **source time**. PHP-FPM only queues a `convert_subtitle` job (when the subtitle is chosen at creation, or first requested) and answers `503` with `Retry-After` until a worker has converted it; a failed conversion answers `404` and is tried again when a new session chooses that subtitle. A source changed on disk is picked up at that moment too.
+- When an HLS run starts at an offset, the player moves cues earlier by `actual_offset_ms` (status request) and drops cues that end before the run, as `SubtitleMarkup::shiftWebVtt` does (trial: `poc:subtitle … --offset <ms>`). In browser playback this leaves cues 83–104 ms early (see P4 below). Whether the run's first video timestamp is also subtracted is open until the player exists (T6.4). Cast **(validate, T1.7)**.
 - The web player supports a manual delay adjustment.
 
 Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):

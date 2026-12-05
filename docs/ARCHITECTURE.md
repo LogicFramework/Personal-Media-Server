@@ -50,7 +50,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |
-| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Library, Catalog, Activity |
+| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
 | `Admin` | Administration UI and the health check (`pms:doctor`); calls other modules' services | all |
 | `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
 
@@ -74,7 +74,7 @@ Rules:
 
 **Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell and refuses to run outside the CLI.
 
-**Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. See [STREAMING](STREAMING.md).
+**Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. Whether the account may still play the file is asked of `Library` (`PlayableFiles`) on every request. Subtitles are converted by the `convert_subtitle` job. See [STREAMING](STREAMING.md).
 
 **Metadata (`Metadata` module):** callers use `MetadataProvider`; every record carries `fetchedAt` for the six-month limit (MET-04).
 

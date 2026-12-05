@@ -64,7 +64,7 @@ HLS trial: add `--mode remux` or `--mode audio` (and optionally `--audio <stream
 
 The Compose project is named `pms`. A second checkout (for example a Git worktree) must set its own project name with `-p`, or its commands act on the containers of the first one.
 
-Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a playback URL, and `php spark poc:revoke <id>` withdraws it.
+Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a playback URL, and `php spark poc:revoke <id>` withdraws it (any session, also those of accounts). Scanned files are played through `POST /api/v1/playback` ([API](API.md#playback)). Subtitles need a running worker, which reads the media and writes WebVTT into `pms.cachePath`; the `convert_subtitle` job can read a whole video file and take minutes.
 
 | Service | Contents |
 |---|---|

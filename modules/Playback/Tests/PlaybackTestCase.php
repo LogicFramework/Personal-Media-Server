@@ -19,7 +19,8 @@ abstract class PlaybackTestCase extends CIUnitTestCase
 {
     use DatabaseTestTrait;
 
-    protected $namespace = 'Modules\Playback';
+    // Sessions refer to accounts, profiles and media files.
+    protected $namespace;
     protected $refresh   = true;
     protected string $base;
     protected string $root;
