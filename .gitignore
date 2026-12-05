@@ -30,7 +30,13 @@ __pycache__/
 /compose.override.yaml
 .phpunit.cache/
 .phpunit.result.cache
-.claude/settings.local.json
+
+# AI assistant instructions and settings stay local
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.claude/
 
 # Editors and OS
 .idea/
