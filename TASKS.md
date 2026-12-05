@@ -43,7 +43,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
   *Status 2026-12-05:* `pms:doctor` built and tested; in Docker no check fails (warnings: `zend.exception_ignore_args`, `pg_trgm` and `unaccent` not created; TMDB skipped without a token). Open: run on the server, a run with a real TMDB token, aaPanel templates.
 - [ ] **T2.8** Interface design ([UI-UX](docs/UI-UX.md)): theme, icons, navigation, restyled account pages, English and Romanian, and components shown with sample data under `/preview`. **AC:** every UI string exists in both languages; preview off by default and behind sign-in; usable at 360 px and by keyboard.
-  *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review.
+  *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review. Library pages and 404 restyled later: checked at 360 px and 1280 px (dark theme; library list and new-library form also light).
 
 ## Phase 3 — Library
 

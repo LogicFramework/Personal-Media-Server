@@ -6,11 +6,12 @@ $password = static fn (string $prefix): string => $needsPassword
     ? view('Modules\Library\Views\libraries\password', ['prefix' => $prefix], ['saveData' => false])
     : '';
 ?>
-<div class="pms-narrow">
-    <a class="btn btn-link px-0" href="/libraries"><?= icon('back') ?> <?= esc(lang('Library.web.title')) ?></a>
-    <h1 class="h3"><?= esc(lang('Library.web.access')) ?></h1>
-    <p class="text-body-secondary"><?= esc(lang('Library.web.accessHelp')) ?></p>
+<a class="pms-back" href="/libraries"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Library.web.title')) ?></a>
+<h1 class="h3"><?= esc(lang('Library.web.access')) ?></h1>
+<p class="text-body-secondary"><?= esc(lang('Library.web.accessHelp')) ?></p>
 
+<div class="row g-3 align-items-start">
+<div class="col-lg-6">
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Library.web.grants')) ?></h2>
         <?php if ($grants === []): ?>
@@ -19,8 +20,13 @@ $password = static fn (string $prefix): string => $needsPassword
         <ul class="list-group list-group-flush">
             <?php foreach ($grants as $grant): ?>
                 <li class="list-group-item px-0">
-                    <strong class="d-block" dir="auto"><?= esc($usernames[$grant->userId] ?? '') ?></strong>
-                    <span class="d-block text-break" dir="ltr"><?= esc($grant->label()) ?></span>
+                    <span class="pms-folder-row">
+                        <?= icon('folder') ?>
+                        <span>
+                            <strong class="d-block" dir="auto"><?= esc($usernames[$grant->userId] ?? '') ?></strong>
+                            <span class="d-block small text-body-secondary text-break" dir="ltr"><?= esc($grant->label()) ?></span>
+                        </span>
+                    </span>
                     <details>
                         <summary class="small text-danger"><?= esc(lang('Library.web.revoke')) ?></summary>
                         <form method="post" action="/admin/folders/<?= $grant->id ?>/delete" class="mt-2">
@@ -34,7 +40,9 @@ $password = static fn (string $prefix): string => $needsPassword
             <?php endforeach ?>
         </ul>
     </section>
+</div>
 
+<div class="col-lg-6">
     <section class="pms-panel">
         <h2 class="h5"><?= esc(lang('Library.web.grant')) ?></h2>
         <?php if ($members === []): ?>
@@ -60,5 +68,6 @@ $password = static fn (string $prefix): string => $needsPassword
             <?php endif ?>
         <?php endif ?>
     </section>
+</div>
 </div>
 <?= $this->endSection() ?>

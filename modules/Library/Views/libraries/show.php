@@ -10,34 +10,42 @@ $password = static fn (string $prefix): string => $needsPassword
     ? view('Modules\Library\Views\libraries\password', ['prefix' => $prefix], ['saveData' => false])
     : '';
 ?>
-<a class="btn btn-link px-0" href="/libraries"><?= icon('back') ?> <?= esc(lang('Library.web.title')) ?></a>
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0 me-auto text-break" dir="auto"><?= esc($library->name) ?></h1>
-    <span class="badge text-bg-secondary"><?= esc(lang('Library.web.kinds.' . $library->kind->value)) ?></span>
+<a class="pms-back" href="/libraries"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Library.web.title')) ?></a>
+<div class="pms-page-head">
+    <span class="pms-symbol"><?= icon($library->kind->value === 'shows' ? 'tv' : 'movie') ?></span>
+    <div>
+        <h1 class="h3 mb-0 text-break" dir="auto"><?= esc($library->name) ?></h1>
+        <p class="small text-body-secondary mb-0">
+            <?= esc(isset($owners[$library->ownerUserId]) ? lang('Library.web.ownedBy', [$owners[$library->ownerUserId]]) : lang('Library.web.serverLibrary')) ?>
+        </p>
+    </div>
+    <span class="pms-tag"><?= esc(lang('Library.web.kinds.' . $library->kind->value)) ?></span>
     <?php if (! $library->enabled): ?>
-        <span class="badge text-bg-warning"><?= esc(lang('Library.web.disabled')) ?></span>
+        <span class="pms-tag pms-tag-warning"><?= esc(lang('Library.web.disabled')) ?></span>
     <?php endif ?>
 </div>
-<p class="text-body-secondary">
-    <?= esc(isset($owners[$library->ownerUserId]) ? lang('Library.web.ownedBy', [$owners[$library->ownerUserId]]) : lang('Library.web.serverLibrary')) ?>
-</p>
 
+<div class="row g-3 align-items-start">
+<div class="<?= $manages ? 'col-lg-7' : 'col-12' ?>">
 <section class="pms-panel mb-3">
     <h2 class="h5"><?= esc(lang('Library.web.files')) ?></h2>
-    <p class="mb-2">
+    <dl class="pms-stats">
         <?php foreach (['present', 'missing', 'error'] as $status): ?>
-            <span class="me-3"><?= esc(lang('Library.web.statuses.' . $status)) ?> <strong><?= (int) ($counts[$status] ?? 0) ?></strong></span>
+            <div class="<?= $status !== 'present' && ($counts[$status] ?? 0) > 0 ? 'pms-attention' : '' ?>">
+                <dt><?= esc(lang('Library.web.statuses.' . $status)) ?></dt>
+                <dd><?= (int) ($counts[$status] ?? 0) ?></dd>
+            </div>
         <?php endforeach ?>
-    </p>
+    </dl>
     <?php if ($overview['scanning']): ?>
-        <p class="text-info" role="status"><?= esc(lang('Library.web.scanning')) ?></p>
+        <p class="alert alert-info" role="status"><?= esc(lang('Library.web.scanning')) ?></p>
     <?php elseif ($run !== null): ?>
         <p class="small text-body-secondary">
             <?= esc(lang('Library.web.lastScan')) ?>
             <span dir="ltr"><?= esc(substr((string) $run['started_at'], 0, 16)) ?></span>
             <?= esc(lang('Library.web.runs.' . $run['status'])) ?>
             <?php if ($manages && (string) $run['message'] !== ''): ?>
-                <span class="d-block text-break" dir="auto"><?= esc((string) $run['message']) ?></span>
+                <span class="pms-log text-break" dir="auto" tabindex="0"><?= esc((string) $run['message']) ?></span>
             <?php endif ?>
         </p>
     <?php else: ?>
@@ -61,7 +69,7 @@ $password = static fn (string $prefix): string => $needsPassword
                 <li class="list-group-item d-flex gap-2 px-0">
                     <span class="me-auto text-break" dir="auto"><?= esc($file['relative_path']) ?></span>
                     <?php if ($file['status'] !== 'present'): ?>
-                        <span class="badge text-bg-warning align-self-start"><?= esc(lang('Library.web.statuses.' . $file['status'])) ?></span>
+                        <span class="pms-tag pms-tag-warning align-self-start"><?= esc(lang('Library.web.statuses.' . $file['status'])) ?></span>
                     <?php endif ?>
                 </li>
             <?php endforeach ?>
@@ -83,14 +91,16 @@ $password = static fn (string $prefix): string => $needsPassword
         </details>
     <?php endif ?>
 </section>
+</div>
 
 <?php if ($manages): ?>
+<div class="col-lg-5">
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Library.web.folders')) ?></h2>
         <ul class="list-group list-group-flush mb-3">
             <?php foreach ($overview['folders'] as $folder): ?>
                 <li class="list-group-item px-0">
-                    <span class="d-block text-break" dir="ltr"><?= esc($folder->label()) ?></span>
+                    <span class="pms-folder-row"><?= icon('folder') ?><span class="text-break" dir="ltr"><?= esc($folder->label()) ?></span></span>
                     <details>
                         <summary class="small text-danger"><?= esc(lang('Library.web.removeFolder')) ?></summary>
                         <form method="post" action="<?= $base ?>/folders/<?= $folder->id ?>/delete" class="mt-2">
@@ -111,7 +121,7 @@ $password = static fn (string $prefix): string => $needsPassword
                 </li>
             <?php endforeach ?>
         </ul>
-        <a class="btn btn-quiet" href="<?= $base ?>/folders/new"><?= icon('plus') ?> <?= esc(lang('Library.web.addFolder')) ?></a>
+        <a class="btn btn-quiet" href="<?= $base ?>/folders/new"><?= icon('plus') ?><?= esc(lang('Library.web.addFolder')) ?></a>
     </section>
 
     <section class="pms-panel mb-3">
@@ -158,9 +168,9 @@ $password = static fn (string $prefix): string => $needsPassword
         </form>
     </section>
 
-    <details class="mb-3">
+    <details class="pms-panel pms-danger mb-3">
         <summary class="text-danger"><?= esc(lang('Library.web.delete')) ?></summary>
-        <form method="post" action="<?= $base ?>/delete" class="pms-panel mt-2">
+        <form method="post" action="<?= $base ?>/delete" class="mt-3">
             <?= csrf_field() ?>
             <p><?= esc(lang('Library.web.deleteWarning')) ?></p>
             <?= $password('delete') ?>
@@ -171,5 +181,7 @@ $password = static fn (string $prefix): string => $needsPassword
             <button class="btn btn-danger" type="submit"><?= esc(lang('Library.web.delete')) ?></button>
         </form>
     </details>
+</div>
 <?php endif ?>
+</div>
 <?= $this->endSection() ?>
