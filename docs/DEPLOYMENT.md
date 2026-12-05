@@ -60,6 +60,8 @@ pms.cachePath = '/path/to/cache'
 
 Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
 
+Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`). A panel's own `expires` rule for `.js` and `.css` adds a second `Cache-Control` header beside ours; `no-cache` should still win, but remove such rules if the panel allows it **(validate under aaPanel)**.
+
 ## Docker Compose (development)
 
 Setup:
