@@ -112,7 +112,7 @@ final class RuntimeChecksTest extends HealthTestCase
         $results = (new GuessItCheck($processes, '/opt/python', ROOTPATH . 'tools/guessit_batch.py'))->run();
 
         $this->assertSame(
-            ['GuessIt' => Status::Ok, lang('Admin.doctor.guessit.script') => Status::Ok],
+            ['GuessIt' => Status::Ok, (string) lang('Admin.doctor.guessit.script') => Status::Ok],
             $this->statuses($results),
         );
         $this->assertSame(['/opt/python', '-I', '-B', '-c'], array_slice($processes->calls[0]['command'], 0, 4));
@@ -130,7 +130,7 @@ final class RuntimeChecksTest extends HealthTestCase
         $results = (new GuessItCheck($processes, '/opt/python', '/nowhere/guessit_batch.py'))->run();
 
         $this->assertSame(
-            ['GuessIt' => Status::Failed, lang('Admin.doctor.guessit.script') => Status::Failed],
+            ['GuessIt' => Status::Failed, (string) lang('Admin.doctor.guessit.script') => Status::Failed],
             $this->statuses($results),
         );
         $this->assertStringContainsString("No module named 'guessit'", $this->text($results));

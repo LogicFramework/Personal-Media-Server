@@ -15,14 +15,16 @@ final class LinkingTest extends CatalogTestCase
 {
     public function testMoviesWithVersionsAndParts(): void
     {
-        foreach ([
+        foreach (
+            [
             'The Glass Harbor (2014)/The.Glass.Harbor.2014.1080p.mkv',
             'The Glass Harbor (2014)/The.Glass.Harbor.2014.720p.mkv',
             'Long Voyage (1999) cd1.avi',
             'Long Voyage (1999) cd2.avi',
             'Northbound (2003).mkv',
             'Northbound (2021).mkv',
-        ] as $file) {
+            ] as $file
+        ) {
             $this->file('movies/' . $file);
         }
 
@@ -42,12 +44,14 @@ final class LinkingTest extends CatalogTestCase
 
     public function testShowsSeasonsSpecialsAndMultiEpisodeFiles(): void
     {
-        foreach ([
+        foreach (
+            [
             'Quiet Orchard/Season 1/Quiet Orchard - S01E01E02.mkv',
             'Quiet Orchard/Season 1/Quiet Orchard - S01E03 - The Well.mkv',
             'Quiet Orchard/Season 2/Quiet Orchard - S02E01.mkv',
             'Quiet Orchard/Specials/Quiet Orchard - S00E01.mkv',
-        ] as $file) {
+            ] as $file
+        ) {
             $this->file('tv/' . $file);
         }
 

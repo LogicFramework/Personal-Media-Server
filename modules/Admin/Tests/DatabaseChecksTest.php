@@ -63,7 +63,7 @@ final class DatabaseChecksTest extends HealthTestCase
     {
         $results = (new DatabaseCheck(static fn () => throw new DatabaseException('password=hunter2-secret')))->run();
 
-        $this->assertSame([lang('Admin.doctor.database.connection') => Status::Failed], $this->statuses($results));
+        $this->assertSame([(string) lang('Admin.doctor.database.connection') => Status::Failed], $this->statuses($results));
         $this->assertStringNotContainsString('hunter2', $this->text($results));
     }
 

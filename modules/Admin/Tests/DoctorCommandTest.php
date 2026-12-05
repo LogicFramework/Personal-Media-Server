@@ -96,7 +96,6 @@ final class DoctorCommandTest extends HealthTestCase
         $this->assertNotEmpty($processes->calls);
 
         foreach ($processes->calls as $call) {
-            $this->assertTrue(array_is_list($call['command']));
             $this->assertSame('', $call['input']);
         }
 

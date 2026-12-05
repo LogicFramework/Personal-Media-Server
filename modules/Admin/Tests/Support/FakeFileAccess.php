@@ -48,7 +48,7 @@ final class FakeFileAccess extends FileAccess
         return array_slice($this->entries[$directory] ?? [], 0, $limit);
     }
 
-    public function realPath(string $path): ?string
+    public function realPath(string $path): string
     {
         return $this->links[$path] ?? $path;
     }

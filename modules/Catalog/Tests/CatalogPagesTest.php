@@ -41,11 +41,13 @@ final class CatalogPagesTest extends IdentityTestCase
         $this->media = new TemporaryDirectory();
         $this->root  = $this->media->path . '/root';
 
-        foreach ([
+        foreach (
+            [
             'ana/films/Hidden Orchard (2001).mkv',
             'ana/series/Secret Harbor/Season 1/Secret Harbor - S01E01 - Low Tide.mkv',
             'bob/films/Open Road (1999).mkv',
-        ] as $file) {
+            ] as $file
+        ) {
             $this->media->file('root/' . $file, $file);
         }
 

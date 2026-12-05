@@ -69,7 +69,7 @@ final class FilesystemChecksTest extends HealthTestCase
 
         $results = (new MediaRootsCheck($files, 'main:/media/main/'))->run();
 
-        $this->assertSame([lang('Admin.doctor.media.root', ['main']) => Status::Ok], $this->statuses($results));
+        $this->assertSame([(string) lang('Admin.doctor.media.root', ['main']) => Status::Ok], $this->statuses($results));
     }
 
     public function testFailsForMissingUnreadableAndWritableMediaRoots(): void
