@@ -10,6 +10,7 @@ compose.yaml  .env.example
 docker/php/                          # development image
 docker/nginx/                        # development server block and paths
 deploy/nginx/                        # shared includes
+deploy/backup/                       # backup and restore script, Compose services
 tools/                               # requirements.txt, guessit_batch.py
 deploy/aapanel/                      # planned: supervisor and cron templates
 ```
@@ -190,7 +191,84 @@ Back up → fetch release → `composer install --no-dev` → `php spark migrate
 
 ## Backups
 
-Nightly `pg_dump`, `.env` (stored securely) and uploaded avatars. Cache and downloaded artwork can be rebuilt. Test a restore before 1.0. PMS never backs up or touches media.
+`deploy/backup/pms-backup.sh` does backup, verification and restore, in Docker and natively. PMS never backs up or touches media.
+
+| Saved | Contents |
+|---|---|
+| `database.dump` | `pg_dump` custom format: accounts, profiles, PIN hashes, settings, jobs, audit events and every later table |
+| `uploads.tar.gz` | `writable/uploads` (uploaded avatars and other files that cannot be rebuilt; anything new of that kind belongs there) |
+| `config.tar.gz` | `.env` (including `encryption.key`), `compose.override.yaml` if present, and the files in `PMS_BACKUP_EXTRA_FILES` |
+| `manifest.txt`, `SHA256SUMS` | Format, time, PostgreSQL version, applied migrations, checksums |
+
+Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, application code (it comes from the release), and the rows of `ci_sessions` and `playback_sessions`, so a restore cannot revive a sign-in or playback grant that ended after the backup. Everyone signs in again. Other changes made after the backup are lost too, including password and PIN changes: the old ones apply again.
+
+- Each backup is a directory `pms-<UTC time>` inside `PMS_BACKUP_PATH`. It appears under that name only when complete and checked. The newest 14 are kept (`PMS_BACKUP_KEEP`; 0 keeps all).
+- The folder must exist. The script refuses one inside a media root (`pms.mediaRoots`, also through symlinks or another mount) or inside the application directory.
+- **A backup is as secret as the server.** It is not encrypted. Directories and files are created for their owner only; keep the folder away from web roots, shares and repositories, and encrypt copies that leave the machine. Without `.env` a restored installation cannot decrypt values encrypted with the old `encryption.key`.
+- Copy backups to another disk or machine; PMS does not do that.
+
+### Docker
+
+Set `PMS_BACKUP_PATH` (in `.env` or the shell) to an existing folder outside the repository and the media folder. The extra Compose file adds one-off `backup` and `restore` services based on the database image. Use the same `-p` project name as for the stack, if any.
+
+```
+docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup
+docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup verify /backup/pms-<time>
+```
+
+Restore (stop everything that uses the database, `worker` and `scheduler` too where present):
+
+```
+docker compose stop nginx php streamer
+docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm restore /backup/pms-<time> --yes --replace
+docker compose up -d --wait
+docker compose exec -u www-data php php spark migrate --all
+```
+
+- On a new machine, first take `.env` out of `config.tar.gz` (`tar -xzf config.tar.gz` in a private folder), place it in the repository root, then `docker compose up -d --wait db php` to create the database and volumes. `--replace` is not needed for an empty database.
+- Docker Desktop **creates** a missing `PMS_BACKUP_PATH` folder instead of failing, so check the spelling: a new path under the media folder would leave an empty directory there (the script still writes nothing into it). Linux Docker Engine should refuse a missing folder **(validate)**.
+- On Windows the owner-only file modes do not restrict other Windows users; restrict the folder itself.
+- The services protect the media root `main`. A media root added only in `compose.override.yaml` must also be added to `pms_mediaRoots` and mounted in `compose.backup.yaml`.
+
+### Native (aaPanel)
+
+Not yet run on a server **(validate)**. Needs `sh`, GNU coreutils and tar, and `pg_dump`, `pg_restore` and `psql` at least as new as the server; if they are not on `PATH`, set `PMS_PG_BIN` (aaPanel probably uses `/www/server/pgsql/bin`). The database settings and media roots are read from `.env`.
+
+Create the folder once, then add a nightly cron or aaPanel scheduled task for `root`:
+
+```
+install -d -m 700 /www/backup/pms
+PMS_BACKUP_PATH=/www/backup/pms PMS_BACKUP_EXTRA_FILES=/path/to/pms-paths.conf sh /www/wwwroot/pms/deploy/backup/pms-backup.sh backup
+```
+
+List in `PMS_BACKUP_EXTRA_FILES` (colon separated) the hand-written files outside the application: the Nginx site configuration and media paths file, supervisor or systemd units. Make sure a failed run is noticed; the script exits non-zero.
+
+Restore: stop the site (PHP-FPM), worker, scheduler and streamer, then
+
+```
+sh /www/wwwroot/pms/deploy/backup/pms-backup.sh restore /www/backup/pms/pms-<time> --yes --replace
+php spark migrate --all
+```
+
+For a new server: install as in [aaPanel](#aapanel-production) up to the empty database and its extensions, deploy the code, take `.env` and the other files out of `config.tar.gz` and put them in place by hand (the script never overwrites configuration), restore, migrate, start. Run the restore as `root` or the web user, and check that the web user owns `writable/uploads`.
+
+### What restore does
+
+1. Checks the files and checksums. Checksums detect damage, not deliberate changes: restore only backups you trust.
+2. Refuses without `--yes`, while other connections to the database exist, or on a non-empty database without `--replace`.
+3. Loads the database in one transaction; `--replace` first drops the application's objects in `public` (extensions stay). On any error nothing changes.
+4. Puts the saved uploads in place and keeps the former ones as `writable/uploads.before-restore-<time>`; delete that directory after checking.
+
+To roll back a failed update, check out the code the backup was made with (see the migrations in `manifest.txt`), then restore with `--replace`.
+
+### Rehearsals
+
+| Date | Environment | Result |
+|---|---|---|
+| 2026-12-05 | Docker Desktop 29.10.1 on Windows, PostgreSQL 18.7 | Backup, `down -v`, restore into new volumes: all table contents equal except the omitted sessions; uploaded test file identical and writable by the web user; sign-in and PIN profile selection work. `--replace` over changed data: equal again. Unprivileged database owner: backup and restore work. Forced error after the drops: rolled back, data and uploads unchanged. Refused: running stack, missing `--replace` or `--yes`, damaged copy, folder under the media or repository folder (also with different letter case). Native-style run reading a quoted `.env`: backup works |
+| — | aaPanel server | Open |
+
+The uploaded file was placed by hand: avatar upload does not exist yet. The data set was tiny, so timing says nothing about a real library.
 
 ## Capacity notes
 

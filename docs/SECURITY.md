@@ -63,6 +63,7 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
 - `.env` outside version control; `.env.example` holds placeholders only.
 - TMDB credentials stay server side.
 - Encryption key generated per installation; file permissions `600`/`640`.
+- Backups hold password and PIN hashes, history and `.env`: unencrypted, owner-only, never under a media root or the application directory. Restores omit sessions and playback grants ([DEPLOYMENT](DEPLOYMENT.md#backups)).
 
 ## Privacy and indexing
 

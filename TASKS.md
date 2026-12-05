@@ -93,6 +93,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T8.1** Admin pages: jobs, streams, users, settings, health (ADM-01 to ADM-05).
   **AC:** every action authorized and audited.
 - [ ] **T8.2** Backup and restore procedure. **AC:** restore rehearsed.
+  *Status 2026-12-05:* built ahead (`deploy/backup/`, [DEPLOYMENT](docs/DEPLOYMENT.md#backups)); restore rehearsed in Docker, script safety tests pass. Open: backup and restore on the aaPanel server.
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.
 - [ ] **T8.4** Security review and dependency/license audit. **AC:** no open high findings.
 - [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.
