@@ -21,6 +21,9 @@ use Throwable;
  */
 final class Worker
 {
+    /** Application name of the worker's own database connection, by which it can be found. */
+    public const CONNECTION_NAME = 'pms-jobs-worker';
+
     /**
      * @param BaseConnection $handlerConnection the connection handlers work on, cleaned up after each job
      */
