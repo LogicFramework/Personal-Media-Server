@@ -21,6 +21,7 @@ use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
 use Modules\Library\Scan\LibraryScanner;
+use Modules\Library\Services\FileMatching;
 use Modules\Library\Services\LibraryAccess;
 use Modules\Library\Services\LibraryService;
 use Modules\Library\Subtitles\ExternalSubtitleFinder;
@@ -87,6 +88,15 @@ class Services extends BaseService
             new MediaRoots(config(Pms::class)->mediaRoots),
             service('jobQueue'),
         );
+    }
+
+    public static function fileMatching(bool $getShared = true): FileMatching
+    {
+        if ($getShared) {
+            return static::getSharedInstance('fileMatching');
+        }
+
+        return new FileMatching(new MediaFileRepository(Database::connect()), new GuessItResultMapper());
     }
 
     public static function libraryAccess(bool $getShared = true): LibraryAccess

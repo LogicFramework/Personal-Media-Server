@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Catalog\Tests;
+
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Shield\Entities\User;
+use Config\Pms;
+use Config\Services;
+use Modules\Identity\Services\AccountService;
+use Modules\Identity\Tests\Support\IdentityTestCase;
+use Modules\Library\Recognition\LibraryKind;
+use Modules\Library\Scan\ScanKind;
+use Modules\Library\Services\Library;
+use Modules\Library\Tests\Support\FakeProber;
+use Modules\Library\Tests\Support\TemporaryDirectory;
+
+/**
+ * The movie, show and title pages: an account sees only what its libraries hold
+ * (LIB-11, LIB-13).
+ *
+ * @internal
+ */
+final class CatalogPagesTest extends IdentityTestCase
+{
+    private TemporaryDirectory $media;
+    private string $root;
+    private User $admin;
+    private User $ana;
+    private User $bob;
+    private Library $films;
+
+    /** @var array<int, int> profile id by account id */
+    private array $profileOf = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->media = new TemporaryDirectory();
+        $this->root  = $this->media->path . '/root';
+
+        foreach ([
+            'ana/films/Hidden Orchard (2001).mkv',
+            'ana/series/Secret Harbor/Season 1/Secret Harbor - S01E01 - Low Tide.mkv',
+            'bob/films/Open Road (1999).mkv',
+        ] as $file) {
+            $this->media->file('root/' . $file, $file);
+        }
+
+        config(Pms::class)->mediaRoots = 'main:' . $this->root;
+        $this->freshServices();
+        Services::injectMock('mediaProber', new FakeProber());
+
+        $this->admin = $this->createAccount('keeper', AccountService::ROLE_ADMIN);
+        $this->ana   = $this->createAccount('anamaria');
+        $this->bob   = $this->createAccount('bogdan');
+
+        foreach ([$this->admin, $this->ana, $this->bob] as $account) {
+            $this->profileOf[(int) $account->id] = $this->createProfile($account, 'Main')->id;
+        }
+
+        $this->films = $this->scanned($this->ana, 'Films', LibraryKind::Movies, 'ana/films');
+        $this->scanned($this->ana, 'Series', LibraryKind::Shows, 'ana/series');
+        $this->scanned($this->bob, 'Bobs', LibraryKind::Movies, 'bob/films');
+    }
+
+    protected function tearDown(): void
+    {
+        Services::resetSingle('mediaProber');
+        Services::resetSingle('libraryScanner');
+        $this->media->remove();
+
+        parent::tearDown();
+    }
+
+    protected function freshServices(): void
+    {
+        parent::freshServices();
+
+        foreach (['libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner'] as $name) {
+            Services::resetSingle($name);
+        }
+    }
+
+    public function testNobodyBrowsesWithoutSigningInAndChoosingAProfile(): void
+    {
+        $id = $this->titleId('Hidden Orchard');
+
+        foreach (['movies', 'shows', "titles/{$id}"] as $path) {
+            $this->visit($path)->assertRedirectTo(site_url('login'));
+        }
+
+        $this->actingAs($this->ana);
+        $this->visit("titles/{$id}")->assertRedirectTo(site_url('profiles'));
+    }
+
+    public function testListsAndPagesShowOnlyWhatTheAccountMaySee(): void
+    {
+        $this->signIn($this->ana);
+        $movies = $this->visit('movies');
+        $movies->assertSee('Hidden Orchard');
+        $movies->assertDontSee('Open Road');
+        $this->visit('shows')->assertSee('Secret Harbor');
+
+        $this->signIn($this->bob);
+        $movies = $this->visit('movies');
+        $movies->assertSee('Open Road');
+        $movies->assertDontSee('Hidden Orchard');
+        $this->visit('shows')->assertDontSee('Secret Harbor');
+
+        // The movie, the show, its season and its episode alike.
+        foreach ($this->privateIds() as $id) {
+            $this->assertNotFound("titles/{$id}");
+        }
+
+        $this->assertNotFound('titles/999999');
+        $this->assertNotFound('titles/99999999999999999999999');
+    }
+
+    public function testSharingShowsTheTitlesAndTakingItBackHidesThem(): void
+    {
+        $movie = $this->titleId('Hidden Orchard');
+        $this->db->table('library_shares')->insert(['library_id' => $this->films->id, 'user_id' => $this->bob->id]);
+        $this->signIn($this->bob);
+
+        $this->visit('movies')->assertSee('Hidden Orchard');
+        $this->visit("titles/{$movie}")->assertSee('Hidden Orchard (2001).mkv');
+        // Sharing one library shares no other.
+        $this->visit('shows')->assertDontSee('Secret Harbor');
+        $this->assertNotFound('titles/' . $this->titleId('Secret Harbor', 'show'));
+
+        // A disabled library disappears for those it is shared with.
+        $this->db->table('libraries')->where('id', $this->films->id)->update(['enabled' => false]);
+        $this->visit('movies')->assertDontSee('Hidden Orchard');
+        $this->assertNotFound("titles/{$movie}");
+
+        $this->db->table('libraries')->where('id', $this->films->id)->update(['enabled' => true]);
+        $this->db->table('library_shares')->truncate();
+        $this->assertNotFound("titles/{$movie}");
+
+        $this->db->table('libraries')->where('id', $this->films->id)->update(['shared_all' => true]);
+        $this->visit("titles/{$movie}")->assertStatus(200);
+    }
+
+    public function testAnAdministratorSeesEveryLibrary(): void
+    {
+        $this->signIn($this->admin);
+
+        $movies = $this->visit('movies');
+        $movies->assertSee('Hidden Orchard');
+        $movies->assertSee('Open Road');
+        $this->visit('titles/' . $this->titleId('Secret Harbor', 'show'))->assertSee('Low Tide');
+    }
+
+    public function testAShowPageListsEpisodesAndSeasonsAndEpisodesLeadToIt(): void
+    {
+        [, $show, $season, $episode] = $this->privateIds();
+        $this->signIn($this->ana);
+
+        $page = $this->visit("titles/{$show}");
+        $page->assertSee(lang('Catalog.season', [1]));
+        $page->assertSee(lang('Catalog.episode', [1]));
+        $page->assertSee('Low Tide');
+        // File names, not folders.
+        $page->assertDontSee('ana/series');
+        $page->assertDontSee('Season 1/');
+
+        foreach ([$season, $episode] as $id) {
+            $this->visit("titles/{$id}")->assertRedirectTo(site_url("titles/{$show}#season-1"));
+        }
+    }
+
+    public function testMissingFilesAreMarkedAndTitlesWithoutFilesAreNotShown(): void
+    {
+        $movie = $this->titleId('Hidden Orchard');
+        $this->db->table('media_files')->where('relative_path', 'Hidden Orchard (2001).mkv')
+            ->update(['status' => 'missing', 'missing_since' => '2026-01-01 00:00:00+00']);
+        $this->signIn($this->ana);
+
+        $this->visit('movies')->assertSee('Hidden Orchard');
+        $this->visit("titles/{$movie}")->assertSee(lang('Catalog.statuses.missing'));
+
+        service('libraries')->purgeMissing($this->films->id);
+
+        $this->visit('movies')->assertDontSee('Hidden Orchard');
+        $this->assertNotFound("titles/{$movie}");
+    }
+
+    public function testNamesAreEscaped(): void
+    {
+        $id = $this->titleId('Hidden Orchard');
+        $this->db->table('titles')->where('id', $id)->update(['name' => '<img src=x onerror=alert(1)>']);
+        $this->signIn($this->ana);
+
+        foreach (['movies', "titles/{$id}"] as $path) {
+            $body = (string) $this->visit($path)->response()->getBody();
+            $this->assertStringNotContainsString('<img src=x', $body);
+            $this->assertStringContainsString('&lt;img src=x', $body);
+        }
+    }
+
+    public function testLongListsArePaged(): void
+    {
+        for ($i = 1; $i <= 65; $i++) {
+            $name = sprintf('Zeta %03d', $i);
+            touch($this->media->file("root/ana/films/{$name} (2000).mkv", $name), time() - 3600);
+        }
+
+        $this->scan($this->films);
+        $this->signIn($this->ana);
+
+        $first = $this->visit('movies');
+        $first->assertSee('Hidden Orchard');
+        $first->assertDontSee('Zeta 065');
+        $this->send('GET', 'movies', ['page' => '2'])->assertSee('Zeta 065');
+        $this->send('GET', 'movies', ['page' => '900'])->assertSee('Zeta 065');
+        $this->send('GET', 'movies', ['page' => ['x']])->assertSee('Hidden Orchard');
+    }
+
+    public function testThePagesSpeakRomanian(): void
+    {
+        $this->signIn($this->ana);
+        $profile = $this->profileOf[(int) $this->ana->id];
+        $this->submit("profiles/{$profile}", ['name' => 'Main', 'avatar' => 'fox', 'locale' => 'ro']);
+
+        $this->visit('titles/' . $this->titleId('Secret Harbor', 'show'))->assertSee('Sezonul 1');
+
+        $keys = static fn (string $locale): array => require ROOTPATH . "modules/Catalog/Language/{$locale}/Catalog.php";
+        $this->assertSame(array_keys($keys('en')), array_keys($keys('ro')));
+        $this->assertSame(array_keys($keys('en')['statuses']), array_keys($keys('ro')['statuses']));
+    }
+
+    private function scanned(User $owner, string $name, LibraryKind $kind, string $folder): Library
+    {
+        $library = service('libraries')->create($name, $kind, null, (int) $owner->id);
+        service('libraries')->addFolder($library->id, 'main', $folder);
+        $this->scan($library);
+
+        return $library;
+    }
+
+    private function scan(Library $library): void
+    {
+        service('libraryScanner')->scan($library->id, ScanKind::Incremental);
+        service('catalogLinker')->linkLibrary($library->id);
+    }
+
+    private function signIn(User $account): void
+    {
+        $this->actingAs($account);
+        $this->submit('/profiles/' . $this->profileOf[(int) $account->id] . '/select');
+    }
+
+    private function titleId(string $name, string $kind = 'movie'): int
+    {
+        $row = $this->db->table('titles')->where(['name' => $name, 'kind' => $kind])->get()->getRowArray();
+        $this->assertNotNull($row, "No {$kind} named {$name}.");
+
+        return (int) $row['id'];
+    }
+
+    /**
+     * @return array{int, int, int, int} Ana's movie, show, season and episode
+     */
+    private function privateIds(): array
+    {
+        $id = fn (string $kind): int => (int) $this->db->table('titles')->where('kind', $kind)->get()->getRowArray()['id'];
+
+        return [$this->titleId('Hidden Orchard'), $id('show'), $id('season'), $id('episode')];
+    }
+
+    private function assertNotFound(string $path): void
+    {
+        try {
+            $this->visit($path)->assertStatus(404);
+        } catch (PageNotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+    }
+}

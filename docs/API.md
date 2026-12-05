@@ -34,6 +34,8 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 ## Catalog
 
+Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. The endpoints below are not built yet.
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/v1/libraries` | profile | Visible libraries |

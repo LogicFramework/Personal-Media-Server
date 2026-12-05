@@ -103,7 +103,7 @@ Scan rules (`modules/Library`):
 
 - A file is unchanged when path, size and modification time (whole seconds) match. An incremental scan does not read it again unless probing or recognition is unfinished (`probed_at` or `parsed` null). External subtitles are listed for every present file.
 - Nothing is deleted by a scan. A file not found becomes `missing`. A folder that cannot be resolved or listed, or that holds no video although entries exist, is left untouched; so are entries below a sub-folder or link that cannot be examined. `library:scan --accept-empty` confirms that a folder was emptied on purpose.
-- `fingerprint` is the size plus a SHA-256 of the first and last 64 KiB; empty files have none. A missing file and a new one with the same fingerprint in the same library are one moved file when that is unambiguous (one on each side, or equal file names): the row keeps its id and `parsed` is read again. Moves between libraries are not detected.
+- `fingerprint` is the size plus a SHA-256 of the first and last 64 KiB; empty files have none. A missing file and a new one with the same fingerprint in the same library are one moved file when that is unambiguous (one on each side, or equal file names): the row keeps its id, `parsed` is read again and the row returns to `pending` for the catalog, unless it is `manual` or `ignored`. Moves between libraries are not detected.
 - A file FFprobe cannot read gets `status` `error` and `last_error`; it is read again when it changes, in a full scan, or, if it could not even be opened, in the next scan.
 - Entries are removed only on request: purging missing files, or removing a folder or library with `--delete-entries`.
 
@@ -115,8 +115,9 @@ Scan rules (`modules/Library`):
 |---|---|---|
 | kind | text | `movie`, `show`, `season`, `episode` |
 | parent_id | FK titles null | season → show, episode → season; cascade |
-| library_id | FK libraries null | set on movies and shows |
-| name, sort_name, search_name, original_name | text | `search_name` is unaccented and lowercased |
+| library_id | FK libraries null | set on movies and shows; cascade |
+| match_key | text null | movies and shows: the recognized name reduced as for `search_name`; unique per library, kind and year; metadata does not change it |
+| name, sort_name, search_name, original_name | text | `search_name` is unaccented and lowercased; `name` is empty for seasons and for unnamed episodes |
 | season_number, episode_number | int null | |
 | year | smallint null | |
 | release_date | date null | |
@@ -130,9 +131,20 @@ Scan rules (`modules/Library`):
 | metadata_fetched_at | timestamptz null | drives the six-month refresh |
 | added_at | timestamptz | |
 
+Created so far: everything up to `year`, `match_locked` and `added_at`; `original_name`, the other metadata columns, the TMDB constraint, the trigram index and the remaining tables below arrive with `Metadata` and search.
+
 Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `season_number`) for seasons; unique (`parent_id`, `episode_number`) for episodes; unique (`library_id`, `kind`, `tmdb_id`) for movies and shows. Indexes: GIN trigram on `search_name`; (`kind`, `sort_name`); (`kind`, `added_at`); `parent_id`.
 
 **title_files**: `title_id` (cascade), `media_file_id` (cascade), `part_number` default 1, `version_label` null. Primary key (`title_id`, `media_file_id`). Supports multi-episode files, multi-part movies and multiple versions.
+
+#### Catalog linking rules
+
+- Only files with `match_status` `pending` and a stored `parsed` are linked; all other links survive every scan, full ones included.
+- `matched`: linked from the name (`match_confidence` 1). `review`: the season was assumed to be 1 (linked, confidence 0.5), or the name is not recognized (nothing linked, earlier links kept, no confidence). `manual` and `ignored` are never changed. The state is about the link between file and title, not about TMDB.
+- A movie is found by library, reduced name and year. A show too, except that a file without a year joins the only show of that name, and the first year seen is given to a show that had none.
+- A multi-episode file is linked to each of its episodes. `part_number` comes from the part or disc marker; `version_label` from edition and screen size.
+- A renamed file is read again. If it was the only file of its movie and no movie has the new name and year, the title is renamed and keeps its id; otherwise the link moves to the other movie or episode.
+- Linking never deletes titles. A title without files (after a purge or a rename) is not shown and takes files back under the same name; it goes with its library.
 
 **genres** (`tmdb_id`, `name`), **title_genres**.
 

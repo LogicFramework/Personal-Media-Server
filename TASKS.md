@@ -50,10 +50,10 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
 - [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
-  Done: moved files keep their `media_files` id within a library (tested). Remaining: prove progress survives once `playback_progress` and `title_files` exist (T6.5, T3.6).
+  Done: moved files keep their `media_files` id within a library, and a renamed movie file keeps its title (tested). Remaining: prove progress survives once `playback_progress` exists (T6.5); a renamed show folder or episode file moves to other titles.
 - [x] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
-- [ ] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
-  Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. `parsed` is stored by the scan (T3.2). Remaining: creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
+- [x] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
+  `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names; `parsed` is stored by the scan (T3.2). The `Catalog` module creates and links movies, shows, seasons, episodes and `title_files` (multi-episode files, parts, versions) and flags assumed or unrecognized names for review.
 - [x] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
   External files and embedded streams are stored as `subtitles` rows during a scan.
 - [x] **T3.8** Libraries per account, managed in the web interface (LIB-11/12/13). **AC:** another account cannot see or change a private library; an account cannot reach folders it was not given, also through links.
@@ -73,6 +73,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T5.1** Lists and grid, sort, filters, pagination (BRW-03/04/06). **AC:** NFR-04 met with 20,000 seeded files.
 - [ ] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
 - [ ] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
+  Plain `/movies`, `/shows` and title pages exist (with T3.6), checked at 375 px. Open: design, metadata, artwork, actions, 360 px and keyboard check.
 - [ ] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
 - [ ] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
 

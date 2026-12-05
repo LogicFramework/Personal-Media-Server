@@ -4,8 +4,6 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index', ['filter' => 'profile']);
-$routes->get('movies', 'Home::movies', ['filter' => 'profile']);
-$routes->get('shows', 'Home::shows', ['filter' => 'profile']);
 $routes->get('search', 'Home::search', ['filter' => 'profile']);
 $routes->get('my-list', 'Home::myList', ['filter' => 'profile']);
 

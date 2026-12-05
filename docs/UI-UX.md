@@ -52,6 +52,8 @@ Show → season → episode → player
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
 
+Built so far: Movies and Shows as plain grids by name with numbered pages, and a plain title page with files (versions, parts) or seasons and episodes; no artwork, filters or actions yet.
+
 ## Casting on the phone
 
 While casting, a mini bar stays above the bottom navigation on every page. Tapping it opens a full-screen remote: art, title, timeline, play/pause, ±10 s, volume, audio and subtitle menus, stop.

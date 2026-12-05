@@ -6,7 +6,7 @@
 
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
-> **Status:** proof of concept in progress. There is a development environment but no usable features yet.
+> **Status:** proof of concept in progress. Libraries can be scanned and their movies and shows listed; there is no player in the interface yet.
 
 ## Development quick start
 
