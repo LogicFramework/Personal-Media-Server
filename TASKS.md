@@ -37,6 +37,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
+  Compose runs it as the `worker` and `scheduler` services; the native Supervisor and cron setup is described in DEPLOYMENT (templates and a server check: T2.7).
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
 
 ## Phase 3 — Library

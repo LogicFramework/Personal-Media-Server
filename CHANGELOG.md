@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-05: `worker` and `scheduler` services in the Compose development stack (T2.6), and the native aaPanel Supervisor and cron equivalent in DEPLOYMENT (not yet validated on a server). Removed the outdated test database override instructions there.
 - 2026-12-04: Integrated the parallel work (T1.3, T1.6, T2.1, T2.3, T2.4, T2.6, T3.5 to T3.7 parts, T4.1 parts, T6.1, T6.5 parts): modules are registered automatically from `modules/`, and CI installs FFmpeg and GuessIt.
 - 2026-12-04: HLS remux and audio-only transcode proof of concept (T1.5): stream supervisor (`spark stream:supervise`) and `streamer` service, HLS endpoints, keyframe-aligned seek restart, `poc:seek`, real FFmpeg tests.
 - 2026-12-04: Vendored hls.js 1.7.4 (Apache-2.0); seeking in a still-growing HLS playlist verified locally (T1.5).
