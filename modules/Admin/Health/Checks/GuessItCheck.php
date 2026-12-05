@@ -6,6 +6,7 @@ namespace Modules\Admin\Health\Checks;
 
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\HealthCheck;
+use Modules\Admin\Health\Text;
 use Modules\Library\Process\ProcessException;
 use Modules\Library\Process\ProcessRunner;
 
@@ -32,13 +33,13 @@ final class GuessItCheck implements HealthCheck
 
     public function run(): array
     {
-        $name = lang('Admin.doctor.guessit.script');
+        $name = Text::of('Admin.doctor.guessit.script');
 
         return [
             $this->import(),
             is_file($this->scriptPath) && is_readable($this->scriptPath)
                 ? CheckResult::ok($name, $this->scriptPath)
-                : CheckResult::failed($name, lang('Admin.doctor.guessit.noScript', [$this->scriptPath])),
+                : CheckResult::failed($name, Text::of('Admin.doctor.guessit.noScript', [$this->scriptPath])),
         ];
     }
 
@@ -50,7 +51,7 @@ final class GuessItCheck implements HealthCheck
         try {
             $result = $this->processes->run($command, timeoutSeconds: self::TIMEOUT_SECONDS, maxOutputBytes: self::MAX_OUTPUT);
         } catch (ProcessException) {
-            return CheckResult::failed($this->label(), lang('Admin.doctor.binaries.unusable', [$this->pythonPath]));
+            return CheckResult::failed($this->label(), Text::of('Admin.doctor.binaries.unusable', [$this->pythonPath]));
         }
 
         if ($result->succeeded()) {
@@ -60,6 +61,6 @@ final class GuessItCheck implements HealthCheck
         // A traceback ends with the line that says what went wrong.
         $lines = preg_split('/\R/', trim($result->stderr)) ?: [''];
 
-        return CheckResult::failed($this->label(), lang('Admin.doctor.guessit.noImport', [(string) end($lines)]));
+        return CheckResult::failed($this->label(), Text::of('Admin.doctor.guessit.noImport', [(string) end($lines)]));
     }
 }

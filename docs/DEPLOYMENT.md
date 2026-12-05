@@ -209,7 +209,7 @@ The worker's PATH must find `ffmpeg` and `ffprobe`, or set `pms.ffmpegPath` and 
 
 ## Health check
 
-`php spark pms:doctor` verifies PHP version and extensions, database and extensions, binaries and versions, GuessIt import, writable directories, media roots readable and not writable, TMDB reachability, and running workers. The admin Health page, not built yet, will show the same results as recorded by the worker.
+`php spark pms:doctor` verifies PHP version and extensions, database and extensions, binaries and versions, GuessIt import, writable directories, media roots readable and not writable, free disk space, TMDB reachability, and running workers. The admin Health page shows the same results as last recorded by the job worker, which runs the check every hour and when an administrator asks (job `health_check`); PHP-FPM runs no program for it. Recorded results describe the worker's account and environment.
 
 Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anything failed; warnings do not change the exit code. It changes nothing: permissions are asked, never tried, external programs run without a shell, and no token, password or key is printed.
 
@@ -227,6 +227,7 @@ docker compose exec -u www-data php php spark pms:doctor
 | GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
 | Directories | `writable/{cache,logs,session,uploads}` or `pms.cachePath` missing, not writable or inside a media root | run as root |
 | Media roots | none or an invalid entry; a root missing or unreadable; the root or one of its first 200 entries writable (deeper levels are not inspected) | |
+| Disk space (`writable/` and `pms.cachePath`) | less than 1 GiB free | less than 5 GiB free, or the free space cannot be told |
 | TMDB (only with `pms.tmdbToken`) | token rejected | no usable answer |
 | Processes | no job worker connected to this database; stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
 

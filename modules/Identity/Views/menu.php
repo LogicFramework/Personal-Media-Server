@@ -15,6 +15,9 @@
         <?php if ($profile !== null): ?>
             <li><a class="dropdown-item" href="/profiles/<?= $profile->id ?>/edit"><?= esc(lang('Identity.menu.edit')) ?></a></li>
             <li><a class="dropdown-item" href="/libraries"><?= esc(lang('Library.web.title')) ?></a></li>
+            <?php if (auth()->user()->inGroup('admin')): ?>
+                <li><a class="dropdown-item" href="/admin"><?= esc(lang('Admin.web.title')) ?></a></li>
+            <?php endif ?>
         <?php endif ?>
         <li><hr class="dropdown-divider"></li>
         <li>

@@ -72,6 +72,7 @@ class SignInService
             $user->isBanned()
             || $now - (int) session(self::STARTED) > $this->config->sessionAbsoluteSeconds
             || $now - (int) session(self::SEEN) > $this->config->sessionIdleSeconds
+            || (int) session(self::STARTED) <= $this->revokedAt((int) $user->id)
         ) {
             $this->signOut();
 
@@ -90,6 +91,28 @@ class SignInService
     public function signOut(): void
     {
         $this->authenticator()->logout();
+    }
+
+    /**
+     * Ends every session the account has now, on all devices, at its next
+     * request. When it is the account making this request, this session stays.
+     */
+    public function revokeSessions(int $userId): void
+    {
+        $now = Time::now()->getTimestamp();
+        service('settings')->set(Identity::class . '.sessionsRevokedAt', $now, 'user:' . $userId);
+
+        $authenticator = $this->authenticator();
+
+        if ($authenticator->loggedIn() && (int) $authenticator->getUser()->id === $userId) {
+            session()->set(self::STARTED, $now + 1);
+        }
+    }
+
+    /** Removes what is stored about the sessions of a deleted account. */
+    public function forgetSessions(int $userId): void
+    {
+        service('settings')->forget(Identity::class . '.sessionsRevokedAt', 'user:' . $userId);
     }
 
     /**
@@ -120,6 +143,11 @@ class SignInService
     public function isPasswordRecentlyConfirmed(): bool
     {
         return Time::now()->getTimestamp() - (int) session(self::CONFIRMED) <= $this->config->passwordConfirmationSeconds;
+    }
+
+    private function revokedAt(int $userId): int
+    {
+        return (int) service('settings')->get(Identity::class . '.sessionsRevokedAt', 'user:' . $userId);
     }
 
     private function authenticator(): Session

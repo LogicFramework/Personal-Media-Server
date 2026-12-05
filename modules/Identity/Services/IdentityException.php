@@ -52,6 +52,21 @@ final class IdentityException extends RuntimeException
         );
     }
 
+    public static function accountNotFound(): self
+    {
+        return new self('not_found', 404, lang('Identity.error.accountNotFound'));
+    }
+
+    public static function ownAccount(): self
+    {
+        return new self('own_account', 403, lang('Identity.error.ownAccount'));
+    }
+
+    public static function notAdministrator(): self
+    {
+        return new self('forbidden', 403, lang('Identity.error.forbidden'));
+    }
+
     public static function profileNotFound(): self
     {
         return new self('not_found', 404, lang('Identity.error.profileNotFound'));

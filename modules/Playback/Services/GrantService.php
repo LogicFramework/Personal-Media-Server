@@ -183,11 +183,11 @@ final class GrantService
     }
 
     /**
-     * Ends every session of an account (sign-out).
+     * Ends every session of an account, after sign-out for example.
      *
      * @return int number of sessions revoked
      */
-    public function revokeAccount(int $userId): int
+    public function revokeAccount(int $userId, string $reason = 'sign_out'): int
     {
         $this->db->table(self::TABLE)
             ->where('user_id', $userId)
@@ -197,7 +197,7 @@ final class GrantService
         $count = $this->db->affectedRows();
 
         if ($count > 0) {
-            $this->audit->record('playback.revoked', $userId, context: ['reason' => 'sign_out', 'sessions' => $count]);
+            $this->audit->record('playback.revoked', $userId, context: ['reason' => $reason, 'sessions' => $count]);
         }
 
         return $count;

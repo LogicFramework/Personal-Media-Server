@@ -9,9 +9,9 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Controllers\ConfirmsPassword;
 use Modules\Identity\Controllers\ReadsInput;
 use Modules\Identity\Services\AccountService;
-use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\LibraryException;
 
@@ -21,6 +21,7 @@ use Modules\Library\Services\LibraryException;
  */
 abstract class WebController extends BaseController
 {
+    use ConfirmsPassword;
     use ReadsInput {
         field as protected;
     }
@@ -31,31 +32,6 @@ abstract class WebController extends BaseController
         $account = auth()->user();
 
         return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
-    }
-
-    /**
-     * @return string|null why the action may not go on; null when the password
-     *                     was entered recently or is entered correctly now
-     */
-    protected function unconfirmed(): ?string
-    {
-        $signIn = service('signIn');
-
-        if ($signIn->isPasswordRecentlyConfirmed()) {
-            return null;
-        }
-
-        if ($this->field('password') === '') {
-            return lang('Identity.error.confirmationRequired');
-        }
-
-        try {
-            $signIn->confirmPassword(auth()->user(), $this->field('password'), $this->request->getIPAddress());
-        } catch (IdentityException $e) {
-            return $e->getMessage();
-        }
-
-        return null;
     }
 
     /**

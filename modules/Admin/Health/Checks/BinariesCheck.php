@@ -6,6 +6,7 @@ namespace Modules\Admin\Health\Checks;
 
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\HealthCheck;
+use Modules\Admin\Health\Text;
 use Modules\Library\Process\ProcessException;
 use Modules\Library\Process\ProcessResult;
 use Modules\Library\Process\ProcessRunner;
@@ -30,9 +31,9 @@ final class BinariesCheck implements HealthCheck
     ) {
     }
 
-    public function label(): string
+    public function label(): Text
     {
-        return lang('Admin.doctor.binaries.label');
+        return Text::of('Admin.doctor.binaries.label');
     }
 
     public function run(): array
@@ -50,23 +51,23 @@ final class BinariesCheck implements HealthCheck
      * @param list<string> $command
      * @param bool         $required whether a version below the minimum is a failure
      */
-    private function version(string $name, array $command, string $pattern, string $minimum, bool $required): CheckResult
+    private function version(Text|string $name, array $command, string $pattern, string $minimum, bool $required): CheckResult
     {
         $result = $this->execute($command);
 
         if ($result === null || ! $result->succeeded()) {
-            return CheckResult::failed($name, lang('Admin.doctor.binaries.unusable', [$command[0]]));
+            return CheckResult::failed($name, Text::of('Admin.doctor.binaries.unusable', [$command[0]]));
         }
 
         if (preg_match($pattern, $result->stdout, $match) !== 1 || preg_match('/^\d+\.\d+/', $match[1], $number) !== 1) {
-            return CheckResult::warning($name, lang('Admin.doctor.binaries.unknownVersion', [$command[0], $minimum]));
+            return CheckResult::warning($name, Text::of('Admin.doctor.binaries.unknownVersion', [$command[0], $minimum]));
         }
 
         if (version_compare($number[0], $minimum, '>=')) {
             return CheckResult::ok($name, $match[1]);
         }
 
-        $detail = lang('Admin.doctor.tooOld', [$match[1], $minimum]);
+        $detail = Text::of('Admin.doctor.tooOld', [$match[1], $minimum]);
 
         return $required ? CheckResult::failed($name, $detail) : CheckResult::warning($name, $detail);
     }
@@ -75,15 +76,15 @@ final class BinariesCheck implements HealthCheck
     private function setpriv(): CheckResult
     {
         if ($this->setprivPath === '') {
-            return CheckResult::warning('setpriv', lang('Admin.doctor.binaries.setprivOff'));
+            return CheckResult::warning('setpriv', Text::of('Admin.doctor.binaries.setprivOff'));
         }
 
         // The same probe the stream supervisor makes.
         $result = $this->execute([$this->setprivPath, '--pdeathsig', 'KILL', '--', 'true']);
 
         return $result?->succeeded() === true
-            ? CheckResult::ok('setpriv', lang('Admin.doctor.available'))
-            : CheckResult::warning('setpriv', lang('Admin.doctor.binaries.setprivUnusable', [$this->setprivPath]));
+            ? CheckResult::ok('setpriv', Text::of('Admin.doctor.available'))
+            : CheckResult::warning('setpriv', Text::of('Admin.doctor.binaries.setprivUnusable', [$this->setprivPath]));
     }
 
     /**

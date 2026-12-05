@@ -51,7 +51,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Catalog |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
-| `Admin` | Administration UI and the health check (`pms:doctor`); calls other modules' services | all |
+| `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
 | `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
 
 Rules:
