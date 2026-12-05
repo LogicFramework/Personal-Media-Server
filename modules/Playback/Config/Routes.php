@@ -3,6 +3,8 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
+$routes->get('play/(:num)', '\Modules\Playback\Controllers\PlayerController::show/$1', ['filter' => 'profile']);
+
 $routes->group('api/v1', ['namespace' => 'Modules\Playback\Controllers\Api', 'filter' => 'profile'], static function (RouteCollection $routes): void {
     $routes->post('playback', 'PlaybackController::create');
     $routes->get('playback/(:segment)', 'PlaybackController::show/$1');

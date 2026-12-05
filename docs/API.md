@@ -70,6 +70,8 @@ A `title` in these answers is `{ "id", "kind", "name", "year", "season_number", 
 
 ## Playback
 
+Web page (profile): `/play/{media_file_id}` is the player. It answers `404` for a file the account may not play, holds no grant itself and creates one with the endpoints below. Library pages link to it.
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | POST | `/api/v1/playback` | profile | Decide mode and create a session with its grant; `201` |
