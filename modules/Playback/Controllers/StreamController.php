@@ -77,8 +77,10 @@ class StreamController extends Controller
             $cache    = Services::subtitleCache();
 
             // A grant covers the subtitles of its own file only.
-            if ($subtitle === null || (int) $subtitle['media_file_id'] !== $grant->mediaFileId
-                || ! $cache->isDeliverable($subtitle, $grant->file->relativePath)) {
+            if (
+                $subtitle === null || (int) $subtitle['media_file_id'] !== $grant->mediaFileId
+                || ! $cache->isDeliverable($subtitle, $grant->file->relativePath)
+            ) {
                 return $this->response->setStatusCode(404);
             }
 

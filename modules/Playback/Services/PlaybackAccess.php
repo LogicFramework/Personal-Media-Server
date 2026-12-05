@@ -54,7 +54,7 @@ class PlaybackAccess
         try {
             $profile = $this->profiles->get($account, (int) $session->profile_id);
             $file    = $this->files->find(self::actor($account), (int) $session->media_file_id);
-        } catch (IdentityException|LibraryException) {
+        } catch (IdentityException | LibraryException) {
             return AccessState::Lost;
         }
 
