@@ -19,7 +19,9 @@ use Modules\Playback\Services\Hls\SystemProcessRunner;
 use Modules\Playback\Services\MediaInfoMapper;
 use Modules\Playback\Services\MediaPathResolver;
 use Modules\Playback\Services\PlaybackAccess;
+use Modules\Playback\Services\PlaybackLimits;
 use Modules\Playback\Services\PlaybackService;
+use Modules\Playback\Services\StreamMonitor;
 use Modules\Playback\Services\SubtitleCache;
 
 class Services extends BaseService
@@ -30,13 +32,13 @@ class Services extends BaseService
             return static::getSharedInstance('grants');
         }
 
-        $config = config(Pms::class);
+        $limits = PlaybackLimits::current();
 
         return new GrantService(
             Database::connect(),
-            new MediaPathResolver($config->mediaRoots),
-            $config->grantIdleSeconds,
-            $config->grantLifetimeSeconds,
+            new MediaPathResolver(config(Pms::class)->mediaRoots),
+            $limits->grantIdleSeconds,
+            $limits->grantLifetimeSeconds,
             static::playbackAccess(),
             service('auditLog'),
         );
@@ -67,6 +69,7 @@ class Services extends BaseService
         }
 
         $config = config(Pms::class);
+        $limits = PlaybackLimits::current();
 
         return new PlaybackService(
             static::grants(),
@@ -78,9 +81,18 @@ class Services extends BaseService
             static::subtitleCache(),
             new MediaPathResolver($config->mediaRoots),
             service('auditLog'),
-            $config->maxStreams,
-            $config->streamIdleSeconds,
+            $limits->maxStreams,
+            $limits->streamIdleSeconds,
         );
+    }
+
+    public static function streamMonitor(bool $getShared = true): StreamMonitor
+    {
+        if ($getShared) {
+            return static::getSharedInstance('streamMonitor');
+        }
+
+        return new StreamMonitor(Database::connect(), static::grants(), service('auditLog'), PlaybackLimits::current());
     }
 
     public static function hlsCache(bool $getShared = true): HlsCache
@@ -99,6 +111,8 @@ class Services extends BaseService
             return static::getSharedInstance('supervisor');
         }
 
+        // Starts from the server configuration: building it must not need the
+        // database. The command applies saved limits once it can read them.
         $config = config(Pms::class);
         $cache  = static::hlsCache();
 

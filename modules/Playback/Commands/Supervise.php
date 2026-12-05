@@ -9,11 +9,15 @@ use CodeIgniter\CLI\CLI;
 use Config\Database;
 use Config\Pms;
 use Modules\Playback\Config\Services;
+use Modules\Playback\Services\PlaybackLimits;
 use Throwable;
 
 class Supervise extends BaseCommand
 {
     private const POLL_MICROSECONDS = 500_000;
+
+    /** How often limits saved on the Settings page are looked for. */
+    private const LIMITS_SECONDS = 10;
 
     protected $group       = 'Streaming';
     protected $name        = 'stream:supervise';
@@ -45,6 +49,8 @@ class Supervise extends BaseCommand
 
         $booted       = false;
         $failingSince = null;
+        $limitsAt     = 0;
+        $idleSeconds  = config(Pms::class)->streamIdleSeconds;
         CLI::write('Stream supervisor started.');
 
         try {
@@ -56,6 +62,15 @@ class Supervise extends BaseCommand
                         $booted = true;
                     }
 
+                    if (time() - $limitsAt >= self::LIMITS_SECONDS) {
+                        // The settings are cached for the life of the process.
+                        Services::resetSingle('settings');
+                        $limits      = PlaybackLimits::current();
+                        $idleSeconds = $limits->streamIdleSeconds;
+                        $limitsAt    = time();
+                        $supervisor->applyLimits($limits);
+                    }
+
                     $supervisor->tick();
                     $failingSince = null;
                 } catch (Throwable $e) {
@@ -65,7 +80,7 @@ class Supervise extends BaseCommand
 
                     // Without the database no request is authorized and no
                     // revocation is seen, so streams must not simply carry on.
-                    if (time() - $failingSince >= config(Pms::class)->streamIdleSeconds) {
+                    if (time() - $failingSince >= $idleSeconds) {
                         $supervisor->shutdown();
                     }
 

@@ -7,6 +7,7 @@ namespace Modules\Playback\Services\Hls;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\PlaybackLimits;
 use Throwable;
 
 /**
@@ -33,15 +34,26 @@ final class StreamSupervisor
         private readonly ProcessRunner $runner,
         private readonly FfmpegCommand $ffmpeg,
         private readonly HlsCache $cache,
-        private readonly int $maxStreams,
-        private readonly int $streamIdleSeconds,
-        private readonly int $completedCacheSeconds,
-        private readonly int $grantIdleSeconds,
-        private readonly int $cacheLimitBytes,
-        private readonly int $cacheHardLimitBytes,
+        private int $maxStreams,
+        private int $streamIdleSeconds,
+        private int $completedCacheSeconds,
+        private int $grantIdleSeconds,
+        private int $cacheLimitBytes,
+        private int $cacheHardLimitBytes,
         private readonly int $stallSeconds,
         private readonly OrphanReaper $orphans,
     ) {
+    }
+
+    /** Takes over limits changed while running; the next tick acts on them. */
+    public function applyLimits(PlaybackLimits $limits): void
+    {
+        $this->maxStreams            = $limits->maxStreams;
+        $this->streamIdleSeconds     = $limits->streamIdleSeconds;
+        $this->completedCacheSeconds = $limits->completedCacheSeconds;
+        $this->grantIdleSeconds      = $limits->grantIdleSeconds;
+        $this->cacheLimitBytes       = $limits->cacheLimitBytes;
+        $this->cacheHardLimitBytes   = $limits->cacheHardLimitBytes;
     }
 
     /** Call once before the first tick: cleans up after an earlier supervisor. */

@@ -78,6 +78,19 @@ class FileAccess
         return $content === false ? null : $content;
     }
 
+    /**
+     * Free and total bytes of the file system a path is on, or null if it cannot be told.
+     *
+     * @return array{free: float, total: float}|null
+     */
+    public function space(string $path): ?array
+    {
+        $free  = @disk_free_space($path);
+        $total = @disk_total_space($path);
+
+        return $free === false || $total === false || $total <= 0 ? null : ['free' => $free, 'total' => $total];
+    }
+
     /** The path with all links resolved, or null if there is nothing there. */
     public function realPath(string $path): ?string
     {

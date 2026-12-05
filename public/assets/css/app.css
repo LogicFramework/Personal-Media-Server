@@ -933,3 +933,10 @@ summary {
     flex: 1;
     min-inline-size: 0;
 }
+
+/* Administration navigation */
+.nav-pills {
+    --bs-nav-link-color: var(--bs-body-color);
+    --bs-nav-pills-link-active-bg: var(--pms-accent);
+    --bs-nav-pills-link-active-color: var(--pms-on-accent);
+}

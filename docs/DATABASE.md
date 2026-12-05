@@ -234,6 +234,10 @@ Old rows are not pruned yet.
 
 A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
 
+**health_reports**: the last health check recorded by the worker for the admin Health page; at most one row: `results` jsonb (status, and name and detail as language key and values, secrets removed), `checked_at`.
+
+**settings** (from `codeigniter4/settings`) also holds what administrators change: `Config\Pms` playback limits saved on the Settings page, and per account (`context` `user:<id>`) the moment its sessions were revoked.
+
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 
 Sessions use CI4's database handler (`ci_sessions`).

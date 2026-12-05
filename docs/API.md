@@ -206,7 +206,26 @@ HTML pages with form posts; they need a selected profile. Ownership rules: [SECU
 | GET, POST | `/admin/folders` | Administrator: list and give folders |
 | POST | `/admin/folders/{id}/delete` | Administrator: take a folder away |
 
-## Administration (`/api/v1/admin`, admin)
+## Administration pages (`/admin`, admin)
+
+HTML pages with form posts; they need the `admin` role and a selected profile. *Password*: needs a recently confirmed password or the `password` field ([SECURITY](SECURITY.md#administration)).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin` | Overview |
+| GET, POST | `/admin/users` | Accounts; create (*password*) |
+| GET | `/admin/users/new`, `/admin/users/{id}` | Forms; one account with its profiles and libraries |
+| POST | `/admin/users/{id}/role`, `/password`, `/disable`, `/enable`, `/delete` | Change an account (*password*) |
+| POST | `/admin/users/{id}/profiles/{profile}/remove-pin`, `/delete` | Remove a PIN or delete a profile (*password*) |
+| GET | `/admin/streams` | Playback sessions that can still be used |
+| POST | `/admin/streams/{id}/stop` | Revoke a session |
+| GET | `/admin/jobs?status=&page=` | Jobs and recent scans |
+| POST | `/admin/jobs/{id}/retry`, `/cancel` | Retry or cancel a job |
+| GET, POST | `/admin/settings` | Playback limits; save (*password*) |
+| POST | `/admin/settings/reset` | Restore the configured values (*password*) |
+| GET, POST | `/admin/health` | Recorded health check; ask the worker for a new one |
+
+## Administration API (`/api/v1/admin`, admin; not built yet)
 
 | Method | Path | Purpose |
 |---|---|---|

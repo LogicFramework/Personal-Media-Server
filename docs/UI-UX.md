@@ -52,6 +52,8 @@ Show → season → episode → player
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
 
+Admin is built as pages under the account menu with a row of section links: Overview, Accounts, Libraries, Folder access, Streams, Jobs and scans, Settings, Health. Destructive forms are folded away and ask for the password when it was not entered recently. The Review queue is not built.
+
 Built so far: Movies and Shows as plain grids by name with numbered pages, and a plain title page with files (versions, parts) or seasons and episodes; no artwork, filters or actions yet.
 
 ## Casting on the phone

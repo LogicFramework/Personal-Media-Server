@@ -88,6 +88,8 @@ return [
         'forbidden'            => 'Zona aceasta este pentru administratori.',
         'confirmationRequired' => 'Confirmă parola ca să continui.',
         'profileRequired'      => 'Alege un profil ca să continui.',
+        'accountNotFound'      => 'Acest cont nu există.',
+        'ownAccount'           => 'Nu puteți face asta propriului cont.',
         'profileNotFound'      => 'Nu există un astfel de profil.',
         'profileName'          => 'Introdu un nume de cel mult {0} caractere.',
         'profileNameTaken'     => 'Ai deja un profil cu acest nume.',

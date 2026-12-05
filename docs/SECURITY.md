@@ -30,6 +30,15 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
 - Watch data is read and changed only for the profile in the session, and only for titles of libraries the account may see. Progress reports carry no cookie: the grant names the profile and the file, and the whole playback permission is checked first.
 
+### Administration
+
+- Everything under `/admin` needs the `admin` role and a selected profile.
+- Creating, changing, disabling and deleting accounts, removing a PIN or deleting a profile of an account, and saving or restoring settings need the password again. Stopping a stream, retrying or cancelling a job and asking for a health check do not: they lose no data. All of these are audited.
+- Administrators cannot change their own role, or disable or delete their own account. Changes of rights take turns under a database lock, and the one acting must still be an administrator, so two cannot remove each other.
+- A new password or disabling an account ends its sign-ins on every device (at their next request) and revokes its playback grants. Making an administrator a member disables its libraries that hold folders not given to it. An account that owns libraries cannot be deleted.
+- Settings cover playback limits only. Paths, programs and secrets are read from the server configuration and cannot be changed from the web.
+- The Health page runs no program; it reads what the worker recorded.
+
 ### Libraries
 
 - Every web request about libraries goes through `LibraryAccess`; `LibraryService` trusts its caller (command line, jobs).

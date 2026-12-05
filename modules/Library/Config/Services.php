@@ -26,11 +26,21 @@ use Modules\Library\Services\LibraryAccess;
 use Modules\Library\Services\LibraryService;
 use Modules\Library\Services\MediaDetails;
 use Modules\Library\Services\PlayableFiles;
+use Modules\Library\Services\ScanHistory;
 use Modules\Library\Subtitles\ExternalSubtitleFinder;
 use Modules\Library\Support\MediaRoots;
 
 class Services extends BaseService
 {
+    public static function scanHistory(bool $getShared = true): ScanHistory
+    {
+        if ($getShared) {
+            return static::getSharedInstance('scanHistory');
+        }
+
+        return new ScanHistory(Database::connect());
+    }
+
     public static function processRunner(bool $getShared = true): ProcessRunner
     {
         if ($getShared) {

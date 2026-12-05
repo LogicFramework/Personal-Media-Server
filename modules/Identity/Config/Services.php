@@ -21,7 +21,7 @@ class Services extends BaseService
             return static::getSharedInstance('accounts');
         }
 
-        return new AccountService(static::auditLog());
+        return new AccountService(static::auditLog(), static::signIn());
     }
 
     public static function signIn(bool $getShared = true): SignInService

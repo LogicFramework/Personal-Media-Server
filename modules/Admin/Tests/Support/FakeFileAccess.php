@@ -19,6 +19,7 @@ final class FakeFileAccess extends FileAccess
      * @param array<string, list<string>> $entries     paths below a directory
      * @param array<string, string>       $links       path => where it really leads
      * @param array<string, string>       $contents    path => content of a file
+     * @param array<string, float>        $spaces      path => free bytes of 100 GiB
      */
     public function __construct(
         private readonly array $directories = [],
@@ -27,6 +28,7 @@ final class FakeFileAccess extends FileAccess
         private readonly array $entries = [],
         private readonly array $links = [],
         private readonly array $contents = [],
+        private readonly array $spaces = [],
     ) {
     }
 
@@ -53,6 +55,11 @@ final class FakeFileAccess extends FileAccess
     public function read(string $path): ?string
     {
         return $this->contents[$path] ?? null;
+    }
+
+    public function space(string $path): ?array
+    {
+        return isset($this->spaces[$path]) ? ['free' => $this->spaces[$path], 'total' => 107_374_182_400.0] : null;
     }
 
     public function realPath(string $path): string

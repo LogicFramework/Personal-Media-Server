@@ -7,6 +7,7 @@ namespace Modules\Admin\Health\Checks;
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\HealthCheck;
+use Modules\Admin\Health\Text;
 use Modules\Library\Support\MediaRoots;
 
 /**
@@ -26,9 +27,9 @@ final class MediaRootsCheck implements HealthCheck
     ) {
     }
 
-    public function label(): string
+    public function label(): Text
     {
-        return lang('Admin.doctor.media.label');
+        return Text::of('Admin.doctor.media.label');
     }
 
     public function run(): array
@@ -41,11 +42,11 @@ final class MediaRootsCheck implements HealthCheck
         $ignored = count(array_filter(array_map(trim(...), explode(',', $this->configured)))) - count($keys);
 
         if ($ignored > 0) {
-            $results[] = CheckResult::failed($this->label(), lang('Admin.doctor.media.ignored', [(string) $ignored]));
+            $results[] = CheckResult::failed($this->label(), Text::of('Admin.doctor.media.ignored', [(string) $ignored]));
         }
 
         if ($keys === []) {
-            $results[] = CheckResult::failed($this->label(), lang('Admin.doctor.media.none'));
+            $results[] = CheckResult::failed($this->label(), Text::of('Admin.doctor.media.none'));
         }
 
         foreach ($keys as $key) {
@@ -57,22 +58,22 @@ final class MediaRootsCheck implements HealthCheck
 
     private function root(string $key, string $path): CheckResult
     {
-        $name = lang('Admin.doctor.media.root', [$key]);
+        $name = Text::of('Admin.doctor.media.root', [$key]);
 
         if (! $this->files->isDirectory($path)) {
-            return CheckResult::failed($name, lang('Admin.doctor.noDirectory', [$path]));
+            return CheckResult::failed($name, Text::of('Admin.doctor.noDirectory', [$path]));
         }
 
         if (! $this->files->isReadableDirectory($path)) {
-            return CheckResult::failed($name, lang('Admin.doctor.media.notReadable', [$path]));
+            return CheckResult::failed($name, Text::of('Admin.doctor.media.notReadable', [$path]));
         }
 
         foreach ([$path, ...$this->files->entries($path, self::MAX_ENTRIES)] as $candidate) {
             if ($this->files->isWritable($candidate)) {
-                return CheckResult::failed($name, lang('Admin.doctor.media.writable', [$candidate]));
+                return CheckResult::failed($name, Text::of('Admin.doctor.media.writable', [$candidate]));
             }
         }
 
-        return CheckResult::ok($name, lang('Admin.doctor.media.readOnly', [$path]));
+        return CheckResult::ok($name, Text::of('Admin.doctor.media.readOnly', [$path]));
     }
 }

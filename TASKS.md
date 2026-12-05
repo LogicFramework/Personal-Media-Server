@@ -48,7 +48,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 ## Phase 3 — Library
 
 - [x] **T3.1** Libraries and folders with media root validation (LIB-01/02). **AC:** traversal and symlink escape rejected.
-  Managed with `library:*` spark commands and the library pages (T3.8); the admin API remains (T8.1).
+  Managed with `library:*` spark commands and the library pages (T3.8); administrators reach them from the admin pages (T8.1). The JSON admin API is not built.
 - [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
 - [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [x] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
@@ -84,7 +84,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
 - [x] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
-  `/api/v1/playback` and `/stream/` for scanned files, with WebVTT delivery. Left to later tasks: progress reporting and next episode (T6.5), playing by title (T3.6), profile language preferences and the player (T6.4), listing and stopping streams as administrator (T8.1).
+  `/api/v1/playback` and `/stream/` for scanned files, with WebVTT delivery. Left to later tasks: progress reporting and next episode (T6.5), playing by title (T3.6), profile language preferences and the player (T6.4). Administrators list and stop streams on the admin Streams page (T8.1).
 - [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
@@ -102,6 +102,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [ ] **T8.1** Admin pages: jobs, streams, users, settings, health (ADM-01 to ADM-05).
   **AC:** every action authorized and audited.
+  *Status 2026-12-05:* pages under `/admin` built for accounts and their profiles, streams, jobs and scans, playback settings and health; authorization, password and audit tests pass. Open: reviewing and correcting matches (ADM-02, with T4.5), the JSON admin API, check on the target server.
 - [ ] **T8.2** Backup and restore procedure. **AC:** restore rehearsed.
   *Status 2026-12-05:* built ahead (`deploy/backup/`, [DEPLOYMENT](docs/DEPLOYMENT.md#backups)); restore rehearsed in Docker, script safety tests pass. Open: backup and restore on the aaPanel server.
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.

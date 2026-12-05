@@ -12,8 +12,6 @@ use Throwable;
  */
 final class Doctor
 {
-    private const MAX_DETAIL_LENGTH = 300;
-
     /** Shorter values would blank out ordinary words. */
     private const MIN_SECRET_LENGTH = 6;
 
@@ -48,22 +46,20 @@ final class Doctor
             }
 
             foreach ($found as $result) {
-                $results[] = new CheckResult($result->status, $this->clean($result->name), $this->clean($result->detail));
+                $results[] = new CheckResult(
+                    $result->status,
+                    $result->nameText->map($this->redact(...)),
+                    $result->detailText->map($this->redact(...)),
+                );
             }
         }
 
         return $results;
     }
 
-    /**
-     * One printable line without secrets: parts of a detail come from other
-     * programs.
-     */
-    private function clean(string $text): string
+    /** Parts of a result come from other programs, which may repeat a secret. */
+    private function redact(string $text): string
     {
-        $text = str_replace($this->secrets, '[redacted]', $text);
-        $text = trim((string) preg_replace('/[\x00-\x20\x7F]+/', ' ', $text));
-
-        return mb_strimwidth($text, 0, self::MAX_DETAIL_LENGTH, '…', 'UTF-8');
+        return str_replace($this->secrets, '[redacted]', $text);
     }
 }

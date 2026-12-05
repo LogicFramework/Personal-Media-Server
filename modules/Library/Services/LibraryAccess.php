@@ -266,19 +266,32 @@ class LibraryAccess
 
         $disabled = $this->libraries->transaction(function () use ($grant): int {
             $this->access->deleteGrant($grant->id);
-            $disabled = 0;
 
-            foreach ($this->libraries->all() as $library) {
-                if ($library->ownerUserId === $grant->userId && $library->enabled && ! $this->foldersGranted($library)) {
-                    $this->libraries->update($library->id, $library->name, $library->scanIntervalMinutes, false);
-                    $disabled++;
-                }
-            }
-
-            return $disabled;
+            return $this->disableWithoutFolders($grant->userId);
         });
 
         $this->record('folder.revoked', $actor, ['account' => $grant->userId, 'folder' => $grant->label(), 'disabled' => $disabled]);
+
+        return $disabled;
+    }
+
+    /**
+     * Disables the libraries of an account that hold folders not given to it,
+     * for example after it stopped being an administrator.
+     *
+     * @return int number of libraries disabled
+     *
+     * @throws LibraryException
+     */
+    public function disableUngranted(Actor $actor, int $userId): int
+    {
+        $this->assertAdmin($actor);
+
+        $disabled = $this->libraries->transaction(fn (): int => $this->disableWithoutFolders($userId));
+
+        if ($disabled > 0) {
+            $this->record('library.disabled', $actor, ['account' => $userId, 'disabled' => $disabled]);
+        }
 
         return $disabled;
     }
@@ -456,6 +469,20 @@ class LibraryAccess
     {
         return $this->roots->resolveFolder($rootKey, trim($path, '/'))
             ?? throw new LibraryException($this->roots->rootProblem($rootKey)->value ?? 'folder');
+    }
+
+    private function disableWithoutFolders(int $userId): int
+    {
+        $disabled = 0;
+
+        foreach ($this->libraries->all() as $library) {
+            if ($library->ownerUserId === $userId && $library->enabled && ! $this->foldersGranted($library)) {
+                $this->libraries->update($library->id, $library->name, $library->scanIntervalMinutes, false);
+                $disabled++;
+            }
+        }
+
+        return $disabled;
     }
 
     private function foldersGranted(Library $library): bool
