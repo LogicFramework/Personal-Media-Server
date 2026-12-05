@@ -58,6 +58,17 @@ class ActiveProfile
     }
 
     /**
+     * The interface language last used by a profile of this account in this session.
+     * Reading it does not keep a protected profile unlocked.
+     */
+    public function sessionLocale(): ?string
+    {
+        $state = session(self::SESSION_KEY);
+
+        return is_array($state) ? ($state['locale'] ?? null) : null;
+    }
+
+    /**
      * Selects a profile the caller has already been authorized for.
      */
     public function activate(Profile $profile): void
@@ -135,6 +146,7 @@ class ActiveProfile
         session()->set(self::SESSION_KEY, [
             'user_id'    => $profile->userId,
             'profile_id' => $profile->id,
+            'locale'     => $profile->locale,
             'pin_mark'   => $this->pinMark($profile),
             'seen_at'    => Time::now()->getTimestamp(),
         ]);

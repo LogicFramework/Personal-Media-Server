@@ -2,15 +2,26 @@
 
 ## Principles
 
-- A fast tool for a library you already own, not a discovery feed: no hero banners, autoplaying previews, recommendation rows or endless horizontal carousels.
-- Compact and information-dense, with comfortable touch targets.
+- An immersive, streaming-style presentation of a library you already own (owner's decision, 2026-12-05): one large featured title on Home and short horizontal rows.
+- Not a discovery feed: nothing plays by itself, no autoplaying previews or trailers, no recommendation rows, no endless carousels. The featured title never rotates on its own, and a row holds at most 20 titles with a way to the full list.
+- Designed for the phone first: it is the remote control for the television. Larger screens get the same interface with more columns.
 - Resume playback in one click; start any known title in three or fewer.
 - Predictable: filters, sort and view are reflected in the URL and survive back navigation.
 - Bootstrap 5.3 with a small theme layer; vanilla JavaScript modules; no build step.
 
+## Visual style
+
+| Element | Decision |
+|---|---|
+| Colors | Graphite surfaces with one amber accent; both defined as CSS variables in `public/assets/css/app.css` |
+| Themes | Dark by default, light available |
+| Typography | System fonts; nothing is downloaded |
+| Icons | Own SVG sprite, `public/assets/icons.svg`; no icon library |
+| Artwork | Fixed 2:3 posters and 16:9 featured art; a flat colored tile stands in when there is none |
+
 ## Navigation
 
-Desktop: top bar — Home · Movies · TV Shows · My List · search field · profile menu (switch profile, preferences, Admin, sign out).
+Desktop: top bar — Home · Movies · TV Shows · My List · search · profile menu (switch profile, preferences, Admin, sign out).
 Mobile: bottom bar — Home · Movies · Shows · Search · My List.
 
 ```
@@ -26,17 +37,27 @@ Show → season → episode → player
 |---|---|
 | Sign in | Username, password. No catalog information. |
 | Profile picker | Avatars; PIN pad when protected; remembers the profile per device if it has no PIN. |
-| Home | *Continue watching* (compact, resume on click), *Next up*, *Recently added* as a short list. |
-| Movies / Shows | Toolbar (search, sort, filters, grid/list toggle, count) and results with numbered pagination. |
+| Home | Featured title: the last one in progress, resumed in one tap; with nothing in progress, the newest addition. Below it two rows: *Continue and next up*, *Recently added*. |
+| Movies / Shows | A *Recently added* row, then the whole collection: toolbar (search, *Unwatched*, *Surprise me*, filter sheet with genre, year and sort, grid/list toggle, count) and a grid with numbered pagination. |
 | List view | Dense rows: small poster, title, year, duration, resolution, watch state, quick play. |
 | Grid view | Posters with title, year, state badge and progress bar. |
-| Movie detail | Poster, facts, overview, play/resume, watched, favorite, watchlist, version/audio/subtitle choice, cast, subdued backdrop. |
+| Movie detail | Wide art, title and facts, large *Play on TV* button, play here, watched, favorite, watchlist, version/audio/subtitle choice, overview, cast. |
 | Show detail | Header, season selector, episode list with state and progress, *Play next*. |
 | Search | Results as you type (debounced), grouped by Movies, Shows, Episodes, People. |
 | My List | Tabs: Watchlist, Favorites, History. |
 | Player | See below. |
 | Admin | Libraries, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
 | About | Version, licenses, TMDB logo and notice. |
+
+*Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
+
+## Casting on the phone
+
+While casting, a mini bar stays above the bottom navigation on every page. Tapping it opens a full-screen remote: art, title, timeline, play/pause, ±10 s, volume, audio and subtitle menus, stop.
+
+## Design preview
+
+With `pms.uiPreview = true` (on in the Docker development stack, off by default) the pages under `/preview` show the components with invented sample data. They require sign-in and a profile like every other page, and are replaced by the real screens as those are built.
 
 ## Watch state
 
@@ -55,7 +76,7 @@ Show and season cards display the unwatched episode count. State is never convey
 - Touch: tap to show controls, double-tap sides to seek.
 - Shows the playback mode on demand ("Direct Play", "Remux", …) with reasons.
 - Next episode: countdown card near the end, cancellable; "still watching?" after three automatic episodes.
-- While casting: remote-control view with the same track menus; a persistent mini controller on other pages.
+- While casting: see [Casting on the phone](#casting-on-the-phone).
 - Errors explain the cause and offer an action.
 
 ## Review queue (manual correction)
@@ -87,6 +108,7 @@ Nothing appears while the module is disabled.
 
 - WCAG 2.1 AA: contrast, visible focus, labels, keyboard operation, reduced motion.
 - Dark theme default, light available.
+- English and Romanian, chosen per profile; before a profile is chosen the browser's language decides.
 - All strings in language files; CSS logical properties and Bootstrap's RTL build for right-to-left languages; locale-aware dates and numbers.
 - Titles in mixed scripts render with `dir="auto"`.
 

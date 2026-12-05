@@ -6,6 +6,7 @@ namespace Modules\Identity\Services;
 
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
+use Config\App;
 use Modules\Identity\Config\Identity;
 use Modules\Identity\Models\ProfileModel;
 use SensitiveParameter;
@@ -44,7 +45,7 @@ class ProfileService
     }
 
     /**
-     * @param array<string, mixed> $input name, avatar and optionally pin
+     * @param array<string, mixed> $input name, avatar and optionally pin and locale
      *
      * @throws IdentityException
      */
@@ -54,6 +55,7 @@ class ProfileService
         $name   = $this->checkName($account, $input['name'] ?? null, null, $errors);
         $avatar = $this->checkAvatar($input['avatar'] ?? null, $errors);
         $pin    = $this->checkPin($input['pin'] ?? null, $errors);
+        $locale = $this->checkLocale($input['locale'] ?? config(App::class)->defaultLocale, $errors);
 
         if ($errors !== []) {
             throw IdentityException::invalid($errors);
@@ -63,6 +65,7 @@ class ProfileService
             'user_id'  => (int) $account->id,
             'name'     => $name,
             'avatar'   => $avatar,
+            'locale'   => $locale,
             'pin_hash' => $pin === '' ? null : $this->hashPin($pin),
         ], true);
 
@@ -73,7 +76,7 @@ class ProfileService
      * Changes the given fields only. A "pin" of null or "" removes the PIN.
      * A protected profile needs its PIN or the account password.
      *
-     * @param array<string, mixed> $input any of name, avatar, pin
+     * @param array<string, mixed> $input any of name, avatar, locale, pin
      *
      * @throws IdentityException
      */
@@ -90,6 +93,10 @@ class ProfileService
 
         if (array_key_exists('avatar', $input)) {
             $changes['avatar'] = $this->checkAvatar($input['avatar'], $errors);
+        }
+
+        if (array_key_exists('locale', $input)) {
+            $changes['locale'] = $this->checkLocale($input['locale'], $errors);
         }
 
         if (array_key_exists('pin', $input)) {
@@ -261,6 +268,20 @@ class ProfileService
         }
 
         return $avatar;
+    }
+
+    /**
+     * @param array<string, string> $errors
+     */
+    private function checkLocale(mixed $locale, array &$errors): string
+    {
+        if (! in_array($locale, config(App::class)->supportedLocales, true)) {
+            $errors['locale'] = lang('Identity.error.locale');
+
+            return '';
+        }
+
+        return $locale;
     }
 
     /**

@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-05: Interface design (T2.8): graphite theme with an amber accent, own icon sprite, top and bottom navigation, restyled account pages, interface language per profile (English and Romanian), and a design preview with sample data under `/preview` (home, movies with *Surprise me*, title page, casting remote), switched by `pms.uiPreview`.
 - 2026-12-04: Integrated the parallel work (T1.3, T1.6, T2.1, T2.3, T2.4, T2.6, T3.5 to T3.7 parts, T4.1 parts, T6.1, T6.5 parts): modules are registered automatically from `modules/`, and CI installs FFmpeg and GuessIt.
 - 2026-12-04: HLS remux and audio-only transcode proof of concept (T1.5): stream supervisor (`spark stream:supervise`) and `streamer` service, HLS endpoints, keyframe-aligned seek restart, `poc:seek`, real FFmpeg tests.
 - 2026-12-04: Vendored hls.js 1.7.4 (Apache-2.0); seeking in a still-growing HLS playlist verified locally (T1.5).
@@ -27,5 +28,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-05: Owner's design decision: the interface is streaming-style, with a featured title and short rows, instead of excluding them (UI-UX); Q-10 changed to English and Romanian; added BRW-07.
 - 2026-12-05: AI assistant instruction files are no longer tracked in the repository; the project rules and conventions are in the contributing guide.
 - 2026-12-04: Architecture, roadmap and the proposed defaults for Q-01 to Q-14 approved as the basis for the Phase 1 proof of concept.

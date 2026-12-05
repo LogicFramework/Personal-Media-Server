@@ -38,6 +38,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
+- [ ] **T2.8** Interface design ([UI-UX](docs/UI-UX.md)): theme, icons, navigation, restyled account pages, English and Romanian, and components shown with sample data under `/preview`. **AC:** every UI string exists in both languages; preview off by default and behind sign-in; usable at 360 px and by keyboard.
+  *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review.
 
 ## Phase 3 — Library
 
@@ -68,6 +70,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
 - [ ] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
 - [ ] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
+- [ ] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
 
 ## Phase 6 — Playback (MVP)
 

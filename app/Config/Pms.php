@@ -43,4 +43,7 @@ class Pms extends BaseConfig
 
     /** No new stream starts while the HLS cache is at or above this size. */
     public int $cacheLimitBytes = 21_474_836_480;
+
+    /** Serves the design preview with sample data under /preview. Not for production. */
+    public bool $uiPreview = false;
 }

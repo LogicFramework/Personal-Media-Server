@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Entities\User;
+use Config\App;
 use Modules\Identity\Config\Identity;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\Profile;
@@ -37,6 +38,8 @@ class ProfileController extends BaseController
                 'name'   => $this->field('name'),
                 'avatar' => $this->field('avatar'),
                 'pin'    => $this->field('pin'),
+                // A form without a language keeps the one the page was shown in.
+                'locale' => $this->field('locale') ?: $this->request->getLocale(),
             ]);
         } catch (IdentityException $e) {
             return $this->back('/profiles/new', $e);
@@ -86,6 +89,10 @@ class ProfileController extends BaseController
         $this->find($id);
 
         $input = ['name' => $this->field('name'), 'avatar' => $this->field('avatar')];
+
+        if ($this->field('locale') !== '') {
+            $input['locale'] = $this->field('locale');
+        }
 
         // An empty PIN field keeps the current PIN; removing it is an explicit choice.
         if ($this->field('remove_pin') === '1') {
@@ -144,6 +151,7 @@ class ProfileController extends BaseController
             'title'   => lang($profile === null ? 'Identity.profiles.add' : 'Identity.profiles.edit'),
             'profile' => $profile,
             'avatars' => config(Identity::class)->avatars,
+            'locales' => config(App::class)->supportedLocales,
         ]);
     }
 
@@ -152,6 +160,7 @@ class ProfileController extends BaseController
         return redirect()->to($to)
             ->with('error', $e->getMessage())
             ->with('old_name', mb_substr($this->field('name'), 0, 30))
-            ->with('old_avatar', $this->field('avatar'));
+            ->with('old_avatar', $this->field('avatar'))
+            ->with('old_locale', $this->field('locale'));
     }
 }

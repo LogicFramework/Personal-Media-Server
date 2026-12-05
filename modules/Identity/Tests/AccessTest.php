@@ -24,7 +24,7 @@ final class AccessTest extends IdentityTestCase
 
         foreach (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as $verb) {
             foreach (array_keys($collection->getRoutes($verb, false)) as $pattern) {
-                $path = str_replace('([0-9]+)', '1', (string) $pattern);
+                $path = str_replace(['([0-9]+)', '([^/]+)'], '1', (string) $pattern);
 
                 // Streaming routes are authorized by their grant token.
                 if (! in_array("{$verb} {$path}", self::PUBLIC_ROUTES, true) && ! str_starts_with($path, 'stream/')) {
