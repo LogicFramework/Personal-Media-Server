@@ -81,19 +81,20 @@ class TitleRepository
     public function insert(int $libraryId, TitleKind $kind, string $key, string $name, ?int $year): int
     {
         return (int) $this->row(
-            'INSERT INTO ' . $this->table('titles') . ' (kind, library_id, match_key, name, sort_name, search_name, year)
-             VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
-            [$kind->value, $libraryId, $key, $name, $key, $key, $year],
+            'INSERT INTO ' . $this->table('titles') . ' (kind, library_id, match_key, name, recognized_name,
+                 sort_name, search_name, year)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            [$kind->value, $libraryId, $key, $name, $name, $key, $key, $year],
         )['id'];
     }
 
     public function rename(int $id, string $key, string $name, ?int $year): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('titles') . ' SET match_key = ?, name = ?, sort_name = ?, search_name = ?, year = ?,
-                 updated_at = now()
+            'UPDATE ' . $this->table('titles') . ' SET match_key = ?, name = ?, recognized_name = ?, sort_name = ?,
+                 search_name = ?, year = ?, updated_at = now()
              WHERE id = ?',
-            [$key, $name, $key, $key, $year, $id],
+            [$key, $name, $name, $key, $key, $year, $id],
         );
     }
 
@@ -131,9 +132,9 @@ class TitleRepository
 
         if ($found === null) {
             return (int) $this->row(
-                "INSERT INTO {$titles} (kind, parent_id, name, sort_name, search_name, season_number, episode_number)
-                 VALUES ('episode', ?, ?, ?, ?, ?, ?) RETURNING id",
-                [$seasonId, $name, $key, $key, $season, $number],
+                "INSERT INTO {$titles} (kind, parent_id, name, recognized_name, sort_name, search_name, season_number, episode_number)
+                 VALUES ('episode', ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                [$seasonId, $name, $name, $key, $key, $season, $number],
             )['id'];
         }
 
@@ -141,8 +142,8 @@ class TitleRepository
 
         if ($episode->name === '' && $name !== '' && ! $episode->matchLocked) {
             $this->execute(
-                "UPDATE {$titles} SET name = ?, sort_name = ?, search_name = ?, updated_at = now() WHERE id = ?",
-                [$name, $key, $key, $episode->id],
+                "UPDATE {$titles} SET name = ?, recognized_name = ?, sort_name = ?, search_name = ?, updated_at = now() WHERE id = ?",
+                [$name, $name, $key, $key, $episode->id],
             );
         }
 

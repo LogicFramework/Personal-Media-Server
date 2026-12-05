@@ -1,4 +1,4 @@
-<?php /** Movies or shows. Variables: $heading, $nav, $symbol, $listing. */ ?>
+<?php /** Movies or shows. Variables: $heading, $nav, $symbol, $listing, $posters. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
@@ -12,7 +12,13 @@
     <div class="pms-grid">
         <?php foreach ($listing->titles as $item): ?>
             <a class="pms-card" href="/titles/<?= $item->id ?>">
-                <span class="pms-art pms-art-<?= $item->id % 8 + 1 ?>"><?= icon($symbol) ?></span>
+                <span class="pms-art pms-art-<?= $item->id % 8 + 1 ?>">
+                    <?php if (isset($posters[$item->id])): ?>
+                        <img src="<?= esc($posters[$item->id], 'attr') ?>" alt="" loading="lazy" decoding="async">
+                    <?php else: ?>
+                        <?= icon($symbol) ?>
+                    <?php endif ?>
+                </span>
                 <span class="pms-card-title" dir="auto"><?= esc($item->name) ?></span>
                 <span class="pms-card-meta"><?= esc((string) $item->year) ?></span>
             </a>

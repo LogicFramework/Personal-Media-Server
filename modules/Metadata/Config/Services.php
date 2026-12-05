@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace Modules\Metadata\Config;
 
 use CodeIgniter\Config\BaseService;
+use Config\Database;
+use Config\Pms;
 use Config\Services as AppServices;
+use Modules\Metadata\Repositories\ImageRepository;
+use Modules\Metadata\Repositories\MetadataRepository;
+use Modules\Metadata\Services\Artwork\ArtworkStore;
+use Modules\Metadata\Services\Artwork\ArtworkSync;
+use Modules\Metadata\Services\Artwork\ImageDownloader;
 use Modules\Metadata\Services\Matching\MatchScorer;
 use Modules\Metadata\Services\Matching\TitleMatcher;
 use Modules\Metadata\Services\MetadataProvider;
+use Modules\Metadata\Services\Review\ReviewQueue;
+use Modules\Metadata\Services\Sync\MetadataSync;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Metadata\Services\Tmdb\TmdbProvider;
 
@@ -25,6 +34,77 @@ class Services extends BaseService
         $client = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
 
         return new TmdbProvider($client, $config);
+    }
+
+    public static function metadataRepository(bool $getShared = true): MetadataRepository
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataRepository');
+        }
+
+        return new MetadataRepository(Database::connect());
+    }
+
+    public static function metadataSync(bool $getShared = true): MetadataSync
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataSync');
+        }
+
+        return new MetadataSync(
+            service('catalogMetadata'),
+            static::titleMatcher(),
+            static::metadataProvider(),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            AppServices::logger(),
+        );
+    }
+
+    /** Null without a cache directory: there is nowhere to keep pictures. */
+    public static function artworkStore(bool $getShared = true): ?ArtworkStore
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkStore');
+        }
+
+        /** @var Pms $pms */
+        $pms = config(Pms::class);
+
+        return $pms->cachePath === '' ? null : new ArtworkStore($pms->cachePath);
+    }
+
+    public static function artworkSync(bool $getShared = true): ?ArtworkSync
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkSync');
+        }
+
+        $store = static::artworkStore();
+
+        if ($store === null) {
+            return null;
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new ArtworkSync(
+            new ImageRepository(Database::connect()),
+            $store,
+            new ImageDownloader(AppServices::curlrequest(getShared: false), $config),
+            static::metadataProvider(),
+            AppServices::logger(),
+        );
+    }
+
+    public static function reviewQueue(bool $getShared = true): ReviewQueue
+    {
+        if ($getShared) {
+            return static::getSharedInstance('reviewQueue');
+        }
+
+        return new ReviewQueue(service('catalogMetadata'), static::metadataRepository());
     }
 
     public static function titleMatcher(bool $getShared = true): TitleMatcher

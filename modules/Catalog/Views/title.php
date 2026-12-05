@@ -1,12 +1,26 @@
-<?php /** One movie or show. Variables: $item, $nav, $files (movie), $seasons (show). */ ?>
+<?php /** One movie or show. Variables: $item, $nav, $files (movie), $seasons (show), $poster. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
 <a class="btn btn-link px-0" href="/<?= esc($nav, 'attr') ?>"><?= icon('back') ?> <?= esc(lang('App.nav.' . $nav)) ?></a>
-<h1 class="h3 mb-1 text-break" dir="auto"><?= esc($item->name) ?></h1>
-<?php if ($item->year !== null): ?>
-    <p class="text-body-secondary"><?= $item->year ?></p>
-<?php endif ?>
+<?php $year = $item->releaseDate === null ? $item->year : (int) substr($item->releaseDate, 0, 4) ?>
+<div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+    <?php if ($poster !== null): ?>
+        <span class="pms-art pms-poster"><img src="<?= esc($poster, 'attr') ?>" alt=""></span>
+    <?php endif ?>
+    <div class="pms-title-text">
+        <h1 class="h3 mb-1 text-break" dir="auto"><?= esc($item->name) ?></h1>
+        <?php if ($item->originalName !== null && $item->originalName !== $item->name): ?>
+            <p class="mb-1 text-body-secondary text-break" dir="auto"><?= esc($item->originalName) ?></p>
+        <?php endif ?>
+        <?php if ($year !== null): ?>
+            <p class="text-body-secondary"><?= $year ?></p>
+        <?php endif ?>
+        <?php if ($item->overview !== null): ?>
+            <p class="mb-0 text-break" dir="auto"><?= esc($item->overview) ?></p>
+        <?php endif ?>
+    </div>
+</div>
 
 <?php if ($files !== []): ?>
     <section class="pms-panel mb-3">

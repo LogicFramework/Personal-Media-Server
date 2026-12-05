@@ -84,7 +84,8 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 
 - `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
 - No telemetry, analytics, remote fonts or CDNs.
-- Outbound: TMDB (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
+- Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles that may see the title. Browsers never contact TMDB.
+- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
 - Watch history can be cleared per profile.
 
 ## Logging and audit

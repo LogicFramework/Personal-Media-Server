@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Catalog\Services;
 
 use Closure;
+use CodeIgniter\Events\Events;
+use Modules\Catalog\Events\TitlesLinked;
+use Modules\Catalog\Repositories\TitleMetadataRepository;
 use Modules\Catalog\Repositories\TitleRepository;
 use Modules\Library\Recognition\ParsedKind;
 use Modules\Library\Recognition\ParsedName;
@@ -39,6 +42,7 @@ class CatalogLinker
     public function __construct(
         private readonly TitleRepository $titles,
         private readonly FileMatching $files,
+        private readonly TitleMetadataRepository $metadata,
     ) {
     }
 
@@ -62,6 +66,10 @@ class CatalogLinker
                 $after = $file->id;
                 $handled += $this->link($file) ? 1 : 0;
             }
+        }
+
+        if ($handled > 0) {
+            Events::trigger(TitlesLinked::EVENT, new TitlesLinked($libraryId));
         }
 
         return $handled;
@@ -131,6 +139,8 @@ class CatalogLinker
             $movie = $this->titles->find($earlier[0]);
 
             if ($movie?->kind === TitleKind::Movie && ! $movie->matchLocked && $this->titles->countFiles($movie->id) === 1) {
+                // Another name or year: what was looked up for the old one no longer applies.
+                $this->metadata->forget($movie->id);
                 $this->titles->rename($movie->id, $key, $name, $year);
 
                 return $movie->id;
@@ -185,6 +195,10 @@ class CatalogLinker
         }
 
         if ($year !== null && isset($ids[0])) {
+            if ($this->titles->find($ids[0])?->matchLocked === false) {
+                $this->metadata->forget($ids[0]);
+            }
+
             $this->titles->setYear($ids[0], $year);
 
             return $ids[0];

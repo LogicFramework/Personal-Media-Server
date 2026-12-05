@@ -6,9 +6,14 @@ namespace Modules\Catalog\Config;
 
 use CodeIgniter\Config\BaseService;
 use Config\Database;
+use Modules\Catalog\Config\Catalog as CatalogConfig;
+use Modules\Catalog\Repositories\TitleMetadataRepository;
 use Modules\Catalog\Repositories\TitleRepository;
+use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\CatalogLinker;
+use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\NoArtwork;
 
 class Services extends BaseService
 {
@@ -27,6 +32,30 @@ class Services extends BaseService
             return static::getSharedInstance('catalogLinker');
         }
 
-        return new CatalogLinker(new TitleRepository(Database::connect()), service('fileMatching'));
+        $db = Database::connect();
+
+        return new CatalogLinker(new TitleRepository($db), service('fileMatching'), new TitleMetadataRepository($db));
+    }
+
+    public static function catalogMetadata(bool $getShared = true): CatalogMetadata
+    {
+        if ($getShared) {
+            return static::getSharedInstance('catalogMetadata');
+        }
+
+        return new CatalogMetadata(new TitleMetadataRepository(Database::connect()));
+    }
+
+    public static function titleArtwork(bool $getShared = true): Artwork
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleArtwork');
+        }
+
+        /** @var CatalogConfig $config */
+        $config = config(CatalogConfig::class);
+        $class  = $config->artwork;
+
+        return is_subclass_of($class, Artwork::class) ? new $class() : new NoArtwork();
     }
 }

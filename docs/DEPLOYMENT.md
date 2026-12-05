@@ -24,7 +24,7 @@ Production uses the names below in `.env`. When passing them as real environment
 | `CI_ENVIRONMENT`, `app.baseURL`, `encryption.key` | CodeIgniter basics |
 | `database.default.*` | PostgreSQL |
 | `pms.mediaRoots` | Allow-listed roots as `key:/absolute/path` pairs |
-| `pms.cachePath` | HLS and subtitle cache |
+| `pms.cachePath` | HLS, subtitle and artwork cache |
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
 | `pms.tmdbToken` | TMDB credential (the v3 "API Read Access Token") |
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
@@ -143,6 +143,17 @@ php spark library:delete <library id> [--delete-entries]
 ```
 
 `library:scan` only queues: a `jobs:work` process runs it, and `jobs:schedule` queues the `--every` scans. A folder that is unavailable or suddenly empty changes nothing; use `--accept-empty` only after deliberately emptying it. These commands never change media files.
+
+### Metadata
+
+With `pms.tmdbToken` set, a running worker looks up titles after each scan and downloads their artwork into `pms.cachePath/artwork`. Without it the catalog works as before.
+
+```bash
+php spark metadata:fetch [--retry]   # queue a lookup; --retry also repeats unmatched and failed titles
+php spark metadata:review [--page N] # titles whose match waits for a decision
+```
+
+The cache can be emptied: missing pictures are downloaded again within 15 minutes. The web server user needs read access to the files the worker writes there **(validate under aaPanel)**.
 
 ## aaPanel (production)
 

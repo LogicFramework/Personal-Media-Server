@@ -52,7 +52,7 @@ Show → season → episode → player
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
 
-Built so far: Movies and Shows as plain grids by name with numbered pages, and a plain title page with files (versions, parts) or seasons and episodes; no artwork, filters or actions yet.
+Built so far: Movies and Shows as plain grids by name with numbered pages and posters; a plain title page with poster, original name, overview and files (versions, parts) or seasons and episodes; About, reached from the profile menu. No backdrops, genres, cast, filters, actions or review screen yet.
 
 ## Casting on the phone
 

@@ -32,6 +32,12 @@ class Metadata extends BaseConfig
     /** A longer requested wait is not slept through; the caller reschedules instead. */
     public int $maxRetryWaitSeconds = 10;
 
+    /** A larger picture is refused. */
+    public int $maxImageBytes = 10_485_760;
+
+    /** Wait before asking again when TMDB is unreachable. */
+    public int $outageWaitSeconds = 300;
+
     /** Minimum score (0 to 1) for a match to be applied without review. */
     public float $autoMatchScore = 0.9;
 

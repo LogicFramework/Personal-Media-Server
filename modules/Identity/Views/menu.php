@@ -16,6 +16,7 @@
             <li><a class="dropdown-item" href="/profiles/<?= $profile->id ?>/edit"><?= esc(lang('Identity.menu.edit')) ?></a></li>
             <li><a class="dropdown-item" href="/libraries"><?= esc(lang('Library.web.title')) ?></a></li>
         <?php endif ?>
+        <li><a class="dropdown-item" href="/about"><?= esc(lang('App.about.title')) ?></a></li>
         <li><hr class="dropdown-divider"></li>
         <li>
             <form method="post" action="/logout">

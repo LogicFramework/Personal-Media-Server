@@ -118,6 +118,7 @@ Scan rules (`modules/Library`):
 | library_id | FK libraries null | set on movies and shows; cascade |
 | match_key | text null | movies and shows: the recognized name reduced as for `search_name`; unique per library, kind and year; metadata does not change it |
 | name, sort_name, search_name, original_name | text | `search_name` is unaccented and lowercased; `name` is empty for seasons and for unnamed episodes |
+| recognized_name | text | the name from the file, restored when metadata is discarded |
 | season_number, episode_number | int null | |
 | year | smallint null | |
 | release_date | date null | |
@@ -128,10 +129,12 @@ Scan rules (`modules/Library`):
 | tmdb_id | int null | |
 | match_locked | boolean | protects manual matches |
 | locked_fields | jsonb | manually edited fields |
-| metadata_fetched_at | timestamptz null | drives the six-month refresh |
+| metadata_status | text | `pending`, `matched`, `review`, `none`, `failed` (movies and shows; seasons and episodes become `matched` once looked up) |
+| metadata_attempted_at | timestamptz null | orders the waiting titles; a `failed` one waits 24 hours |
+| metadata_fetched_at | timestamptz null | drives the six-month refresh; null on a season or episode not looked up yet |
 | added_at | timestamptz | |
 
-Created so far: everything up to `year`, `match_locked` and `added_at`; `original_name`, the other metadata columns, the TMDB constraint, the trigram index and the remaining tables below arrive with `Metadata` and search.
+Created so far: all columns above. The trigram index arrives with search.
 
 Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `season_number`) for seasons; unique (`parent_id`, `episode_number`) for episodes; unique (`library_id`, `kind`, `tmdb_id`) for movies and shows. Indexes: GIN trigram on `search_name`; (`kind`, `sort_name`); (`kind`, `added_at`); `parent_id`.
 
@@ -146,11 +149,20 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 - A renamed file is read again. If it was the only file of its movie and no movie has the new name and year, the title is renamed and keeps its id; otherwise the link moves to the other movie or episode.
 - Linking never deletes titles. A title without files (after a purge or a rename) is not shown and takes files back under the same name; it goes with its library.
 
-**genres** (`tmdb_id`, `name`), **title_genres**.
+#### Metadata rules
 
-**people** (`tmdb_id` unique, `name`, `fetched_at`), **credits** (`title_id`, `person_id`, `role` = `actor`/`director`/`writer`, `character_name`, `position`).
+- Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name` or file links, and never a field listed in `locked_fields`.
+- A title with `match_locked` is not searched for; if it has a `tmdb_id`, that record is fetched.
+- When the linker renames a movie, or gives a show its first year, an unlocked title forgets its metadata, its seasons and episodes included, and is `pending` again. Pictures are shown only for `matched` titles.
+- A season or episode TMDB does not know is marked as looked up and not asked about again until a refresh (T4.4).
 
-**images**: `title_id` null, `person_id` null (exactly one set), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name`, `width`, `height`, `fetched_at`.
+**title_matches** (module `Metadata`): `title_id` (primary key, cascade), `status` (`matched`, `needs_review`, `no_candidates`), `reason` null (`title_mismatch`, `year_mismatch`, `low_score`, `ambiguous`, `duplicate`), `confidence` null, `candidates` jsonb (at most 10: `tmdb_id`, names, year, overview, poster path, scores), `fetched_at`. The review queue is the titles in `review` or `none` with these rows.
+
+**genres** (`tmdb_id` unique, `name`, `fetched_at`), **title_genres**.
+
+**people** (`tmdb_id` unique, `name`, `fetched_at`), **credits** (`title_id`, `person_id`, `role` = `actor`/`director`/`writer`, `character_name`, `position`). Movies and shows: directors, writers and the first 30 actors.
+
+**images**: `title_id` (cascade), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name` null until downloaded (below `pms.cachePath`), `width`, `height`, `attempted_at`, `fetched_at`. Unique (`title_id`, `kind`). Portraits of people, with a `person_id`, arrive with the detail pages (T5.3).
 
 ## Activity
 
@@ -225,7 +237,7 @@ Old rows are not pruned yet.
 | error | text null | last failure, at most 2000 characters |
 | created_at, updated_at | timestamptz | |
 
-A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
+A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A handler may postpone itself, which queues it for later without using up an attempt. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
 
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 

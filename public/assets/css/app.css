@@ -765,3 +765,29 @@ summary {
     flex: 1;
     min-inline-size: 0;
 }
+
+.pms-art > img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+.pms-poster {
+    inline-size: 10rem;
+    aspect-ratio: 2 / 3;
+    flex: none;
+}
+
+.pms-title-text {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+}
+
+/* Kept smaller than the application's own mark, as TMDB's terms require. */
+.pms-tmdb-logo {
+    block-size: 1rem;
+    inline-size: auto;
+    max-inline-size: 100%;
+}

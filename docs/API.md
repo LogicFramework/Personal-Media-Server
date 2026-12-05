@@ -34,7 +34,9 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 ## Catalog
 
-Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. The endpoints below are not built yet.
+Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. `/about` (account) shows the license, the components and the TMDB attribution.
+
+`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. Access with a playback grant is not built yet (Cast, T7). The other endpoints below are not built yet.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|

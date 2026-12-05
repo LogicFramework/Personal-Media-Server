@@ -22,6 +22,11 @@ final readonly class Title
         public ?int $seasonNumber,
         public ?int $episodeNumber,
         public bool $matchLocked,
+        public ?string $originalName = null,
+        public ?string $releaseDate = null,
+        public ?string $overview = null,
+        public ?int $tmdbId = null,
+        public MetadataState $metadataState = MetadataState::Pending,
     ) {
     }
 
@@ -42,6 +47,11 @@ final readonly class Title
             $number('season_number'),
             $number('episode_number'),
             in_array($row['match_locked'], [true, 't', '1', 1], true),
+            $row['original_name'] ?? null,
+            $row['release_date'] ?? null,
+            $row['overview'] ?? null,
+            $number('tmdb_id'),
+            MetadataState::from($row['metadata_status'] ?? 'pending'),
         );
     }
 }

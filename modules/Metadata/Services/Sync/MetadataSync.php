@@ -1,0 +1,306 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Metadata\Services\Sync;
+
+use Closure;
+use DateTimeImmutable;
+use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\MetadataState;
+use Modules\Catalog\Services\MetadataTarget;
+use Modules\Catalog\Services\SeasonTarget;
+use Modules\Catalog\Services\TitleDetails;
+use Modules\Catalog\Services\TitleKind as CatalogKind;
+use Modules\Metadata\Data\Credit;
+use Modules\Metadata\Data\CreditRole;
+use Modules\Metadata\Data\EpisodeDetails;
+use Modules\Metadata\Data\ImageKind;
+use Modules\Metadata\Data\MovieDetails;
+use Modules\Metadata\Data\ShowDetails;
+use Modules\Metadata\Data\TitleKind;
+use Modules\Metadata\Exceptions\InvalidResponseException;
+use Modules\Metadata\Exceptions\MetadataException;
+use Modules\Metadata\Exceptions\NotFoundException;
+use Modules\Metadata\Exceptions\ProviderUnavailableException;
+use Modules\Metadata\Exceptions\RateLimitedException;
+use Modules\Metadata\Repositories\ImageRepository;
+use Modules\Metadata\Repositories\MetadataRepository;
+use Modules\Metadata\Services\Matching\MatchQuery;
+use Modules\Metadata\Services\Matching\MatchResult;
+use Modules\Metadata\Services\Matching\MatchStatus;
+use Modules\Metadata\Services\Matching\ReviewReason;
+use Modules\Metadata\Services\Matching\ScoredCandidate;
+use Modules\Metadata\Services\Matching\TitleMatcher;
+use Modules\Metadata\Services\MetadataProvider;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Looks up the waiting titles. Only a match the scorer accepts is applied
+ * (REC-05); everything else is stored for a person to decide.
+ *
+ * A lookup that cannot be made changes nothing in the catalog (MET-06).
+ */
+class MetadataSync
+{
+    private const BATCH = 50;
+
+    /** Candidates kept for review. */
+    private const KEPT_CANDIDATES = 10;
+
+    private const KEPT_ACTORS = 30;
+
+    private const MAX_TEXT = 4000;
+
+    public function __construct(
+        private readonly CatalogMetadata $catalog,
+        private readonly TitleMatcher $matcher,
+        private readonly MetadataProvider $provider,
+        private readonly MetadataRepository $metadata,
+        private readonly ImageRepository $images,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * Movies and shows first, then the seasons of the matched shows.
+     *
+     * @param Closure(): void $tick called before each lookup; may throw to stop
+     *
+     * @throws MetadataException when TMDB cannot be asked now; the rest stays waiting
+     */
+    public function run(Closure $tick): void
+    {
+        $this->each(
+            fn (): array => $this->catalog->pending(self::BATCH),
+            $this->title(...),
+            $tick,
+        );
+        $this->each(
+            fn (): array => $this->catalog->pendingSeasons(self::BATCH),
+            $this->season(...),
+            $tick,
+        );
+    }
+
+    /**
+     * Handles batches until nothing new is waiting. Remembering what was handled
+     * keeps a title that stays in the list from being asked about forever.
+     *
+     * @param Closure(): list<MetadataTarget|SeasonTarget> $next
+     * @param Closure(MetadataTarget|SeasonTarget): void   $handle
+     * @param Closure(): void                              $tick
+     */
+    private function each(Closure $next, Closure $handle, Closure $tick): void
+    {
+        $seen = [];
+
+        while (($batch = array_filter($next(), static fn (object $t): bool => ! isset($seen[$t->id]))) !== []) {
+            foreach ($batch as $target) {
+                $tick();
+                $seen[$target->id] = true;
+
+                try {
+                    $handle($target);
+                } catch (RateLimitedException | ProviderUnavailableException $e) {
+                    // To the back of the line, in case it is this one that fails.
+                    $this->catalog->postpone($target->id);
+
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    private function title(MetadataTarget $target): void
+    {
+        try {
+            if ($target->tmdbId !== null) {
+                $this->apply($target, $this->details($target->kind, $target->tmdbId), null);
+
+                return;
+            }
+
+            $result = $this->matcher->match(new MatchQuery(
+                $target->kind === CatalogKind::Movie ? TitleKind::Movie : TitleKind::Show,
+                $target->name,
+                $target->year,
+            ));
+            $accepted = $result->accepted();
+
+            if ($accepted === null) {
+                $this->leave($target, $result, $result->reason);
+            } elseif ($this->catalog->isTaken($target, $accepted->id)) {
+                $this->leave($target, $result, ReviewReason::Duplicate);
+            } else {
+                $this->apply($target, $this->details($target->kind, $accepted->id), $result);
+            }
+        } catch (NotFoundException | InvalidResponseException $e) {
+            $this->logger->warning("Metadata of title {$target->id} failed: {$e->getMessage()}");
+            $this->catalog->settle($target, MetadataState::Failed);
+        }
+    }
+
+    private function details(CatalogKind $kind, int $tmdbId): MovieDetails|ShowDetails
+    {
+        return $kind === CatalogKind::Movie ? $this->provider->movie($tmdbId) : $this->provider->show($tmdbId);
+    }
+
+    /**
+     * @param MatchResult|null $result null when a person chose the record
+     */
+    private function apply(MetadataTarget $target, MovieDetails|ShowDetails $found, ?MatchResult $result): void
+    {
+        $details = new TitleDetails(
+            $found->fetchedAt,
+            $this->clipped($found->name),
+            $this->clipped($found->originalName),
+            $found instanceof MovieDetails ? $found->releaseDate : $found->firstAirDate,
+            $found instanceof MovieDetails ? $found->runtimeMs : null,
+            $this->clipped($found->overview),
+            $found->rating,
+            $this->clipped($found->contentRating),
+            $found->id,
+        );
+
+        $this->metadata->transaction(function () use ($target, $found, $details, $result): void {
+            if (! $this->catalog->apply($target, $details)) {
+                return;
+            }
+
+            $this->metadata->saveMatch(
+                $target->id,
+                MatchStatus::Matched->value,
+                null,
+                $result?->candidates[0]->score,
+                $result === null ? [] : $this->candidates($result),
+                $found->fetchedAt,
+            );
+            $this->metadata->replaceGenres($target->id, $found->genres, $found->fetchedAt);
+            $this->metadata->replaceCredits($target->id, $this->kept($found->credits), $found->fetchedAt);
+            $this->images->want($target->id, ImageKind::Poster, $found->posterPath);
+            $this->images->want($target->id, ImageKind::Backdrop, $found->backdropPath);
+        });
+    }
+
+    /** Files a title for review, without anything of an earlier match. */
+    private function leave(MetadataTarget $target, MatchResult $result, ?ReviewReason $reason): void
+    {
+        $status = $result->status === MatchStatus::NoCandidates ? MatchStatus::NoCandidates : MatchStatus::NeedsReview;
+
+        $this->metadata->transaction(function () use ($target, $result, $reason, $status): void {
+            $state = $status === MatchStatus::NoCandidates ? MetadataState::None : MetadataState::Review;
+
+            if (! $this->catalog->settle($target, $state)) {
+                return;
+            }
+
+            $this->metadata->saveMatch(
+                $target->id,
+                $status->value,
+                $reason?->value,
+                ($result->candidates[0] ?? null)?->score,
+                $this->candidates($result),
+                ($result->candidates[0] ?? null)?->result->fetchedAt ?? new \DateTimeImmutable(),
+            );
+            $this->metadata->replaceGenres($target->id, [], new \DateTimeImmutable());
+            $this->metadata->replaceCredits($target->id, [], new \DateTimeImmutable());
+            $this->images->removeFromTmdb($target->id);
+        });
+    }
+
+    private function season(SeasonTarget $target): void
+    {
+        $season = null;
+
+        try {
+            $season = $this->provider->season($target->showTmdbId, $target->number);
+        } catch (NotFoundException | InvalidResponseException $e) {
+            // Marked as looked up; a refresh asks again.
+            $this->logger->warning("Metadata of season title {$target->id} is not available: {$e->getMessage()}");
+        }
+
+        $found = [];
+
+        foreach ($season === null ? [] : $season->episodes as $episode) {
+            $found[$episode->episodeNumber] = $episode;
+        }
+
+        $this->metadata->transaction(function () use ($target, $season, $found): void {
+            $applied = $this->catalog->applySeason(
+                $target,
+                $season === null ? null : new TitleDetails(
+                    $season->fetchedAt,
+                    releaseDate: $season->airDate,
+                    overview: $this->clipped($season->overview),
+                ),
+                array_map($this->episodeDetails(...), $found),
+            );
+
+            if (! $applied) {
+                return;
+            }
+
+            $this->images->want($target->id, ImageKind::Poster, $season?->posterPath);
+
+            foreach ($target->episodes as $number => $id) {
+                $this->images->want($id, ImageKind::Still, ($found[$number] ?? null)?->stillPath);
+            }
+        });
+    }
+
+    private function episodeDetails(EpisodeDetails $episode): TitleDetails
+    {
+        return new TitleDetails(
+            $episode->fetchedAt,
+            name: $this->clipped($episode->name),
+            releaseDate: $episode->airDate,
+            runtimeMs: $episode->runtimeMs,
+            overview: $this->clipped($episode->overview),
+            rating: $episode->rating,
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function candidates(MatchResult $result): array
+    {
+        return array_map(fn (ScoredCandidate $c): array => [
+            'tmdb_id'          => $c->result->id,
+            'name'             => $this->clipped($c->result->name),
+            'original_name'    => $this->clipped($c->result->originalName),
+            'year'             => $c->result->year,
+            'overview'         => $this->clipped($c->result->overview),
+            'poster_path'      => $c->result->posterPath,
+            'score'            => $c->score,
+            'title_similarity' => $c->titleSimilarity,
+        ], array_slice($result->candidates, 0, self::KEPT_CANDIDATES));
+    }
+
+    /**
+     * Every director and writer, and the leading actors.
+     *
+     * @param list<Credit> $credits
+     *
+     * @return list<Credit>
+     */
+    private function kept(array $credits): array
+    {
+        $actors = array_filter($credits, static fn (Credit $c): bool => $c->role === CreditRole::Actor);
+        usort($actors, static fn (Credit $a, Credit $b): int => $a->position <=> $b->position);
+
+        return [
+            ...array_slice($actors, 0, self::KEPT_ACTORS),
+            ...array_filter($credits, static fn (Credit $c): bool => $c->role !== CreditRole::Actor),
+        ];
+    }
+
+    private function clipped(?string $text): ?string
+    {
+        // PostgreSQL rejects NUL bytes.
+        $text = $text === null ? '' : trim(str_replace("\0", '', $text));
+
+        return $text === '' ? null : mb_substr($text, 0, self::MAX_TEXT);
+    }
+}
