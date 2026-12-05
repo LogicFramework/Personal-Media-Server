@@ -79,6 +79,7 @@ export function initInput(stage, video, actions) {
             f: actions.fullscreen,
             m: actions.mute,
             c: actions.subtitles,
+            n: actions.next,
             // In fullscreen the browser takes Escape itself.
             Escape: actions.back,
         };

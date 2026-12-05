@@ -84,7 +84,7 @@ Show and season cards display the unwatched episode count. State is never convey
 - While casting: see [Casting on the phone](#casting-on-the-phone).
 - Errors explain the cause and offer an action.
 
-Built (T6.4), reached with *Play* beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above except N, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. Nothing resumes yet and there is no next episode (T6.5), no Cast button (phase 7), and no link from title pages yet.
+Built (T6.4), reached with *Play* beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. It resumes where the profile stopped (T6.5). When a file ends, a card over the picture offers the next part or episode: with autoplay it counts down 10 s and can be cancelled (also with Esc), and after three automatic starts it asks "Still watching?". N goes there at any moment. Not built: a next-episode button among the controls, the countdown before the end, a "start over" button, the Cast button (phase 7) and links from title pages.
 
 ## Review queue (manual correction)
 

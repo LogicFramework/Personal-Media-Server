@@ -105,6 +105,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |
 | PHPStan | 2.4.0 | MIT | Development only: static analysis in CI (`composer analyse`). License and release checked with Composer on 2026-12-05. |
 | PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check in CI (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
+| Node.js | 24 in CI | MIT | Tests only: unit tests of the player scripts with the built-in runner (`node --test`), no packages and no build step. Added 2026-12-06. |
 | Nginx | stable | BSD-2-Clause | |
 | util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. Terms read 2026-12-05 (§4). |

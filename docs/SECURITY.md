@@ -29,7 +29,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
-- Watch data is read and changed only for the profile in the session, and only for titles of libraries the account may see. Progress reports carry no cookie: the grant names the profile and the file, and the whole playback permission is checked first.
+- Watch data is read and changed only for the profile in the session, and only for titles of libraries the account may see. Progress reports carry no cookie: the grant names the profile and the file, and the whole playback permission is checked first. The holder of a token may also end its own session with a last report.
 
 ### Administration
 

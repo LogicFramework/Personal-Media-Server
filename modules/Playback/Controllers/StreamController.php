@@ -113,8 +113,9 @@ class StreamController extends Controller
             $body     = json_decode((string) $this->request->getBody(), true);
             $position = is_array($body) ? ($body['position_ms'] ?? null) : null;
             $state    = is_array($body) ? ($body['state'] ?? null) : null;
-            // A paused player must not hold a stream and its FFmpeg process for hours.
-            $grant = Services::grants()->authorize($token, $state !== 'paused');
+            $release  = is_array($body) ? ($body['release'] ?? false) : false;
+            // A paused or leaving player must not hold a stream and its FFmpeg process for hours.
+            $grant = Services::grants()->authorize($token, $state !== 'paused' && $release !== true);
 
             // Trial grants of the command line belong to no profile.
             if ($grant?->profileId === null || $grant->mediaFileId === null) {
@@ -124,6 +125,7 @@ class StreamController extends Controller
             $invalid = match (true) {
                 ! is_int($position) || $position < 0             => 'position_ms',
                 ! in_array($state, self::PLAYER_STATES, true) => 'state',
+                ! is_bool($release)                              => 'release',
                 default                                          => null,
             };
 
@@ -136,6 +138,11 @@ class StreamController extends Controller
             }
 
             service('watchProgress')->report($grant->profileId, $grant->mediaFileId, $position, $state === 'ended', $grant->target);
+
+            // One request for both: a separate stop could overtake the last report.
+            if ($release) {
+                Services::grants()->release($grant->id, $this->request->getIPAddress());
+            }
 
             return $this->response->setStatusCode(204);
         }, 'POST');

@@ -1,15 +1,19 @@
 // The player page: controls, menus, keyboard and touch (docs/UI-UX.md, Player).
 //
-// For progress and history (TASKS T6.5) the player dispatches "pms:playback" on
-// its root element, which bubbles: {state: 'playing'|'paused'|'ended',
-// positionMs, durationMs, mediaFileId, sessionId, streamUrl}. It is sent when
-// the state changes, every 10 s while playing and when the page is left. The
-// position to begin at comes from data-start-ms.
+// The player dispatches "pms:playback" on its root element, which bubbles:
+// {state: 'playing'|'paused'|'ended', positionMs, durationMs, mediaFileId,
+// sessionId, streamUrl}. It is sent when the state changes, after a seek, every
+// 10 s while playing and when a session ends. The same moments are reported to
+// the server (progress.js) once something has been played or moved. The position
+// to begin at comes from data-start-ms; at the end of a file the following part
+// or episode is offered (next.js).
 
 import { Playback } from './playback.js';
 import { Subtitles } from './subtitles.js';
 import { clock, audioLabel, subtitleLabel } from './labels.js';
 import { initInput } from './input.js';
+import { ProgressReporter } from './progress.js';
+import { initNext } from './next.js';
 
 const REPORT_MS = 10_000;
 const DELAY_STEP_MS = 250;
@@ -28,11 +32,25 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     const audioMenu = find('audio');
     const subtitleMenu = find('subtitles');
     const fileId = Number(root.dataset.file);
-    const playback = new Playback(video, { fileId, hlsUrl: root.dataset.hls, startMs: Number(root.dataset.startMs) });
+    const progress = new ProgressReporter();
+    const playback = new Playback(video, {
+        fileId,
+        hlsUrl: root.dataset.hls,
+        startMs: Number(root.dataset.startMs),
+        release: releaseSession,
+    });
+    const next = initNext(root, {
+        titleId: Number(root.dataset.title) || null,
+        fileId,
+        nextPartFileId: Number(root.dataset.nextPart) || null,
+        strings,
+    });
     const subtitles = new Subtitles(video);
 
     let scrubbing = false;
     let ended = false;
+    // Opening a page is not watching: nothing is reported before something plays or is moved.
+    let engaged = false;
     let lastSubtitle = null;
 
     // ---- What the controls show ----
@@ -68,7 +86,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             }
         }
 
-        find('big-play').hidden = playing || !playback.ready;
+        find('big-play').hidden = playing || !playback.ready || next.visible;
         stage.classList.toggle('pms-playing', playing);
     }
 
@@ -178,6 +196,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
 
             if (ended) {
                 ended = false;
+                next.dismiss();
                 playback.seek(0).then(() => video.play().catch(() => {}));
             } else if (video.paused) {
                 video.play().catch(() => {});
@@ -186,9 +205,10 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             }
         },
         skip(seconds) {
-            ended = false;
-            playback.seek(playback.positionMs + seconds * 1000);
-            renderTime();
+            seekTo(playback.positionMs + seconds * 1000);
+        },
+        next() {
+            next.playNext();
         },
         volume(change) {
             video.volume = Math.min(1, Math.max(0, video.volume + change));
@@ -209,6 +229,13 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             }
         },
         back() {
+            // Escape first closes the offer of what comes next.
+            if (next.visible) {
+                next.dismiss();
+                renderState();
+                return;
+            }
+
             window.location.assign(find('back').href);
         },
     };
@@ -245,9 +272,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     });
     timeline.addEventListener('change', () => {
         scrubbing = false;
-        ended = false;
-        playback.seek(Number(timeline.value) * 1000);
-        renderTime();
+        seekTo(Number(timeline.value) * 1000);
     });
     find('volume').addEventListener('input', (event) => {
         video.volume = Number(event.target.value);
@@ -266,6 +291,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
 
     playback.addEventListener('loading', (event) => {
         subtitles.clear();
+        next.dismiss();
         notice('');
         find('mode').textContent = '';
         find('reasons').replaceChildren();
@@ -311,26 +337,59 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         renderState();
     });
 
+    function announce(state, session, positionMs, durationMs) {
+        root.dispatchEvent(new CustomEvent('pms:playback', {
+            bubbles: true,
+            detail: {
+                state,
+                positionMs,
+                durationMs,
+                mediaFileId: fileId,
+                sessionId: session.id,
+                streamUrl: session.url,
+            },
+        }));
+    }
+
     function report(state) {
         if (!playback.ready) {
             return;
         }
 
-        root.dispatchEvent(new CustomEvent('pms:playback', {
-            bubbles: true,
-            detail: {
-                state,
-                positionMs: state === 'ended' ? playback.durationMs : playback.positionMs,
-                durationMs: playback.durationMs,
-                mediaFileId: fileId,
-                sessionId: playback.session.id,
-                streamUrl: playback.session.url,
-            },
-        }));
+        const duration = playback.durationMs;
+        const position = state === 'ended' && duration ? duration : playback.positionMs;
+        announce(state, playback.session, position, duration);
+
+        if (engaged) {
+            progress.report(playback.session.url, position, state);
+        }
+    }
+
+    // A session is closing: the page is left, or another one takes over.
+    function releaseSession(session, positionMs) {
+        const duration = session.duration_ms ?? 0;
+        const state = ended ? 'ended' : 'paused';
+        const position = ended && duration ? duration : positionMs;
+        announce(state, session, position, duration);
+
+        return engaged ? progress.release(session.url, position, state) : null;
+    }
+
+    async function seekTo(positionMs) {
+        engaged = true;
+        ended = false;
+        next.dismiss();
+        const done = playback.seek(positionMs);
+        renderTime();
+        await done;
+        // A seek that needed a new run reports when that run is ready.
+        report(video.paused ? 'paused' : 'playing');
     }
 
     video.addEventListener('playing', () => {
         ended = false;
+        engaged = true;
+        next.dismiss();
         status('');
         renderState();
         report('playing');
@@ -346,6 +405,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         ended = true;
         renderState();
         report('ended');
+        next.offer().then(renderState);
     });
     video.addEventListener('waiting', () => {
         if (playback.ready) {
@@ -371,10 +431,18 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         toggleIcon(find('fullscreen'), document.fullscreenElement === stage);
     });
 
+    // A phone may drop a hidden page without ever saying that it is left.
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && !ended) {
+            report(video.paused ? 'paused' : 'playing');
+        }
+    });
     window.addEventListener('pagehide', () => {
-        report('paused');
+        next.dismiss();
+        // Closing the session carries the last report (releaseSession).
         playback.suspend();
     });
+    root.addEventListener('pms:next-cancelled', renderState);
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             playback.open(undefined, { autoplay: false });

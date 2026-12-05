@@ -72,7 +72,7 @@ A `title` in these answers is `{ "id", "kind", "name", "year", "season_number", 
 
 ## Playback
 
-Web page (profile): `/play/{media_file_id}` is the player. It answers `404` for a file the account may not play, holds no grant itself and creates one with the endpoints below. Library pages link to it.
+Web page (profile): `/play/{media_file_id}` is the player. It answers `404` for a file the account may not play, holds no grant itself and creates one with the endpoints below. Library pages link to it. The page carries the position the selected profile resumes at in that file (0 unless partly watched), a movie or episode the file plays and, for a title split into files, the following part while it is present.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -186,11 +186,12 @@ These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are 
 
 - A player sends it every 10 s while playing, once on pause, seek and leaving the page, and with `"state": "ended"` when the file ends.
 - `position_ms` is the position in the **file** (source time), not in the HLS playlist of a restarted stream ([STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode)). It is capped at the file's duration, which the server takes from its own probe.
+- `"release": true` (optional, default false) also ends the session: the report is stored and the grant revoked in one request, so that a separate stop cannot overtake the last position. A player sends it instead of `DELETE /api/v1/playback/{id}` when it closes a session in which something was played or moved, with `keepalive` when the page is left. A refused report ends nothing.
 - `state` is `playing`, `paused` or `ended`. A `paused` report is stored like any other but does not count as use of the grant, so it keeps no stream running and does not extend the 4 hours.
-- `204` also when nothing is stored: before 60 s, or for a file the catalog has not linked to a movie or episode. `422 validation_failed` for another body. `404` as for every streaming address; command-line trial grants report nothing.
+- `204` also when nothing is stored: before 60 s, or for a file the catalog has not linked to a movie or episode. `422 validation_failed` for another body, including a `release` that is not true or false. `404` as for every streaming address; command-line trial grants report nothing.
 - A file with several episodes counts for each. The end of a part that has a following one (`cd1` of two) leaves the title partly watched, resuming at the start of the next part.
 
-A player starting a title reads `GET /api/v1/titles/{id}/state`, creates the session with that `media_file_id` and `position_ms` as `start_ms`, reports as above and, when an episode ends, asks `GET /api/v1/titles/{id}/next`.
+A player starting a title reads `GET /api/v1/titles/{id}/state`, creates the session with that `media_file_id` and `position_ms` as `start_ms`, reports as above and, when an episode ends, asks `GET /api/v1/titles/{id}/next`. The web player gets the position with its page instead (the stored position of the file it opens; a position also carries over between versions of the same part, never to another part).
 
 ## Library pages
 

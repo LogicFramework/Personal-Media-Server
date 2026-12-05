@@ -91,9 +91,10 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
-  *Status 2026-12-05:* player built, reached from the library pages; tests pass; checked only in the built-in Chromium ([results and what is untested](docs/STREAMING.md#web-player-t64)). Open: the matrix on Chrome, Edge, Firefox, Android and Safari; remuxed AAC with a custom channel layout fails in Chromium; links from title pages; profile audio and subtitle language preferences (PRO-03).
-- [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
-  *Status 2026-12-05:* server side done and tested on PostgreSQL: storage, progress reports through playback grants, continue-watching, history, state, watched and next-episode endpoints, configurable thresholds, per-profile isolation. Open: the player (T6.4) reports progress, resumes and offers the next episode with optional autoplay ([API](docs/API.md#progress-reports)).
+  *Status 2026-12-05:* player built, reached from the library pages; tests pass; checked only in the built-in Chromium ([results and what is untested](docs/STREAMING.md#web-player-t64)). Open: the matrix on Chrome, Edge, Firefox, Android and Safari; remuxed AAC with a custom channel layout fails in Chromium; links from title pages; profile audio and subtitle language preferences (PRO-03). Watch data was connected on 2026-12-06 (T6.5).
+- [x] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
+  *Status 2026-12-05:* server side done and tested on PostgreSQL: storage, progress reports through playback grants, continue-watching, history, state, watched and next-episode endpoints, configurable thresholds, per-profile isolation.
+  *Status 2026-12-06:* player connected: resumes, reports (the last report ends the session), offers the next part or episode with optional autoplay; threshold, ordering, resume and per-profile isolation tests pass, as do Node tests of the reporting and offer logic. Resume, reporting, leaving and the next offer checked only in the built-in Chromium ([results](docs/STREAMING.md#web-player-t64)).
 
 ## Phase 7 — Google Cast
 

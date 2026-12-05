@@ -32,14 +32,18 @@ class PlayerController extends BaseController
 
         // A file that is missing or not read yet gets a page too: the player says why.
         $name = basename($file->relativePath);
+        // The route filter guarantees a selected profile.
+        $opening = service('viewing')->opening(service('activeProfile')->current($account)->id, $file->id);
 
         return view('Modules\Playback\Views\player', [
             'title'     => $name,
             'name'      => $name,
             'fileId'    => $file->id,
             'libraryId' => (int) service('mediaDetails')->file($file->id)['library_id'],
-            // TASKS T6.5: the profile's stored position goes here.
-            'startMs' => 0,
+            'startMs'   => $opening['position_ms'],
+            // What the player asks about when the file ends (docs/API.md, Activity).
+            'titleId'        => $opening['title_id'],
+            'nextPartFileId' => $opening['next_part_file_id'],
         ]);
     }
 }

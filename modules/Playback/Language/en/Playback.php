@@ -57,6 +57,13 @@ return [
         'convert'         => 'Try a converted stream',
         'about'           => 'How this plays',
         'script'          => 'The player needs JavaScript.',
+        'playNow'         => 'Play now',
+        'cancel'          => 'Cancel',
+        'nextEpisode'     => 'Next episode',
+        'nextPart'        => 'Next part',
+        'nextIn'          => 'Starts in {value} s',
+        'stillWatching'   => 'Still watching?',
+        'episodeCode'     => 'S{season} E{episode}',
         'modes'           => [
             'direct'          => 'Direct Play: the original file',
             'remux'           => 'Remux: repackaged without conversion',

@@ -1,5 +1,5 @@
 <?php
-/** The web player. Variables: $name, $fileId, $libraryId, $startMs. */
+/** The web player. Variables: $name, $fileId, $libraryId, $startMs, $titleId, $nextPartFileId. */
 $t       = static fn (string $key): string => esc(lang('Playback.player.' . $key));
 $attr    = static fn (string $key): string => esc(lang('Playback.player.' . $key), 'attr');
 $strings = json_encode(lang('Playback.player'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
@@ -16,6 +16,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
 
 <?= $this->section('content') ?>
 <div class="pms-player" data-player data-file="<?= $fileId ?>" data-start-ms="<?= $startMs ?>"
+     data-title="<?= $titleId ?>" data-next-part="<?= $nextPartFileId ?>"
      data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>">
     <a class="pms-back" data-back href="/libraries/<?= $libraryId ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= $t('back') ?></a>
     <h1 class="h5 text-break" dir="auto"><?= esc($name) ?></h1>
@@ -32,6 +33,13 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                     <p class="pms-message mb-2" role="alert" data-failure-text></p>
                     <button type="button" class="btn btn-primary" data-retry><?= $t('retry') ?></button>
                     <button type="button" class="btn btn-quiet" data-convert hidden><?= $t('convert') ?></button>
+                </div>
+                <div class="pms-next" role="group" aria-labelledby="player-next-heading" data-next hidden>
+                    <p class="small mb-1" id="player-next-heading" role="status" data-next-heading></p>
+                    <p class="fw-semibold text-break mb-1" dir="auto" data-next-name></p>
+                    <p class="small mb-2" data-next-countdown></p>
+                    <button type="button" class="btn btn-primary" data-next-play><?= $t('playNow') ?></button>
+                    <button type="button" class="btn btn-quiet" data-next-cancel><?= $t('cancel') ?></button>
                 </div>
             </div>
         </div>

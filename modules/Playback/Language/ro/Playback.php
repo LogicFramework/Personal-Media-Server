@@ -57,6 +57,13 @@ return [
         'convert'         => 'Încearcă un flux convertit',
         'about'           => 'Cum se redă',
         'script'          => 'Playerul are nevoie de JavaScript.',
+        'playNow'         => 'Redă acum',
+        'cancel'          => 'Anulează',
+        'nextEpisode'     => 'Episodul următor',
+        'nextPart'        => 'Partea următoare',
+        'nextIn'          => 'Începe în {value} s',
+        'stillWatching'   => 'Mai vizionați?',
+        'episodeCode'     => 'S{season} E{episode}',
         'modes'           => [
             'direct'          => 'Redare directă: fișierul original',
             'remux'           => 'Reîmpachetare, fără conversie',

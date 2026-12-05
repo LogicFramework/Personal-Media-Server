@@ -272,6 +272,21 @@ final class GrantService
         return $this->db->affectedRows() === 1;
     }
 
+    /** Ends a session at the request of the player that holds its token. */
+    public function release(string $id, string $address): void
+    {
+        if (! $this->revoke($id)) {
+            return;
+        }
+
+        $userId = $this->db->table(self::TABLE)->select('user_id')->where('id', $id)->get()->getRow()?->user_id;
+
+        $this->audit->record('playback.revoked', $userId === null ? null : (int) $userId, address: $address, context: [
+            'reason'  => 'stopped',
+            'session' => $id,
+        ]);
+    }
+
     private function isExpired(object $row): bool
     {
         $now = $this->now();

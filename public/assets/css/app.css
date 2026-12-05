@@ -572,6 +572,19 @@ html:has(> body.pms-has-dock) {
     border-radius: 50% !important;
 }
 
+.pms-next {
+    max-inline-size: 30rem;
+    max-block-size: 100%;
+    overflow: auto;
+    padding: .625rem .875rem;
+    border-radius: .625rem;
+    background: rgba(0, 0, 0, .85);
+}
+
+.pms-next .btn-quiet {
+    color: #fff;
+}
+
 .pms-controls {
     padding: .5rem .75rem .75rem;
     background: var(--pms-surface);

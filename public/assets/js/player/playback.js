@@ -52,12 +52,21 @@ export class Playback extends EventTarget {
     #target = 0;
     #recoveredAt = -Infinity;
 
-    constructor(video, { fileId, hlsUrl, startMs }) {
+    #release;
+
+    /**
+     * @param {(session: object, positionMs: number) => ?Promise<boolean>} [options.release]
+     *        sends the last progress report of a session that is being closed and
+     *        ends it in the same request; null when there is nothing to report,
+     *        false when it did not get through
+     */
+    constructor(video, { fileId, hlsUrl, startMs, release = () => null }) {
         super();
         this.#video = video;
         this.#fileId = fileId;
         this.#hlsUrl = hlsUrl;
         this.#target = startMs;
+        this.#release = release;
 
         // With hls.js attached, its own error events say more.
         video.addEventListener('error', () => {
@@ -176,12 +185,18 @@ export class Playback extends EventTarget {
     /** Ends the session, which frees its stream slot at once. */
     async close() {
         const session = this.session;
+        const position = this.positionMs;
         this.session = null;
         this.#detach();
 
-        if (session) {
-            await stopSession(session.id);
+        if (!session) {
+            return;
         }
+
+        const released = this.#release(session, position);
+
+        // Without a report the stop is sent at once: the page may be going away.
+        await (released === null ? stopSession(session.id) : released.then((done) => done || stopSession(session.id)));
     }
 
     /** For leaving the page: remembers the position and drops everything. */

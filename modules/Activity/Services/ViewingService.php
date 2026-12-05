@@ -16,6 +16,7 @@ use Modules\Activity\Services\Rules\ShowEpisodes;
 use Modules\Activity\Services\Rules\StateAggregator;
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\Catalog;
+use Modules\Catalog\Services\PlayedTitle;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleContext;
 use Modules\Catalog\Services\TitleFile;
@@ -209,6 +210,77 @@ class ViewingService
             'position_ms'   => $progress?->resumePositionMs() ?? 0,
             'duration_ms'   => $file?->file->durationMs,
         ];
+    }
+
+    /**
+     * What a player needs when it opens one file: where this profile resumes in
+     * it, a movie or episode it plays (null for a file the catalog has not
+     * linked) and the file of the following part. The caller has checked that
+     * the account may play the file.
+     *
+     * @return array{title_id: int|null, position_ms: int, next_part_file_id: int|null}
+     */
+    public function opening(int $profileId, int $mediaFileId): array
+    {
+        $played   = $this->catalog->playedBy($mediaFileId);
+        $ids      = array_map(static fn (PlayedTitle $t): int => $t->titleId, $played);
+        $progress = $this->progress->of($profileId, $ids);
+        $last     = $this->progress->filesOf($profileId, $ids);
+        $files    = $this->catalog->filesByTitle($ids);
+        $position = 0;
+        $nextPart = null;
+
+        foreach ($played as $title) {
+            $linked = $files[$title->titleId] ?? [];
+
+            $stored = $progress[$title->titleId] ?? null;
+
+            if ($position === 0 && $stored !== null && $this->sameStretch($linked, $mediaFileId, $last[$title->titleId] ?? null)) {
+                $position = $stored->resumePositionMs();
+            }
+
+            if ($nextPart === null && $title->nextPartFileId !== null) {
+                $nextPart = $this->preferred($this->sets->present($linked), $title->nextPartFileId)?->file->id === $title->nextPartFileId
+                    ? $title->nextPartFileId
+                    : null;
+            }
+        }
+
+        // A session cannot begin in the last second of a file, or beyond it.
+        $duration = $played[0]->durationMs ?? null;
+
+        if ($duration !== null && $position > $duration - 1000) {
+            $position = 0;
+        }
+
+        return ['title_id' => $ids[0] ?? null, 'position_ms' => $position, 'next_part_file_id' => $nextPart];
+    }
+
+    /**
+     * Whether a position stored for one file of a title means the same place in
+     * another: the file itself or another version of the same part.
+     *
+     * @param list<TitleFile> $files of the title
+     * @param int|null        $storedFileId the file the position belongs to, when known
+     */
+    private function sameStretch(array $files, int $fileId, ?int $storedFileId): bool
+    {
+        if ($storedFileId === $fileId) {
+            return true;
+        }
+
+        $parts = [];
+
+        foreach ($files as $file) {
+            $parts[$file->file->id] = $file->part;
+        }
+
+        if ($storedFileId !== null && isset($parts[$storedFileId])) {
+            return $parts[$storedFileId] === ($parts[$fileId] ?? null);
+        }
+
+        // The file played is gone: only a title that is not split into parts can tell.
+        return count(array_unique($parts)) === 1;
     }
 
     /**

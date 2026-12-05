@@ -194,6 +194,8 @@ Docker Desktop on Windows, FFmpeg 7.1.5, [synthetic samples](TEST-MEDIA.md) (108
 
 The player (`/play/{media_file_id}`, `public/assets/js/player/`) declares what `canPlayType` reports and never claims audio track switching, so choosing another track starts a new session at the current position. HLS uses the vendored hls.js where Media Source exists and native HLS otherwise. Seeking inside the produced range is local; beyond it, or before the run's start, the player calls `seek` and waits for the new run. Text subtitles are fetched in file time and moved on the element's clock; choosing one needs no new session. A source that fails is reopened once at the same position (an ended grant, a network fault); a file that cannot be decoded in Direct Play is offered as a stream with AAC-only audio. Leaving the page ends the session.
 
+Watch data (T6.5): the player begins at the position its page carries and [reports](API.md#progress-reports) the position in the file on play, every 10 s while playing, on pause, after a seek, when the page is hidden and at the end. Nothing is reported before something was played or moved, so opening a page leaves no trace. Reports go one at a time. A session that closes (page left, other audio track, failure) sends its last report with `release`, which stores and revokes in one request; if that does not get through, the session is stopped with `DELETE`. When a file ends, the following part or the next episode is offered; with the profile's autoplay it opens after 10 s, and after three such starts in a row the player asks whether anyone is still watching. The next file opens as a new page, so a browser that refuses to start playback without a click shows the play button **(validate on Firefox and Safari)**.
+
 Manual matrix, 2026-12-05. **Only one browser has been checked**: the built-in Chromium 156 of the development environment (Windows, Docker Desktop, FFmpeg 7.1.5, [synthetic samples](TEST-MEDIA.md) plus a generated 20 min H.264 + AC-3 MKV). This Chromium reports MKV support.
 
 | Case | Result in Chromium 156 |
@@ -211,6 +213,19 @@ Manual matrix, 2026-12-05. **Only one browser has been checked**: the built-in C
 | `12`: grant revoked in the database while playing | A new session took over without an error |
 | Leaving the page | No session left unrevoked; no token in container logs |
 | Keyboard (←, →, ↓, K, Space, M, C), double tap, 360 px, Romanian | As described in [UI-UX](UI-UX.md#player) (keys and taps sent by script) |
+
+Watch data check, 2026-12-06, again **only the built-in Chromium 156** (Windows, Docker Desktop), with generated 150 s H.264 + AAC MP4s (three episodes and a two-part movie) and one H.264 + AC-3 MKV episode; actions mostly sent by script, sound muted:
+
+| Case | Result |
+|---|---|
+| Leaving while playing | The last position was stored and the session ended by that one request; no `DELETE` in the web server log |
+| Opening the file again, Direct Play and converted stream | Playback began at the stored position |
+| Seek in a converted stream (new run) | Reports in file time every 10 s; the timestamp in the picture agreed with the time shown |
+| End of an episode | Offer with countdown; the next episode opened and played by itself |
+| After three automatic starts (count set by script) | "Still watching?", no countdown; Esc closed it, N opened the next episode |
+| End of the first of two parts (375 px, Romanian) | The second part offered and opened after the countdown; Cancel on another offer stayed on the page |
+
+Not checked here: a phone hiding or discarding the page, back/forward cache, autoplay on the next page without earlier clicks, fullscreen (it ends when the next file opens).
 
 **Not checked:** Chrome, Edge, Firefox, Safari (macOS and iOS, including native HLS and the `video.webkitEnterFullscreen` path), any Android browser, a real phone or touch screen; fullscreen and its hiding controls (the test pane grants none); perceived audio/video sync by ear; HDR screens; surround output; resuming after FFmpeg was stopped for idleness or after hours paused; a PIN profile locking during Direct Play; real household files; the target server.
 
