@@ -5,10 +5,24 @@ declare(strict_types=1);
 namespace Modules\Metadata\Config;
 
 use CodeIgniter\Config\BaseService;
+use Config\Database;
+use Config\Pms;
 use Config\Services as AppServices;
+use Modules\Metadata\Repositories\FactsRepository;
+use Modules\Metadata\Repositories\ImageRepository;
+use Modules\Metadata\Repositories\MetadataRepository;
+use Modules\Metadata\Services\Artwork\ArtworkStore;
+use Modules\Metadata\Services\Artwork\ArtworkSync;
+use Modules\Metadata\Services\Artwork\ImageDownloader;
+use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Matching\MatchScorer;
 use Modules\Metadata\Services\Matching\TitleMatcher;
 use Modules\Metadata\Services\MetadataProvider;
+use Modules\Metadata\Services\Review\ReviewQueue;
+use Modules\Metadata\Services\Review\TitleCorrections;
+use Modules\Metadata\Services\Sync\MetadataRetention;
+use Modules\Metadata\Services\Sync\MetadataSync;
+use Modules\Metadata\Services\TitleFacts;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Metadata\Services\Tmdb\TmdbProvider;
 
@@ -22,9 +36,143 @@ class Services extends BaseService
 
         /** @var Metadata $config */
         $config = config(Metadata::class);
-        $client = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
+        $client = new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, AppServices::logger());
 
         return new TmdbProvider($client, $config);
+    }
+
+    /** For a person who waits at a page: one try, and not for long. */
+    public static function metadataSearch(bool $getShared = true): MetadataProvider
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataSearch');
+        }
+
+        /** @var Metadata $config */
+        $config                       = clone config(Metadata::class);
+        $config->maxAttempts          = 1;
+        $config->connectTimeoutSeconds = 4.0;
+        $config->timeoutSeconds       = 8.0;
+        $client                       = new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, AppServices::logger());
+
+        return new TmdbProvider($client, $config);
+    }
+
+    public static function titleFacts(bool $getShared = true): TitleFacts
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleFacts');
+        }
+
+        return new TitleFacts(service('catalogMetadata'), new FactsRepository(Database::connect()));
+    }
+
+    public static function titleCorrections(bool $getShared = true): TitleCorrections
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleCorrections');
+        }
+
+        return new TitleCorrections(
+            service('catalogCorrection'),
+            static::metadataSearch(),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            static::artworkStore(),
+        );
+    }
+
+    public static function metadataRepository(bool $getShared = true): MetadataRepository
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataRepository');
+        }
+
+        return new MetadataRepository(Database::connect());
+    }
+
+    public static function metadataSync(bool $getShared = true): MetadataSync
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataSync');
+        }
+
+        return new MetadataSync(
+            service('catalogMetadata'),
+            static::titleMatcher(),
+            static::metadataProvider(),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            AppServices::logger(),
+            config(Metadata::class)->refreshAfterDays,
+        );
+    }
+
+    public static function metadataRetention(bool $getShared = true): MetadataRetention
+    {
+        if ($getShared) {
+            return static::getSharedInstance('metadataRetention');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new MetadataRetention(
+            service('catalogMetadata'),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            static::artworkStore(),
+            AppServices::logger(),
+            $config->refreshAfterDays,
+            $config->expireAfterDays,
+        );
+    }
+
+    /** Null without a cache directory: there is nowhere to keep pictures. */
+    public static function artworkStore(bool $getShared = true): ?ArtworkStore
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkStore');
+        }
+
+        /** @var Pms $pms */
+        $pms = config(Pms::class);
+
+        return $pms->cachePath === '' ? null : new ArtworkStore($pms->cachePath);
+    }
+
+    public static function artworkSync(bool $getShared = true): ?ArtworkSync
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkSync');
+        }
+
+        $store = static::artworkStore();
+
+        if ($store === null) {
+            return null;
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new ArtworkSync(
+            new ImageRepository(Database::connect()),
+            $store,
+            new ImageDownloader(BoundedCurlRequest::create($config->maxImageBytes), $config),
+            static::metadataProvider(),
+            AppServices::logger(),
+            $config->refreshAfterDays,
+        );
+    }
+
+    public static function reviewQueue(bool $getShared = true): ReviewQueue
+    {
+        if ($getShared) {
+            return static::getSharedInstance('reviewQueue');
+        }
+
+        return new ReviewQueue(service('catalogMetadata'), static::metadataRepository());
     }
 
     public static function titleMatcher(bool $getShared = true): TitleMatcher

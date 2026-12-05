@@ -21,6 +21,8 @@ final readonly class ProgressRecorder
     /**
      * @param int|null $durationMs null or non-positive when unknown
      * @param bool     $ended      the player reached the end; only trusted when the duration is unknown
+     * @param bool     $completes  false for a part of a title that goes on in another file:
+     *                             it can never make the title watched
      *
      * @return Progress|null the new progress; `$current` itself (possibly null) when the report is ignored
      */
@@ -30,6 +32,7 @@ final readonly class ProgressRecorder
         ?int $durationMs,
         DateTimeImmutable $at,
         bool $ended = false,
+        bool $completes = true,
     ): ?Progress {
         if ($positionMs < 0) {
             throw new InvalidArgumentException('Position cannot be negative.');
@@ -44,7 +47,8 @@ final readonly class ProgressRecorder
         }
 
         // Reaching the end counts even for titles shorter than the recording threshold.
-        $watched = $this->rules->reachesWatched($positionMs, $durationMs) || ($ended && $durationMs === null);
+        $watched = $completes
+            && ($this->rules->reachesWatched($positionMs, $durationMs) || ($ended && $durationMs === null));
 
         if (! $watched && $positionMs < $this->rules->recordAfterMs) {
             return $current;

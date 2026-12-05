@@ -22,7 +22,21 @@ final readonly class Title
         public ?int $seasonNumber,
         public ?int $episodeNumber,
         public bool $matchLocked,
+        public ?string $originalName = null,
+        public ?string $releaseDate = null,
+        public ?string $overview = null,
+        public ?int $tmdbId = null,
+        public MetadataState $metadataState = MetadataState::Pending,
+        public ?float $rating = null,
+        public ?int $runtimeMs = null,
+        public ?string $contentRating = null,
     ) {
+    }
+
+    /** The year shown and filtered by: from the file name, otherwise from the release date. */
+    public function releaseYear(): ?int
+    {
+        return $this->year ?? ($this->releaseDate === null ? null : (int) substr($this->releaseDate, 0, 4));
     }
 
     /**
@@ -42,6 +56,14 @@ final readonly class Title
             $number('season_number'),
             $number('episode_number'),
             in_array($row['match_locked'], [true, 't', '1', 1], true),
+            $row['original_name'] ?? null,
+            $row['release_date'] ?? null,
+            $row['overview'] ?? null,
+            $number('tmdb_id'),
+            MetadataState::from($row['metadata_status'] ?? 'pending'),
+            isset($row['rating']) ? (float) $row['rating'] : null,
+            isset($row['runtime_ms']) ? (int) $row['runtime_ms'] : null,
+            $row['content_rating'] ?? null,
         );
     }
 }

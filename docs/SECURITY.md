@@ -27,7 +27,18 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 
 - Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
+- Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
+- Watch data is read and changed only for the profile in the session, and only for titles of libraries the account may see. Progress reports carry no cookie: the grant names the profile and the file, and the whole playback permission is checked first. The holder of a token may also end its own session with a last report.
+
+### Administration
+
+- Everything under `/admin` needs the `admin` role and a selected profile.
+- Creating, changing, disabling and deleting accounts, removing a PIN or deleting a profile of an account, and saving or restoring settings need the password again. Stopping a stream, retrying or cancelling a job and asking for a health check do not: they lose no data. All of these are audited.
+- Administrators cannot change their own role, or disable or delete their own account. Changes of rights take turns under a database lock, and the one acting must still be an administrator, so two cannot remove each other.
+- A new password or disabling an account ends its sign-ins on every device (at their next request) and revokes its playback grants. Making an administrator a member disables its libraries that hold folders not given to it. An account that owns libraries cannot be deleted.
+- Settings cover playback limits only. Paths, programs and secrets are read from the server configuration and cannot be changed from the web.
+- The Health page runs no program; it reads what the worker recorded.
 
 ### Libraries
 
@@ -35,7 +46,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - An account sees its own libraries and enabled ones shared with it. Another account's library answers `404`; a change to one that is only shared answers `403`. Administrators see and manage all.
 - An account that is not an administrator uses only folders given to it. Paths are resolved, links included, before they are compared, and outside the given folders the answer does not reveal whether something exists. An administrator working on such a library is bound by the owner's folders.
 - The scanner follows links that stay inside the media root. A link placed *inside* a given folder that points elsewhere in the same root is therefore scanned with it: only people with write access to the media can create one.
-- The folder picker lists directory names only, so PHP-FPM needs read access to the media roots (under aaPanel also in `open_basedir`) **(validate)**.
+- The folder picker lists directory names only, so PHP-FPM needs read access to the media roots (under aaPanel also in [`open_basedir`](DEPLOYMENT.md#open_basedir)) **(validate)**. A root PHP may not or cannot read is reported on the page, by cause and without its path.
 - Sharing, deleting a library, purging missing entries, removing a folder together with its entries, and giving or taking away folders need the password again. These and other changes of folders are audited.
 - Catalog lists and title pages hold only titles of libraries visible to the account; any other title, season or episode answers `404`. They show file names, never folders.
 - To share, an owner sees the names of the other accounts.
@@ -84,7 +95,8 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 
 - `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
 - No telemetry, analytics, remote fonts or CDNs.
-- Outbound: TMDB (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
+- Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles that may see the title. Browsers never contact TMDB.
+- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
 - Watch history can be cleared per profile.
 
 ## Logging and audit

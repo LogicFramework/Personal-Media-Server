@@ -22,6 +22,8 @@ CI runs the same checks on every pull request. `composer check` runs all of them
 | `composer audit` | Known vulnerabilities in the locked Composer packages |
 | `composer test` | PHPUnit; wipes the `pms_test` database |
 
+The player scripts have unit tests that CI runs as a separate step. They need Node.js 22 or newer on the machine (the PHP container has none) and no packages: `node --test tests/js/*.test.mjs`.
+
 Findings that existed when the checks were introduced are listed per file in `phpcs.xml.dist` and in `phpstan-baseline.neon`. Fix new findings instead of adding to either; when you clean up a listed file, remove its entries.
 
 ## Non-negotiable rules

@@ -18,6 +18,8 @@ final class FakePhpRuntime extends PhpRuntime
 
     public ?int $userId = 33;
 
+    public string $openBasedir = '';
+
     public function version(): string
     {
         return $this->version;
@@ -41,6 +43,11 @@ final class FakePhpRuntime extends PhpRuntime
     public function isEnabled(string $setting): bool
     {
         return ! in_array($setting, $this->without, true);
+    }
+
+    public function openBasedir(): string
+    {
+        return $this->openBasedir;
     }
 
     public function userId(): ?int

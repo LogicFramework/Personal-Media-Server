@@ -7,3 +7,8 @@ initThemeToggle();
 initPinPads();
 initLiveSearch();
 initRemote();
+
+// Only the player page needs the player.
+if (document.querySelector('[data-player]')) {
+    import('./player/player.js').then(({ initPlayer }) => initPlayer());
+}

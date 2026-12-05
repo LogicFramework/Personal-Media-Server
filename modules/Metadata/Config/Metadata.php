@@ -32,6 +32,21 @@ class Metadata extends BaseConfig
     /** A longer requested wait is not slept through; the caller reschedules instead. */
     public int $maxRetryWaitSeconds = 10;
 
+    /** A larger answer of the API is given up while it arrives. */
+    public int $maxResponseBytes = 10_485_760;
+
+    /** A larger picture is refused. */
+    public int $maxImageBytes = 10_485_760;
+
+    /** Wait before asking again when TMDB is unreachable. */
+    public int $outageWaitSeconds = 300;
+
+    /** What was fetched longer ago than this is fetched again (MET-04). */
+    public int $refreshAfterDays = 150;
+
+    /** What could not be refreshed by this age is deleted. At most 180: TMDB allows six months. */
+    public int $expireAfterDays = 175;
+
     /** Minimum score (0 to 1) for a match to be applied without review. */
     public float $autoMatchScore = 0.9;
 
@@ -48,6 +63,9 @@ class Metadata extends BaseConfig
         }
 
         $this->tmdbToken = trim($this->tmdbToken);
+        // A setting cannot allow more than TMDB does.
+        $this->expireAfterDays  = max(2, min(180, $this->expireAfterDays));
+        $this->refreshAfterDays = max(1, min($this->expireAfterDays - 1, $this->refreshAfterDays));
     }
 
     /**

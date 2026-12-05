@@ -8,6 +8,7 @@ use Closure;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\HealthCheck;
+use Modules\Admin\Health\Text;
 use Modules\Jobs\Config\Jobs;
 use Modules\Jobs\Services\Scheduler;
 use Modules\Jobs\Services\Worker;
@@ -34,35 +35,35 @@ final class ProcessesCheck implements HealthCheck
     ) {
     }
 
-    public function label(): string
+    public function label(): Text
     {
-        return lang('Admin.doctor.processes.label');
+        return Text::of('Admin.doctor.processes.label');
     }
 
     public function run(): array
     {
         return [
-            $this->guard(lang('Admin.doctor.processes.worker'), $this->worker(...)),
-            $this->guard(lang('Admin.doctor.processes.supervisor'), $this->supervisor(...)),
-            $this->guard(lang('Admin.doctor.processes.scheduler'), $this->scheduler(...)),
+            $this->guard(Text::of('Admin.doctor.processes.worker'), $this->worker(...)),
+            $this->guard(Text::of('Admin.doctor.processes.supervisor'), $this->supervisor(...)),
+            $this->guard(Text::of('Admin.doctor.processes.scheduler'), $this->scheduler(...)),
         ];
     }
 
     /**
      * Without the database the supervisor can still be checked.
      *
-     * @param Closure(string): CheckResult $check
+     * @param Closure(Text): CheckResult $check
      */
-    private function guard(string $name, Closure $check): CheckResult
+    private function guard(Text $name, Closure $check): CheckResult
     {
         try {
             return $check($name);
         } catch (Throwable $e) {
-            return CheckResult::failed($name, lang('Admin.doctor.checkBroke', [$e::class]));
+            return CheckResult::failed($name, Text::of('Admin.doctor.checkBroke', [$e::class]));
         }
     }
 
-    private function worker(string $name): CheckResult
+    private function worker(Text $name): CheckResult
     {
         $count = (int) ($this->connect)()->query(
             'SELECT count(*) AS total FROM pg_stat_activity WHERE datname = current_database() AND application_name = ?',
@@ -70,23 +71,23 @@ final class ProcessesCheck implements HealthCheck
         )->getRow()->total;
 
         return $count > 0
-            ? CheckResult::ok($name, lang('Admin.doctor.processes.workers', [(string) $count]))
-            : CheckResult::failed($name, lang('Admin.doctor.processes.noWorker'));
+            ? CheckResult::ok($name, Text::of('Admin.doctor.processes.workers', [(string) $count]))
+            : CheckResult::failed($name, Text::of('Admin.doctor.processes.noWorker'));
     }
 
-    private function supervisor(string $name): CheckResult
+    private function supervisor(Text $name): CheckResult
     {
         return $this->supervisorLock->isHeld()
-            ? CheckResult::ok($name, lang('Admin.doctor.processes.running'))
-            : CheckResult::failed($name, lang('Admin.doctor.processes.noSupervisor'));
+            ? CheckResult::ok($name, Text::of('Admin.doctor.processes.running'))
+            : CheckResult::failed($name, Text::of('Admin.doctor.processes.noSupervisor'));
     }
 
-    private function scheduler(string $name): CheckResult
+    private function scheduler(Text $name): CheckResult
     {
         $entries = $this->jobs->schedule;
 
         if ($entries === []) {
-            return CheckResult::skipped($name, lang('Admin.doctor.processes.nothingScheduled'));
+            return CheckResult::skipped($name, Text::of('Admin.doctor.processes.nothingScheduled'));
         }
 
         // The most frequent entry shows soonest that the scheduler has stopped.
@@ -102,18 +103,18 @@ final class ProcessesCheck implements HealthCheck
         )->getRowArray();
 
         if ($row === null) {
-            return CheckResult::failed($name, lang('Admin.doctor.processes.neverScheduled'));
+            return CheckResult::failed($name, Text::of('Admin.doctor.processes.neverScheduled'));
         }
 
         $age = (int) $row['age'];
 
         if ($age <= $entries[$entry]['everyMinutes'] + self::SCHEDULER_GRACE_MINUTES) {
-            return CheckResult::ok($name, lang('Admin.doctor.processes.lastScheduled', [(string) $age]));
+            return CheckResult::ok($name, Text::of('Admin.doctor.processes.lastScheduled', [(string) $age]));
         }
 
         // Nothing new is enqueued while the last job waits or runs.
         return (int) $row['active'] === 1
-            ? CheckResult::warning($name, lang('Admin.doctor.processes.waiting', [(string) $age]))
-            : CheckResult::failed($name, lang('Admin.doctor.processes.overdue', [(string) $age]));
+            ? CheckResult::warning($name, Text::of('Admin.doctor.processes.waiting', [(string) $age]))
+            : CheckResult::failed($name, Text::of('Admin.doctor.processes.overdue', [(string) $age]));
     }
 }

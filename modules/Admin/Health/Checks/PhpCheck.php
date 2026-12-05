@@ -7,6 +7,7 @@ namespace Modules\Admin\Health\Checks;
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\HealthCheck;
 use Modules\Admin\Health\PhpRuntime;
+use Modules\Admin\Health\Text;
 
 /**
  * The PHP that runs this command. PHP-FPM has its own configuration, which a
@@ -38,30 +39,30 @@ final class PhpCheck implements HealthCheck
     public function run(): array
     {
         $version = $this->php->version();
-        $name    = lang('Admin.doctor.php.version');
+        $name    = Text::of('Admin.doctor.php.version');
 
         return [
             version_compare($version, self::MINIMUM_VERSION, '>=')
                 ? CheckResult::ok($name, $version)
-                : CheckResult::failed($name, lang('Admin.doctor.tooOld', [$version, self::MINIMUM_VERSION])),
+                : CheckResult::failed($name, Text::of('Admin.doctor.tooOld', [$version, self::MINIMUM_VERSION])),
             $this->all(
-                lang('Admin.doctor.php.extensions'),
+                Text::of('Admin.doctor.php.extensions'),
                 self::EXTENSIONS,
                 $this->php->hasExtension(...),
                 'Admin.doctor.missing',
             ),
             $this->all(
-                lang('Admin.doctor.php.functions'),
+                Text::of('Admin.doctor.php.functions'),
                 self::FUNCTIONS,
                 $this->php->hasFunction(...),
                 'Admin.doctor.php.disabled',
             ),
             $this->php->hasPasswordAlgorithm('argon2id')
-                ? CheckResult::ok('Argon2id', lang('Admin.doctor.available'))
-                : CheckResult::failed('Argon2id', lang('Admin.doctor.php.noArgon')),
+                ? CheckResult::ok('Argon2id', Text::of('Admin.doctor.available'))
+                : CheckResult::failed('Argon2id', Text::of('Admin.doctor.php.noArgon')),
             $this->php->isEnabled('zend.exception_ignore_args')
                 ? CheckResult::ok('zend.exception_ignore_args', 'On')
-                : CheckResult::warning('zend.exception_ignore_args', lang('Admin.doctor.php.argsInTraces')),
+                : CheckResult::warning('zend.exception_ignore_args', Text::of('Admin.doctor.php.argsInTraces')),
         ];
     }
 
@@ -69,12 +70,12 @@ final class PhpCheck implements HealthCheck
      * @param list<string>           $wanted
      * @param callable(string): bool $present
      */
-    private function all(string $name, array $wanted, callable $present, string $problem): CheckResult
+    private function all(Text|string $name, array $wanted, callable $present, string $problem): CheckResult
     {
         $missing = array_values(array_filter($wanted, static fn (string $item): bool => ! $present($item)));
 
         return $missing === []
             ? CheckResult::ok($name, implode(', ', $wanted))
-            : CheckResult::failed($name, lang($problem, [implode(', ', $missing)]));
+            : CheckResult::failed($name, Text::of($problem, [implode(', ', $missing)]));
     }
 }

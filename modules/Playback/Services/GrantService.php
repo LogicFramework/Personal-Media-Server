@@ -96,8 +96,12 @@ final class GrantService
         return $grant?->mode === 'direct' ? $grant->file : null;
     }
 
-    /** Validates a token of any mode and records that it is in use. */
-    public function authorize(string $token): ?PlaybackGrant
+    /**
+     * Validates a token of any mode.
+     *
+     * @param bool $inUse record the request as use of the grant, which also keeps a stream running
+     */
+    public function authorize(string $token, bool $inUse = true): ?PlaybackGrant
     {
         if (preg_match(self::TOKEN_PATTERN, $token) !== 1) {
             return null;
@@ -119,7 +123,7 @@ final class GrantService
         $now = $this->now();
 
         // Players send many requests; avoid a write for each one.
-        if ($now - strtotime($row->last_seen_at) >= self::TOUCH_INTERVAL) {
+        if ($inUse && $now - strtotime($row->last_seen_at) >= self::TOUCH_INTERVAL) {
             $this->db->table(self::TABLE)->where('id', $row->id)->update(['last_seen_at' => $this->timestamp($now)]);
         }
 
@@ -132,6 +136,8 @@ final class GrantService
             (int) $row->generation,
             $file,
             $row->media_file_id === null ? null : (int) $row->media_file_id,
+            $row->profile_id === null ? null : (int) $row->profile_id,
+            $row->target,
         );
     }
 
@@ -183,11 +189,11 @@ final class GrantService
     }
 
     /**
-     * Ends every session of an account (sign-out).
+     * Ends every session of an account, after sign-out for example.
      *
      * @return int number of sessions revoked
      */
-    public function revokeAccount(int $userId): int
+    public function revokeAccount(int $userId, string $reason = 'sign_out'): int
     {
         $this->db->table(self::TABLE)
             ->where('user_id', $userId)
@@ -197,7 +203,7 @@ final class GrantService
         $count = $this->db->affectedRows();
 
         if ($count > 0) {
-            $this->audit->record('playback.revoked', $userId, context: ['reason' => 'sign_out', 'sessions' => $count]);
+            $this->audit->record('playback.revoked', $userId, context: ['reason' => $reason, 'sessions' => $count]);
         }
 
         return $count;
@@ -264,6 +270,21 @@ final class GrantService
             ->update(['revoked_at' => $this->timestamp($this->now())]);
 
         return $this->db->affectedRows() === 1;
+    }
+
+    /** Ends a session at the request of the player that holds its token. */
+    public function release(string $id, string $address): void
+    {
+        if (! $this->revoke($id)) {
+            return;
+        }
+
+        $userId = $this->db->table(self::TABLE)->select('user_id')->where('id', $id)->get()->getRow()?->user_id;
+
+        $this->audit->record('playback.revoked', $userId === null ? null : (int) $userId, address: $address, context: [
+            'reason'  => 'stopped',
+            'session' => $id,
+        ]);
     }
 
     private function isExpired(object $row): bool

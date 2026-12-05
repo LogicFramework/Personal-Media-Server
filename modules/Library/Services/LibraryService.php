@@ -99,7 +99,11 @@ class LibraryService
 
         $folder = $this->roots->resolveFolder($rootKey, rtrim($relativePath, '/'));
 
-        if ($folder === null || ! is_readable($folder->path) || ! mb_check_encoding($folder->relativePath, 'UTF-8')) {
+        if ($folder === null || ! @is_readable($folder->path)) {
+            throw new LibraryException($this->roots->rootProblem($rootKey)->value ?? 'folder');
+        }
+
+        if (! mb_check_encoding($folder->relativePath, 'UTF-8')) {
             throw new LibraryException('folder');
         }
 

@@ -34,7 +34,20 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 ## Catalog
 
-Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. The endpoints below are not built yet.
+Web pages (profile), limited to the visible libraries:
+
+| Method | Path | Page |
+|---|---|---|
+| GET | `/` | Home: a featured title, *Continue and next up*, *Recently added* |
+| GET | `/movies`, `/shows` | 60 per page. `?q=` (part of a name), `state` = `unwatched`, `partial`, `watched`; `library`, `year`, `genre` (ids and year); `sort` = `name`, `year`, `added`, `rating`, `played`; `reverse=1`; `view` = `grid`, `list`; `page`. An unusable value is ignored. `surprise=1` redirects to a random unwatched title with a present file among those matching, or shows the list with a message |
+| GET | `/titles/{id}` | A movie or show (`?season=`); a season or episode redirects to its place on the show page; anything else answers `404` |
+| GET | `/search?q=` | Movies, shows, episodes and people; from 2 characters |
+| GET | `/my-list?tab=` | `watchlist`, `favorites`, `history`; `page` |
+| POST | `/titles/{id}/watched`, `/favorite`, `/watchlist` | Form posts with `value` = `1` or `0`; they answer with a redirect back. `/watched` takes a movie, show, season or episode, the others a movie or show |
+
+`/about` (account) shows the license, the components and the TMDB attribution.
+
+`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. Access with a playback grant is not built yet (Cast, T7). The other endpoints below are not built yet; the web pages read the same data from the services.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -48,16 +61,29 @@ Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles
 
 ## Activity
 
+Everything here belongs to the profile selected in the session; no request names a profile. A title of a library the account may not see answers `404 not_found`, and its activity is left out of the lists (it stays stored).
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v1/continue-watching` | profile | Partial titles and next episodes |
-| GET | `/api/v1/history` | profile | |
-| PUT / DELETE | `/api/v1/titles/{id}/watched` | profile | Mark watched or unwatched (cascades for show/season) |
-| PUT / DELETE | `/api/v1/titles/{id}/favorite` | profile | |
-| PUT / DELETE | `/api/v1/titles/{id}/watchlist` | profile | |
-| GET | `/api/v1/favorites`, `/api/v1/watchlist` | profile | |
+| GET | `/api/v1/continue-watching` | profile | Partly watched movies and the next episode of shows in progress; paginated |
+| GET | `/api/v1/history` | profile | Viewings, latest first; paginated |
+| GET | `/api/v1/titles/{id}/state` | profile | The profile's state of a title, with the position to resume at |
+| GET | `/api/v1/titles/{id}/next` | profile | The episode to offer after this one |
+| PUT / DELETE | `/api/v1/titles/{id}/watched` | profile | Mark watched or unwatched (cascades for show/season); `204` |
+| PUT / DELETE | `/api/v1/titles/{id}/favorite` | profile | Add to or remove from favorites; `204`, also when nothing changed. A season or episode: `422 validation_failed` |
+| PUT / DELETE | `/api/v1/titles/{id}/watchlist` | profile | The same for the watchlist |
+| GET | `/api/v1/favorites`, `/api/v1/watchlist` | profile | Entries `title`, `added_at`; latest first; paginated |
+
+A `title` in these answers is `{ "id", "kind", "name", "year", "season_number", "episode_number", "show": { "id", "name", "year" } | null }`. `name` is empty for a season and for an episode without a known name.
+
+- **Continue watching** entries: `title`, `kind` (`resume`, `next`), `position_ms`, `duration_ms`, `media_file_id` (the file to play: the one last played while present, otherwise the first), `last_activity_at`. Latest activity first; one entry per show. Titles without a present file and titles of disabled libraries are left out.
+- **History** entries: `id`, `title`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). Reports at most 30 minutes apart make one viewing. Manual marks add none, and clearing a watched state removes none.
+- **State** of a movie or episode: `title_id`, `state` (`unwatched`, `partial`, `watched`), `position_ms` (where to resume; 0 unless partial), `duration_ms`, `media_file_id` (null when nothing can be played now), `play_count`, `last_played_at`. Of a season or show: `title_id`, `state`, `episodes`, `watched`, `partial`.
+- **Next**: `{ "data": { "title", "media_file_id", "position_ms", "duration_ms" } | null, "autoplay": true }`. `autoplay` is the profile's `autoplay_next`. Pass `?media_file_id=` with the file just played so that the other episodes it holds are skipped; without it the file last played counts. `data` is null after the last episode, for anything but an episode, and in a disabled library. Missing episodes are skipped.
 
 ## Playback
+
+Web page (profile): `/play/{media_file_id}` is the player. It answers `404` for a file the account may not play, holds no grant itself and creates one with the endpoints below. Library pages link to it. The page carries the position the selected profile resumes at in that file (0 unless partly watched), a movie or episode the file plays and, for a title split into files, the following part while it is present.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -65,7 +91,6 @@ Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles
 | GET | `/api/v1/playback/{id}` | profile | Session status |
 | POST | `/api/v1/playback/{id}/seek` | profile | Restart HLS at `{ "position_ms" }`; answers like the status request |
 | DELETE | `/api/v1/playback/{id}` | profile | Stop and revoke; `204` |
-| GET | `/api/v1/titles/{id}/next` | profile | Next episode (not built yet) |
 
 A session belongs to the account and profile that created it. For anyone else, administrators included, and once it is revoked, expired or no longer permitted, these endpoints answer `404`.
 
@@ -158,9 +183,26 @@ Capabilities are a hint from an authenticated client. The server still enforces 
 | GET | `/stream/{token}/hls/index.m3u8` | Playlist |
 | GET | `/stream/{token}/hls/{segment}` | Init and media segments; `503` with `Retry-After` while a stream is starting |
 | GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT of a subtitle of the grant's file, in source time; `503` with `Retry-After` while a worker converts it |
-| POST | `/stream/{token}/progress` | `{ "position_ms", "state": "playing" \| "paused" \| "ended" }`, every 10 s (not built yet, T6.5) |
+| POST | `/stream/{token}/progress` | Where the player is ([below](#progress-reports)); `204` |
 
 These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are exempt from CSRF because they carry no ambient credentials. An invalid, expired or revoked token returns `404`, and so does one whose account may no longer play the file.
+
+### Progress reports
+
+`POST /stream/{token}/progress` with a JSON body, no cookie and no CSRF token; the profile is the one of the grant:
+
+```json
+{ "position_ms": 754000, "state": "playing" }
+```
+
+- A player sends it every 10 s while playing, once on pause, seek and leaving the page, and with `"state": "ended"` when the file ends.
+- `position_ms` is the position in the **file** (source time), not in the HLS playlist of a restarted stream ([STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode)). It is capped at the file's duration, which the server takes from its own probe.
+- `"release": true` (optional, default false) also ends the session: the report is stored and the grant revoked in one request, so that a separate stop cannot overtake the last position. A player sends it instead of `DELETE /api/v1/playback/{id}` when it closes a session in which something was played or moved, with `keepalive` when the page is left. A refused report ends nothing.
+- `state` is `playing`, `paused` or `ended`. A `paused` report is stored like any other but does not count as use of the grant, so it keeps no stream running and does not extend the 4 hours.
+- `204` also when nothing is stored: before 60 s, or for a file the catalog has not linked to a movie or episode. `422 validation_failed` for another body, including a `release` that is not true or false. `404` as for every streaming address; command-line trial grants report nothing.
+- A file with several episodes counts for each. The end of a part that has a following one (`cd1` of two) leaves the title partly watched, resuming at the start of the next part.
+
+A player starting a title reads `GET /api/v1/titles/{id}/state`, creates the session with that `media_file_id` and `position_ms` as `start_ms`, reports as above and, when an episode ends, asks `GET /api/v1/titles/{id}/next`. The web player gets the position with its page instead (the stored position of the file it opens; a position also carries over between versions of the same part, never to another part).
 
 ## Library pages
 
@@ -177,8 +219,32 @@ HTML pages with form posts; they need a selected profile. Ownership rules: [SECU
 | POST | `/libraries/{id}/sharing`, `/purge-missing`, `/delete` | Share, purge missing entries, delete |
 | GET, POST | `/admin/folders` | Administrator: list and give folders |
 | POST | `/admin/folders/{id}/delete` | Administrator: take a folder away |
+| GET | `/admin/review` | Administrator: movies and shows waiting for a record (`?page=`) |
+| GET | `/admin/titles/{id}/match` | Administrator: one movie or show; `?q=` and `?year=` search TMDB |
+| POST | `/admin/titles/{id}/match`, `/merge`, `/no-record`, `/automatic`, `/edit` | Choose a record (`tmdb_id`), merge into `into`, no record, withdraw corrections, keep a typed name and description |
+| GET | `/admin/files`, `/admin/files/{id}` | Administrator: files to look at and ignored ones; one file |
+| POST | `/admin/files/{id}/movie`, `/episodes`, `/ignore`, `/recognize` | Say what a file is, ignore it, or hand it back to recognition |
 
-## Administration (`/api/v1/admin`, admin)
+## Administration pages (`/admin`, admin)
+
+HTML pages with form posts; they need the `admin` role and a selected profile. *Password*: needs a recently confirmed password or the `password` field ([SECURITY](SECURITY.md#administration)).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin` | Overview |
+| GET, POST | `/admin/users` | Accounts; create (*password*) |
+| GET | `/admin/users/new`, `/admin/users/{id}` | Forms; one account with its profiles and libraries |
+| POST | `/admin/users/{id}/role`, `/password`, `/disable`, `/enable`, `/delete` | Change an account (*password*) |
+| POST | `/admin/users/{id}/profiles/{profile}/remove-pin`, `/delete` | Remove a PIN or delete a profile (*password*) |
+| GET | `/admin/streams` | Playback sessions that can still be used |
+| POST | `/admin/streams/{id}/stop` | Revoke a session |
+| GET | `/admin/jobs?status=&page=` | Jobs and recent scans |
+| POST | `/admin/jobs/{id}/retry`, `/cancel` | Retry or cancel a job |
+| GET, POST | `/admin/settings` | Playback limits; save (*password*) |
+| POST | `/admin/settings/reset` | Restore the configured values (*password*) |
+| GET, POST | `/admin/health` | Recorded health check; ask the worker for a new one |
+
+## Administration API (`/api/v1/admin`, admin; not built yet)
 
 | Method | Path | Purpose |
 |---|---|---|

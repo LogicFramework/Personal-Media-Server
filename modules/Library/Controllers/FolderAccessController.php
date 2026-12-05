@@ -40,6 +40,7 @@ class FolderAccessController extends WebController
             'members'       => array_values(array_filter($accounts, static fn (array $a): bool => ! $a['isAdmin'])),
             'folder'        => $folder,
             'starts'        => $access->startingPoints(null),
+            'hasRoots'      => $access->hasMediaRoots(),
             'address'       => self::ADDRESS,
             'needsPassword' => ! service('signIn')->isPasswordRecentlyConfirmed(),
         ]);

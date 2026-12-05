@@ -34,6 +34,15 @@ final class WebServerHeadersTest extends CIUnitTestCase
         $this->assertStringContainsString('add_header Content-Security-Policy $pms_fallback_csp always;', $include);
     }
 
+    /** A deployment must not leave browsers on old scripts and styles. */
+    public function testStaticAssetsAreRevalidated(): void
+    {
+        $this->assertSame(1, preg_match('/map \$uri \$pms_asset_cache \{(.*?)\}/s', $this->config('pms-http.conf'), $map));
+        $this->assertMatchesRegularExpression('#^\s*"~\^/assets/"\s+"no-cache";$#m', $map[1]);
+        $this->assertMatchesRegularExpression('/^\s*default\s+"";$/m', $map[1]);
+        $this->assertStringContainsString('add_header Cache-Control $pms_asset_cache;', $this->config('pms-headers.conf'));
+    }
+
     public function testNoBlockLosesTheHeaders(): void
     {
         $this->assertStringContainsString('include /etc/nginx/pms/pms-headers.conf;', $this->config('pms.conf'));
@@ -68,6 +77,8 @@ final class WebServerHeadersTest extends CIUnitTestCase
     {
         yield 'robots.txt' => ['/robots.txt', false];
         yield 'static script' => ['/assets/js/app.js', false];
+
+        yield 'imported module' => ['/assets/js/player/progress.js', false];
         yield 'unknown path, handed to PHP' => ['/assets/missing.js', true];
         yield 'refused by Nginx' => ['/missing.php', false];
         yield 'internal location' => ['/_cache/anything', false];
@@ -102,6 +113,13 @@ final class WebServerHeadersTest extends CIUnitTestCase
 
         foreach (self::HEADERS as $name => $value) {
             $this->assertSame([$value], $headers[strtolower($name)] ?? [], "{$name} on {$path}");
+        }
+
+        if (str_starts_with($path, '/assets/') && ! $fromPhp) {
+            $this->assertSame(['no-cache'], $headers['cache-control'] ?? [], $path);
+            $this->assertArrayHasKey('etag', $headers, $path);
+        } else {
+            $this->assertNotContains('no-cache', $headers['cache-control'] ?? [], $path);
         }
 
         $policies = $headers['content-security-policy'] ?? [];

@@ -6,7 +6,7 @@
 
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
-> **Status:** proof of concept in progress. Libraries can be scanned and their movies and shows listed; there is no player in the interface yet.
+> **Status:** proof of concept in progress. Libraries can be scanned, matched against TMDB (with your own token) and their movies and shows listed with posters; there is no player in the interface yet.
 
 ## Development quick start
 
@@ -45,7 +45,7 @@ PHP 8.3 or 8.4 · CodeIgniter 4 · PostgreSQL · Bootstrap 5 · vanilla JavaScri
 
 ## Third-party notices
 
-This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. TMDB use is limited to non-commercial purposes. Dependency licenses are listed in [Architecture](docs/ARCHITECTURE.md#5-technology-and-licensing).
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. TMDB use is limited to non-commercial purposes. Dependency licenses are listed in [Architecture](docs/ARCHITECTURE.md#5-technology-and-licensing).
 
 ## License
 

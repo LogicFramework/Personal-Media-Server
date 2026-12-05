@@ -14,6 +14,8 @@ final readonly class PlaybackGrant
         public int $generation,
         public MediaFile $file,
         public ?int $mediaFileId = null,
+        public ?int $profileId = null,
+        public string $target = 'browser',
     ) {
     }
 }

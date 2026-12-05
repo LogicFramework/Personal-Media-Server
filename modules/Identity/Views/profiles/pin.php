@@ -30,6 +30,6 @@
             <button class="btn btn-outline-primary w-100" type="submit"><?= esc(lang('Identity.pin.usePassword')) ?></button>
         </form>
     </details>
-    <a href="/profiles"><?= esc(lang('Identity.pin.back')) ?></a>
+    <a class="d-inline-block py-2" href="/profiles"><?= esc(lang('Identity.pin.back')) ?></a>
 </div>
 <?= $this->endSection() ?>

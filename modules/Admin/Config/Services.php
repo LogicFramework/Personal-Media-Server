@@ -12,18 +12,23 @@ use Config\Services as AppServices;
 use Modules\Admin\Health\Checks\BinariesCheck;
 use Modules\Admin\Health\Checks\DatabaseCheck;
 use Modules\Admin\Health\Checks\DirectoriesCheck;
+use Modules\Admin\Health\Checks\DiskSpaceCheck;
 use Modules\Admin\Health\Checks\GuessItCheck;
 use Modules\Admin\Health\Checks\MediaRootsCheck;
+use Modules\Admin\Health\Checks\OpenBasedirCheck;
 use Modules\Admin\Health\Checks\PhpCheck;
 use Modules\Admin\Health\Checks\ProcessesCheck;
 use Modules\Admin\Health\Checks\TmdbCheck;
 use Modules\Admin\Health\Doctor;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
+use Modules\Admin\Services\HealthReports;
+use Modules\Admin\Services\ServerSettings;
 use Modules\Jobs\Config\Jobs;
 use Modules\Library\Config\Library;
 use Modules\Library\Support\MediaRoots;
 use Modules\Metadata\Config\Metadata;
+use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Playback\Config\Services as PlaybackServices;
 use Psr\Log\NullLogger;
@@ -50,19 +55,52 @@ class Services extends BaseService
             $roots->keys(),
         );
 
+        // What the web PHP must be allowed to look at, named as in the settings
+        // so that a recorded result reads the same in every language.
+        $needed = ['app' => rtrim(ROOTPATH, '/')];
+
+        if ($pms->cachePath !== '') {
+            $needed['pms.cachePath'] = $pms->cachePath;
+        }
+
+        foreach ($roots->keys() as $key) {
+            $needed['pms.mediaRoots ' . $key] = (string) $roots->configuredPath((string) $key, '');
+        }
+
         return new Doctor(
             [
                 new PhpCheck($php),
+                new OpenBasedirCheck($files, $php, $needed, FCPATH . '.user.ini', ROOTPATH . '.user.ini'),
                 new DatabaseCheck($connect),
                 new BinariesCheck($processes, $pms->ffmpegPath, $library->ffprobePath, $library->pythonPath, $pms->setprivPath),
                 new GuessItCheck($processes, $library->pythonPath, $library->guessitScript),
                 new DirectoriesCheck($files, $php, WRITEPATH, $pms->cachePath, $mediaPaths),
                 new MediaRootsCheck($files, $pms->mediaRoots),
+                new DiskSpaceCheck($files, WRITEPATH, $pms->cachePath),
                 new TmdbCheck(self::tmdbProbe()),
                 new ProcessesCheck($connect, PlaybackServices::supervisorLock(), config(Jobs::class)),
             ],
             self::secrets(),
         );
+    }
+
+    /** The health result recorded by the worker; safe for PHP-FPM. */
+    public static function healthReports(bool $getShared = true): HealthReports
+    {
+        if ($getShared) {
+            return static::getSharedInstance('healthReports');
+        }
+
+        return new HealthReports(Database::connect(), service('jobQueue'));
+    }
+
+    public static function serverSettings(bool $getShared = true): ServerSettings
+    {
+        if ($getShared) {
+            return static::getSharedInstance('serverSettings');
+        }
+
+        return new ServerSettings(service('auditLog'));
     }
 
     /** A TMDB client that gives up quickly, or null without a token. */
@@ -78,7 +116,7 @@ class Services extends BaseService
         $config->timeoutSeconds = 10.0;
 
         // The client's warnings would only repeat the result in the log.
-        return new TmdbClient(AppServices::curlrequest(getShared: false), $config, new NullLogger());
+        return new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, new NullLogger());
     }
 
     /**

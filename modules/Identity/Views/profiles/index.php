@@ -25,7 +25,7 @@
                         </button>
                     </form>
                 <?php endif ?>
-                <a class="d-block small" href="/profiles/<?= $profile->id ?>/edit"
+                <a class="d-block small py-2" href="/profiles/<?= $profile->id ?>/edit"
                    aria-label="<?= esc(lang('Identity.profiles.editNamed', [$profile->name]), 'attr') ?>">
                     <?= esc(lang('Identity.profiles.edit')) ?>
                 </a>

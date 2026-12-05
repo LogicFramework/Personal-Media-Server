@@ -14,6 +14,7 @@ use Modules\Library\Repositories\LibraryRepository;
 use Modules\Library\Repositories\MediaFileRepository;
 use Modules\Library\Support\MediaRoots;
 use Modules\Library\Support\ResolvedFolder;
+use Modules\Library\Support\RootProblem;
 
 /**
  * What a signed-in account may do with libraries. Every request from the web
@@ -265,19 +266,32 @@ class LibraryAccess
 
         $disabled = $this->libraries->transaction(function () use ($grant): int {
             $this->access->deleteGrant($grant->id);
-            $disabled = 0;
 
-            foreach ($this->libraries->all() as $library) {
-                if ($library->ownerUserId === $grant->userId && $library->enabled && ! $this->foldersGranted($library)) {
-                    $this->libraries->update($library->id, $library->name, $library->scanIntervalMinutes, false);
-                    $disabled++;
-                }
-            }
-
-            return $disabled;
+            return $this->disableWithoutFolders($grant->userId);
         });
 
         $this->record('folder.revoked', $actor, ['account' => $grant->userId, 'folder' => $grant->label(), 'disabled' => $disabled]);
+
+        return $disabled;
+    }
+
+    /**
+     * Disables the libraries of an account that hold folders not given to it,
+     * for example after it stopped being an administrator.
+     *
+     * @return int number of libraries disabled
+     *
+     * @throws LibraryException
+     */
+    public function disableUngranted(Actor $actor, int $userId): int
+    {
+        $this->assertAdmin($actor);
+
+        $disabled = $this->libraries->transaction(fn (): int => $this->disableWithoutFolders($userId));
+
+        if ($disabled > 0) {
+            $this->record('library.disabled', $actor, ['account' => $userId, 'disabled' => $disabled]);
+        }
 
         return $disabled;
     }
@@ -300,6 +314,12 @@ class LibraryAccess
             'lastRun'  => $this->libraries->runs($libraryId, 1)[0] ?? null,
             'scanning' => $this->queue->isActive(ScanLibraryJob::TYPE . ':' . $libraryId),
         ];
+    }
+
+    /** Whether pms.mediaRoots names at least one usable entry. */
+    public function hasMediaRoots(): bool
+    {
+        return $this->roots->keys() !== [];
     }
 
     /**
@@ -329,11 +349,16 @@ class LibraryAccess
      */
     public function browse(?int $restrictedTo, string $rootKey, string $path): array
     {
-        $folder   = $this->allowedFolder($restrictedTo, $rootKey, $path);
-        $entries  = is_readable($folder->path) ? @scandir($folder->path) : false;
+        $folder  = $this->allowedFolder($restrictedTo, $rootKey, $path);
+        $entries = @is_readable($folder->path) ? @scandir($folder->path) : false;
+
+        if ($entries === false) {
+            throw new LibraryException($folder->relativePath === '' ? RootProblem::Unreadable->value : 'folderUnreadable');
+        }
+
         $children = [];
 
-        foreach ($entries === false ? [] : $entries as $name) {
+        foreach ($entries as $name) {
             if (str_starts_with($name, '.') || ! mb_check_encoding($name, 'UTF-8')) {
                 continue;
             }
@@ -442,7 +467,22 @@ class LibraryAccess
      */
     private function resolve(string $rootKey, string $path): ResolvedFolder
     {
-        return $this->roots->resolveFolder($rootKey, trim($path, '/')) ?? throw new LibraryException('folder');
+        return $this->roots->resolveFolder($rootKey, trim($path, '/'))
+            ?? throw new LibraryException($this->roots->rootProblem($rootKey)->value ?? 'folder');
+    }
+
+    private function disableWithoutFolders(int $userId): int
+    {
+        $disabled = 0;
+
+        foreach ($this->libraries->all() as $library) {
+            if ($library->ownerUserId === $userId && $library->enabled && ! $this->foldersGranted($library)) {
+                $this->libraries->update($library->id, $library->name, $library->scanIntervalMinutes, false);
+                $disabled++;
+            }
+        }
+
+        return $disabled;
     }
 
     private function foldersGranted(Library $library): bool
