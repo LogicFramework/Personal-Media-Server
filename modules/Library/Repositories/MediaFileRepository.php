@@ -362,6 +362,28 @@ class MediaFileRepository extends Repository
     }
 
     /**
+     * The picture size of the first video stream of each file that has one.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function pictureSizes(array $ids): array
+    {
+        $rows = [];
+
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            array_push($rows, ...$this->rows(
+                'SELECT DISTINCT ON (media_file_id) media_file_id, width, height FROM ' . $this->table('media_streams') . "
+                 WHERE kind = 'video' AND media_file_id IN ? ORDER BY media_file_id, stream_index",
+                [$chunk],
+            ));
+        }
+
+        return $rows;
+    }
+
+    /**
      * @param list<int> $ids
      *
      * @return list<array<string, mixed>> by library and path

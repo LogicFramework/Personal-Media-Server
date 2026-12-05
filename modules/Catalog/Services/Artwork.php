@@ -10,7 +10,9 @@ namespace Modules\Catalog\Services;
  */
 interface Artwork
 {
-    public const POSTER = 'poster';
+    public const POSTER   = 'poster';
+    public const BACKDROP = 'backdrop';
+    public const STILL    = 'still';
 
     /**
      * @param list<int> $titleIds

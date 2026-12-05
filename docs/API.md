@@ -34,9 +34,20 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 ## Catalog
 
-Web pages (profile): `/movies` and `/shows` (60 per page, `?page=`) and `/titles/{id}` list what the visible libraries hold; a season or episode redirects to its show, and anything else answers `404`. `/about` (account) shows the license, the components and the TMDB attribution.
+Web pages (profile), limited to the visible libraries:
 
-`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. Access with a playback grant is not built yet (Cast, T7). The other endpoints below are not built yet.
+| Method | Path | Page |
+|---|---|---|
+| GET | `/` | Home: a featured title, *Continue and next up*, *Recently added* |
+| GET | `/movies`, `/shows` | 60 per page. `?q=` (part of a name), `state` = `unwatched`, `partial`, `watched`; `library`, `year`, `genre` (ids and year); `sort` = `name`, `year`, `added`, `rating`, `played`; `reverse=1`; `view` = `grid`, `list`; `page`. An unusable value is ignored. `surprise=1` redirects to a random unwatched title with a present file among those matching, or shows the list with a message |
+| GET | `/titles/{id}` | A movie or show (`?season=`); a season or episode redirects to its place on the show page; anything else answers `404` |
+| GET | `/search?q=` | Movies, shows, episodes and people; from 2 characters |
+| GET | `/my-list?tab=` | `watchlist`, `favorites`, `history`; `page` |
+| POST | `/titles/{id}/watched`, `/favorite`, `/watchlist` | Form posts with `value` = `1` or `0`; they answer with a redirect back. `/watched` takes a movie, show, season or episode, the others a movie or show |
+
+`/about` (account) shows the license, the components and the TMDB attribution.
+
+`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. Access with a playback grant is not built yet (Cast, T7). The other endpoints below are not built yet; the web pages read the same data from the services.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -59,9 +70,9 @@ Everything here belongs to the profile selected in the session; no request names
 | GET | `/api/v1/titles/{id}/state` | profile | The profile's state of a title, with the position to resume at |
 | GET | `/api/v1/titles/{id}/next` | profile | The episode to offer after this one |
 | PUT / DELETE | `/api/v1/titles/{id}/watched` | profile | Mark watched or unwatched (cascades for show/season); `204` |
-| PUT / DELETE | `/api/v1/titles/{id}/favorite` | profile | Not built yet (T5.4) |
-| PUT / DELETE | `/api/v1/titles/{id}/watchlist` | profile | Not built yet (T5.4) |
-| GET | `/api/v1/favorites`, `/api/v1/watchlist` | profile | Not built yet (T5.4) |
+| PUT / DELETE | `/api/v1/titles/{id}/favorite` | profile | Add to or remove from favorites; `204`, also when nothing changed. A season or episode: `422 validation_failed` |
+| PUT / DELETE | `/api/v1/titles/{id}/watchlist` | profile | The same for the watchlist |
+| GET | `/api/v1/favorites`, `/api/v1/watchlist` | profile | Entries `title`, `added_at`; latest first; paginated |
 
 A `title` in these answers is `{ "id", "kind", "name", "year", "season_number", "episode_number", "show": { "id", "name", "year" } | null }`. `name` is empty for a season and for an episode without a known name.
 

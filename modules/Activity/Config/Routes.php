@@ -14,4 +14,10 @@ $routes->group('api/v1', ['namespace' => 'Modules\Activity\Controllers\Api', 'fi
     $routes->get('titles/(:num)/next', 'ActivityController::next/$1');
     $routes->put('titles/(:num)/watched', 'ActivityController::markWatched/$1');
     $routes->delete('titles/(:num)/watched', 'ActivityController::clearWatched/$1');
+    $routes->get('favorites', 'ActivityController::favorites');
+    $routes->get('watchlist', 'ActivityController::watchlist');
+    $routes->put('titles/(:num)/favorite', 'ActivityController::addFavorite/$1');
+    $routes->delete('titles/(:num)/favorite', 'ActivityController::removeFavorite/$1');
+    $routes->put('titles/(:num)/watchlist', 'ActivityController::addToWatchlist/$1');
+    $routes->delete('titles/(:num)/watchlist', 'ActivityController::removeFromWatchlist/$1');
 });

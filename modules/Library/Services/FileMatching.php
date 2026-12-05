@@ -124,6 +124,36 @@ class FileMatching
     }
 
     /**
+     * How sharp the picture of each file is, in the usual words: "4K",
+     * "1080p". Files without a known video size are absent.
+     *
+     * @param list<int> $fileIds
+     *
+     * @return array<int, string> by file id
+     */
+    public function resolutions(array $fileIds): array
+    {
+        $found = [];
+
+        foreach ($this->files->pictureSizes($fileIds) as $row) {
+            $width  = (int) $row['width'];
+            $height = (int) $row['height'];
+
+            if ($height > 0) {
+                // By width too: a wide picture is less tall than its class.
+                $found[(int) $row['media_file_id']] = match (true) {
+                    $width >= 3800 || $height >= 2100 => '4K',
+                    $width >= 1900 || $height >= 1060 => '1080p',
+                    $width >= 1260 || $height >= 700  => '720p',
+                    default                           => $height . 'p',
+                };
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * @param array<string, mixed> $row
      */
     private function detail(array $row): FileDetail

@@ -1,5 +1,5 @@
-// Results as the visitor types. Without this module the form submits normally,
-// and the address always reflects the filters.
+// Results as the visitor types or chooses. Without this module the form submits
+// normally, and the address always reflects the filters.
 export function initLiveSearch() {
     const form = document.querySelector('[data-live-search]');
 
@@ -7,6 +7,7 @@ export function initLiveSearch() {
         return;
     }
 
+    const status = document.querySelector('[data-live-status]');
     let timer;
     let pending;
 
@@ -26,8 +27,13 @@ export function initLiveSearch() {
             }
 
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-            document.getElementById('results').replaceChildren(...page.getElementById('results').childNodes);
+            const results = document.getElementById('results');
+            results.replaceChildren(...page.getElementById('results').childNodes);
             history.replaceState(null, '', url);
+
+            if (status) {
+                status.textContent = results.querySelector('[data-live-count]')?.textContent.trim() ?? '';
+            }
         } catch (error) {
             if (error.name !== 'AbortError') {
                 window.location.assign(url);
@@ -35,10 +41,8 @@ export function initLiveSearch() {
         }
     }
 
-    form.addEventListener('input', (event) => {
-        if (event.target.name === 'q' || event.target.name === 'unwatched') {
-            clearTimeout(timer);
-            timer = setTimeout(refresh, 250);
-        }
+    form.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 250);
     });
 }

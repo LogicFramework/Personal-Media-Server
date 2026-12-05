@@ -8,6 +8,7 @@ use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Config\Pms;
 use Config\Services as AppServices;
+use Modules\Metadata\Repositories\FactsRepository;
 use Modules\Metadata\Repositories\ImageRepository;
 use Modules\Metadata\Repositories\MetadataRepository;
 use Modules\Metadata\Services\Artwork\ArtworkStore;
@@ -20,6 +21,7 @@ use Modules\Metadata\Services\Review\ReviewQueue;
 use Modules\Metadata\Services\Review\TitleCorrections;
 use Modules\Metadata\Services\Sync\MetadataRetention;
 use Modules\Metadata\Services\Sync\MetadataSync;
+use Modules\Metadata\Services\TitleFacts;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Metadata\Services\Tmdb\TmdbProvider;
 
@@ -53,6 +55,15 @@ class Services extends BaseService
         $client                       = new TmdbClient(AppServices::curlrequest(getShared: false), $config, AppServices::logger());
 
         return new TmdbProvider($client, $config);
+    }
+
+    public static function titleFacts(bool $getShared = true): TitleFacts
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleFacts');
+        }
+
+        return new TitleFacts(service('catalogMetadata'), new FactsRepository(Database::connect()));
     }
 
     public static function titleCorrections(bool $getShared = true): TitleCorrections

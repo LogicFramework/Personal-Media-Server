@@ -47,9 +47,10 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Identity` | Accounts (Shield), profiles, avatars, PIN, authorization | — |
 | `Jobs` | Queue, scheduler, worker, job status | — |
 | `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
-| `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, search | Library, Jobs |
+| `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Library, Catalog |
+| `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, title pages, search, My List, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
 | `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
 | `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
@@ -59,6 +60,7 @@ Rules:
 - Dependencies point only in the direction listed; no cycles. `Library` announces changes through CodeIgniter Events, which `Catalog` consumes.
 - Controllers are thin. Business rules live in services. Database access lives in models/repositories.
 - A module reads another module's data through its services, not its tables.
+- Lists combine what several modules know: `Activity` (watch state, favorites) and `Metadata` (genres, people) hand `Catalog`'s list query sets of title ids, and `Browse` puts the answers together. Visibility is decided by `Catalog` and `Library` alone.
 - Where a module shows something from one that depends on it, it declares the interface and the other registers an implementation through its `Config/Registrar.php`: `Catalog` declares `Artwork`, `Metadata` provides it.
 - Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
 - `Sources` is optional: no core module depends on it, and `Admin` shows its pages only when it is enabled. Its seams are `SourceAdapter`, `AiProvider` and `Fetcher`.

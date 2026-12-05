@@ -7,10 +7,12 @@ namespace Modules\Catalog\Config;
 use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Modules\Catalog\Config\Catalog as CatalogConfig;
+use Modules\Catalog\Repositories\BrowseRepository;
 use Modules\Catalog\Repositories\TitleMetadataRepository;
 use Modules\Catalog\Repositories\TitleRepository;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\Catalog;
+use Modules\Catalog\Services\CatalogBrowser;
 use Modules\Catalog\Services\CatalogCorrection;
 use Modules\Catalog\Services\CatalogLinker;
 use Modules\Catalog\Services\CatalogMetadata;
@@ -25,6 +27,15 @@ class Services extends BaseService
         }
 
         return new Catalog(new TitleRepository(Database::connect()), service('libraryAccess'), service('fileMatching'));
+    }
+
+    public static function catalogBrowser(bool $getShared = true): CatalogBrowser
+    {
+        if ($getShared) {
+            return static::getSharedInstance('catalogBrowser');
+        }
+
+        return new CatalogBrowser(new BrowseRepository(Database::connect()), service('libraryAccess'));
     }
 
     public static function catalogCorrection(bool $getShared = true): CatalogCorrection

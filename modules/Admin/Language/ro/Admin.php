@@ -107,6 +107,7 @@ return [
         'sections' => [
             'overview' => 'Sumar',
             'users' => 'Conturi',
+            'review' => 'Titluri de verificat',
             'libraries' => 'Biblioteci',
             'folders' => 'Acces la dosare',
             'streams' => 'Redări',

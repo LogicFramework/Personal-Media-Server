@@ -317,6 +317,8 @@ html:has(> body.pms-has-dock) {
 
 /* Rows and grid of posters */
 .pms-row {
+    /* Keeps visually hidden text of far cards inside the scrolling row. */
+    position: relative;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 31%;
@@ -978,4 +980,137 @@ summary {
     --bs-nav-link-color: var(--bs-body-color);
     --bs-nav-pills-link-active-bg: var(--pms-accent);
     --bs-nav-pills-link-active-color: var(--pms-on-accent);
+}
+
+/* Browsing: home, lists, title pages, search and My List */
+.pms-hero {
+    position: relative;
+    overflow: hidden;
+}
+
+.pms-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .35));
+}
+
+.pms-hero-text {
+    position: relative;
+    min-inline-size: 0;
+}
+
+.pms-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.pms-play-mark {
+    position: absolute;
+    inset-block-end: .625rem;
+    inset-inline-end: .375rem;
+    display: inline-flex;
+    padding: .375rem;
+    border-radius: 50%;
+    background: var(--pms-accent);
+    color: var(--pms-on-accent);
+}
+
+.pms-card-more {
+    display: inline-block;
+    padding-block: .25rem;
+    font-size: .75rem;
+}
+
+.pms-line {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.pms-thumb {
+    flex: none;
+    inline-size: 2.5rem;
+    aspect-ratio: 2 / 3;
+    border-radius: .375rem;
+}
+
+.pms-line-text {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.pms-quick {
+    flex: none;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+}
+
+.pms-progress-line {
+    position: static;
+    margin-block: .25rem;
+    border-radius: .25rem;
+}
+
+.pms-detail {
+    max-inline-size: 56rem;
+    margin-inline: auto;
+}
+
+.pms-detail .pms-backdrop {
+    display: flex;
+}
+
+.pms-detail .pms-actions .btn {
+    inline-size: 100%;
+}
+
+@media (max-width: 575.98px) {
+    .pms-poster-page { inline-size: 6rem; }
+}
+
+.pms-still {
+    flex: 0 0 min(100%, 12rem);
+    align-self: flex-start;
+    aspect-ratio: 16 / 9;
+}
+
+.pms-episode {
+    padding-block: .875rem;
+}
+
+.pms-episode:target {
+    box-shadow: inset .25rem 0 0 var(--pms-accent);
+}
+
+.pagination {
+    --bs-pagination-color: var(--bs-body-color);
+    --bs-pagination-bg: var(--pms-surface);
+    --bs-pagination-border-color: var(--bs-border-color);
+    --bs-pagination-hover-color: var(--bs-body-color);
+    --bs-pagination-hover-bg: var(--bs-secondary-bg);
+    --bs-pagination-focus-color: var(--bs-body-color);
+    --bs-pagination-focus-bg: var(--bs-secondary-bg);
+    --bs-pagination-active-bg: var(--pms-accent);
+    --bs-pagination-active-border-color: var(--pms-accent);
+    --bs-pagination-active-color: var(--pms-on-accent);
+    --bs-pagination-disabled-bg: transparent;
+    --bs-pagination-disabled-border-color: transparent;
+}
+
+.page-link {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: .625rem !important;
+    margin: 0 !important;
+}
+
+/* Links to a season or an episode arrive in place: smooth scrolling, which
+   Bootstrap turns on, can leave a freshly loaded page at its top. */
+:root {
+    scroll-behavior: auto;
 }

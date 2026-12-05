@@ -11,7 +11,9 @@ use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Activity\Repositories\ProgressRepository;
 use Modules\Activity\Services\Rules\ContinueEntry;
 use Modules\Activity\Services\Rules\ContinueWatching;
+use Modules\Activity\Services\Rules\Episode;
 use Modules\Activity\Services\Rules\NextEpisode;
+use Modules\Activity\Services\Rules\Progress;
 use Modules\Activity\Services\Rules\ShowEpisodes;
 use Modules\Activity\Services\Rules\StateAggregator;
 use Modules\Activity\Services\Rules\WatchState;
@@ -49,11 +51,71 @@ class ViewingService
      */
     public function continueWatching(Actor $actor, int $profileId, int $page, int $perPage): array
     {
-        $progress = $this->progress->all($profileId);
-        $contexts = $this->catalog->contexts($actor, array_keys($progress));
-        $movies   = $shows = [];
+        $progress          = $this->progress->all($profileId);
+        [$movies, $shows]  = $this->started($actor, $progress);
+        [$entries, $found] = $this->entries($profileId, $movies, $shows, $progress);
 
-        foreach ($contexts as $id => $context) {
+        return [
+            'data'  => $this->entryData($profileId, array_slice($entries, ($page - 1) * $perPage, $perPage), $found),
+            'total' => count($entries),
+        ];
+    }
+
+    /**
+     * The first entries of continueWatching() without working out the rest:
+     * only as many shows are loaded as it takes, the most recent first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function continueLatest(Actor $actor, int $profileId, int $limit): array
+    {
+        $progress         = $this->progress->all($profileId);
+        [$movies, $shows] = $this->started($actor, $progress);
+        $places           = $this->catalog->placesOf(array_keys($progress));
+        $activity         = [];
+
+        // An entry is as recent as the latest progress on its movie or show.
+        foreach ($progress as $id => $own) {
+            $top = $places[$id]['top'] ?? null;
+
+            if (isset($movies[$id]) || isset($shows[$top])) {
+                $activity[$top] = isset($activity[$top]) ? max($activity[$top], $own->lastPlayedAt) : $own->lastPlayedAt;
+            }
+        }
+
+        uasort($activity, static fn (DateTimeInterface $a, DateTimeInterface $b): int => $b <=> $a);
+        $entries = $found = [];
+
+        foreach (array_chunk(array_keys($activity), max(1, $limit)) as $batch) {
+            // What follows is older than everything already found.
+            if (count($entries) >= $limit && $activity[$batch[0]] < $entries[$limit - 1]->lastActivityAt) {
+                break;
+            }
+
+            $wanted          = array_flip($batch);
+            [$more, $titles] = $this->entries($profileId, array_intersect_key($movies, $wanted), array_intersect_key($shows, $wanted), $progress);
+            $entries         = [...$entries, ...$more];
+            $found          += $titles;
+            usort($entries, static fn (ContinueEntry $a, ContinueEntry $b): int => [$b->lastActivityAt, $a->titleId]
+                <=> [$a->lastActivityAt, $b->titleId]);
+        }
+
+        return $this->entryData($profileId, array_slice($entries, 0, $limit), $found);
+    }
+
+    /**
+     * What "Continue watching" may be made of: partly watched movies and shows
+     * with progress, of libraries that can be played from.
+     *
+     * @param array<int, Progress> $progress
+     *
+     * @return array{array<int, Title>, array<int, Title>} movies and shows by id
+     */
+    private function started(Actor $actor, array $progress): array
+    {
+        $movies = $shows = [];
+
+        foreach ($this->catalog->contexts($actor, array_keys($progress)) as $id => $context) {
             if (! $context->enabled) {
                 continue;
             }
@@ -65,41 +127,64 @@ class ViewingService
             }
         }
 
+        return [$movies, $shows];
+    }
+
+    /**
+     * @param array<int, Title>    $movies
+     * @param array<int, Title>    $shows
+     * @param array<int, Progress> $progress
+     *
+     * @return array{list<ContinueEntry>, array<int, array{Title, Title|null, list<TitleFile>}>}
+     *               the entries in order, and each title with its show and present files
+     */
+    private function entries(int $profileId, array $movies, array $shows, array $progress): array
+    {
         $files  = array_filter(array_map($this->sets->present(...), $this->catalog->filesByTitle(array_keys($movies))));
         $movies = array_intersect_key($movies, $files);
-        $titles = array_map(static fn (Title $movie): array => [$movie, null], $movies);
-        $sets   = $this->sets->shows(array_keys($shows), $profileId);
+        $found  = [];
+
+        foreach ($movies as $id => $movie) {
+            $found[$id] = [$movie, null, $files[$id]];
+        }
+
+        $sets = $this->sets->shows(array_keys($shows), $profileId);
 
         foreach ($sets as $showId => $set) {
             foreach ($set['titles'] as $id => $episode) {
-                $titles[$id] = [$episode, $shows[$showId]];
-                $files[$id]  = $set['files'][$id];
+                $found[$id] = [$episode, $shows[$showId], $set['files'][$id]];
             }
         }
 
-        $entries = $this->continueWatching->build(array_keys($movies), array_column($sets, 'episodes'), $progress);
-        $shown   = array_slice($entries, ($page - 1) * $perPage, $perPage);
-        $last    = $this->progress->filesOf($profileId, array_map(static fn (ContinueEntry $e): int => $e->titleId, $shown));
+        return [$this->continueWatching->build(array_keys($movies), array_column($sets, 'episodes'), $progress), $found];
+    }
 
-        return [
-            'data' => array_map(
-                function (ContinueEntry $entry) use ($titles, $files, $last): array {
-                    [$title, $show] = $titles[$entry->titleId];
-                    $file           = $this->preferred($files[$entry->titleId], $last[$entry->titleId] ?? null);
+    /**
+     * @param list<ContinueEntry>                                      $entries
+     * @param array<int, array{Title, Title|null, list<TitleFile>}> $found
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function entryData(int $profileId, array $entries, array $found): array
+    {
+        $last = $this->progress->filesOf($profileId, array_map(static fn (ContinueEntry $e): int => $e->titleId, $entries));
 
-                    return [
-                        'title'            => $this->describe($title, $show),
-                        'kind'             => $entry->kind->value,
-                        'position_ms'      => $entry->positionMs,
-                        'duration_ms'      => $file?->file->durationMs,
-                        'media_file_id'    => $file?->file->id,
-                        'last_activity_at' => $this->iso($entry->lastActivityAt),
-                    ];
-                },
-                $shown,
-            ),
-            'total' => count($entries),
-        ];
+        return array_map(
+            function (ContinueEntry $entry) use ($found, $last): array {
+                [$title, $show, $files] = $found[$entry->titleId];
+                $file                   = $this->preferred($files, $last[$entry->titleId] ?? null);
+
+                return [
+                    'title'            => $this->describe($title, $show),
+                    'kind'             => $entry->kind->value,
+                    'position_ms'      => $entry->positionMs,
+                    'duration_ms'      => $file?->file->durationMs,
+                    'media_file_id'    => $file?->file->id,
+                    'last_activity_at' => $this->iso($entry->lastActivityAt),
+                ];
+            },
+            $entries,
+        );
     }
 
     /**
@@ -281,6 +366,91 @@ class ViewingService
 
         // The file played is gone: only a title that is not split into parts can tell.
         return count(array_unique($parts)) === 1;
+    }
+
+    /**
+     * Where a show goes on for a profile: the episode of "Continue watching";
+     * for a show never played, or whose later episodes are all watched, the
+     * first episode still to watch; for a watched one, the first again.
+     *
+     * @return array{title: Title, fileId: int, positionMs: int, kind: string}|null
+     *               kind: "resume", "next", "start" or "again"; null when nothing can be played
+     *
+     * @throws ActivityException
+     */
+    public function upNext(Actor $actor, int $profileId, int $showId): ?array
+    {
+        $context = $this->sets->visible($actor, $showId);
+
+        if (! $context->enabled || $context->title->kind !== TitleKind::Show) {
+            return null;
+        }
+
+        $show = $this->sets->shows([$showId], $profileId)[$showId] ?? null;
+
+        if ($show === null) {
+            return null;
+        }
+
+        $progress = $this->progress->of($profileId, $show['episodes']->titleIds());
+        $entry    = $this->continueWatching->build([], [$show['episodes']], $progress)[0] ?? null;
+        $id       = $entry?->titleId;
+        $kind     = $entry?->kind->value === 'resume' ? 'resume' : 'next';
+
+        if ($id === null) {
+            // Regular episodes before specials.
+            $playable = array_values(array_filter($show['episodes']->episodes, static fn (Episode $e): bool => $e->isPlayable()));
+            usort($playable, static fn (Episode $a, Episode $b): int => $a->isSpecial() <=> $b->isSpecial());
+            $open = array_values(array_filter(
+                $playable,
+                static fn (Episode $e): bool => ($progress[$e->titleId] ?? null)?->state !== WatchState::Watched,
+            ));
+
+            if ($playable === []) {
+                return null;
+            }
+
+            $id   = ($open[0] ?? $playable[0])->titleId;
+            $kind = match (true) {
+                $open === []    => 'again',
+                $progress === [] => 'start',
+                default          => 'next',
+            };
+        }
+
+        $file = $this->preferred($show['files'][$id], $this->progress->filesOf($profileId, [$id])[$id] ?? null);
+
+        return $file === null ? null : [
+            'title'      => $show['titles'][$id],
+            'fileId'     => $file->file->id,
+            'positionMs' => ($progress[$id] ?? null)?->resumePositionMs() ?? 0,
+            'kind'       => $kind,
+        ];
+    }
+
+    /**
+     * What a profile has done with each of some movies or episodes the caller
+     * may show.
+     *
+     * @param list<int> $titleIds
+     *
+     * @return array<int, Progress> by title id; unwatched ones are absent
+     */
+    public function progressOf(int $profileId, array $titleIds): array
+    {
+        return $this->progress->of($profileId, $titleIds);
+    }
+
+    /**
+     * The file last played of each of some titles that has one.
+     *
+     * @param list<int> $titleIds
+     *
+     * @return array<int, int>
+     */
+    public function lastFiles(int $profileId, array $titleIds): array
+    {
+        return $this->progress->filesOf($profileId, $titleIds);
     }
 
     /**

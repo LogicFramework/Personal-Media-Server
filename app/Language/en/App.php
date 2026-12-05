@@ -5,7 +5,6 @@ return [
     'tagline' => 'Your own movies and shows.',
     'home'    => [
         'title' => 'Home',
-        'empty' => 'Libraries are not set up yet.',
     ],
     'nav' => [
         'skip'   => 'Skip to content',

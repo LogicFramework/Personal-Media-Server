@@ -7,8 +7,11 @@ namespace Modules\Activity\Controllers\Api;
 use App\Support\Problem;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
+use DateTimeImmutable;
+use DateTimeZone;
 use Modules\Activity\Config\Services;
 use Modules\Activity\Services\ActivityException;
+use Modules\Activity\Services\ProfileList;
 use Modules\Identity\Controllers\Api\ApiController;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Profile;
@@ -34,6 +37,36 @@ class ActivityController extends ApiController
         return $this->page(
             fn (int $page, int $perPage): array => Services::viewing()->history($this->actor(), $this->profile()->id, $page, $perPage),
         );
+    }
+
+    public function favorites(): ResponseInterface
+    {
+        return $this->listed(ProfileList::Favorites);
+    }
+
+    public function watchlist(): ResponseInterface
+    {
+        return $this->listed(ProfileList::Watchlist);
+    }
+
+    public function addFavorite(string $titleId): ResponseInterface
+    {
+        return $this->keep(ProfileList::Favorites, $titleId, true);
+    }
+
+    public function removeFavorite(string $titleId): ResponseInterface
+    {
+        return $this->keep(ProfileList::Favorites, $titleId, false);
+    }
+
+    public function addToWatchlist(string $titleId): ResponseInterface
+    {
+        return $this->keep(ProfileList::Watchlist, $titleId, true);
+    }
+
+    public function removeFromWatchlist(string $titleId): ResponseInterface
+    {
+        return $this->keep(ProfileList::Watchlist, $titleId, false);
     }
 
     public function state(string $titleId): ResponseInterface
@@ -82,6 +115,39 @@ class ActivityController extends ApiController
         });
     }
 
+    private function listed(ProfileList $list): ResponseInterface
+    {
+        return $this->page(function (int $page, int $perPage) use ($list): array {
+            $entries = Services::profileLists()->entries($this->actor(), $this->profile()->id, $list);
+            $data    = array_map(
+                static fn (array $entry): array => [
+                    'title' => [
+                        'id'             => $entry['context']->title->id,
+                        'kind'           => $entry['context']->title->kind->value,
+                        'name'           => $entry['context']->title->name,
+                        'year'           => $entry['context']->title->year,
+                        'season_number'  => null,
+                        'episode_number' => null,
+                        'show'           => null,
+                    ],
+                    'added_at' => (new DateTimeImmutable($entry['addedAt']))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
+                ],
+                array_slice($entries, ($page - 1) * $perPage, $perPage),
+            );
+
+            return ['data' => $data, 'total' => count($entries)];
+        });
+    }
+
+    private function keep(ProfileList $list, string $titleId, bool $listed): ResponseInterface
+    {
+        return $this->activity(function () use ($list, $titleId, $listed): ResponseInterface {
+            Services::profileLists()->set($this->actor(), $this->profile()->id, $list, (int) $titleId, $listed);
+
+            return $this->noContent();
+        });
+    }
+
     private function actor(): Actor
     {
         $account = $this->account();
@@ -124,7 +190,9 @@ class ActivityController extends ApiController
         try {
             return $action();
         } catch (ActivityException $e) {
-            return Problem::response(404, 'not_found', $e->getMessage());
+            return $e->errorCode === 'notListable'
+                ? Problem::response(422, 'validation_failed', $e->getMessage())
+                : Problem::response(404, 'not_found', $e->getMessage());
         }
     }
 }

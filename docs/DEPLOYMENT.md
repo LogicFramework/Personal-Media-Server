@@ -165,7 +165,7 @@ The cache can be emptied: missing pictures are downloaded again within 15 minute
 1. Install Nginx, PHP 8.3 or 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
 2. PHP extensions: intl, mbstring, iconv, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
-4. Create the database and a dedicated user; create `pg_trgm` and `unaccent`.
+4. Create the database and a dedicated user. The migrations create the extensions `pg_trgm` and `unaccent`; both are trusted since PostgreSQL 13, so the database owner may. Where the server refuses, create them as the PostgreSQL superuser first.
 5. Create the site with document root `public/`; adapt it with the [Nginx templates](#aapanel-templates); set up TLS (DNS-01).
 6. Deploy code, `composer install --no-dev`, create `.env`, [allow the directories in `open_basedir`](#open_basedir), run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
 7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
@@ -241,7 +241,7 @@ docker compose exec -u www-data php php spark pms:doctor
 | Area | Fails | Warns |
 |---|---|---|
 | PHP | older than 8.3; a missing extension (list under [aaPanel](#aapanel-production)); `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
-| Database | no connection; tables missing; `pg_trgm` or `unaccent` not offered by the server | older than PostgreSQL 18; an extension not created yet (nothing uses them so far, and the development database does not create them) |
+| Database | no connection; tables missing; `pg_trgm` or `unaccent` not offered by the server | older than PostgreSQL 18; an extension not created yet (the migrations create both; search needs them) |
 | Binaries | FFmpeg, FFprobe or Python cannot run; Python older than 3.10 | FFmpeg or FFprobe older than 6.1 or of unknown version; `setpriv` unusable or switched off |
 | GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
 | Directories | `writable/{cache,logs,session,uploads}` or `pms.cachePath` missing, not writable or inside a media root | run as root |
@@ -334,6 +334,7 @@ To roll back a failed update, check out the code the backup was made with (see t
 | Date | Environment | Result |
 |---|---|---|
 | 2026-12-05 | Docker Desktop 29.10.1 on Windows, PostgreSQL 18.7 | Backup, `down -v`, restore into new volumes: all table contents equal except the omitted sessions; uploaded test file identical and writable by the web user; sign-in and PIN profile selection work. `--replace` over changed data: equal again. Unprivileged database owner: backup and restore work. Forced error after the drops: rolled back, data and uploads unchanged. Refused: running stack, missing `--replace` or `--yes`, damaged copy, folder under the media or repository folder (also with different letter case). Native-style run reading a quoted `.env`: backup works |
+| 2026-12-06 | Docker Desktop on Windows, PostgreSQL 18 | With the search extensions, `public.pms_fold` and its indexes, on the 20,000-file benchmark data: restore with `--replace`, into an empty database, and into an empty database of an unprivileged owner; search works afterwards |
 | — | aaPanel server | Open |
 
 The uploaded file was placed by hand: avatar upload does not exist yet. The data set was tiny, so timing says nothing about a real library.
@@ -341,6 +342,22 @@ The uploaded file was placed by hand: avatar upload does not exist yet. The data
 ## Capacity notes
 
 16 GB is ample for PMS; the limits are CPU and disk. Starting points (tune after the proof of concept): PHP-FPM `max_children` 20, PostgreSQL `shared_buffers` 1 GB, one job worker, stream limits from [STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode). Place the cache on a disk with enough free space for the configured cap.
+
+### Browsing speed (NFR-04)
+
+Measured 2026-12-06 with `tools/seed_benchmark.sql`: 20,000 files (8,000 movies, 400 shows with 12,000 episodes), genres, 75,600 credits, and one profile with progress on 5,000 titles, 20,000 history rows and 840 favorites and watchlist entries. Docker Desktop on a Windows development PC, PostgreSQL 18, `CI_ENVIRONMENT=production`, signed-in requests through Nginx on the same machine, median of 15:
+
+| Page | Median | Slowest seen |
+|---|---|---|
+| Home | 169 ms | 186 ms |
+| Movie list: plain, filtered, searched, every sort, list view, page 100 | 64–136 ms | 175 ms |
+| Show list, the same | 59–105 ms | 150 ms |
+| *Surprise me* | 107–134 ms | 172 ms |
+| Search | 41–192 ms (192 ms for a two-letter text) | 232 ms |
+| Movie and show pages | 27–33 ms | 52 ms |
+| My List, History | 36–107 ms | 149 ms |
+
+The code ran from a Linux volume. With the repository bind-mounted from Windows, as `compose.yaml` does for development, the same pages took about 0.4 to 0.7 s, nearly all of it reading PHP files across the mount; that figure says nothing about a server. Not measured: the target server, whose processor is weaker **(validate)**, and several people browsing at once. Lists filtered or sorted by watch state, and the home page, grow with the size of one profile's history.
 
 ## Continuous integration
 
