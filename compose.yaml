@@ -28,6 +28,7 @@ services:
       database_tests_charset: utf8
       pms_mediaRoots: main:/media/main
       pms_cachePath: /var/cache/pms
+      pms_uiPreview: ${PMS_UI_PREVIEW:-true}
     volumes:
       - .:/var/www/pms
       - vendor:/var/www/pms/vendor

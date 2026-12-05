@@ -6,8 +6,9 @@ $isNew    = $profile === null;
 $name     = session('old_name') ?? $profile?->name ?? '';
 $selected = session('old_avatar') ?? $profile?->avatar ?? $avatars[0];
 $locked   = $profile?->hasPin() ?? false;
+$language = session('old_locale') ?: ($profile?->locale ?? service('request')->getLocale());
 ?>
-<div class="pms-narrow">
+<div class="pms-narrow pms-panel">
     <h1 class="h3 mb-3"><?= esc(lang($isNew ? 'Identity.profiles.add' : 'Identity.profiles.edit')) ?></h1>
     <form method="post" action="<?= $isNew ? '/profiles' : '/profiles/' . $profile->id ?>">
         <?= csrf_field() ?>
@@ -28,6 +29,14 @@ $locked   = $profile?->hasPin() ?? false;
                 <?php endforeach ?>
             </div>
         </fieldset>
+        <div class="mb-3">
+            <label class="form-label" for="locale"><?= esc(lang('Identity.profiles.language')) ?></label>
+            <select class="form-select" id="locale" name="locale">
+                <?php foreach ($locales as $code): ?>
+                    <option value="<?= esc($code, 'attr') ?>" lang="<?= esc($code, 'attr') ?>" <?= $language === $code ? 'selected' : '' ?>><?= esc(lang('Identity.profiles.locales.' . $code)) ?></option>
+                <?php endforeach ?>
+            </select>
+        </div>
         <div class="mb-3">
             <label class="form-label" for="pin"><?= esc(lang($locked ? 'Identity.profiles.newPin' : 'Identity.profiles.pin')) ?></label>
             <input class="form-control" id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}"

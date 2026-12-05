@@ -79,6 +79,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | BRW-04 | M | Filter by library, genre, year and watch state. |
 | BRW-05 | S | Filter by resolution, audio language and subtitle language. |
 | BRW-06 | M | Compact list view and grid view. |
+| BRW-07 | S | *Surprise me* opens a random unwatched title among those matching the current filters. |
 
 ### 3.5 Playback
 
@@ -162,7 +163,7 @@ The defaults below were accepted on 2026-12-04. Those about hardware, devices, l
 | Q-07 | May audio-only transcoding be enabled by default? | Yes. It is cheap, and without it many DTS/AC-3 files have no sound in browsers. | PLY-02, PLY-03 |
 | Q-08 | Account model: one household account with profiles, or one account per person? | Support several accounts, each owning profiles; most homes use one. | Data model, UI |
 | Q-09 | Are parental controls needed in 1.0? | No (PRO-04 is later). | Data model |
-| Q-10 | Which interface and metadata languages, and is right-to-left needed at launch? | English at launch, RTL-safe layout. | i18n |
+| Q-10 | Which interface and metadata languages, and is right-to-left needed at launch? | Changed 2026-12-05: interface in English and Romanian, chosen per profile; RTL-safe layout. Metadata language is configured separately (MET-05). | i18n |
 | Q-11 | Concurrent streams expected? | Up to 4 Direct Play, 2 remux, 1 video transcode. | Limits |
 | Q-12 | Is the TMDB use strictly non-commercial and private? | Yes. | Licensing |
 | Q-13 | Project license and repository visibility? | Decided 2026-12-04: public repository, MIT License. | Licensing |

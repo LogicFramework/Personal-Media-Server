@@ -17,7 +17,7 @@ final class UiStringsTest extends CIUnitTestCase
     {
         $views = [
             ...glob(APPPATH . 'Views/*.php'),
-            ...glob(APPPATH . 'Views/layouts/*.php'),
+            ...glob(APPPATH . 'Views/*/*.php'),
             ...glob(ROOTPATH . 'modules/*/Views/*.php'),
             ...glob(ROOTPATH . 'modules/*/Views/*/*.php'),
         ];

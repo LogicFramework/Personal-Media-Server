@@ -1,7 +1,8 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<div class="pms-narrow">
+<div class="pms-narrow pms-panel mt-md-5">
+    <p class="text-body-secondary mb-1"><?= esc(lang('App.tagline')) ?></p>
     <h1 class="h3 mb-3"><?= esc(lang('Identity.login.title')) ?></h1>
     <form method="post" action="/login">
         <?= csrf_field() ?>

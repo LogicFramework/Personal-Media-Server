@@ -12,6 +12,7 @@ use CodeIgniter\Filters\InvalidChars;
 use CodeIgniter\Filters\PageCache;
 use CodeIgniter\Filters\PerformanceMetrics;
 use CodeIgniter\Filters\SecureHeaders;
+use Modules\Identity\Filters\ApplyLocale;
 use Modules\Identity\Filters\RequireAccount;
 use Modules\Identity\Filters\RequireAdmin;
 use Modules\Identity\Filters\RequireProfile;
@@ -30,6 +31,7 @@ class Filters extends BaseFilters
     public array $aliases = [
         'account'       => RequireAccount::class,
         'admin'         => RequireAdmin::class,
+        'locale'        => ApplyLocale::class,
         'profile'       => RequireProfile::class,
         'csrf'          => Csrf::class,
         'toolbar'       => DebugToolbar::class,
@@ -78,6 +80,8 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
+            // First, so that every later message is in the visitor's language.
+            'locale' => ['except' => ['ping', 'stream/*']],
             // Deny by default: every route needs a signed-in account unless listed here.
             // Static files are served by Nginx and never reach PHP.
             'account' => ['except' => ['ping', 'stream/*', 'login', 'api/v1/auth/login']],

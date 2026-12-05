@@ -19,6 +19,7 @@ class ProfileModel extends Model
         'user_id',
         'name',
         'avatar',
+        'locale',
         'pin_hash',
         'pin_failed_attempts',
         'pin_lockouts',

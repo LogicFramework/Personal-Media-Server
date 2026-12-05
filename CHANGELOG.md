@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-05: Interface design (T2.8): graphite theme with an amber accent, own icon sprite, top and bottom navigation, restyled account pages, interface language per profile (English and Romanian), and a design preview with sample data under `/preview` (home, movies with *Surprise me*, title page, casting remote), switched by `pms.uiPreview`.
 - 2026-12-05: `worker` and `scheduler` services in the Compose development stack (T2.6), and the native aaPanel Supervisor and cron equivalent in DEPLOYMENT (not yet validated on a server). Removed the outdated test database override instructions there.
 - 2026-12-05: Library scanning (T3.1 to T3.3, T3.5, T3.7, file level of T3.4): library tables, folders validated against the media roots, incremental `scan_library` job with scheduled and manual scans, safety guards for unavailable or emptied folders, FFprobe, GuessIt and subtitle results stored, move detection by fingerprint, `library_files_changed` event and `library:*` spark commands. `NativeProcessRunner` no longer fails when a signal interrupts its wait.
 - 2026-12-05: Stream supervisor hardening (T6.3, PLY-09): single-instance lock, FFmpeg tied to the supervisor's life with `setpriv`, orphan search of the process table at start, stop-before-database shutdown, cache hard limit and eviction, stall detection, and kill and restart tests with real processes.
@@ -37,5 +38,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-05: Owner's design decision: the interface is streaming-style, with a featured title and short rows, instead of excluding them (UI-UX); Q-10 changed to English and Romanian; added BRW-07.
 - 2026-12-05: AI assistant instruction files are no longer tracked in the repository; the project rules and conventions are in the contributing guide.
 - 2026-12-04: Architecture, roadmap and the proposed defaults for Q-01 to Q-14 approved as the basis for the Phase 1 proof of concept.

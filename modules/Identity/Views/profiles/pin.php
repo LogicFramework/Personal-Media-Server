@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<div class="pms-narrow text-center">
+<div class="pms-narrow pms-panel text-center">
     <img class="pms-avatar mb-3" src="/assets/avatars/<?= esc($profile->avatar, 'attr') ?>.svg" alt="">
     <h1 class="h4" dir="auto"><?= esc($profile->name) ?></h1>
     <form method="post" action="/profiles/<?= $profile->id ?>/select" class="mb-3">
@@ -11,12 +11,12 @@
                pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="off" required autofocus>
         <div class="pms-keypad mb-3" data-pin-pad="pin" role="group" aria-label="<?= esc(lang('Identity.pin.keypad'), 'attr') ?>" hidden>
             <?php foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9'] as $digit): ?>
-                <button type="button" class="btn btn-outline-secondary" data-key="<?= $digit ?>"><?= $digit ?></button>
+                <button type="button" class="btn btn-quiet" data-key="<?= $digit ?>"><?= $digit ?></button>
             <?php endforeach ?>
             <span></span>
-            <button type="button" class="btn btn-outline-secondary" data-key="0">0</button>
-            <button type="button" class="btn btn-outline-secondary" data-key="back"
-                    aria-label="<?= esc(lang('Identity.pin.delete'), 'attr') ?>">&#9003;</button>
+            <button type="button" class="btn btn-quiet" data-key="0">0</button>
+            <button type="button" class="btn btn-quiet" data-key="back"
+                    aria-label="<?= esc(lang('Identity.pin.delete'), 'attr') ?>"><?= icon('backspace') ?></button>
         </div>
         <button class="btn btn-primary w-100" type="submit"><?= esc(lang('Identity.pin.submit')) ?></button>
     </form>

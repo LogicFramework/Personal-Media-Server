@@ -1,18 +1,31 @@
 <?php
 /**
- * Page shell. Sections: "content". Variables: $title (optional).
+ * Page shell. Sections: "content" and "dock" (optional, above the bottom navigation).
+ * Variables: $title (optional), $nav (current entry, optional), $preview (optional).
  */
 $locale    = service('request')->getLocale();
 $direction = in_array(substr($locale, 0, 2), ['ar', 'fa', 'he', 'ur'], true) ? 'rtl' : 'ltr';
 $theme     = service('request')->getCookie('pms_theme') === 'light' ? 'light' : 'dark';
 $signedIn  = auth()->loggedIn();
+$hasNav    = $signedIn && service('activeProfile')->current(auth()->user()) !== null;
+$nav       = $nav ?? '';
+$preview   = $preview ?? false;
 $title     = isset($title) ? $title . ' · ' . lang('App.name') : lang('App.name');
+
+// Label key, address and icon. The design preview keeps its own home and movie pages.
+$entries = [
+    'home'   => [$preview ? '/preview' : '/', 'home'],
+    'movies' => [$preview ? '/preview/movies' : '/movies', 'movie'],
+    'shows'  => ['/shows', 'tv'],
+    'search' => ['/search', 'search'],
+    'mylist' => ['/my-list', 'bookmark'],
+];
 ?>
 <!doctype html>
 <html lang="<?= esc($locale, 'attr') ?>" dir="<?= $direction ?>" data-bs-theme="<?= $theme ?>">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="csrf-header" content="<?= esc(csrf_header(), 'attr') ?>">
     <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
@@ -22,29 +35,40 @@ $title     = isset($title) ? $title . ' · ' . lang('App.name') : lang('App.name
     <script src="/assets/vendor/bootstrap-5.3.9/bootstrap.bundle.min.js" defer></script>
     <script type="module" src="/assets/js/app.js"></script>
 </head>
-<body>
+<body class="<?= $hasNav ? 'pms-has-dock' : '' ?>">
     <a class="visually-hidden-focusable d-inline-block p-2" href="#content"><?= esc(lang('App.nav.skip')) ?></a>
-    <header class="border-bottom">
-        <nav class="navbar navbar-expand-md py-2" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
-            <div class="container-fluid flex-nowrap gap-2">
-                <a class="navbar-brand fw-semibold text-truncate me-0" href="/"><?= esc(lang('App.name')) ?></a>
-                <div class="d-flex flex-shrink-0 align-items-center gap-2 ms-auto">
-                    <?php if ($signedIn): ?>
-                        <a class="nav-link d-none d-sm-inline px-2" href="/"><?= esc(lang('App.nav.home')) ?></a>
-                    <?php endif ?>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-theme-toggle
-                            aria-label="<?= esc(lang('App.nav.theme'), 'attr') ?>"
-                            title="<?= esc(lang('App.nav.theme'), 'attr') ?>">
-                        <span aria-hidden="true">&#9680;</span>
-                    </button>
-                    <?php if ($signedIn): ?>
-                        <?= view('Modules\Identity\Views\menu', [], ['saveData' => false]) ?>
-                    <?php endif ?>
-                </div>
+    <header class="pms-header">
+        <div class="container d-flex align-items-center gap-3 py-2">
+            <a class="pms-brand" href="<?= $preview ? '/preview' : '/' ?>">
+                <?= icon('play') ?><span class="text-truncate"><?= esc(lang('App.name')) ?></span>
+            </a>
+            <?php if ($hasNav): ?>
+                <nav class="pms-topnav d-none d-md-flex gap-3" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
+                    <?php foreach ($entries as $key => [$href]): ?>
+                        <?php if ($key !== 'search'): ?>
+                            <a href="<?= $href ?>" <?= $nav === $key ? 'aria-current="page"' : '' ?>><?= esc(lang('App.nav.' . $key)) ?></a>
+                        <?php endif ?>
+                    <?php endforeach ?>
+                </nav>
+            <?php endif ?>
+            <div class="d-flex flex-shrink-0 align-items-center gap-2 ms-auto">
+                <?php if ($hasNav): ?>
+                    <a class="btn btn-sm btn-quiet d-none d-md-inline-flex" href="/search"
+                       aria-label="<?= esc(lang('App.nav.search'), 'attr') ?>"><?= icon('search') ?></a>
+                <?php endif ?>
+                <button type="button" class="btn btn-sm btn-quiet" data-theme-toggle
+                        aria-label="<?= esc(lang('App.nav.theme'), 'attr') ?>"
+                        title="<?= esc(lang('App.nav.theme'), 'attr') ?>"><?= icon('theme') ?></button>
+                <?php if ($signedIn): ?>
+                    <?= view('Modules\Identity\Views\menu', [], ['saveData' => false]) ?>
+                <?php endif ?>
             </div>
-        </nav>
+        </div>
     </header>
-    <main id="content" class="container py-4">
+    <main id="content" class="container py-3 py-md-4">
+        <?php if ($preview): ?>
+            <p class="small text-body-secondary"><?= esc(lang('Preview.notice')) ?></p>
+        <?php endif ?>
         <?php if (is_string(session('message'))): ?>
             <div class="alert alert-info" role="status"><?= esc(session('message')) ?></div>
         <?php endif ?>
@@ -53,5 +77,17 @@ $title     = isset($title) ? $title . ' · ' . lang('App.name') : lang('App.name
         <?php endif ?>
         <?= $this->renderSection('content') ?>
     </main>
+    <?php if ($hasNav): ?>
+        <div class="pms-dock">
+            <?= $this->renderSection('dock') ?>
+            <nav class="pms-bottomnav d-md-none" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
+                <?php foreach ($entries as $key => [$href, $symbol]): ?>
+                    <a href="<?= $href ?>" <?= $nav === $key ? 'aria-current="page"' : '' ?>>
+                        <?= icon($symbol) ?><span><?= esc(lang('App.nav.short.' . $key)) ?></span>
+                    </a>
+                <?php endforeach ?>
+            </nav>
+        </div>
+    <?php endif ?>
 </body>
 </html>

@@ -13,3 +13,14 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+if (! function_exists('icon')) {
+    /**
+     * A decorative icon from the sprite in public/assets/icons.svg.
+     */
+    function icon(string $name): string
+    {
+        return '<svg class="pms-icon" aria-hidden="true" focusable="false">'
+            . '<use href="/assets/icons.svg#' . esc($name, 'attr') . '"></use></svg>';
+    }
+}

@@ -1,10 +1,10 @@
 <?php $profile = service('activeProfile')->current(auth()->user()) ?>
 <div class="dropdown">
-    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2"
+    <button type="button" class="btn btn-sm btn-quiet dropdown-toggle"
             data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= esc(lang('Identity.menu.label'), 'attr') ?>">
         <?php if ($profile !== null): ?>
             <img class="pms-avatar-small" src="/assets/avatars/<?= esc($profile->avatar, 'attr') ?>.svg" alt="">
-            <span dir="auto"><?= esc($profile->name) ?></span>
+            <span class="d-none d-sm-inline" dir="auto"><?= esc($profile->name) ?></span>
         <?php else: ?>
             <span><?= esc(lang('Identity.menu.noProfile')) ?></span>
         <?php endif ?>
