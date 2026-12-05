@@ -46,7 +46,8 @@ Show → season → episode → player
 | Search | Results as you type (debounced), grouped by Movies, Shows, Episodes, People. |
 | My List | Tabs: Watchlist, Favorites, History. |
 | Player | See below. |
-| Admin | Libraries, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
+| Libraries | From the account menu: own, shared and (administrators) server libraries. A library page shows file counts, the last scan, up to 100 files, folders, settings, sharing and deletion; people it is only shared with see files and status. Folders are chosen in a picker, never typed. |
+| Admin | Libraries, folder access per account, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
 | About | Version, licenses, TMDB logo and notice. |
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).

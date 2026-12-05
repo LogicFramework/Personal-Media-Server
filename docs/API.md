@@ -152,6 +152,22 @@ Capabilities are a hint from an authenticated client. The server still enforces 
 
 These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are exempt from CSRF because they carry no ambient credentials. An invalid, expired or revoked token returns `404`.
 
+## Library pages
+
+HTML pages with form posts; they need a selected profile. Ownership rules: [SECURITY](SECURITY.md#libraries). The JSON endpoints below are not built yet.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET, POST | `/libraries` | List visible libraries; create one |
+| GET | `/libraries/new` | Folder picker and form |
+| GET, POST | `/libraries/{id}` | Show; save settings |
+| POST | `/libraries/{id}/scan` | Start a scan |
+| GET | `/libraries/{id}/folders/new` | Folder picker |
+| POST | `/libraries/{id}/folders`, `/libraries/{id}/folders/{folder}/delete` | Add or remove a folder |
+| POST | `/libraries/{id}/sharing`, `/purge-missing`, `/delete` | Share, purge missing entries, delete |
+| GET, POST | `/admin/folders` | Administrator: list and give folders |
+| POST | `/admin/folders/{id}/delete` | Administrator: take a folder away |
+
 ## Administration (`/api/v1/admin`, admin)
 
 | Method | Path | Purpose |

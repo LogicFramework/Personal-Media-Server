@@ -1,0 +1,313 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Library\Tests;
+
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Test\TestResponse;
+use Config\Pms;
+use Config\Services;
+use Modules\Identity\Services\AccountService;
+use Modules\Identity\Tests\Support\IdentityTestCase;
+use Modules\Library\Jobs\ScanLibraryJob;
+use Modules\Library\Services\Library;
+use Modules\Library\Tests\Support\TemporaryDirectory;
+
+/**
+ * Per-account libraries through their pages (LIB-11 to LIB-13): who sees what,
+ * who may change it, and which folders an account can reach.
+ *
+ * @internal
+ */
+final class LibraryAccessTest extends IdentityTestCase
+{
+    private TemporaryDirectory $media;
+    private string $root;
+    private User $admin;
+    private User $ana;
+    private User $bob;
+
+    /** @var array<int, int> profile id by account id */
+    private array $profileOf = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->media = new TemporaryDirectory();
+        $this->root  = $this->media->path . '/root';
+
+        foreach (['ana/films', 'ana/series', 'bob', 'secret/private'] as $folder) {
+            mkdir($this->root . '/' . $folder, recursive: true);
+        }
+
+        $this->media->file('root/ana/films/Movie (2001).mkv', 'original');
+        config(Pms::class)->mediaRoots = 'main:' . $this->root;
+        $this->freshServices();
+
+        $this->admin = $this->createAccount('keeper', AccountService::ROLE_ADMIN);
+        $this->ana   = $this->createAccount('anamaria');
+        $this->bob   = $this->createAccount('bogdan');
+
+        foreach ([$this->admin, $this->ana, $this->bob] as $account) {
+            $this->profileOf[(int) $account->id] = $this->createProfile($account, 'Main')->id;
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        $this->media->remove();
+
+        parent::tearDown();
+    }
+
+    protected function freshServices(): void
+    {
+        parent::freshServices();
+
+        foreach (['libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog'] as $name) {
+            Services::resetSingle($name);
+        }
+    }
+
+    public function testAnAccountWithoutFoldersCannotCreateALibrary(): void
+    {
+        $this->signIn($this->ana);
+
+        $this->visit('/libraries')->assertSee(lang('Library.web.noFolders'));
+        $this->visit('/libraries/new')->assertStatus(403);
+        $this->submit('/libraries', $this->newLibrary('ana/films'));
+
+        $this->assertSame(0, $this->db->table('libraries')->countAllResults());
+    }
+
+    public function testOnlyAnAdministratorGivesFoldersAndOnlyWithThePassword(): void
+    {
+        $this->signIn($this->ana);
+        $this->visit('/admin/folders')->assertStatus(403);
+        $this->submit('/admin/folders', ['account' => (string) $this->ana->id, 'root' => 'main', 'path' => '', 'password' => self::PASSWORD])
+            ->assertStatus(403);
+
+        $this->signIn($this->admin);
+        $grant = ['account' => (string) $this->ana->id, 'root' => 'main', 'path' => 'ana'];
+        $this->submit('/admin/folders', $grant);
+        $this->submit('/admin/folders', $grant + ['password' => 'not-the-password']);
+        $this->assertSame(0, $this->db->table('account_folders')->countAllResults());
+
+        $this->submit('/admin/folders', $grant + ['password' => self::PASSWORD]);
+        $this->seeInDatabase('account_folders', ['user_id' => $this->ana->id, 'relative_path' => 'ana']);
+        $this->seeInDatabase('audit_events', ['event' => 'folder.granted']);
+    }
+
+    public function testAMemberReachesOnlyTheGivenFolder(): void
+    {
+        $this->give($this->ana, 'ana');
+        $this->signIn($this->ana);
+
+        $page = $this->visit('/libraries/new?root=main&path=ana');
+        $page->assertSee('films');
+        $page->assertDontSee('secret');
+
+        foreach (['', 'secret', 'secret/private', 'bob', 'ana/../secret', 'ana/../../root', 'no-such-folder'] as $path) {
+            $this->submit('/libraries', $this->newLibrary($path));
+            $this->assertSame(0, $this->db->table('libraries')->countAllResults(), "Reached \"{$path}\".");
+        }
+
+        // Outside the given folder, an existing and a missing folder look the same.
+        foreach (['secret', 'no-such-folder'] as $path) {
+            $this->submit('/libraries', $this->newLibrary($path));
+            $this->assertSame(lang('Library.error.notGranted'), $_SESSION['error'] ?? null);
+        }
+
+        $this->submit('/libraries', $this->newLibrary('ana/films'));
+        $this->seeInDatabase('libraries', ['name' => 'Films', 'owner_user_id' => $this->ana->id]);
+        $this->seeInDatabase('library_folders', ['relative_path' => 'ana/films']);
+    }
+
+    public function testALinkCannotLeadOutOfTheGivenFolder(): void
+    {
+        symlink($this->root . '/secret', $this->root . '/ana/shortcut');
+        $this->give($this->ana, 'ana');
+        $this->signIn($this->ana);
+
+        $this->visit('/libraries/new?root=main&path=ana')->assertDontSee('shortcut');
+        $this->submit('/libraries', $this->newLibrary('ana/shortcut'));
+        $this->submit('/libraries', $this->newLibrary('ana/shortcut/private'));
+
+        $this->assertSame(0, $this->db->table('libraries')->countAllResults());
+    }
+
+    public function testALibraryIsPrivateToItsAccount(): void
+    {
+        $library = $this->anasLibrary();
+        $folder  = (int) $this->db->table('library_folders')->get()->getRow()->id;
+        $this->give($this->bob, 'bob');
+        $this->signIn($this->bob);
+
+        $this->visit('/libraries')->assertDontSee('Films');
+        $this->assertNotFound(fn () => $this->visit("/libraries/{$library->id}"));
+
+        foreach (['', '/scan', '/folders', "/folders/{$folder}/delete", '/sharing', '/purge-missing', '/delete'] as $action) {
+            $this->assertNotFound(fn () => $this->submit("/libraries/{$library->id}{$action}", ['name' => 'Taken', 'password' => self::PASSWORD]));
+        }
+
+        $this->seeInDatabase('libraries', ['id' => $library->id, 'name' => 'Films']);
+        $this->seeInDatabase('library_folders', ['id' => $folder]);
+    }
+
+    public function testAFolderOfAnotherLibraryCannotBeRemovedThroughOnesOwn(): void
+    {
+        $anas = $this->anasLibrary();
+        $this->give($this->bob, 'bob');
+        $this->signIn($this->bob);
+        $this->submit('/libraries', $this->newLibrary('bob', 'Bobs'));
+        $bobs   = $this->db->table('libraries')->where('name', 'Bobs')->get()->getRow();
+        $folder = $this->db->table('library_folders')->where('library_id', $anas->id)->get()->getRow();
+
+        $this->assertNotFound(fn () => $this->submit("/libraries/{$bobs->id}/folders/{$folder->id}/delete"));
+        $this->seeInDatabase('library_folders', ['id' => $folder->id]);
+    }
+
+    public function testSharingLetsOthersSeeButNotChange(): void
+    {
+        $library = $this->anasLibrary();
+        $url     = "/libraries/{$library->id}";
+        $this->signIn($this->ana);
+
+        $this->submit("{$url}/sharing", ['accounts' => [(string) $this->bob->id]]);
+        $this->assertSame(0, $this->db->table('library_shares')->countAllResults(), 'Sharing needs the password.');
+        $this->submit("{$url}/sharing", ['accounts' => [(string) $this->bob->id], 'password' => self::PASSWORD]);
+
+        $this->signIn($this->bob);
+        $page = $this->visit($url);
+        $page->assertSee('Films');
+        $page->assertDontSee('ana/films');
+        $page->assertDontSee(lang('Library.web.saveSharing'));
+
+        foreach (['', '/scan', '/sharing', '/delete'] as $action) {
+            $this->submit($url . $action, ['name' => 'Taken', 'password' => self::PASSWORD])->assertStatus(403);
+        }
+
+        $this->visit("{$url}/folders/new")->assertStatus(403);
+
+        // A disabled library disappears for everyone it was shared with.
+        $this->signIn($this->ana);
+        $this->submit($url, ['name' => 'Films']);
+        $this->signIn($this->bob);
+        $this->assertNotFound(fn () => $this->visit($url));
+
+        $this->signIn($this->ana);
+        $this->submit($url, ['name' => 'Films', 'enabled' => '1']);
+        $this->submit("{$url}/sharing", ['password' => self::PASSWORD]);
+        $this->signIn($this->bob);
+        $this->assertNotFound(fn () => $this->visit($url));
+
+        $this->signIn($this->ana);
+        $this->submit("{$url}/sharing", ['everyone' => '1', 'password' => self::PASSWORD]);
+        $this->signIn($this->bob);
+        $this->visit($url)->assertSee('Films');
+    }
+
+    public function testAnAdministratorManagesEveryLibraryWithinTheOwnersFolders(): void
+    {
+        $library = $this->anasLibrary();
+        $this->signIn($this->admin);
+
+        $this->visit('/libraries')->assertSee('Films');
+        $this->submit("/libraries/{$library->id}/folders", ['root' => 'main', 'path' => 'secret']);
+        $this->dontSeeInDatabase('library_folders', ['relative_path' => 'secret']);
+        $this->submit("/libraries/{$library->id}/folders", ['root' => 'main', 'path' => 'ana/series']);
+        $this->seeInDatabase('library_folders', ['relative_path' => 'ana/series']);
+    }
+
+    public function testTheOwnerScansAndDeletesWithoutTouchingMedia(): void
+    {
+        $library = $this->anasLibrary();
+        $url     = "/libraries/{$library->id}";
+        $this->signIn($this->ana);
+
+        $this->submit("{$url}/scan");
+        $this->seeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+        $this->visit($url)->assertSee(lang('Library.web.scanning'));
+
+        $this->submit("{$url}/delete");
+        $this->seeInDatabase('libraries', ['id' => $library->id]);
+        $this->submit("{$url}/delete", ['password' => self::PASSWORD]);
+
+        $this->dontSeeInDatabase('libraries', ['id' => $library->id]);
+        $this->assertStringEqualsFile($this->root . '/ana/films/Movie (2001).mkv', 'original');
+    }
+
+    public function testTakingAFolderAwayDisablesTheLibrariesBuiltFromIt(): void
+    {
+        $library = $this->anasLibrary();
+        $url     = "/libraries/{$library->id}";
+        $grant   = (int) $this->db->table('account_folders')->get()->getRow()->id;
+        $this->signIn($this->admin);
+
+        $this->submit("/admin/folders/{$grant}/delete", ['password' => self::PASSWORD]);
+        $this->seeInDatabase('libraries', ['id' => $library->id, 'enabled' => false]);
+        $this->seeInDatabase('library_folders', ['library_id' => $library->id]);
+
+        $this->signIn($this->ana);
+        $this->submit($url, ['name' => 'Films', 'enabled' => '1']);
+        $this->seeInDatabase('libraries', ['id' => $library->id, 'enabled' => false]);
+        $this->submit("{$url}/scan");
+        $this->assertSame(0, $this->db->table('jobs')->where('type', ScanLibraryJob::TYPE)->countAllResults());
+    }
+
+    public function testNamesAreUniquePerAccount(): void
+    {
+        $this->anasLibrary();
+        $this->give($this->bob, 'bob');
+        $this->signIn($this->bob);
+        $this->submit('/libraries', $this->newLibrary('bob'));
+        $this->assertSame(2, $this->db->table('libraries')->where('name', 'Films')->countAllResults());
+
+        $this->signIn($this->ana);
+        $this->submit('/libraries', $this->newLibrary('ana/series'));
+        $this->assertSame(2, $this->db->table('libraries')->where('name', 'Films')->countAllResults());
+    }
+
+    private function signIn(User $account): void
+    {
+        $this->actingAs($account);
+        $this->submit('/profiles/' . $this->profileOf[(int) $account->id] . '/select');
+    }
+
+    private function give(User $account, string $path): void
+    {
+        $this->db->table('account_folders')->insert(['user_id' => $account->id, 'root_key' => 'main', 'relative_path' => $path]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function newLibrary(string $path, string $name = 'Films'): array
+    {
+        return ['name' => $name, 'kind' => 'movies', 'root' => 'main', 'path' => $path];
+    }
+
+    private function anasLibrary(): Library
+    {
+        $this->give($this->ana, 'ana');
+        $this->signIn($this->ana);
+        $this->submit('/libraries', $this->newLibrary('ana/films'));
+
+        return service('libraries')->all()[0];
+    }
+
+    /**
+     * @param callable(): TestResponse $request
+     */
+    private function assertNotFound(callable $request): void
+    {
+        try {
+            $request()->assertStatus(404);
+        } catch (PageNotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+    }
+}

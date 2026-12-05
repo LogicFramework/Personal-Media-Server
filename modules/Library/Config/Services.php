@@ -14,12 +14,14 @@ use Modules\Library\Process\ProcessRunner;
 use Modules\Library\Recognition\FilenameParser;
 use Modules\Library\Recognition\GuessItFilenameParser;
 use Modules\Library\Recognition\GuessItResultMapper;
+use Modules\Library\Repositories\AccessRepository;
 use Modules\Library\Repositories\LibraryRepository;
 use Modules\Library\Repositories\MediaFileRepository;
 use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
 use Modules\Library\Scan\LibraryScanner;
+use Modules\Library\Services\LibraryAccess;
 use Modules\Library\Services\LibraryService;
 use Modules\Library\Subtitles\ExternalSubtitleFinder;
 use Modules\Library\Support\MediaRoots;
@@ -83,6 +85,26 @@ class Services extends BaseService
             new LibraryRepository($db),
             new MediaFileRepository($db),
             new MediaRoots(config(Pms::class)->mediaRoots),
+            service('jobQueue'),
+        );
+    }
+
+    public static function libraryAccess(bool $getShared = true): LibraryAccess
+    {
+        if ($getShared) {
+            return static::getSharedInstance('libraryAccess');
+        }
+
+        $db = Database::connect();
+
+        return new LibraryAccess(
+            static::libraries(),
+            new LibraryRepository($db),
+            new MediaFileRepository($db),
+            new AccessRepository($db),
+            new MediaRoots(config(Pms::class)->mediaRoots),
+            service('accounts'),
+            service('auditLog'),
             service('jobQueue'),
         );
     }

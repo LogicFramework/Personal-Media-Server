@@ -29,6 +29,17 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
 
+### Libraries
+
+- Every web request about libraries goes through `LibraryAccess`; `LibraryService` trusts its caller (command line, jobs).
+- An account sees its own libraries and enabled ones shared with it. Another account's library answers `404`; a change to one that is only shared answers `403`. Administrators see and manage all.
+- An account that is not an administrator uses only folders given to it. Paths are resolved, links included, before they are compared, and outside the given folders the answer does not reveal whether something exists. An administrator working on such a library is bound by the owner's folders.
+- The scanner follows links that stay inside the media root. A link placed *inside* a given folder that points elsewhere in the same root is therefore scanned with it: only people with write access to the media can create one.
+- The folder picker lists directory names only, so PHP-FPM needs read access to the media roots (under aaPanel also in `open_basedir`) **(validate)**.
+- Sharing, deleting a library, purging missing entries, removing a folder together with its entries, and giving or taking away folders need the password again. These and other changes of folders are audited.
+- To share, an owner sees the names of the other accounts.
+- Folders may not overlap between libraries, so two accounts given the same folder cannot both build a library on it; share the library instead.
+
 ## Playback authorization
 
 See [STREAMING §4](STREAMING.md#4-playback-authorization). Additionally:
@@ -95,4 +106,4 @@ Full rules: [EXTERNAL-SOURCES §3–§5 and §10](EXTERNAL-SOURCES.md#3-access-p
 
 ## Required tests
 
-Anonymous access denied everywhere; profile isolation; PIN lockout; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; CSRF.
+Anonymous access denied everywhere; profile isolation; PIN lockout; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; library ownership, sharing and folder access; CSRF.

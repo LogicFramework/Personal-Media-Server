@@ -21,16 +21,19 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 
 | ID | Pri | Requirement |
 |---|---|---|
-| LIB-01 | M | An administrator can define libraries of type *movies* or *TV shows*, each with one or more folders. |
+| LIB-01 | M | Libraries are of type *movies* or *TV shows*, each with one or more folders. Administrators can define and manage every library; other accounts manage their own (LIB-11). |
 | LIB-02 | M | Folders must be located under an allow-listed media root configured on the server. |
 | LIB-03 | M | Scanning is recursive and ignores hidden files, sample files and configurable patterns. |
 | LIB-04 | M | Incremental scans process only new, changed and removed files (path, size, modification time). |
 | LIB-05 | M | An unavailable or unexpectedly empty folder must never cause catalog entries or watch data to be removed. |
-| LIB-06 | M | Files that disappear are marked *missing*; purging them is an explicit administrator action. |
+| LIB-06 | M | Files that disappear are marked *missing*; purging them is an explicit action of the owner or an administrator. |
 | LIB-07 | S | Moved or renamed files are re-linked by content fingerprint, preserving metadata and watch data. |
 | LIB-08 | M | Technical stream information is read with FFprobe. |
 | LIB-09 | S | Scheduled scans run automatically; manual scans can be triggered per library. |
 | LIB-10 | M | Original media files and folders are never modified, renamed, moved or deleted. The optional module may only create new files in its dedicated import root (EXT-13, Q-16). |
+| LIB-11 | M | A library belongs to an account and is managed from the web interface; all its profiles see it. Libraries created on the command line belong to the server and only administrators see them. |
+| LIB-12 | M | An account that is not an administrator can use only folders an administrator gave it, including their sub-folders, and cannot browse the rest of the server. Taking a folder away disables the libraries built from it and deletes nothing. |
+| LIB-13 | M | A library is private to its owner and administrators until shared with chosen accounts or with every account. Sharing gives viewing only. Changing access and deleting need the password again. |
 
 ### 3.2 Recognition and metadata
 

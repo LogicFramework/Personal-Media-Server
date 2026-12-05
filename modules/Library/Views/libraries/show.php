@@ -1,0 +1,175 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<?php
+$base     = '/libraries/' . $library->id;
+$counts   = $overview['counts'];
+$run      = $overview['lastRun'];
+$total    = array_sum($counts);
+$password = static fn (string $prefix): string => $needsPassword
+    ? view('Modules\Library\Views\libraries\password', ['prefix' => $prefix], ['saveData' => false])
+    : '';
+?>
+<a class="btn btn-link px-0" href="/libraries"><?= icon('back') ?> <?= esc(lang('Library.web.title')) ?></a>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0 me-auto text-break" dir="auto"><?= esc($library->name) ?></h1>
+    <span class="badge text-bg-secondary"><?= esc(lang('Library.web.kinds.' . $library->kind->value)) ?></span>
+    <?php if (! $library->enabled): ?>
+        <span class="badge text-bg-warning"><?= esc(lang('Library.web.disabled')) ?></span>
+    <?php endif ?>
+</div>
+<p class="text-body-secondary">
+    <?= esc(isset($owners[$library->ownerUserId]) ? lang('Library.web.ownedBy', [$owners[$library->ownerUserId]]) : lang('Library.web.serverLibrary')) ?>
+</p>
+
+<section class="pms-panel mb-3">
+    <h2 class="h5"><?= esc(lang('Library.web.files')) ?></h2>
+    <p class="mb-2">
+        <?php foreach (['present', 'missing', 'error'] as $status): ?>
+            <span class="me-3"><?= esc(lang('Library.web.statuses.' . $status)) ?> <strong><?= (int) ($counts[$status] ?? 0) ?></strong></span>
+        <?php endforeach ?>
+    </p>
+    <?php if ($overview['scanning']): ?>
+        <p class="text-info" role="status"><?= esc(lang('Library.web.scanning')) ?></p>
+    <?php elseif ($run !== null): ?>
+        <p class="small text-body-secondary">
+            <?= esc(lang('Library.web.lastScan')) ?>
+            <span dir="ltr"><?= esc(substr((string) $run['started_at'], 0, 16)) ?></span>
+            <?= esc(lang('Library.web.runs.' . $run['status'])) ?>
+            <?php if ($manages && (string) $run['message'] !== ''): ?>
+                <span class="d-block text-break" dir="auto"><?= esc((string) $run['message']) ?></span>
+            <?php endif ?>
+        </p>
+    <?php else: ?>
+        <p class="small text-body-secondary"><?= esc(lang('Library.web.neverScanned')) ?></p>
+    <?php endif ?>
+
+    <?php if ($manages && $library->enabled): ?>
+        <form method="post" action="<?= $base ?>/scan" class="d-flex flex-wrap align-items-center gap-3">
+            <?= csrf_field() ?>
+            <button class="btn btn-primary" type="submit"><?= esc(lang('Library.web.scan')) ?></button>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="accept_empty" name="accept_empty" value="1">
+                <label class="form-check-label" for="accept_empty"><?= esc(lang('Library.web.acceptEmpty')) ?></label>
+            </div>
+        </form>
+    <?php endif ?>
+
+    <?php if ($overview['files'] !== []): ?>
+        <ul class="list-group list-group-flush mt-3">
+            <?php foreach ($overview['files'] as $file): ?>
+                <li class="list-group-item d-flex gap-2 px-0">
+                    <span class="me-auto text-break" dir="auto"><?= esc($file['relative_path']) ?></span>
+                    <?php if ($file['status'] !== 'present'): ?>
+                        <span class="badge text-bg-warning align-self-start"><?= esc(lang('Library.web.statuses.' . $file['status'])) ?></span>
+                    <?php endif ?>
+                </li>
+            <?php endforeach ?>
+        </ul>
+        <?php if ($total > count($overview['files'])): ?>
+            <p class="small text-body-secondary mb-0"><?= esc(lang('Library.web.moreFiles', [$total - count($overview['files'])])) ?></p>
+        <?php endif ?>
+    <?php endif ?>
+
+    <?php if ($manages && ($counts['missing'] ?? 0) > 0): ?>
+        <details class="mt-3">
+            <summary><?= esc(lang('Library.web.purge')) ?></summary>
+            <form method="post" action="<?= $base ?>/purge-missing" class="mt-2">
+                <?= csrf_field() ?>
+                <p><?= esc(lang('Library.web.purgeWarning')) ?></p>
+                <?= $password('purge') ?>
+                <button class="btn btn-danger" type="submit"><?= esc(lang('Library.web.purge')) ?></button>
+            </form>
+        </details>
+    <?php endif ?>
+</section>
+
+<?php if ($manages): ?>
+    <section class="pms-panel mb-3">
+        <h2 class="h5"><?= esc(lang('Library.web.folders')) ?></h2>
+        <ul class="list-group list-group-flush mb-3">
+            <?php foreach ($overview['folders'] as $folder): ?>
+                <li class="list-group-item px-0">
+                    <span class="d-block text-break" dir="ltr"><?= esc($folder->label()) ?></span>
+                    <details>
+                        <summary class="small text-danger"><?= esc(lang('Library.web.removeFolder')) ?></summary>
+                        <form method="post" action="<?= $base ?>/folders/<?= $folder->id ?>/delete" class="mt-2">
+                            <?= csrf_field() ?>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="entries-<?= $folder->id ?>" name="delete_entries" value="1">
+                                <label class="form-check-label" for="entries-<?= $folder->id ?>"><?= esc(lang('Library.web.deleteEntries')) ?></label>
+                            </div>
+                            <?php if ($needsPassword): ?>
+                                <div class="mb-2">
+                                    <label class="form-label" for="folder-<?= $folder->id ?>-password"><?= esc(lang('Library.web.passwordForEntries')) ?></label>
+                                    <input class="form-control" id="folder-<?= $folder->id ?>-password" name="password" type="password" maxlength="255" autocomplete="current-password">
+                                </div>
+                            <?php endif ?>
+                            <button class="btn btn-sm btn-danger" type="submit"><?= esc(lang('Library.web.removeFolder')) ?></button>
+                        </form>
+                    </details>
+                </li>
+            <?php endforeach ?>
+        </ul>
+        <a class="btn btn-quiet" href="<?= $base ?>/folders/new"><?= icon('plus') ?> <?= esc(lang('Library.web.addFolder')) ?></a>
+    </section>
+
+    <section class="pms-panel mb-3">
+        <h2 class="h5"><?= esc(lang('Library.web.settings')) ?></h2>
+        <form method="post" action="<?= $base ?>">
+            <?= csrf_field() ?>
+            <div class="mb-3">
+                <label class="form-label" for="name"><?= esc(lang('Library.web.name')) ?></label>
+                <input class="form-control" id="name" name="name" type="text" maxlength="100" required dir="auto"
+                       autocomplete="off" value="<?= esc($library->name, 'attr') ?>">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="interval"><?= esc(lang('Library.web.interval')) ?></label>
+                <input class="form-control" id="interval" name="interval" type="number" min="5" max="525600" inputmode="numeric"
+                       aria-describedby="interval-help" value="<?= esc((string) $library->scanIntervalMinutes, 'attr') ?>">
+                <div class="form-text" id="interval-help"><?= esc(lang('Library.web.intervalHelp')) ?></div>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" <?= $library->enabled ? 'checked' : '' ?>>
+                <label class="form-check-label" for="enabled"><?= esc(lang('Library.web.enabled')) ?></label>
+            </div>
+            <button class="btn btn-primary" type="submit"><?= esc(lang('Library.web.save')) ?></button>
+        </form>
+    </section>
+
+    <section class="pms-panel mb-3">
+        <h2 class="h5"><?= esc(lang('Library.web.sharing')) ?></h2>
+        <p class="text-body-secondary"><?= esc(lang('Library.web.sharingHelp')) ?></p>
+        <form method="post" action="<?= $base ?>/sharing">
+            <?= csrf_field() ?>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="everyone" name="everyone" value="1" <?= $library->sharedAll ? 'checked' : '' ?>>
+                <label class="form-check-label" for="everyone"><?= esc(lang('Library.web.everyone')) ?></label>
+            </div>
+            <?php foreach ($accounts as $account): ?>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="account-<?= $account['id'] ?>" name="accounts[]"
+                           value="<?= $account['id'] ?>" <?= in_array($account['id'], $sharedWith, true) ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="account-<?= $account['id'] ?>" dir="auto"><?= esc($account['username']) ?></label>
+                </div>
+            <?php endforeach ?>
+            <?= $password('sharing') ?>
+            <button class="btn btn-primary" type="submit"><?= esc(lang('Library.web.saveSharing')) ?></button>
+        </form>
+    </section>
+
+    <details class="mb-3">
+        <summary class="text-danger"><?= esc(lang('Library.web.delete')) ?></summary>
+        <form method="post" action="<?= $base ?>/delete" class="pms-panel mt-2">
+            <?= csrf_field() ?>
+            <p><?= esc(lang('Library.web.deleteWarning')) ?></p>
+            <?= $password('delete') ?>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="confirm-delete" required>
+                <label class="form-check-label" for="confirm-delete"><?= esc(lang('Library.web.deleteConfirm')) ?></label>
+            </div>
+            <button class="btn btn-danger" type="submit"><?= esc(lang('Library.web.delete')) ?></button>
+        </form>
+    </details>
+<?php endif ?>
+<?= $this->endSection() ?>

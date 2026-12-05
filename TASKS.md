@@ -46,7 +46,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 ## Phase 3 — Library
 
 - [x] **T3.1** Libraries and folders with media root validation (LIB-01/02). **AC:** traversal and symlink escape rejected.
-  Managed with `library:*` spark commands; admin API and pages remain (T8.1).
+  Managed with `library:*` spark commands and the library pages (T3.8); the admin API remains (T8.1).
 - [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
 - [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
 - [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
@@ -56,6 +56,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
   Done: `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names. `parsed` is stored by the scan (T3.2). Remaining: creating and linking titles and `title_files` (parts, versions), confidence from `ParseIssue` (T4.2).
 - [x] **T3.7** Subtitle discovery. **AC:** language, forced and SDH detected from names.
   External files and embedded streams are stored as `subtitles` rows during a scan.
+- [x] **T3.8** Libraries per account, managed in the web interface (LIB-11/12/13). **AC:** another account cannot see or change a private library; an account cannot reach folders it was not given, also through links.
 
 ## Phase 4 — Metadata and correction
 
