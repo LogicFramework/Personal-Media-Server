@@ -13,6 +13,13 @@ final class AiResponse
         public readonly array $json,
         public readonly int $inputTokens,
         public readonly int $outputTokens,
+        /** The id of the record of this request, set by the gate. */
+        public readonly ?int $requestId = null,
     ) {
+    }
+
+    public function withRequestId(int $id): self
+    {
+        return new self($this->json, $this->inputTokens, $this->outputTokens, $id);
     }
 }

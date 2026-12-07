@@ -49,6 +49,44 @@ final class RuleSchema
     }
 
     /**
+     * The same rules as a JSON schema, for models that take one. It does not replace
+     * `errors()`, which is what decides: a model may ignore the schema.
+     *
+     * @return array<string, mixed>
+     */
+    public static function jsonSchema(): array
+    {
+        $selector = ['type' => 'object', 'additionalProperties' => false, 'required' => ['css'], 'properties' => ['css' => ['type' => 'string', 'maxLength' => CssToXPath::MAX_LENGTH]]];
+        $take     = ['type' => 'string', 'enum' => ['text', ...array_map(static fn (string $a): string => 'attr:' . $a, self::ATTRIBUTES)]];
+        $fields   = [];
+
+        foreach (self::FIELDS as $name => $parsers) {
+            $fields[$name] = ['type' => 'object', 'additionalProperties' => false, 'required' => ['css'], 'properties' => [
+                'css'    => ['type' => 'string', 'maxLength' => CssToXPath::MAX_LENGTH],
+                'take'   => $take,
+                'parse'  => ['type' => 'string', 'enum' => $parsers],
+                'format' => ['type' => 'string', 'maxLength' => 40],
+            ]];
+        }
+
+        return [
+            'type'                 => 'object',
+            'additionalProperties' => false,
+            'required'             => ['schema_version', 'page_type', 'item', 'fields'],
+            'properties'           => [
+                'schema_version' => ['type' => 'integer', 'enum' => [self::VERSION]],
+                'page_type'      => ['type' => 'string', 'enum' => array_keys(self::PAGE_TYPES)],
+                'item'           => $selector,
+                'fields'         => ['type' => 'object', 'additionalProperties' => false, 'properties' => $fields],
+                'pagination'     => ['type' => 'object', 'additionalProperties' => false, 'required' => ['next'], 'properties' => [
+                    'next'      => ['type' => 'object', 'additionalProperties' => false, 'required' => ['css'], 'properties' => ['css' => ['type' => 'string', 'maxLength' => CssToXPath::MAX_LENGTH], 'take' => ['type' => 'string', 'enum' => ['attr:href']]]],
+                    'max_pages' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_PAGES],
+                ]],
+            ],
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $rules
      *
      * @return list<string> the reasons the rules are not valid, empty when they are

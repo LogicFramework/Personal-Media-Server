@@ -28,11 +28,11 @@ final class RuleSetRepository extends Repository
      *
      * @throws \Modules\Sources\Rules\InvalidRules when the rules break the schema
      */
-    public function addCandidate(int $sourceId, array $rules, string $origin, ValidationReport $report, ?string $fingerprint = null): int
+    public function addCandidate(int $sourceId, array $rules, string $origin, ValidationReport $report, ?string $fingerprint = null, ?int $aiRequestId = null): int
     {
         $this->schema->assertValid($rules);
 
-        return $this->transaction(function () use ($sourceId, $rules, $origin, $report, $fingerprint): int {
+        return $this->transaction(function () use ($sourceId, $rules, $origin, $report, $fingerprint, $aiRequestId): int {
             $type = (string) $rules['page_type'];
             $next = (int) ($this->row(
                 'SELECT COALESCE(MAX(version), 0) + 1 AS next FROM ' . $this->table('extraction_rule_sets') . ' WHERE source_id = ? AND page_type = ?',
@@ -41,11 +41,11 @@ final class RuleSetRepository extends Repository
 
             // A candidate that did not pass validation is kept for the record and cannot be approved.
             $row = $this->row(
-                'INSERT INTO ' . $this->table('extraction_rule_sets') . ' (source_id, page_type, version, schema_version, rules, origin, status, validation_report, structure_fingerprint)
-                 VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?::jsonb, ?) RETURNING id',
+                'INSERT INTO ' . $this->table('extraction_rule_sets') . ' (source_id, page_type, version, schema_version, rules, origin, status, validation_report, structure_fingerprint, ai_request_id)
+                 VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?::jsonb, ?, ?) RETURNING id',
                 [
                     $sourceId, $type, $next, RuleSchema::VERSION, json_encode($rules, JSON_THROW_ON_ERROR), $origin,
-                    $report->passed() ? 'candidate' : 'rejected', json_encode($report->toArray(), JSON_THROW_ON_ERROR), $fingerprint,
+                    $report->passed() ? 'candidate' : 'rejected', json_encode($report->toArray(), JSON_THROW_ON_ERROR), $fingerprint, $aiRequestId,
                 ],
             );
 

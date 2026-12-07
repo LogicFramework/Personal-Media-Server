@@ -32,7 +32,7 @@ final class OpenAiCompatibleProvider extends HttpAiProvider
             ],
             'max_tokens' => $request->maxOutputTokens,
             'response_format' => $this->schemaFormat
-                ? ['type' => 'json_schema', 'json_schema' => ['name' => 'answer', 'strict' => true, 'schema' => $request->schema]]
+                ? ['type' => 'json_schema', 'json_schema' => ['name' => 'answer', 'strict' => false, 'schema' => $request->schema]]
                 : ['type' => 'json_object'],
         ];
 
