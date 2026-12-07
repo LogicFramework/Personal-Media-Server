@@ -58,7 +58,7 @@ final class Fetcher
      *
      * @throws FetchException
      */
-    public function get(string $url, FetchRules $rules, array $conditional = []): FetchResult
+    public function get(string $url, FetchRules $rules, array $conditional = [], ?string $sink = null): FetchResult
     {
         if (! ($this->enabled)()) {
             throw new FetchException(FetchException::FAILED, 'The Sources module is switched off.');
@@ -84,7 +84,7 @@ final class Fetcher
             }
 
             // A redirect is part of the request that led to it, so only the first hop waits.
-            $response = $this->exchange($target, $rules, $headers, $rules->maxBytes, $hop === 0 ? max($rules->minDelaySeconds, $robots->crawlDelay) : 0);
+            $response = $this->exchange($target, $rules, $headers, $rules->maxBytes, $sink, $hop === 0 ? max($rules->minDelaySeconds, $robots->crawlDelay) : 0);
 
             if (! in_array($response->status, self::REDIRECTS, true)) {
                 break;
@@ -110,6 +110,18 @@ final class Fetcher
         return new FetchResult($target->url(), $response->status, $type, $response->body, $response->headers, $response->headers['etag'] ?? null, $response->headers['last-modified'] ?? null);
     }
 
+    /**
+     * Fetches one file into a new file at `$sink`, under every rule of get(): the host list, the
+     * address checks, robots.txt, pacing, the cap and the byte limit of `$rules` (the limit of
+     * the file, not of a page). `$rules->contentTypes` says which media types may be saved.
+     *
+     * @throws FetchException
+     */
+    public function download(string $url, FetchRules $rules, string $sink): FetchResult
+    {
+        return $this->get($url, $rules, [], $sink);
+    }
+
     /** The host's robots.txt, read at most once a day. A file that is absent allows everything. */
     private function robotsOf(Target $page, FetchRules $rules): Robots
     {
@@ -124,7 +136,7 @@ final class Fetcher
         $hops   = 0;
 
         do {
-            $response = $this->exchange($target, $rules, ['Accept' => 'text/plain'], 524_288, null);
+            $response = $this->exchange($target, $rules, ['Accept' => 'text/plain'], 524_288, null, null);
 
             if (! in_array($response->status, self::REDIRECTS, true)) {
                 break;
@@ -173,7 +185,7 @@ final class Fetcher
      * @param array<string, string> $headers
      * @param int|null              $delay   the minimum delay since the last request, null for robots.txt (never paced)
      */
-    private function exchange(Target $target, FetchRules $rules, array $headers, int $maxBytes, ?int $delay): TransportResponse
+    private function exchange(Target $target, FetchRules $rules, array $headers, int $maxBytes, ?string $sink, ?int $delay): TransportResponse
     {
         $host = $target->host;
         $now  = ($this->clock)();
@@ -203,7 +215,7 @@ final class Fetcher
 
         $this->ledger->recordRequest($host, $now, $delay !== null);
 
-        return $this->checked($host, $this->transport->get($target, $ip, $headers, $maxBytes), $now);
+        return $this->checked($host, $this->transport->get($target, $ip, $headers, $maxBytes, $sink), $now);
     }
 
     private function validatedAddress(string $host): string

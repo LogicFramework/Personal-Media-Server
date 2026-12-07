@@ -17,7 +17,7 @@ final class CurlTransport implements Transport
     ) {
     }
 
-    public function get(Target $target, string $ip, array $headers, int $maxBytes): TransportResponse
+    public function get(Target $target, string $ip, array $headers, int $maxBytes, ?string $sink = null): TransportResponse
     {
         $handle = curl_init($target->url());
 
@@ -26,6 +26,8 @@ final class CurlTransport implements Transport
         }
 
         $body     = '';
+        $file     = null;
+        $written  = 0;
         $received = [];
         $tooLarge = false;
         $address  = str_contains($ip, ':') ? "[{$ip}]" : $ip;
@@ -51,10 +53,34 @@ final class CurlTransport implements Transport
 
                 return strlen($line);
             },
-            CURLOPT_WRITEFUNCTION     => static function ($h, string $chunk) use (&$body, &$tooLarge, $maxBytes): int {
+            CURLOPT_WRITEFUNCTION     => static function ($h, string $chunk) use (&$body, &$tooLarge, &$file, &$written, $maxBytes, $sink): int {
+                if ($sink !== null && (int) curl_getinfo($h, CURLINFO_RESPONSE_CODE) >= 200 && (int) curl_getinfo($h, CURLINFO_RESPONSE_CODE) < 300) {
+                    // 'x': the file must not exist; an existing one is never written over.
+                    $file ??= fopen($sink, 'xb');
+
+                    if ($file === false) {
+                        return 0;
+                    }
+
+                    $written += strlen($chunk);
+
+                    if ($written > $maxBytes) {
+                        $tooLarge = true;
+
+                        return 0;
+                    }
+
+                    return fwrite($file, $chunk) === strlen($chunk) ? strlen($chunk) : 0;
+                }
+
+                // A page that is not the file is kept only as far as the checks for refusals need it.
+                if ($sink !== null && strlen($body) >= 65_536) {
+                    return strlen($chunk);
+                }
+
                 $body .= $chunk;
 
-                if (strlen($body) > $maxBytes) {
+                if ($sink === null && strlen($body) > $maxBytes) {
                     $tooLarge = true;
 
                     return 0;
@@ -68,6 +94,10 @@ final class CurlTransport implements Transport
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error  = curl_errno($handle);
         curl_close($handle);
+
+        if (is_resource($file)) {
+            fclose($file);
+        }
 
         if ($tooLarge) {
             throw new FetchException(FetchException::TOO_LARGE, 'The answer is larger than allowed.');

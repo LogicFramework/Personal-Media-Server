@@ -37,6 +37,14 @@ final class SeriesTracking
         return $series;
     }
 
+    /** Changes whether specials count for a show the profile already follows. */
+    public function includeSpecials(int $profileId, int $seriesId, bool $include): void
+    {
+        if ($this->repository->followOf($profileId, $seriesId) !== null) {
+            $this->repository->follow($profileId, $seriesId, $include);
+        }
+    }
+
     public function unfollow(int $profileId, int $seriesId): void
     {
         $this->repository->unfollow($profileId, $seriesId);

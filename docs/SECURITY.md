@@ -125,7 +125,7 @@ Full rules: [EXTERNAL-SOURCES §3–§5 and §10](EXTERNAL-SOURCES.md#3-access-p
 - API keys and source credentials are encrypted with the installation key (`encryption.key`), write-only in the UI and never logged. Implemented for AI provider keys (`KeyVault`): no listing returns a key, errors carry fixed texts, and a key sealed under another installation key reads as "not configured". Backups containing them must be protected.
 - No library data, watch history or TMDB content is sent to AI providers.
 - No circumvention of access controls, challenges or DRM.
-- Downloads require recorded authorization, go to a dedicated import root and never overwrite.
+- Downloads require recorded authorization, go to a dedicated import root and never overwrite. Implemented in T9.10 (`DownloadPolicy`, `ImportRoot`; tests in `DownloadsTest`). Authorizing, withdrawing and approving downloads happen only on the administrator screen (T9.11), which asks for the password and writes the audit events `sources.download_authorized`, `sources.download_revoked` and `sources.download_approved` (tests in `SourcesInterfaceTest`).
 - Additional tests: SSRF cases, injection corpus, rule schema rejection, budget enforcement, download authorization, no writes outside the import root.
 
 ## Required tests

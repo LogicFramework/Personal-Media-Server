@@ -27,6 +27,10 @@ use Modules\Sources\Repositories\ItemRepository;
 use Modules\Sources\Repositories\RuleSetRepository;
 use Modules\Sources\Repositories\SourceRepository;
 use Modules\Sources\Repositories\SourceStateRepository;
+use Modules\Sources\Downloads\DownloadPolicy;
+use Modules\Sources\Downloads\DownloadRepository;
+use Modules\Sources\Downloads\DownloadWorker;
+use Modules\Sources\Downloads\ImportRoot;
 use Modules\Sources\Scanning\SourceScanner;
 use Modules\Sources\Tracking\SeriesTracking;
 use Modules\Sources\Tracking\TrackingRepository;
@@ -96,5 +100,51 @@ class Services extends BaseService
         }
 
         return new SeriesTracking(new TrackingRepository(Database::connect()));
+    }
+
+    /** One download into the import root (T9.10). */
+    public static function sourceDownloads(bool $getShared = true): DownloadWorker
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sourceDownloads');
+        }
+
+        $config = config(Sources::class);
+        $roots  = [];
+
+        foreach (array_filter(array_map('trim', explode(',', config(\Config\Pms::class)->mediaRoots))) as $pair) {
+            $path = explode(':', $pair, 2)[1] ?? '';
+
+            if ($path !== '') {
+                $roots[] = $path;
+            }
+        }
+
+        $db = Database::connect();
+
+        return new DownloadWorker(
+            new DownloadRepository($db),
+            new SourceRepository($db),
+            new DownloadPolicy(static fn (): bool => config(Sources::class)->enabled, static fn (): bool => config(Sources::class)->downloadsEnabled),
+            static::sourceFetcher(),
+            service('mediaProber'),
+            new ImportRoot($config->importRoot, $roots),
+            $config->stagingPath !== '' ? $config->stagingPath : WRITEPATH . 'sources/staging',
+            $roots,
+            $config->maxDownloadBytes,
+            $config->downloadQuotaBytes,
+            $config->minFreeBytes,
+            static fn (string $path): int => (int) (disk_free_space($path) ?: 0),
+        );
+    }
+
+    /** The vault that seals AI provider keys with the installation key. */
+    public static function sourceKeyVault(bool $getShared = true): KeyVault
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sourceKeyVault');
+        }
+
+        return new KeyVault(service('encrypter'));
     }
 }
