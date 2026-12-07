@@ -9,6 +9,13 @@ return [
         'waiting'       => 'Titluri care așteaptă o decizie: {0, number, integer}',
     ],
     'web' => [
+        'kinds'       => ['movie' => 'Film', 'show' => 'Serial'],
+        'findTitle'   => 'Găsiți un titlu de corectat',
+        'findLabel'   => 'Numele unui film sau serial',
+        'find'        => 'Caută',
+        'findHelp'    => 'Scrieți o parte din nume. Orice film sau serial din orice bibliotecă poate fi corectat, potrivit sau nu.',
+        'findNone'    => 'Nimic nu are acest nume.',
+        'noneSearch'  => 'Folosiți căutarea de mai sus pentru a corecta un titlu care nu așteaptă aici.',
         'waiting'     => 'Titluri care așteaptă o decizie: {0, number, integer}',
         'states'      => [
             'pending' => 'Așteaptă căutarea',
