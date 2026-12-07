@@ -120,4 +120,16 @@ final class DownloadRepository extends Repository
     {
         return (int) ($this->row('SELECT COALESCE(SUM(size_bytes), 0) AS n FROM ' . $this->table('download_tasks') . " WHERE status = 'completed'")['n'] ?? 0);
     }
+
+    /**
+     * @return list<array<string, mixed>> newest first, with what the item says
+     */
+    public function forSource(int $sourceId, int $limit = 30): array
+    {
+        return $this->rows(
+            'SELECT t.id, t.status, t.requires_approval, t.error, t.size_bytes, t.destination_path, t.created_at, i.name, i.season_number, i.episode_number
+             FROM ' . $this->table('download_tasks') . ' t JOIN ' . $this->table('external_items') . ' i ON i.id = t.external_item_id WHERE t.source_id = ? ORDER BY t.id DESC LIMIT ?',
+            [$sourceId, $limit],
+        );
+    }
 }

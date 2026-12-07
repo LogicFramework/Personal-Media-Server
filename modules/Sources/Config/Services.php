@@ -137,4 +137,14 @@ class Services extends BaseService
             static fn (string $path): int => (int) (disk_free_space($path) ?: 0),
         );
     }
+
+    /** The vault that seals AI provider keys with the installation key. */
+    public static function sourceKeyVault(bool $getShared = true): KeyVault
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sourceKeyVault');
+        }
+
+        return new KeyVault(service('encrypter'));
+    }
 }
