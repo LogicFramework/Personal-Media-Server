@@ -1,0 +1,16 @@
+{
+  "status": true,
+  "results": [
+    {"imdb_id": "tt0000001", "tmdb_id": 4242, "type": "tv", "name": "Ember", "sd_id": 77, "first_air_date": "2020-01-01", "year": 2020}
+  ],
+  "subtitles": [
+    {"release_name": "Ember.S02E05.720p.WEB.x264-GRP", "name": "SUBDL::Ember.S02E05.720p.WEB.x264-GRP.zip", "lang": "RO", "language": "RO", "author": "someone", "url": "/subtitle/3197651-3213944.zip", "season": 2, "episode": 5, "hi": false, "full_season": false},
+    {"release_name": "Ember.S02E05.1080p.BluRay", "name": "x.zip", "lang": "RO", "language": "RO", "url": "/subtitle/1111-2222.zip", "season": 2, "episode": 5, "hi": true, "full_season": false},
+    {"release_name": "Ember.S02.Complete", "name": "pack.zip", "lang": "RO", "language": "RO", "url": "/subtitle/3333-4444.zip", "season": 2, "episode": 1, "hi": false, "full_season": true},
+    {"release_name": "Ember.S02E06", "name": "y.zip", "lang": "RO", "language": "RO", "url": "/subtitle/5555-6666.zip", "season": 2, "episode": 6, "hi": false, "full_season": false},
+    {"release_name": "Wrong language", "name": "z.zip", "lang": "FR", "language": "FR", "url": "/subtitle/7777-8888.zip", "season": 2, "episode": 5, "hi": false, "full_season": false},
+    {"release_name": "Elsewhere", "name": "evil", "lang": "RO", "language": "RO", "url": "https://evil.example/subtitle/1.zip", "season": 2, "episode": 5},
+    {"release_name": "Traversal", "name": "evil", "lang": "RO", "language": "RO", "url": "/subtitle/../../etc/passwd.zip", "season": 2, "episode": 5},
+    "not an object"
+  ]
+}

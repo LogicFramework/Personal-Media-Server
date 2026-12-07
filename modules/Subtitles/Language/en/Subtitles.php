@@ -1,0 +1,40 @@
+<?php
+
+return [
+    'error' => [
+        'not_found'            => 'There is no such file.',
+        'not_configured'       => 'Subtitle search is not set up on this server.',
+        'language_required'    => 'Choose a subtitle language in your profile first.',
+        'language_unsupported' => 'This subtitle language is not available.',
+        'not_recognized'       => 'This file has not been recognized as a movie or an episode yet.',
+        'unknown_result'       => 'That subtitle is not among the results. Search again.',
+        'rate_limited'         => 'Too many subtitle requests. Try again later.',
+    ],
+    'finder' => [
+        'find'         => 'Find subtitles',
+        'heading'      => 'Subtitles in {0}',
+        'searching'    => 'Looking for subtitles…',
+        'none'         => 'No subtitles were found in {0}.',
+        'use'          => 'Use',
+        'getting'      => 'Getting the subtitle…',
+        'added'        => 'The subtitle was added.',
+        'retry'        => 'Try again',
+        'alreadyHave'  => 'This file already has a subtitle in {0}.',
+        'needsLanguage' => 'Choose a subtitle language in your profile to look for subtitles.',
+        'profile'      => 'Open profiles',
+        'notConfigured' => 'Subtitle search is not set up on this server. An administrator adds a SubDL API key (pms.subdlApiKey).',
+        'hearing'      => 'for the hearing impaired',
+        'credit'       => 'Subtitles from SubDL.',
+        'failed'       => 'The search did not work.',
+        'errors'       => [
+            'unauthorized'     => 'The provider did not accept the server’s API key.',
+            'rate_limited'     => 'The provider’s limit is reached. Try again later.',
+            'unavailable'      => 'The provider cannot be reached right now.',
+            'invalid_response' => 'The provider sent something that could not be used.',
+            'no_subtitle_file' => 'That download holds no subtitle file this player can read.',
+            'invalid_subtitle' => 'That subtitle could not be read.',
+            'not_configured'   => 'Subtitle search is not set up on this server.',
+            'unsupported_language' => 'The provider has no such language.',
+        ],
+    ],
+];

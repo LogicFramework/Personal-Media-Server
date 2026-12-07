@@ -35,6 +35,9 @@ return [
             'star'   => 'Star',
         ],
         'language'      => 'Interface language',
+        'subtitleLanguage'       => 'Subtitle language',
+        'noSubtitleLanguage'     => 'No preference',
+        'subtitleLanguageHelp'   => 'The player looks for subtitles in this language when a file has none.',
         'locales'       => [
             'en' => 'English',
             'ro' => 'Română',
@@ -95,6 +98,7 @@ return [
         'profileNameTaken'     => 'You already have a profile with this name.',
         'avatar'               => 'Choose one of the avatars.',
         'locale'               => 'Choose one of the available languages.',
+        'subtitleLanguage' => 'Choose one of the available subtitle languages.',
         'pinFormat'            => 'A PIN has 4 to 8 digits.',
         'pinRequired'          => 'This profile needs its PIN or the account password.',
         'invalidPin'           => 'Wrong PIN. Attempts left before a lockout: {0}.',

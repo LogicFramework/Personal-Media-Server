@@ -98,6 +98,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
   *Status 2026-12-05:* server side done and tested on PostgreSQL: storage, progress reports through playback grants, continue-watching, history, state, watched and next-episode endpoints, configurable thresholds, per-profile isolation.
   *Status 2026-12-06:* player connected: resumes, reports (the last report ends the session), offers the next part or episode with optional autoplay; threshold, ordering, resume and per-profile isolation tests pass, as do Node tests of the reporting and offer logic. Resume, reporting, leaving and the next offer checked only in the built-in Chromium ([results](docs/STREAMING.md#web-player-t64)).
+- [x] **T6.6** Subtitles from the internet (PLY-10, PRO-03 in part). **AC:** research recorded (ADR-17); the profile has a subtitle language; search by title, year, season and episode through a queued job; a chosen subtitle is stored outside the media roots, converted and selectable in the open player; limits, address and authorization tests pass.
+  *Status 2026-12-07:* built and tested against a fake provider and SubDL fixtures; the real job path was run against `api.subdl.com` once with an invalid key (answered and handled as "key refused"). **Not verified with a valid SubDL key**: field names and error wording in live answers, a real download. The audio language preference and the subtitle mode of PRO-03 remain open.
 
 ## Phase 7 — Google Cast
 

@@ -7,6 +7,8 @@ $name     = session('old_name') ?? $profile?->name ?? '';
 $selected = session('old_avatar') ?? $profile?->avatar ?? $avatars[0];
 $locked   = $profile?->hasPin() ?? false;
 $language = session('old_locale') ?: ($profile?->locale ?? service('request')->getLocale());
+$subtitleLanguage = session('old_subtitle_lang') ?? $profile?->preferredSubtitleLang ?? '';
+$languageName     = static fn (string $code): string => \Locale::getDisplayName($code, service('request')->getLocale()) ?: $code;
 ?>
 <div class="pms-narrow pms-panel">
     <h1 class="h3 mb-3"><?= esc(lang($isNew ? 'Identity.profiles.add' : 'Identity.profiles.edit')) ?></h1>
@@ -36,6 +38,16 @@ $language = session('old_locale') ?: ($profile?->locale ?? service('request')->g
                     <option value="<?= esc($code, 'attr') ?>" lang="<?= esc($code, 'attr') ?>" <?= $language === $code ? 'selected' : '' ?>><?= esc(lang('Identity.profiles.locales.' . $code)) ?></option>
                 <?php endforeach ?>
             </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="preferred_subtitle_lang"><?= esc(lang('Identity.profiles.subtitleLanguage')) ?></label>
+            <select class="form-select" id="preferred_subtitle_lang" name="preferred_subtitle_lang" aria-describedby="subtitle-language-help">
+                <option value=""><?= esc(lang('Identity.profiles.noSubtitleLanguage')) ?></option>
+                <?php foreach ($subtitleLanguages as $code): ?>
+                    <option value="<?= esc($code, 'attr') ?>" lang="<?= esc($code, 'attr') ?>" <?= $subtitleLanguage === $code ? 'selected' : '' ?>><?= esc($languageName($code)) ?></option>
+                <?php endforeach ?>
+            </select>
+            <div class="form-text" id="subtitle-language-help"><?= esc(lang('Identity.profiles.subtitleLanguageHelp')) ?></div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="pin"><?= esc(lang($locked ? 'Identity.profiles.newPin' : 'Identity.profiles.pin')) ?></label>
