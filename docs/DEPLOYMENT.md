@@ -221,9 +221,9 @@ open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
 - PostgreSQL version and extension availability.
 - Do not expose the aaPanel interface or PostgreSQL to untrusted networks.
 
-## Optional external sources module (not implemented)
+## Optional external sources module (skeleton and fetcher only)
 
-- Disabled unless switched on; no extra service is required. It adds a second `jobs:work` process for its own queue.
+- Switched on only by `sources.enabled=true` in `.env` (in Docker `sources_enabled`); without it the module has no routes, jobs or requests. No extra service is required. It adds a second `jobs:work` process for its own queue.
 - Needs outbound HTTPS to the configured sources and AI provider.
 - Downloads need a separate writable import root with its own Nginx internal location and a quota. Existing media roots stay read-only.
 - A local Ollama instance, if used, is installed and run separately.

@@ -122,13 +122,15 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
   *Status 2026-12-07:* `composer audit` reports no advisories; the license table matches the installed packages (Composer: MIT/BSD-3-Clause; GuessIt 4.5.5 LGPL-3.0-or-later with rebulk MIT, babelfish and python-dateutil BSD-3-Clause; vendored Bootstrap MIT and hls.js Apache-2.0 with their license files). The subtitle code was reviewed for SSRF (fixed hosts, no redirects, size limits), archive handling (no entry name used as a path, sizes and CRC checked) and key handling (never logged): no finding. Open: a review of the whole code base by a second reader, and the Python audit in CI.
 - [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.
 
-## Phase 9 — External sources (optional, not started)
+## Phase 9 — External sources (optional, started 2026-12-07 at the owner's request)
 
-Do not start without an explicit request. Design: [EXTERNAL-SOURCES](docs/EXTERNAL-SOURCES.md).
+Started on the owner's explicit request of 2026-12-07; tasks run in order, and nothing here is enabled unless the operator switches the module on. Design: [EXTERNAL-SOURCES](docs/EXTERNAL-SOURCES.md).
 
 - [ ] **T9.1** Terms and legal validation (X6, Q-15 to Q-20). **AC:** answers and go/no-go recorded.
-- [ ] **T9.2** Module skeleton and switch (EXT-01). **AC:** disabled: routes return 404, no schedules, no outbound requests; core tests pass with the module removed.
-- [ ] **T9.3** Guarded fetcher and access policy (EXT-09/10, X1). **AC:** SSRF, redirect and rebinding tests refused; robots, back-off and blocked states tested.
+- [x] **T9.2** Module skeleton and switch (EXT-01). **AC:** disabled: routes return 404, no schedules, no outbound requests; core tests pass with the module removed.
+  Module `Sources` with the switch `sources.enabled` (environment, default off): disabled, `Routes.php` registers nothing (404), no job handler or schedule exists and the fetcher refuses; a test checks that no core code names the module. Enabled it offers `GET /api/v1/admin/sources/status` (administrators).
+- [x] **T9.3** Guarded fetcher and access policy (EXT-09/10, X1). **AC:** SSRF, redirect and rebinding tests refused; robots, back-off and blocked states tested.
+  `Modules\Sources\Fetch`: `Fetcher` with `UrlPolicy`, `AddressGuard`, `Resolver`/`Transport` seams, `Robots`, `HostLedger`; 111 tests with a fake network (X1 cases: private, loopback, metadata, IPv6, mapped and mixed answers, redirects to other hosts or internal addresses, loops, robots, crawl-delay, pacing, daily cap, 429/503 back-off, 401/403/451 and challenge pages, size and content type). The ledger is in memory until the sources table exists (T9.4); the live X1 run against real DNS and the answers of T9.1 are still open.
 - [ ] **T9.4** WordPress REST, feed and structured-data adapters; official API adapter interface (EXT-02, X2). **AC:** order of the chain tested with fixtures; no AI configured needed.
 - [ ] **T9.5** Rule schema, interpreter, validation and versions (EXT-03/04). **AC:** disallowed operations rejected; rollback works; stored rules reused with zero AI requests.
 - [ ] **T9.6** AI provider adapters, key storage, limits and cost (EXT-06/07, X3). **AC:** faked provider tests; budget stops calls; keys never appear in logs or responses.

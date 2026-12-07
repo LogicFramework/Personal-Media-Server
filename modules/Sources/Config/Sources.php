@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Sources\Config;
+
+use CodeIgniter\Config\BaseConfig;
+
+/**
+ * Settings of the optional Sources module (docs/EXTERNAL-SOURCES.md). Override in
+ * .env as `sources.<property>`. Disabled by default: until an operator turns the
+ * switch on, the module registers no routes, no jobs or schedules and makes no
+ * outbound request.
+ */
+class Sources extends BaseConfig
+{
+    /** The module switch. Set by the operator in the environment, never from a page. */
+    public bool $enabled = false;
+
+    /** Identifies the server to sources, without personal data. */
+    public string $userAgent = 'PersonalMediaServer/0.1';
+
+    public float $connectTimeoutSeconds = 5.0;
+
+    public float $timeoutSeconds = 20.0;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        // The underscore form is for real environment variables (Compose).
+        $value = env('sources_enabled');
+
+        if ($value !== null) {
+            $this->enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        }
+    }
+}
