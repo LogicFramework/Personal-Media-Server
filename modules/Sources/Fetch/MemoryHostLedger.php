@@ -18,7 +18,7 @@ final class MemoryHostLedger implements HostLedger
     /** @var array<string, string> */
     private array $blocked = [];
 
-    /** @var array<string, array{robots: Robots, fetchedAt: int}> */
+    /** @var array<string, array{text: string, fetchedAt: int}> */
     private array $robots = [];
 
     public function lastRequestAt(string $host): int
@@ -72,8 +72,8 @@ final class MemoryHostLedger implements HostLedger
         return $this->robots[$host] ?? null;
     }
 
-    public function storeRobots(string $host, Robots $robots, int $fetchedAt): void
+    public function storeRobots(string $host, string $text, int $fetchedAt): void
     {
-        $this->robots[$host] = ['robots' => $robots, 'fetchedAt' => $fetchedAt];
+        $this->robots[$host] = ['text' => $text, 'fetchedAt' => $fetchedAt];
     }
 }

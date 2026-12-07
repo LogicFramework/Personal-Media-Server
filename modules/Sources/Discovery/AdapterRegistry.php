@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Sources\Discovery;
+
+/**
+ * The adapters in the order of the discovery chain (EXTERNAL-SOURCES §2): an
+ * official API the administrator chose, then WordPress REST, feeds and
+ * structured data. AI analysis is not an adapter and is never reached from here.
+ */
+final class AdapterRegistry
+{
+    /** @var array<string, OfficialApiAdapter> */
+    private array $official = [];
+
+    /** @var list<SourceAdapter> */
+    private array $generic;
+
+    /**
+     * @param list<OfficialApiAdapter> $official
+     */
+    public function __construct(array $official = [])
+    {
+        foreach ($official as $adapter) {
+            $this->official[$adapter->name()] = $adapter;
+        }
+
+        $this->generic = [new WordPressRestAdapter(), new FeedAdapter(), new StructuredDataAdapter()];
+    }
+
+    /**
+     * @return list<SourceAdapter> in chain order for this source
+     */
+    public function chainFor(SourceEndpoint $source): array
+    {
+        $api = $source->apiAdapter !== null && isset($this->official[$source->apiAdapter]) ? [$this->official[$source->apiAdapter]] : [];
+
+        return [...$api, ...$this->generic];
+    }
+}

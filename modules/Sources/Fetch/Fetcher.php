@@ -16,8 +16,9 @@ use Closure;
  *  - stops at 401, 403, 451 and challenge pages and leaves the host blocked until an administrator reviews it;
  *  - is size limited (after decompression) and accepted only with an expected content type.
  *
- * It never sleeps and never retries: a request that must wait throws with the
- * seconds to wait, and the job that asked is rescheduled. A host is requested by
+ * It never retries. A request that must wait throws with the seconds to wait, and
+ * the job that asked is rescheduled; only a short pacing wait (up to 30 seconds)
+ * is spent in place, and only where the caller gave a waiter, as the CLI jobs do. A host is requested by
  * one job at a time (the source's job is the unit of work).
  */
 final class Fetcher
@@ -32,6 +33,8 @@ final class Fetcher
 
     private const ROBOTS_FRESH = 86_400;
 
+    private const MAX_PACING_WAIT = 30;
+
     /**
      * @param Closure(): bool $enabled whether the module is switched on
      * @param Closure(): int  $clock   seconds since the epoch
@@ -45,6 +48,8 @@ final class Fetcher
         private readonly string $agentToken,
         private readonly Closure $enabled,
         private readonly Closure $clock,
+        /** @var (Closure(int): void)|null */
+        private readonly ?Closure $wait = null,
     ) {
     }
 
@@ -112,7 +117,7 @@ final class Fetcher
         $now    = ($this->clock)();
 
         if ($cached !== null && $cached['fetchedAt'] + self::ROBOTS_FRESH > $now) {
-            return $cached['robots'];
+            return Robots::parse($cached['text'], $this->agentToken);
         }
 
         $target = new Target($page->scheme, $page->host, $page->port, '/robots.txt');
@@ -134,11 +139,12 @@ final class Fetcher
             throw new FetchException(FetchException::BACKOFF, 'robots.txt is not available right now.', 3600);
         }
 
-        $robots = $response->status >= 200 && $response->status < 300 ? Robots::parse($response->body, $this->agentToken) : Robots::allowAll();
+        // Only a file that was read counts; any other answer (404, 410) means there are no rules.
+        $text = $response->status >= 200 && $response->status < 300 ? substr($response->body, 0, 524_288) : '';
 
-        $this->ledger->storeRobots($page->host, $robots, $now);
+        $this->ledger->storeRobots($page->host, $text, $now);
 
-        return $robots;
+        return Robots::parse($text, $this->agentToken);
     }
 
     /**
@@ -181,7 +187,12 @@ final class Fetcher
         }
 
         if ($delay !== null && ($wait = $this->ledger->lastRequestAt($host) + $delay - $now) > 0) {
-            throw new FetchException(FetchException::THROTTLED, 'Too soon after the last request to the host.', $wait);
+            if ($this->wait === null || $wait > self::MAX_PACING_WAIT) {
+                throw new FetchException(FetchException::THROTTLED, 'Too soon after the last request to the host.', $wait);
+            }
+
+            ($this->wait)($wait);
+            $now = ($this->clock)();
         }
 
         if ($this->ledger->requestsOnDay($host, gmdate('Y-m-d', $now)) >= $rules->dailyCap) {

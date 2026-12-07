@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-09: Discovery of what sources published (T9.4, EXT-02), still switched off by default: the chain tries an official API adapter the administrator chose, the WordPress REST API, RSS/Atom feeds and JSON-LD, in that order, pins the first that yields valid items and never asks an AI. Items are checked (names, numbers, addresses on the source's hosts) and kept in `external_items`; the fetcher's per-host memory moved to the database (`source_hosts`, robots.txt included). New migration creates `external_sources`, `external_items` and `source_hosts`.
 - 2026-12-07: Phase 9 started at the owner's request: the optional `Sources` module with its switch `sources.enabled` (off by default; off, it has no routes, jobs, schedules or requests) and the guarded fetcher (T9.2, T9.3): host list, SSRF checks on every resolved address, one lookup per request, manual and revalidated redirects, robots.txt and Crawl-delay, pacing, daily cap, back-off, blocking on 401/403/451 and challenge pages, size and content-type limits.
 - 2026-12-07: The official, unmodified TMDB logo is on the About page (completes T4.3).
 - 2026-12-07: Static checks for T8.3 and T8.4, recorded in `TASKS.md`: no hard-coded user-facing text, English and Romanian language files identical in keys, `composer audit` clean, licenses of PHP and Python dependencies and vendored scripts confirmed. 

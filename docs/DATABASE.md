@@ -284,12 +284,13 @@ Sessions use CI4's database handler (`ci_sessions`).
 
 Backups contain every table, but no rows of `ci_sessions` and `playback_sessions` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. Restore replaces objects in schema `public` only.
 
-## External sources (optional module, not implemented)
+## External sources (optional module, partly implemented)
 
 Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EXTERNAL-SOURCES.md).
 
 | Table | Main columns and constraints |
 |---|---|
+| `source_hosts` | Created (T9.4): per host `last_request_at`, `day` and `day_requests` (cap), `not_before` (back-off), `blocked_reason`, `robots_text` and `robots_fetched_at`; the fetcher's memory |
 | `external_sources` | `name`, `base_url`, `allowed_hosts` jsonb, `download_hosts` jsonb, `enabled`, `method`, `method_config` jsonb, `scan_interval_minutes` (≥ 60), `next_scan_at`, `status` (`ok`, `degraded`, `blocked`, `needs_attention`), `terms_confirmed_by`, `terms_confirmed_at`, `ai_allowed` default false, `download_authorized` default false, `authorization_basis`, `authorized_by`, `authorized_at`, `credentials_encrypted` null |
 | `extraction_rule_sets` | `source_id`, `page_type`, `version`, `schema_version`, `rules` jsonb, `origin` (`ai`, `manual`), `status` (`candidate`, `active`, `degraded`, `retired`, `rejected`), `validation_report` jsonb, `structure_fingerprint`, `ai_request_id` null, `approved_by`, `activated_at`. Unique (`source_id`, `page_type`, `version`); one active per source and page type (partial unique index) |
 | `page_samples` | `source_id`, `page_type`, `url`, `content_reduced`, `fetched_at`; few per source, for validation |
