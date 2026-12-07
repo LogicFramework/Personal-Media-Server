@@ -8,9 +8,15 @@ stdout: one JSON object per input line, in order:
 """
 
 import json
+import re
 import sys
 
 from guessit import guessit
+
+
+# Quotation marks around a word ("Payitaht" Abdulhamid 34) make GuessIt drop the quoted
+# word from the title; they carry no meaning in a file name.
+QUOTES = re.compile('["“”„‟″‶＂]')
 
 
 def recognize(line):
@@ -21,12 +27,13 @@ def recognize(line):
         options = {"no_user_config": True}
         if request.get("type") in ("movie", "episode"):
             options["type"] = request["type"]
-        result = dict(guessit(request["path"], options))
+        path = QUOTES.sub(" ", request["path"])
+        result = dict(guessit(path, options))
         # A folder named after the release ("Show/Show.S01E01.1080p.VOYO.WEB/Show.S01E01...mkv")
         # can make GuessIt take a tag such as the streaming service for the title. The file
         # name alone often reads better, so it is offered next to the path's answer.
-        if "/" in request["path"]:
-            file_title = dict(guessit(request["path"].rsplit("/", 1)[1], options)).get("title")
+        if "/" in path:
+            file_title = dict(guessit(path.rsplit("/", 1)[1], options)).get("title")
             if file_title is not None:
                 result["file_title"] = file_title
         # Languages, countries, dates and sizes become strings.
