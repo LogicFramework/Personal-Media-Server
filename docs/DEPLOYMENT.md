@@ -196,8 +196,6 @@ The native equivalent of the `worker`, `streamer` and `scheduler` services, in t
 - The PATH of the worker and streamer must find `ffmpeg`, `ffprobe` and `setpriv`, or set `pms.ffmpegPath`, `pms.ffprobePath` and `pms.setprivPath`; set `pms.pythonPath` to the virtualenv's Python.
 - Run exactly one streamer. Restart both programs after every update.
 
-**One cron entry instead of Supervisor.** `deploy/aapanel/pms-run.sh` is meant for a cron task every minute: it runs `jobs:schedule` and starts `jobs:work` and `stream:supervise` when they are not running (each holds a `flock` lock in `/tmp/pms-run` while it lives, so a second copy never starts). A crashed process comes back within a minute. After every update run `pms-run.sh stop` (as the same user), so the processes started from the old release are replaced by new ones at the next minute. Set `PMS_PHP` (default PHP 8.4 path), `PMS_USER` and, with the Sources module on, `PMS_SOURCES=1`. A first run on aaPanel started the worker and the stream supervisor and ran the scheduler **(validate** that an update replaces them as described**)**.
-
 ### open_basedir
 
 aaPanel is expected to restrict PHP-FPM to the site's own directories, probably through a `.user.ini` that its "anti cross-site attack" site option writes **(validate)**. PMS needs the web PHP to reach the application, the cache and every media root:
