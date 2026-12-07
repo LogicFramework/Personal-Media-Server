@@ -21,6 +21,7 @@ use Modules\Playback\Services\MediaPathResolver;
 use Modules\Playback\Services\PlaybackAccess;
 use Modules\Playback\Services\PlaybackLimits;
 use Modules\Playback\Services\PlaybackService;
+use Modules\Playback\Services\PlayerCover;
 use Modules\Playback\Services\StreamMonitor;
 use Modules\Playback\Services\SubtitleCache;
 
@@ -51,6 +52,15 @@ class Services extends BaseService
         }
 
         return new PlaybackAccess(service('playableFiles'), service('profiles'));
+    }
+
+    public static function playerCover(bool $getShared = true): PlayerCover
+    {
+        if ($getShared) {
+            return static::getSharedInstance('playerCover');
+        }
+
+        return new PlayerCover(service('catalog'), service('titleArtwork'));
     }
 
     public static function subtitleCache(bool $getShared = true): SubtitleCache
