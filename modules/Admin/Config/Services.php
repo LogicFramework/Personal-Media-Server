@@ -22,6 +22,7 @@ use Modules\Admin\Health\Checks\TmdbCheck;
 use Modules\Admin\Health\Doctor;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
+use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Jobs\Config\Jobs;
@@ -81,6 +82,20 @@ class Services extends BaseService
                 new ProcessesCheck($connect, PlaybackServices::supervisorLock(), config(Jobs::class)),
             ],
             self::secrets(),
+        );
+    }
+
+    /** What the server is doing now: processes, running and waiting jobs, library progress. */
+    public static function activity(bool $getShared = true): Activity
+    {
+        if ($getShared) {
+            return static::getSharedInstance('activity');
+        }
+
+        return new Activity(
+            Database::connect(),
+            new ProcessesCheck(static fn () => Database::connect(), PlaybackServices::supervisorLock(), config(Jobs::class)),
+            config(Jobs::class),
         );
     }
 

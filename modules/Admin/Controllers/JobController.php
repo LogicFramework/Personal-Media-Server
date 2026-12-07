@@ -6,6 +6,7 @@ namespace Modules\Admin\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Jobs\Services\Job;
 use Modules\Jobs\Services\JobStatus;
 
@@ -34,7 +35,25 @@ class JobController extends AdminController
             'number'  => $page,
             'hasMore' => $page * self::PER_PAGE < $total,
             'scans'   => service('scanHistory')->recent(self::SCANS),
+            'activity' => service('activity')->snapshot(),
         ]);
+    }
+
+    /**
+     * What the server is doing now, for the indicator in the page header and the
+     * live panel of this page. The panel is rendered here so that its text is
+     * escaped in one place.
+     */
+    public function status(): ResponseInterface
+    {
+        $activity = service('activity')->snapshot();
+        $body     = ['state' => $activity['state'], 'summary' => $activity['summary']];
+
+        if ($this->request->getGet('panel') === '1') {
+            $body['panel'] = view('Modules\Admin\Views\activity_panel', ['activity' => $activity], ['saveData' => false]);
+        }
+
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON($body);
     }
 
     public function retry(int $id): RedirectResponse

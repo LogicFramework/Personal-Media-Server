@@ -1114,3 +1114,62 @@ summary {
 :root {
     scroll-behavior: auto;
 }
+
+/* Server activity: the header indicator and the live panel */
+.pms-activity {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    max-inline-size: 16rem;
+    padding: .25rem .625rem;
+    border-radius: 2rem;
+    border: 1px solid var(--bs-border-color);
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.pms-activity-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pms-activity-dot {
+    flex: none;
+    inline-size: .625rem;
+    block-size: .625rem;
+    border-radius: 50%;
+    background: var(--bs-secondary-color);
+}
+
+.pms-activity[data-state="working"] .pms-activity-dot {
+    background: var(--bs-success);
+    animation: pms-pulse 1.4s ease-in-out infinite;
+}
+
+.pms-activity[data-state="attention"] {
+    border-color: var(--pms-accent);
+}
+
+.pms-activity[data-state="attention"] .pms-activity-dot {
+    background: var(--pms-accent);
+}
+
+@keyframes pms-pulse {
+    50% { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pms-activity[data-state="working"] .pms-activity-dot { animation: none; }
+}
+
+@media (max-width: 575.98px) {
+    .pms-activity-text { display: none; }
+}
+
+.pms-progress {
+    block-size: .75rem;
+    accent-color: var(--pms-accent);
+}

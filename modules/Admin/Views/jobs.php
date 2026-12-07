@@ -7,6 +7,9 @@ $when   = static fn (int $time): string => gmdate('Y-m-d H:i', $time) . ' UTC';
 $filter = $status === null ? '' : 'status=' . $status->value . '&';
 ?>
 <h1 class="h3"><?= esc(lang('Admin.jobs.title')) ?></h1>
+<div data-activity-panel data-url="/admin/jobs/status?panel=1">
+    <?= view('Modules\Admin\Views\activity_panel', ['activity' => $activity], ['saveData' => false]) ?>
+</div>
 <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="<?= esc(lang('Admin.jobs.filter'), 'attr') ?>">
     <a class="btn btn-sm <?= $status === null ? 'btn-primary' : 'btn-quiet' ?>" href="/admin/jobs" <?= $status === null ? 'aria-current="page"' : '' ?>>
         <?= esc(lang('Admin.jobs.all')) ?> (<?= array_sum($counts) ?>)
