@@ -38,7 +38,9 @@ final class OperationsTest extends AdminTestCase
         $page = $this->body('admin/jobs');
         $this->assertStringContainsString('broken_work', $page);
         $this->assertStringContainsString('It &lt;broke&gt; badly.', $page);
-        $this->assertStringNotContainsString('broken_work', $this->body('admin/jobs?status=queued'));
+        $this->assertStringContainsString('library_id&quot;:7', $page);
+        // The filter narrows the list; the panel above it still names recent work.
+        $this->assertStringNotContainsString('library_id&quot;:7', $this->body('admin/jobs?status=queued'));
 
         $this->submit("admin/jobs/{$failed}/retry");
         $this->submit("admin/jobs/{$waiting}/cancel");

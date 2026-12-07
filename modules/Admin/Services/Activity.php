@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Services;
+
+use CodeIgniter\Database\BaseConnection;
+use Modules\Admin\Health\Checks\ProcessesCheck;
+use Modules\Admin\Health\Status;
+use Modules\Jobs\Config\Jobs;
+
+/**
+ * What the server is doing right now, for an administrator who wants to know
+ * whether it works, what is waiting and whether anything is stuck. Read only.
+ */
+class Activity
+{
+    /** Seconds without a sign of life after which a running job is called quiet. */
+    private const QUIET_AFTER = 90;
+
+    private const RECENT = 8;
+
+    public function __construct(
+        private readonly BaseConnection $db,
+        private readonly ProcessesCheck $processes,
+        private readonly Jobs $jobs,
+    ) {
+    }
+
+    /**
+     * @return array{
+     *     state: string,
+     *     summary: string,
+     *     processes: list<array{name: string, detail: string, status: string}>,
+     *     running: list<array{id: int, label: string, progress: int, runningFor: string, lastSign: string, quiet: bool, stalled: bool}>,
+     *     waiting: int,
+     *     waitingBy: list<array{label: string, count: int}>,
+     *     recent: list<array{id: int, label: string, status: string, ago: string, took: string, error: string}>,
+     *     libraries: list<array{id: int, name: string, files: int, read: int, matched: int, review: int, errors: int, missing: int}>
+     * }
+     */
+    public function snapshot(): array
+    {
+        $names     = $this->libraryNames();
+        $processes = $this->processStatus();
+        $running   = $this->running($names);
+        $waitingBy = $this->waiting($names);
+        $waiting   = array_sum(array_column($waitingBy, 'count'));
+
+        $broken  = array_filter($processes, static fn (array $p): bool => $p['status'] === Status::Failed->value);
+        $stalled = array_filter($running, static fn (array $r): bool => $r['stalled'] || $r['quiet']);
+        $state   = $broken !== [] || $stalled !== [] ? 'attention' : ($running !== [] || $waiting > 0 ? 'working' : 'idle');
+
+        return [
+            'state'     => $state,
+            'summary'   => $this->summary($state, $running, $waiting, $broken, $stalled),
+            'processes' => $processes,
+            'running'   => $running,
+            'waiting'   => $waiting,
+            'waitingBy' => $waitingBy,
+            'recent'    => $this->recent($names),
+            'libraries' => $this->libraries(),
+        ];
+    }
+
+    /**
+     * @param list<array<string, mixed>>        $running
+     * @param array<array-key, array>           $broken
+     * @param array<array-key, array<string, mixed>> $stalled
+     */
+    private function summary(string $state, array $running, int $waiting, array $broken, array $stalled): string
+    {
+        if ($broken !== []) {
+            return lang('Admin.activity.summary.broken', [(string) (reset($broken)['name'] ?? '')]);
+        }
+
+        if ($stalled !== []) {
+            return lang('Admin.activity.summary.quiet', [(string) (reset($stalled)['label'] ?? '')]);
+        }
+
+        if ($state === 'idle') {
+            return lang('Admin.activity.summary.idle');
+        }
+
+        $first = $running[0] ?? null;
+        $head  = $first === null
+            ? lang('Admin.activity.summary.waitingOnly')
+            : lang('Admin.activity.summary.running', [$first['label'], (string) $first['progress']]);
+
+        return $waiting > 0 ? lang('Admin.activity.summary.more', [$head, (string) $waiting]) : $head;
+    }
+
+    /**
+     * @return list<array{name: string, detail: string, status: string}>
+     */
+    private function processStatus(): array
+    {
+        return array_map(static fn ($result): array => [
+            'name'   => $result->name,
+            'detail' => $result->detail,
+            'status' => $result->status->value,
+        ], $this->processes->run());
+    }
+
+    /**
+     * @param array<int, string> $names
+     *
+     * @return list<array{id: int, label: string, progress: int, runningFor: string, lastSign: string, quiet: bool, stalled: bool}>
+     */
+    private function running(array $names): array
+    {
+        $rows = $this->db->query(
+            'SELECT id, type, payload, progress,
+                    floor(extract(epoch FROM now() - coalesce(reserved_at, updated_at)))::int AS running_for,
+                    floor(extract(epoch FROM now() - coalesce(heartbeat_at, reserved_at, updated_at)))::int AS quiet_for
+             FROM ' . $this->db->prefixTable('jobs') . " WHERE status = 'running' ORDER BY id",
+        )->getResultArray();
+
+        return array_map(fn (array $row): array => [
+            'id'         => (int) $row['id'],
+            'label'      => $this->label($row['type'], $row['payload'], $names),
+            'progress'   => (int) $row['progress'],
+            'runningFor' => $this->duration((int) $row['running_for']),
+            'lastSign'   => $this->duration((int) $row['quiet_for']),
+            'quiet'      => (int) $row['quiet_for'] >= self::QUIET_AFTER,
+            'stalled'    => (int) $row['quiet_for'] >= $this->jobs->staleAfter,
+        ], $rows);
+    }
+
+    /**
+     * @param array<int, string> $names
+     *
+     * @return list<array{label: string, count: int}>
+     */
+    private function waiting(array $names): array
+    {
+        $rows = $this->db->query(
+            'SELECT type, payload, count(*) AS total FROM ' . $this->db->prefixTable('jobs')
+            . " WHERE status = 'queued' GROUP BY type, payload ORDER BY total DESC, type LIMIT 50",
+        )->getResultArray();
+
+        $by = [];
+
+        foreach ($rows as $row) {
+            $label      = $this->label($row['type'], $row['payload'], $names);
+            $by[$label] = ($by[$label] ?? 0) + (int) $row['total'];
+        }
+
+        arsort($by);
+        $out = [];
+
+        foreach ($by as $label => $count) {
+            $out[] = ['label' => (string) $label, 'count' => $count];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<int, string> $names
+     *
+     * @return list<array{id: int, label: string, status: string, ago: string, took: string, error: string}>
+     */
+    private function recent(array $names): array
+    {
+        $rows = $this->db->query(
+            'SELECT id, type, payload, status, error,
+                    floor(extract(epoch FROM now() - updated_at))::int AS ago,
+                    CASE WHEN reserved_at IS NULL THEN NULL
+                         ELSE floor(extract(epoch FROM updated_at - reserved_at))::int END AS took
+             FROM ' . $this->db->prefixTable('jobs')
+            . " WHERE status IN ('done', 'failed', 'cancelled') ORDER BY updated_at DESC, id DESC LIMIT " . self::RECENT,
+        )->getResultArray();
+
+        return array_map(fn (array $row): array => [
+            'id'     => (int) $row['id'],
+            'label'  => $this->label($row['type'], $row['payload'], $names),
+            'status' => $row['status'],
+            'ago'    => $this->duration((int) $row['ago']),
+            'took'   => $row['took'] === null ? '' : $this->duration(max(0, (int) $row['took'])),
+            'error'  => mb_strimwidth(trim((string) preg_replace('/\s+/', ' ', (string) $row['error'])), 0, 200, '…', 'UTF-8'),
+        ], $rows);
+    }
+
+    /**
+     * What each library holds and how far it has come: files known, read by
+     * FFprobe and recognized, waiting for a person, unreadable or gone.
+     *
+     * @return list<array{id: int, name: string, files: int, read: int, matched: int, review: int, errors: int, missing: int}>
+     */
+    private function libraries(): array
+    {
+        $rows = $this->db->query(
+            'SELECT l.id, l.name, count(f.id) AS files, count(f.probed_at) AS read,
+                    count(*) FILTER (WHERE f.match_status = \'matched\') AS matched,
+                    count(*) FILTER (WHERE f.match_status = \'review\') AS review,
+                    count(*) FILTER (WHERE f.status = \'error\') AS errors,
+                    count(*) FILTER (WHERE f.missing_since IS NOT NULL) AS missing
+             FROM ' . $this->db->prefixTable('libraries') . ' l
+             LEFT JOIN ' . $this->db->prefixTable('library_folders') . ' lf ON lf.library_id = l.id
+             LEFT JOIN ' . $this->db->prefixTable('media_files') . ' f ON f.library_folder_id = lf.id
+             GROUP BY l.id, l.name ORDER BY l.name',
+        )->getResultArray();
+
+        return array_map(static fn (array $row): array => [
+            'id'      => (int) $row['id'],
+            'name'    => (string) $row['name'],
+            'files'   => (int) $row['files'],
+            'read'    => (int) $row['read'],
+            'matched' => (int) $row['matched'],
+            'review'  => (int) $row['review'],
+            'errors'  => (int) $row['errors'],
+            'missing' => (int) $row['missing'],
+        ], $rows);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function libraryNames(): array
+    {
+        $names = [];
+
+        foreach ($this->db->query('SELECT id, name FROM ' . $this->db->prefixTable('libraries'))->getResultArray() as $row) {
+            $names[(int) $row['id']] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+
+    /**
+     * "Scanning a library" and the library it concerns, in the reader's language.
+     *
+     * @param array<int, string> $names
+     */
+    private function label(string $type, string $payload, array $names): string
+    {
+        $key  = 'Admin.activity.types.' . $type;
+        $text = lang($key);
+        $text = $text === $key ? $type : $text;
+        $data = json_decode($payload, true);
+        $id   = is_array($data) && is_int($data['library_id'] ?? null) ? $data['library_id'] : null;
+
+        return $id !== null && isset($names[$id]) ? $text . ' · ' . $names[$id] : $text;
+    }
+
+    private function duration(int $seconds): string
+    {
+        return match (true) {
+            $seconds < 60   => lang('Admin.activity.seconds', [(string) max(0, $seconds)]),
+            $seconds < 3600 => lang('Admin.activity.minutes', [(string) intdiv($seconds, 60)]),
+            default         => lang('Admin.activity.hours', [(string) intdiv($seconds, 3600), (string) intdiv($seconds % 3600, 60)]),
+        };
+    }
+}

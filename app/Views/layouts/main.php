@@ -56,6 +56,13 @@ $entries = [
                     <a class="btn btn-sm btn-quiet d-none d-md-inline-flex" href="/search"
                        aria-label="<?= esc(lang('App.nav.search'), 'attr') ?>"><?= icon('search') ?></a>
                 <?php endif ?>
+                <?php if ($hasNav && auth()->user()->inGroup('admin')): ?>
+                    <a class="pms-activity" href="/admin/jobs" data-activity-pill data-url="/admin/jobs/status" data-state="idle"
+                       title="<?= esc(lang('Admin.activity.open'), 'attr') ?>">
+                        <span class="pms-activity-dot" aria-hidden="true"></span>
+                        <span class="pms-activity-text" data-activity-text><?= esc(lang('Admin.activity.summary.idle')) ?></span>
+                    </a>
+                <?php endif ?>
                 <button type="button" class="btn btn-sm btn-quiet" data-theme-toggle
                         aria-label="<?= esc(lang('App.nav.theme'), 'attr') ?>"
                         title="<?= esc(lang('App.nav.theme'), 'attr') ?>"><?= icon('theme') ?></button>
