@@ -47,13 +47,17 @@
         <?php endforeach ?>
     </ul>
     <?php if ($pages > 1): ?>
-        <nav class="d-flex align-items-center gap-3 mt-3" aria-label="<?= esc(lang('Catalog.pages'), 'attr') ?>">
+        <nav class="d-flex align-items-center justify-content-between gap-3 mt-3" aria-label="<?= esc(lang('Catalog.pages'), 'attr') ?>">
             <?php if ($page > 1): ?>
-                <a href="/admin/review?page=<?= $page - 1 ?>"><?= esc(lang('Catalog.previous')) ?></a>
+                <a class="btn btn-quiet" rel="prev" href="/admin/review?page=<?= $page - 1 ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Catalog.previous')) ?></a>
+            <?php else: ?>
+                <span></span>
             <?php endif ?>
-            <span class="small"><?= esc(lang('Catalog.pageOf', [$page, $pages])) ?></span>
+            <span class="small text-body-secondary"><?= esc(lang('Catalog.pageOf', [$page, $pages])) ?></span>
             <?php if ($page < $pages): ?>
-                <a href="/admin/review?page=<?= $page + 1 ?>"><?= esc(lang('Catalog.next')) ?></a>
+                <a class="btn btn-quiet" rel="next" href="/admin/review?page=<?= $page + 1 ?>"><?= esc(lang('Catalog.next')) ?><span class="pms-flip d-inline-flex"><?= icon('chevron') ?></span></a>
+            <?php else: ?>
+                <span></span>
             <?php endif ?>
         </nav>
     <?php endif ?>
