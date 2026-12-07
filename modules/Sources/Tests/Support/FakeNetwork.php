@@ -34,13 +34,21 @@ final class FakeNetwork implements Resolver, Transport
         return $this->names[$host] ?? [];
     }
 
-    public function get(Target $target, string $ip, array $headers, int $maxBytes): TransportResponse
+    public function get(Target $target, string $ip, array $headers, int $maxBytes, ?string $sink = null): TransportResponse
     {
         $this->requests[] = ['url' => $target->url(), 'ip' => $ip, 'headers' => $headers];
         $page             = $this->pages[$target->host . $target->path] ?? new TransportResponse(404, ['content-type' => 'text/html'], 'not found');
 
         if (strlen($page->body) > $maxBytes) {
             throw new FetchException(FetchException::TOO_LARGE, 'The answer is larger than allowed.');
+        }
+
+        if ($sink !== null && $page->status >= 200 && $page->status < 300) {
+            $file = fopen($sink, 'xb');
+            fwrite($file, $page->body);
+            fclose($file);
+
+            return new TransportResponse($page->status, $page->headers, '');
         }
 
         return $page;
