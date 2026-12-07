@@ -122,7 +122,7 @@ Full rules: [EXTERNAL-SOURCES §3–§5 and §10](EXTERNAL-SOURCES.md#3-access-p
 - Disabled by default; enabling it and authorizing downloads need password confirmation and are audited.
 - All source traffic passes one fetcher with SSRF protection; private addresses are allowed only for administrator-configured AI endpoints.
 - External HTML and AI output are untrusted. Models get no tools; only schema-valid declarative rules are accepted; nothing generated is executed.
-- API keys and source credentials are encrypted with the installation key, write-only in the UI and never logged. Backups containing them must be protected.
+- API keys and source credentials are encrypted with the installation key (`encryption.key`), write-only in the UI and never logged. Implemented for AI provider keys (`KeyVault`): no listing returns a key, errors carry fixed texts, and a key sealed under another installation key reads as "not configured". Backups containing them must be protected.
 - No library data, watch history or TMDB content is sent to AI providers.
 - No circumvention of access controls, challenges or DRM.
 - Downloads require recorded authorization, go to a dedicated import root and never overwrite.

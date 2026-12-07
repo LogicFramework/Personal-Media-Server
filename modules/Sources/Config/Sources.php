@@ -24,6 +24,20 @@ class Sources extends BaseConfig
 
     public float $timeoutSeconds = 20.0;
 
+    /** Money AI requests may cost in a calendar month, in the providers' currency. Zero until the administrator sets it. */
+    public float $aiMonthlyBudget = 0.0;
+
+    public int $aiMonthlyRequests = 200;
+
+    public int $aiMonthlyTokens = 2_000_000;
+
+    public int $aiRequestsPerSourcePerDay = 10;
+
+    /** A request whose input would be larger is not sent. */
+    public int $aiMaxInputTokens = 30_000;
+
+    public int $aiMaxOutputTokens = 4_000;
+
     public function __construct()
     {
         parent::__construct();

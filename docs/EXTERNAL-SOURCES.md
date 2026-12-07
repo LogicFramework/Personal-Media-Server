@@ -1,6 +1,6 @@
 # External Media Sources (optional module)
 
-Status: **Design approved on 2026-12-04; implementation started on 2026-12-07 (T9.2 switch, T9.3 fetcher, T9.4 discovery chain, T9.5 rules done).** Disabled by default. Requirement IDs `EXT-*` are in [REQUIREMENTS §3.7](REQUIREMENTS.md#37-external-media-sources-optional). Statements marked **(validate)** are unproven.
+Status: **Design approved on 2026-12-04; implementation started on 2026-12-07 (T9.2 switch, T9.3 fetcher, T9.4 discovery chain, T9.5 rules, T9.6 AI providers done).** Disabled by default. Requirement IDs `EXT-*` are in [REQUIREMENTS §3.7](REQUIREMENTS.md#37-external-media-sources-optional). Statements marked **(validate)** are unproven.
 
 ## 1. Purpose and boundaries
 
@@ -141,6 +141,8 @@ One interface, `AiProvider`: send reduced input and a JSON schema, receive JSON 
 - The user supplies API keys. They are encrypted at rest, never displayed again or logged.
 - Structured-output support differs between providers; PMS validates the result itself either way. **(validate per provider)**
 - Model names and prices are configuration entered by the administrator, not hard-coded.
+- Cloud providers are reached only at their own host (`api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.deepseek.com`) over https; Ollama and compatible services use the address the administrator entered, which is the only place a private address is allowed. Gemini's key travels in a header so it cannot reach an access log.
+- Limits are the `Sources` settings (`aiMonthlyBudget` 0, `aiMonthlyRequests` 200, `aiMonthlyTokens` 2,000,000, `aiRequestsPerSourcePerDay` 10, `aiMaxInputTokens` 30,000, `aiMaxOutputTokens` 4,000), changed through `settings` like the playback limits.
 
 ### Limits and cost
 
