@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-07: Romanian texts for the job worker and scheduler commands (`modules/Jobs/Language/ro`), so every language file now has both languages.
 - 2026-12-06: Hardening from the review of the new code: TMDB answers and pictures are given up while they arrive once they are too large, and the artwork sweep deletes only files it named itself.
 - 2026-12-06: The web player keeps watch data (completes T6.5, ACT-01, ACT-04, ACT-05): it resumes where the profile stopped, reports the position while playing, on pause, seek and at the end, sends the last report in the same request that ends the session (`"release": true` on `/stream/{token}/progress`), and offers the next part or episode, with a countdown when the profile has autoplay and "Still watching?" after three automatic starts; N goes there. English and Romanian. Node tests of the player scripts (`node --test`, a new CI step; Node.js is used for tests only). Checked only in the built-in Chromium.
 - 2026-12-06: Browsers revalidate everything under `/assets/` (`Cache-Control: no-cache`, 304 when unchanged), so a deployment takes effect without clearing caches. Shared Nginx includes changed: reload Nginx.
