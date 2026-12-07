@@ -35,6 +35,9 @@ $tags = ['ok' => '', 'warning' => 'pms-tag-warning', 'failed' => 'pms-tag-warnin
                     · <?= esc(lang('Admin.activity.lastSign', [$job['lastSign']])) ?>
                 </span>
             </div>
+            <?php if ($job['doing'] !== ''): ?>
+                <p class="small mb-1"><?= esc($job['doing']) ?></p>
+            <?php endif ?>
             <progress class="pms-progress w-100" max="100" value="<?= $job['progress'] ?>"
                       aria-label="<?= esc($job['label'], 'attr') ?>"><?= $job['progress'] ?>%</progress>
             <span class="small"><?= $job['progress'] ?>%</span>

@@ -34,6 +34,20 @@ final class ActivityTest extends AdminTestCase
         $this->assertContains($this->films->name, array_column($activity['libraries'], 'name'));
     }
 
+    public function testSaysWhatARunningJobIsDoing(): void
+    {
+        $queue = service('jobQueue');
+        $queue->push('scan_library', ['library_id' => $this->films->id, 'kind' => 'full', 'accept_empty' => false]);
+        $job = $queue->reserve();
+        $queue->heartbeat($job, 30, 'reading|340|1017');
+
+        $this->assertSame(lang('Admin.activity.notes.reading', ['340', '1017']), service('activity')->snapshot()['running'][0]['doing']);
+
+        $queue->heartbeat($job, 30, 'a note from a newer version|1');
+
+        $this->assertSame('', service('activity')->snapshot()['running'][0]['doing']);
+    }
+
     public function testAJobThatStoppedReportingIsCalledQuiet(): void
     {
         $queue = service('jobQueue');

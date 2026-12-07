@@ -32,7 +32,7 @@ class Activity
      *     state: string,
      *     summary: string,
      *     processes: list<array{name: string, detail: string, status: string}>,
-     *     running: list<array{id: int, label: string, progress: int, runningFor: string, lastSign: string, quiet: bool, stalled: bool}>,
+     *     running: list<array{id: int, label: string, progress: int, runningFor: string, lastSign: string, doing: string, quiet: bool, stalled: bool}>,
      *     waiting: int,
      *     waitingBy: list<array{label: string, count: int}>,
      *     recent: list<array{id: int, label: string, status: string, ago: string, took: string, error: string}>,
@@ -105,12 +105,12 @@ class Activity
     /**
      * @param array<int, string> $names
      *
-     * @return list<array{id: int, label: string, progress: int, runningFor: string, lastSign: string, quiet: bool, stalled: bool}>
+     * @return list<array{id: int, label: string, progress: int, runningFor: string, lastSign: string, doing: string, quiet: bool, stalled: bool}>
      */
     private function running(array $names): array
     {
         $rows = $this->db->query(
-            'SELECT id, type, payload, progress,
+            'SELECT id, type, payload, progress, note,
                     floor(extract(epoch FROM now() - coalesce(reserved_at, updated_at)))::int AS running_for,
                     floor(extract(epoch FROM now() - coalesce(heartbeat_at, reserved_at, updated_at)))::int AS quiet_for
              FROM ' . $this->db->prefixTable('jobs') . " WHERE status = 'running' ORDER BY id",
@@ -122,6 +122,7 @@ class Activity
             'progress'   => (int) $row['progress'],
             'runningFor' => $this->duration((int) $row['running_for']),
             'lastSign'   => $this->duration((int) $row['quiet_for']),
+            'doing'      => $this->doing((string) $row['note']),
             'quiet'      => (int) $row['quiet_for'] >= self::QUIET_AFTER,
             'stalled'    => (int) $row['quiet_for'] >= $this->jobs->staleAfter,
         ], $rows);
@@ -242,6 +243,18 @@ class Activity
         $id   = is_array($data) && is_int($data['library_id'] ?? null) ? $data['library_id'] : null;
 
         return $id !== null && isset($names[$id]) ? $text . ' · ' . $names[$id] : $text;
+    }
+
+    /**
+     * "reading|340|1017" as a sentence; a note this version does not know says nothing.
+     */
+    private function doing(string $note): string
+    {
+        $parts = explode('|', $note);
+        $key   = 'Admin.activity.notes.' . array_shift($parts);
+        $text  = lang($key, array_slice($parts, 0, 2));
+
+        return $note === '' || $text === $key ? '' : $text;
     }
 
     private function duration(int $seconds): string
