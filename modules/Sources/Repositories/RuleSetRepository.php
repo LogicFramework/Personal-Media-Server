@@ -57,9 +57,11 @@ final class RuleSetRepository extends Repository
      * Makes a validated candidate, or an earlier version, the active rule set. The one
      * it replaces is retired.
      *
+     * @param int|null $adminId null for an automatic activation the administrator enabled for the source (Q-20)
+     *
      * @throws \RuntimeException when the rule set is unknown or was rejected by validation
      */
-    public function activate(int $ruleSetId, int $adminId): void
+    public function activate(int $ruleSetId, ?int $adminId): void
     {
         $this->transaction(function () use ($ruleSetId, $adminId): void {
             $set = $this->find($ruleSetId);
@@ -109,6 +111,12 @@ final class RuleSetRepository extends Repository
     public function degrade(int $ruleSetId): void
     {
         $this->execute('UPDATE ' . $this->table('extraction_rule_sets') . " SET status = 'degraded' WHERE id = ? AND status = 'active'", [$ruleSetId]);
+    }
+
+    /** Whether a validated candidate of the page type already waits for an administrator. */
+    public function hasCandidate(int $sourceId, string $pageType): bool
+    {
+        return $this->row('SELECT 1 AS found FROM ' . $this->table('extraction_rule_sets') . " WHERE source_id = ? AND page_type = ? AND status = 'candidate'", [$sourceId, $pageType]) !== null;
     }
 
     public function reject(int $ruleSetId): void

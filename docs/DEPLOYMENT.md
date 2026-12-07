@@ -223,7 +223,7 @@ open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
 
 ## Optional external sources module (skeleton and fetcher only)
 
-- Switched on only by `sources.enabled=true` in `.env` (in Docker `sources_enabled`); without it the module has no routes, jobs or requests. No extra service is required. It adds a second `jobs:work` process for its own queue.
+- Switched on only by `sources.enabled=true` in `.env` (in Docker `sources_enabled`); without it the module has no routes, jobs or requests. No extra service is required. It adds a second `jobs:work` process for its own queue: `php spark jobs:work --queue sources` (run it only while the module is on).
 - Needs outbound HTTPS to the configured sources and AI provider.
 - Downloads need a separate writable import root with its own Nginx internal location and a quota. Existing media roots stay read-only.
 - A local Ollama instance, if used, is installed and run separately.
