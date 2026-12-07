@@ -65,9 +65,30 @@ final class AiGate
             throw $e;
         }
 
-        $this->usage->record($providerId, $sourceId, $purpose, true, $response->inputTokens, $response->outputTokens, $this->cost($provider, $response->inputTokens, $response->outputTokens), null);
+        $id = $this->usage->record($providerId, $sourceId, $purpose, true, $response->inputTokens, $response->outputTokens, $this->cost($provider, $response->inputTokens, $response->outputTokens), null);
 
-        return $response;
+        return $response->withRequestId($id);
+    }
+
+    /**
+     * What a request would use at most, for the administrator to see before "analyse now".
+     *
+     * @return array{inputTokens: int, maxOutputTokens: int, maxCost: float, currency: string}
+     *
+     * @throws AiException when the provider is missing
+     */
+    public function estimate(int $providerId, AiRequest $request): array
+    {
+        $provider = $this->providers->find($providerId);
+
+        if ($provider === null) {
+            throw new AiException(AiException::NOT_CONFIGURED, 'The provider is missing.');
+        }
+
+        $input  = $request->estimatedInputTokens();
+        $output = min($request->maxOutputTokens, $this->limits->maxOutputTokens);
+
+        return ['inputTokens' => $input, 'maxOutputTokens' => $output, 'maxCost' => $this->cost($provider, $input, $output), 'currency' => (string) $provider['currency']];
     }
 
     /**
