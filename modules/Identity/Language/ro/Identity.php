@@ -35,6 +35,9 @@ return [
             'star'   => 'Stea',
         ],
         'language' => 'Limba interfeței',
+        'subtitleLanguage'       => 'Limba subtitrărilor',
+        'noSubtitleLanguage'     => 'Fără preferință',
+        'subtitleLanguageHelp'   => 'Playerul caută subtitrări în această limbă când un fișier nu are.',
         'locales'  => [
             'en' => 'English',
             'ro' => 'Română',
@@ -95,6 +98,7 @@ return [
         'profileNameTaken'     => 'Ai deja un profil cu acest nume.',
         'avatar'               => 'Alege unul dintre avataruri.',
         'locale'               => 'Alege una dintre limbile disponibile.',
+        'subtitleLanguage' => 'Alege una dintre limbile de subtitrare disponibile.',
         'pinFormat'            => 'Un PIN are între 4 și 8 cifre.',
         'pinRequired'          => 'Profilul cere PIN-ul lui sau parola contului.',
         'invalidPin'           => 'PIN greșit. Încercări rămase până la blocare: {0}.',

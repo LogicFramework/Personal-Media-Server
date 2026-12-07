@@ -40,6 +40,7 @@ class ProfileController extends BaseController
                 'pin'    => $this->field('pin'),
                 // A form without a language keeps the one the page was shown in.
                 'locale' => $this->field('locale') ?: $this->request->getLocale(),
+                'preferred_subtitle_lang' => $this->field('preferred_subtitle_lang'),
             ]);
         } catch (IdentityException $e) {
             return $this->back('/profiles/new', $e);
@@ -93,6 +94,9 @@ class ProfileController extends BaseController
         if ($this->field('locale') !== '') {
             $input['locale'] = $this->field('locale');
         }
+
+        // The select is always sent; its empty choice means no preference.
+        $input['preferred_subtitle_lang'] = $this->field('preferred_subtitle_lang');
 
         // An empty PIN field keeps the current PIN; removing it is an explicit choice.
         if ($this->field('remove_pin') === '1') {
@@ -152,6 +156,7 @@ class ProfileController extends BaseController
             'profile' => $profile,
             'avatars' => config(Identity::class)->avatars,
             'locales' => config(App::class)->supportedLocales,
+            'subtitleLanguages' => config(Identity::class)->subtitleLanguages,
         ]);
     }
 
@@ -161,6 +166,7 @@ class ProfileController extends BaseController
             ->with('error', $e->getMessage())
             ->with('old_name', mb_substr($this->field('name'), 0, 30))
             ->with('old_avatar', $this->field('avatar'))
-            ->with('old_locale', $this->field('locale'));
+            ->with('old_locale', $this->field('locale'))
+            ->with('old_subtitle_lang', $this->field('preferred_subtitle_lang'));
     }
 }

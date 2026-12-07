@@ -283,6 +283,20 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         // Another track needs another session.
         playback.open();
     });
+    // A subtitle found on the internet: the open session can already deliver it.
+    root.addEventListener('pms:subtitle-added', ({ detail }) => {
+        const session = playback.session;
+
+        if (!session || session.subtitles.some((t) => t.id === detail.id)) {
+            return;
+        }
+
+        const base = session.url.replace(/\/(file|hls\/[^/]*)$/, '');
+        session.subtitles.push({ ...detail, url: `${base}/subtitles/${detail.id}.vtt`, selected: false });
+        renderTracks();
+        chooseSubtitle(detail.id);
+    });
+
     subtitleMenu.addEventListener('change', () => {
         chooseSubtitle(subtitleMenu.value === '' ? null : Number(subtitleMenu.value));
     });

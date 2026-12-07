@@ -41,12 +41,20 @@ final class ConvertSubtitleJob implements JobHandler
 
         $config   = config(Pms::class);
         $paths    = new MediaPathResolver($config->mediaRoots);
-        $external = $subtitle['source'] === 'external';
-        // Both kinds of path are relative to the library folder.
-        $name     = $external ? $subtitle['relative_path'] : $file['relative_path'];
-        $source   = $paths->resolve($file['root_key'], ltrim($file['folder_path'] . '/' . $name, '/'));
+        $external = $subtitle['source'] !== 'embedded';
 
-        if (! $source instanceof MediaFile) {
+        if ($subtitle['source'] === 'downloaded') {
+            // Kept in the application's own storage, named by a hash: no media root is involved.
+            $stored = $config->subtitleStore() . '/' . $subtitle['relative_path'];
+            $path   = preg_match('#^[0-9a-f]{2}/[0-9a-f]{64}\.(srt|vtt|ass|ssa)$#D', (string) $subtitle['relative_path']) === 1 && is_file($stored) ? $stored : null;
+        } else {
+            // Both kinds of path are relative to the library folder.
+            $name   = $external ? $subtitle['relative_path'] : $file['relative_path'];
+            $source = $paths->resolve($file['root_key'], ltrim($file['folder_path'] . '/' . $name, '/'));
+            $path   = $source instanceof MediaFile ? $source->absolutePath : null;
+        }
+
+        if ($path === null) {
             $details->setSubtitleCache($id, 'failed');
 
             throw new PermanentJobFailure('The subtitle source is not available.');
@@ -64,8 +72,8 @@ final class ConvertSubtitleJob implements JobHandler
 
         try {
             $result = $external
-                ? $converter->convertFile($source->absolutePath, $subtitle['language'])
-                : $converter->extractTrack($source->absolutePath, (int) $subtitle['stream_index'], $subtitle['language']);
+                ? $converter->convertFile($path, $subtitle['language'])
+                : $converter->extractTrack($path, (int) $subtitle['stream_index'], $subtitle['language']);
         } catch (SubtitleException $e) {
             $details->setSubtitleCache($id, 'failed');
 

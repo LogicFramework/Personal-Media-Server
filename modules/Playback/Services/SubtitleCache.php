@@ -35,7 +35,7 @@ class SubtitleCache
             return false;
         }
 
-        return $subtitle['source'] === 'external'
+        return $subtitle['source'] !== 'embedded'
             ? SubtitleConverter::acceptsFile((string) $subtitle['relative_path'])
             : SubtitleConverter::acceptsStream($videoPath, (string) $subtitle['format']);
     }

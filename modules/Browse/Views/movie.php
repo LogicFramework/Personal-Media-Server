@@ -62,7 +62,7 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
 
     <section class="pms-panel mt-3">
         <h2 class="h5"><?= esc(lang('Browse.title.versions')) ?></h2>
-        <?= view('Modules\Browse\Views\files', ['files' => $files, 'correct' => $correct, 'playable' => $enabled], ['saveData' => false]) ?>
+        <?= view('Modules\Browse\Views\files', ['files' => $files, 'correct' => $correct, 'playable' => $enabled, 'autoSubtitles' => true], ['saveData' => false]) ?>
     </section>
 </article>
 <?= $this->endSection() ?>

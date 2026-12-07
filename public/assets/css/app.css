@@ -1173,3 +1173,10 @@ summary {
     block-size: .75rem;
     accent-color: var(--pms-accent);
 }
+
+.pms-finder-panel {
+    margin-block-start: .5rem;
+    padding: .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+}

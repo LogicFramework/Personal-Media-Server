@@ -16,6 +16,7 @@ flowchart LR
   W[jobs worker · spark] --> DB
   S[stream supervisor · spark] --> DB
   W --> T[TMDB API]
+  W --> U[SubDL API]
   W --> G[FFprobe · GuessIt]
   S --> F[FFmpeg]
   F --> K[(HLS / subtitle cache)]
@@ -52,6 +53,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Library, Catalog |
 | `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, title pages, search, My List, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
+| `Subtitles` | Subtitle search and download from the internet: provider adapters (`SubtitleProvider`), the `search_subtitles` and `download_subtitle` jobs, cached results, storage of downloaded files, the "Find subtitles" panel. The player and the title pages include its view `finder`; no PHP class of it is used outside the module | Identity, Jobs, Library, Catalog, Playback |
 | `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
 | `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
 
@@ -111,6 +113,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | Nginx | stable | BSD-2-Clause | |
 | util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. Terms read 2026-12-05 (§4). |
+| SubDL API | v1 | SubDL Terms of Service (2026-09-06) | Free API key, used by the operator of the server for the server's own users, or one key per user: allowed. A free key must not power a shared commercial service. No scraping, no bypassing limits. Terms read 2026-12-07 (§APIs, automation, and scraping). Subtitle files carry the rights of their authors; PMS keeps them for the household only. |
 | Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
 | aaPanel | current | Custom aaPanel license | Own use permitted; modified panel source may not be published. PMS does not modify or bundle it. |
 | Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |
@@ -139,6 +142,26 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-14 | AI only writes declarative extraction rules, interpreted by PMS | Reusable, auditable, no code execution, few AI calls | AI extracting every page; generated scraper code | X3, X4 |
 | ADR-15 | One guarded fetcher for all source traffic | Single place for SSRF and access policy | Per-adapter HTTP clients | X1 |
 | ADR-16 | Downloads go only to a dedicated import root | Keeps original media read-only | Writing into library folders | accepted (Q-16) |
+| ADR-17 | Subtitles from the internet come from SubDL's official API, behind a `SubtitleProvider` interface; OpenSubtitles is not used for now | See [ADR-17](#adr-17-subtitle-providers) | OpenSubtitles.com, Podnapisi, Addic7ed, scraping | **validate** with a real key |
+
+### ADR-17: subtitle providers
+
+Research of 2026-12-07 against the providers' own pages (read in a browser; the sites refuse automated fetches). Requirement: a legitimate, documented API that a self-hosted, open-source application may use without secrets in its repository (SECURITY, Secrets) and without scraping (rule 9 of CLAUDE.md).
+
+| Service | Verdict | Why |
+|---|---|---|
+| **SubDL** (`api.subdl.com`) | **Used** | Official REST API with a free key from the user's own account (2,000 requests a day); the terms of 2026-09-06 allow an application to use "the operator's own key for this server" or "each user bringing their own key" and forbid only a shared key behind a commercial service, pooling keys and bypassing limits. Search by TMDB id, name, season, episode, year and language; the download is an anonymous ZIP file from `dl.subdl.com` (300 downloads a day per address without a paid plan). It has no search by file hash. |
+| **OpenSubtitles.com** | Not now | Official REST API, but its documentation and terms for integrators (2026-10-13) require **one API key per application, held by its developer** ("if you develop an application requiring users to create their own API key, we will ban its access"), a login of every user with their own account for more than 5 downloads a day per address, and a visible credit. A key cannot be kept out of a public repository and still be shared, and a per-user login would need passwords of a third party stored. It remains the best candidate if a later decision accepts a user-held OpenSubtitles login; the adapter interface leaves room (it would also add search by file hash). |
+| Podnapisi, Addic7ed, Subscene-like sites | Rejected | No public API with terms for applications; using them would mean scraping pages, which CLAUDE.md rule 9 forbids. |
+
+Consequences:
+
+- Only the CLI worker talks to a provider (`search_subtitles`, `download_subtitle` jobs). PHP-FPM reads and writes the database and queues jobs; it makes no outbound request.
+- The key is the server setting `pms.subdlApiKey` in `.env`, never in the repository, never in a log or a URL that is logged. Without it the feature is off and says so.
+- SSRF guard: the HTTP client only accepts `https://api.subdl.com` and `https://dl.subdl.com`, no redirect, no port or user information; the download address is built from a path that must match `/subtitle/<id>.zip`. A client never sends a URL: it sends the id of a result of an earlier search of that file.
+- Downloaded files are untrusted text: a size limit at the transfer, in the ZIP reader and in the store, a ZIP reader that never writes and uses no entry name as a path, only `srt`, `vtt`, `ass`, `ssa`, decoding and cleaning by the existing converter, and WebVTT output that the browser only displays as cues.
+- Subtitles belong to the household copy of the server: they are kept in the application's storage, are not shared with other servers, and a file is only downloaded after someone chose it (no prefetching of a library).
+- Not verified: live answers of SubDL with a valid key (field names `language`/`lang`, wording of its error for an unknown title, its language codes beyond `BR_PT`) **(validate)**.
 
 ## 7. Technical risks
 
