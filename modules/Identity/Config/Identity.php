@@ -17,6 +17,12 @@ class Identity extends BaseConfig
     /** Signed out this long after sign-in, however active. */
     public int $sessionAbsoluteSeconds = 2_592_000;
 
+    /**
+     * Sessions of an account started at or before this moment are over. Set per
+     * account (setting context "user:<id>") when an administrator ends them.
+     */
+    public int $sessionsRevokedAt = 0;
+
     /** A protected profile asks for its PIN again after this much inactivity. */
     public int $profileIdleSeconds = 1800;
 

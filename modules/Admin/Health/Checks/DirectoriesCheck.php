@@ -8,6 +8,7 @@ use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\HealthCheck;
 use Modules\Admin\Health\PhpRuntime;
+use Modules\Admin\Health\Text;
 use Modules\Library\Support\MediaRoots;
 
 /**
@@ -30,9 +31,9 @@ final class DirectoriesCheck implements HealthCheck
     ) {
     }
 
-    public function label(): string
+    public function label(): Text
     {
-        return lang('Admin.doctor.directories.label');
+        return Text::of('Admin.doctor.directories.label');
     }
 
     public function run(): array
@@ -41,37 +42,37 @@ final class DirectoriesCheck implements HealthCheck
 
         // Root may write almost anywhere, which says nothing about the web and worker users.
         if ($this->php->userId() === 0) {
-            $results[] = CheckResult::warning(lang('Admin.doctor.directories.account'), lang('Admin.doctor.directories.root'));
+            $results[] = CheckResult::warning(Text::of('Admin.doctor.directories.account'), Text::of('Admin.doctor.directories.root'));
         }
 
         foreach (self::WRITABLE_SUBDIRECTORIES as $directory) {
             $results[] = $this->directory('writable/' . $directory, rtrim($this->writablePath, '/\\') . '/' . $directory);
         }
 
-        $cache     = lang('Admin.doctor.directories.cache');
+        $cache     = Text::of('Admin.doctor.directories.cache');
         $results[] = $this->cachePath === ''
-            ? CheckResult::failed($cache, lang('Admin.doctor.directories.noCache'))
+            ? CheckResult::failed($cache, Text::of('Admin.doctor.directories.noCache'))
             : $this->directory($cache, $this->cachePath);
 
         return $results;
     }
 
-    private function directory(string $name, string $path): CheckResult
+    private function directory(Text|string $name, string $path): CheckResult
     {
         if (! $this->files->isDirectory($path)) {
-            return CheckResult::failed($name, lang('Admin.doctor.noDirectory', [$path]));
+            return CheckResult::failed($name, Text::of('Admin.doctor.noDirectory', [$path]));
         }
 
         $real = $this->files->realPath($path) ?? $path;
 
         foreach ($this->mediaPaths as $media) {
             if (MediaRoots::isInside($real, $this->files->realPath($media) ?? $media)) {
-                return CheckResult::failed($name, lang('Admin.doctor.directories.insideMedia', [$path]));
+                return CheckResult::failed($name, Text::of('Admin.doctor.directories.insideMedia', [$path]));
             }
         }
 
         return $this->files->isWritable($path)
             ? CheckResult::ok($name, $path)
-            : CheckResult::failed($name, lang('Admin.doctor.directories.notWritable', [$path]));
+            : CheckResult::failed($name, Text::of('Admin.doctor.directories.notWritable', [$path]));
     }
 }

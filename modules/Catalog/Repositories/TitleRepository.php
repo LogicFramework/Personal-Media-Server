@@ -81,20 +81,118 @@ class TitleRepository
     public function insert(int $libraryId, TitleKind $kind, string $key, string $name, ?int $year): int
     {
         return (int) $this->row(
-            'INSERT INTO ' . $this->table('titles') . ' (kind, library_id, match_key, name, sort_name, search_name, year)
-             VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
-            [$kind->value, $libraryId, $key, $name, $key, $key, $year],
+            'INSERT INTO ' . $this->table('titles') . ' (kind, library_id, match_key, name, recognized_name,
+                 sort_name, search_name, year)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            [$kind->value, $libraryId, $key, $name, $name, $key, $key, $year],
         )['id'];
     }
 
+    /** A new identity. A name a person wrote stays the one shown (REC-07). */
     public function rename(int $id, string $key, string $name, ?int $year): void
     {
+        $kept = "jsonb_exists(locked_fields, 'name')";
         $this->execute(
-            'UPDATE ' . $this->table('titles') . ' SET match_key = ?, name = ?, sort_name = ?, search_name = ?, year = ?,
-                 updated_at = now()
-             WHERE id = ?',
-            [$key, $name, $key, $key, $year, $id],
+            'UPDATE ' . $this->table('titles') . " SET match_key = ?, recognized_name = ?,
+                 name = CASE WHEN {$kept} THEN name ELSE ? END,
+                 sort_name = CASE WHEN {$kept} THEN sort_name ELSE ? END,
+                 search_name = CASE WHEN {$kept} THEN search_name ELSE ? END,
+                 year = ?, updated_at = now()
+             WHERE id = ?",
+            [$key, $name, $name, $key, $key, $year, $id],
         );
+    }
+
+    /**
+     * @return list<Title> The movies or shows of a library shown under this name.
+     */
+    public function shownAs(int $libraryId, TitleKind $kind, string $key): array
+    {
+        return $this->titles(
+            'SELECT * FROM ' . $this->table('titles') . ' WHERE library_id = ? AND kind = ? AND search_name = ? ORDER BY id',
+            [$libraryId, $kind->value, $key],
+        );
+    }
+
+    /** The movie or show of a library that is this record. */
+    public function ofRecord(int $libraryId, TitleKind $kind, int $tmdbId, int $exceptId): ?Title
+    {
+        $row = $this->row(
+            'SELECT * FROM ' . $this->table('titles') . ' WHERE library_id = ? AND kind = ? AND tmdb_id = ? AND id <> ?',
+            [$libraryId, $kind->value, $tmdbId, $exceptId],
+        );
+
+        return $row === null ? null : Title::fromRow($row);
+    }
+
+    /**
+     * A person's decision about the record of a movie or show.
+     *
+     * @param string|null $status null to leave it as it is
+     */
+    public function decideRecord(int $id, ?int $tmdbId, bool $locked, ?string $status = null): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . ' SET tmdb_id = ?, match_locked = ?,
+                 metadata_status = COALESCE(?, metadata_status), updated_at = now()
+             WHERE id = ?',
+            [$tmdbId, $locked ? 'true' : 'false', $status, $id],
+        );
+    }
+
+    /** Forgets what a person wrote, in a title and everything below it. */
+    public function unlockFields(int $id): void
+    {
+        $titles = $this->table('titles');
+        $this->execute(
+            "WITH RECURSIVE tree AS (
+                 SELECT id FROM {$titles} WHERE id = ?
+                 UNION ALL SELECT c.id FROM {$titles} AS c JOIN tree ON c.parent_id = tree.id
+             )
+             UPDATE {$titles} SET locked_fields = '[]'::jsonb, updated_at = now() WHERE id IN (SELECT id FROM tree)",
+            [$id],
+        );
+    }
+
+    /**
+     * Writes what a person typed and keeps it from automation.
+     *
+     * @param array<string, string|null> $values by column: name with sort_name and search_name, overview
+     * @param list<string>               $fields to add to the locked ones
+     */
+    public function correct(int $id, array $values, array $fields): void
+    {
+        $set = implode(', ', array_map(static fn (string $column): string => "{$column} = ?", array_keys($values)));
+        $row = $this->row('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ? FOR UPDATE', [$id]);
+
+        if ($row === null) {
+            return;
+        }
+
+        $locked = json_decode((string) $row['locked_fields'], true);
+        $locked = array_values(array_unique([...(is_array($locked) ? $locked : []), ...$fields]));
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . " SET {$set}, locked_fields = ?::jsonb, updated_at = now() WHERE id = ?",
+            [...array_values($values), json_encode($locked, JSON_THROW_ON_ERROR), $id],
+        );
+    }
+
+    public function unlinkFile(int $fileId): void
+    {
+        $this->execute('DELETE FROM ' . $this->table('title_files') . ' WHERE media_file_id = ?', [$fileId]);
+    }
+
+    /** Makes the files of one title play another instead. Call inside a transaction. */
+    public function moveFiles(int $fromId, int $toId): void
+    {
+        $table = $this->table('title_files');
+        $this->execute(
+            "INSERT INTO {$table} (title_id, media_file_id, part_number, version_label)
+             SELECT ?, media_file_id, part_number, version_label FROM {$table} WHERE title_id = ?
+             ON CONFLICT (title_id, media_file_id) DO NOTHING",
+            [$toId, $fromId],
+        );
+        $this->execute("DELETE FROM {$table} WHERE title_id = ?", [$fromId]);
     }
 
     public function setYear(int $id, int $year): void
@@ -131,9 +229,9 @@ class TitleRepository
 
         if ($found === null) {
             return (int) $this->row(
-                "INSERT INTO {$titles} (kind, parent_id, name, sort_name, search_name, season_number, episode_number)
-                 VALUES ('episode', ?, ?, ?, ?, ?, ?) RETURNING id",
-                [$seasonId, $name, $key, $key, $season, $number],
+                "INSERT INTO {$titles} (kind, parent_id, name, recognized_name, sort_name, search_name, season_number, episode_number)
+                 VALUES ('episode', ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                [$seasonId, $name, $name, $key, $key, $season, $number],
             )['id'];
         }
 
@@ -141,8 +239,8 @@ class TitleRepository
 
         if ($episode->name === '' && $name !== '' && ! $episode->matchLocked) {
             $this->execute(
-                "UPDATE {$titles} SET name = ?, sort_name = ?, search_name = ?, updated_at = now() WHERE id = ?",
-                [$name, $key, $key, $episode->id],
+                "UPDATE {$titles} SET name = ?, recognized_name = ?, sort_name = ?, search_name = ?, updated_at = now() WHERE id = ?",
+                [$name, $name, $key, $key, $episode->id],
             );
         }
 
@@ -185,43 +283,6 @@ class TitleRepository
     }
 
     /**
-     * Movies or shows of the given libraries that have at least one file, by name.
-     *
-     * @param list<int> $libraryIds
-     *
-     * @return list<Title>
-     */
-    public function page(TitleKind $kind, array $libraryIds, int $limit, int $offset): array
-    {
-        if ($libraryIds === []) {
-            return [];
-        }
-
-        return $this->titles(
-            'SELECT t.* FROM ' . $this->table('titles') . ' AS t
-             WHERE t.kind = ? AND t.library_id IN ? AND ' . $this->playable($kind) . '
-             ORDER BY t.sort_name, t.year, t.id LIMIT ? OFFSET ?',
-            [$kind->value, $libraryIds, $limit, $offset],
-        );
-    }
-
-    /**
-     * @param list<int> $libraryIds
-     */
-    public function count(TitleKind $kind, array $libraryIds): int
-    {
-        if ($libraryIds === []) {
-            return 0;
-        }
-
-        return (int) $this->row(
-            'SELECT count(*) AS n FROM ' . $this->table('titles') . ' AS t
-             WHERE t.kind = ? AND t.library_id IN ? AND ' . $this->playable($kind),
-            [$kind->value, $libraryIds],
-        )['n'];
-    }
-
-    /**
      * @return list<Title> The episodes of a show that have a file, in viewing order, specials last.
      */
     public function episodesWithFiles(int $showId): array
@@ -260,18 +321,183 @@ class TitleRepository
         ], $rows);
     }
 
-    /** SQL telling whether the movie or show "t" has a file. */
-    private function playable(TitleKind $kind): string
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return array<int, array{Title, Title}> each title found with the movie or show it belongs to, by id
+     */
+    public function withTop(array $titleIds): array
     {
-        $files  = $this->table('title_files');
         $titles = $this->table('titles');
+        $rows   = [];
 
-        return $kind === TitleKind::Movie
-            ? "EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = t.id)"
-            : "EXISTS (SELECT 1 FROM {$titles} AS s
-                   JOIN {$titles} AS e ON e.parent_id = s.id
-                   JOIN {$files} AS f ON f.title_id = e.id
-                   WHERE s.parent_id = t.id)";
+        foreach (array_chunk($titleIds, 1000) as $chunk) {
+            array_push($rows, ...$this->rows(
+                "SELECT t.*, COALESCE(g.id, p.id, t.id) AS top_id FROM {$titles} AS t
+                 LEFT JOIN {$titles} AS p ON p.id = t.parent_id
+                 LEFT JOIN {$titles} AS g ON g.id = p.parent_id
+                 WHERE t.id IN ?",
+                [$chunk],
+            ));
+        }
+
+        $tops = [];
+
+        foreach (array_chunk(array_values(array_unique(array_column($rows, 'top_id'))), 1000) as $chunk) {
+            foreach ($this->titles("SELECT * FROM {$titles} WHERE id IN ?", [$chunk]) as $top) {
+                $tops[$top->id] = $top;
+            }
+        }
+
+        $found = [];
+
+        foreach ($rows as $row) {
+            $found[(int) $row['id']] = [Title::fromRow($row), $tops[(int) $row['top_id']]];
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<int> $showIds
+     *
+     * @return array<int, list<Title>> the episodes of each show, by show id
+     */
+    public function episodes(array $showIds): array
+    {
+        if ($showIds === []) {
+            return [];
+        }
+
+        $titles = $this->table('titles');
+        $rows   = $this->rows(
+            "SELECT e.*, s.parent_id AS show_id FROM {$titles} AS s
+             JOIN {$titles} AS e ON e.parent_id = s.id
+             WHERE s.kind = 'season' AND s.parent_id IN ?
+             ORDER BY e.season_number, e.episode_number",
+            [$showIds],
+        );
+        $found = [];
+
+        foreach ($rows as $row) {
+            $found[(int) $row['show_id']][] = Title::fromRow($row);
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return array<int, array{top: int, kind: TitleKind}> by title id
+     */
+    public function places(array $titleIds): array
+    {
+        $titles = $this->table('titles');
+        $found  = [];
+
+        foreach (array_chunk($titleIds, 5000) as $chunk) {
+            foreach (
+                $this->rows(
+                    "SELECT t.id, t.kind, COALESCE(g.id, p.id, t.id) AS top_id FROM {$titles} AS t
+                 LEFT JOIN {$titles} AS p ON p.id = t.parent_id
+                 LEFT JOIN {$titles} AS g ON g.id = p.parent_id
+                 WHERE t.id IN ?",
+                    [$chunk],
+                ) as $row
+            ) {
+                $found[(int) $row['id']] = ['top' => (int) $row['top_id'], 'kind' => TitleKind::from($row['kind'])];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<int> $showIds
+     *
+     * @return list<array{id: int, show: int, season: int, episode: int, filed: bool}>
+     */
+    public function outline(array $showIds): array
+    {
+        if ($showIds === []) {
+            return [];
+        }
+
+        $titles = $this->table('titles');
+        $files  = $this->table('title_files');
+
+        return array_map(static fn (array $row): array => [
+            'id'      => (int) $row['id'],
+            'show'    => (int) $row['show_id'],
+            'season'  => (int) $row['season_number'],
+            'episode' => (int) $row['episode_number'],
+            'filed'   => (int) $row['filed'] === 1,
+        ], $this->rows(
+            "SELECT e.id, s.parent_id AS show_id, e.season_number, e.episode_number,
+                    (EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = e.id))::int AS filed
+             FROM {$titles} AS s
+             JOIN {$titles} AS e ON e.parent_id = s.id
+             WHERE s.kind = 'season' AND s.parent_id IN ?",
+            [$showIds],
+        ));
+    }
+
+    public function hasFiles(int $topId): bool
+    {
+        $titles = $this->table('titles');
+        $files  = $this->table('title_files');
+
+        return $this->row(
+            "SELECT 1 AS found FROM {$files} AS f
+             JOIN {$titles} AS t ON t.id = f.title_id
+             LEFT JOIN {$titles} AS p ON p.id = t.parent_id
+             WHERE t.id = ? OR p.parent_id = ? LIMIT 1",
+            [$topId, $topId],
+        ) !== null;
+    }
+
+    /**
+     * @return array<int, int> season title id by season number
+     */
+    public function seasonIds(int $showId): array
+    {
+        $rows = $this->rows(
+            'SELECT season_number, id FROM ' . $this->table('titles') . " WHERE kind = 'season' AND parent_id = ?",
+            [$showId],
+        );
+
+        return array_map('intval', array_column($rows, 'id', 'season_number'));
+    }
+
+    /**
+     * The movies and episodes of a file, each with the file of the next part of
+     * the same version, if there is one.
+     *
+     * @return list<array{title_id: int, next_file_id: int|null}>
+     */
+    public function partsOfFile(int $fileId): array
+    {
+        $links  = $this->table('title_files');
+        $titles = $this->table('titles');
+        $rows   = $this->rows(
+            "SELECT f.title_id, (
+                 SELECT n.media_file_id FROM {$links} AS n
+                 WHERE n.title_id = f.title_id AND n.part_number > f.part_number
+                     AND n.version_label IS NOT DISTINCT FROM f.version_label
+                 ORDER BY n.part_number, n.media_file_id LIMIT 1
+             ) AS next_file_id
+             FROM {$links} AS f
+             JOIN {$titles} AS t ON t.id = f.title_id
+             WHERE f.media_file_id = ? AND t.kind IN ('movie', 'episode')
+             ORDER BY f.title_id",
+            [$fileId],
+        );
+
+        return array_map(static fn (array $row): array => [
+            'title_id'     => (int) $row['title_id'],
+            'next_file_id' => $row['next_file_id'] === null ? null : (int) $row['next_file_id'],
+        ], $rows);
     }
 
     private function table(string $name): string

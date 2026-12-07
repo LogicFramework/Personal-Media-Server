@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Catalog\Services;
+
+/**
+ * A movie or show waiting for metadata, with the identity it had when it was read.
+ */
+final readonly class MetadataTarget
+{
+    /**
+     * @param string   $name    As recognized from the file name.
+     * @param int|null $tmdbId  Set already when the record is known.
+     * @param bool     $refresh The title is matched, and what it holds is getting old.
+     */
+    public function __construct(
+        public int $id,
+        public TitleKind $kind,
+        public int $libraryId,
+        public string $name,
+        public string $matchKey,
+        public ?int $year,
+        public ?int $tmdbId,
+        public bool $matchLocked,
+        public bool $refresh = false,
+    ) {
+    }
+}

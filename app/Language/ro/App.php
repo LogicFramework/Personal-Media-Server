@@ -5,7 +5,6 @@ return [
     'tagline' => 'Filmele și serialele tale.',
     'home'    => [
         'title' => 'Acasă',
-        'empty' => 'Bibliotecile nu sunt configurate încă.',
     ],
     'nav' => [
         'skip'   => 'Sari la conținut',
@@ -23,6 +22,14 @@ return [
             'search' => 'Căutare',
             'mylist' => 'Lista mea',
         ],
+    ],
+    'about' => [
+        'tmdbLogo'   => 'Sigla TMDB',
+        'tmdbNotice' => 'This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.',
+        'title'      => 'Despre',
+        'license'    => 'Software liber sub licența MIT.',
+        'metadata'   => 'Metadate și imagini',
+        'components' => 'Construit cu',
     ],
     'error' => [
         'title' => 'Cererea a eșuat',

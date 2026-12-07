@@ -48,7 +48,7 @@ $password = static fn (string $prefix): string => $needsPassword
         <?php if ($members === []): ?>
             <p class="text-body-secondary mb-0"><?= esc(lang('Library.web.noMembers')) ?></p>
         <?php else: ?>
-            <?= view('Modules\Library\Views\libraries\picker', ['address' => $address, 'starts' => $starts, 'folder' => $folder], ['saveData' => false]) ?>
+            <?= view('Modules\Library\Views\libraries\picker', ['address' => $address, 'starts' => $starts, 'folder' => $folder, 'hasRoots' => $hasRoots], ['saveData' => false]) ?>
             <?php if ($folder !== null): ?>
                 <form method="post" action="/admin/folders">
                     <?= csrf_field() ?>

@@ -285,12 +285,14 @@ class MediaFileRepository extends Repository
     }
 
     /**
-     * @return list<array<string, mixed>> relative_path and status, ordered by path.
+     * @return list<array<string, mixed>> id, relative_path, status and whether the
+     *                                    file has been read (is_read), ordered by path.
      */
     public function listing(int $libraryId, int $limit): array
     {
         return $this->rows(
-            'SELECT f.relative_path, f.status FROM ' . $this->table('media_files') . ' AS f
+            'SELECT f.id, f.relative_path, f.status, (f.probed_at IS NOT NULL AND f.container IS NOT NULL)::int AS is_read
+             FROM ' . $this->table('media_files') . ' AS f
              JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
              WHERE d.library_id = ? ORDER BY lower(f.relative_path), f.id LIMIT ?',
             [$libraryId, $limit],
@@ -357,6 +359,80 @@ class MediaFileRepository extends Repository
         }
 
         return $rows;
+    }
+
+    /**
+     * The picture size of the first video stream of each file that has one.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function pictureSizes(array $ids): array
+    {
+        $rows = [];
+
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            array_push($rows, ...$this->rows(
+                'SELECT DISTINCT ON (media_file_id) media_file_id, width, height FROM ' . $this->table('media_streams') . "
+                 WHERE kind = 'video' AND media_file_id IN ? ORDER BY media_file_id, stream_index",
+                [$chunk],
+            ));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<array<string, mixed>> by library and path
+     */
+    public function details(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->rows(
+            'SELECT f.id, f.relative_path, f.status, f.match_status, f.parsed, d.root_key, d.relative_path AS folder_path,
+                    l.id AS library_id, l.name AS library_name, l.kind
+             FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             JOIN ' . $this->table('libraries') . ' AS l ON l.id = d.library_id
+             WHERE f.id IN ? ORDER BY l.name, l.id, f.relative_path, f.id',
+            [$ids],
+        );
+    }
+
+    public function countInMatchState(string $state): int
+    {
+        return (int) $this->row('SELECT count(*) AS n FROM ' . $this->table('media_files') . ' WHERE match_status = ?', [$state])['n'];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function idsInMatchState(string $state, int $limit, int $offset): array
+    {
+        $rows = $this->rows(
+            'SELECT f.id FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             JOIN ' . $this->table('libraries') . ' AS l ON l.id = d.library_id
+             WHERE f.match_status = ? ORDER BY l.name, l.id, f.relative_path, f.id LIMIT ? OFFSET ?',
+            [$state, $limit, $offset],
+        );
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
+    public function setMatchState(int $id, string $state): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('media_files') . ' SET match_status = ?, match_confidence = NULL, updated_at = now()
+             WHERE id = ?',
+            [$state, $id],
+        );
     }
 
     public function countInFolder(int $folderId): int

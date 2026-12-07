@@ -69,6 +69,36 @@ class FileMatching
         return $this->files->resolvePending($file->id, $file->folderId, $file->relativePath, $state->value, $confidence);
     }
 
+    public function file(int $fileId): ?FileDetail
+    {
+        $rows = $this->files->details([$fileId]);
+
+        return $rows === [] ? null : $this->detail($rows[0]);
+    }
+
+    public function countInState(MatchState $state): int
+    {
+        return $this->files->countInMatchState($state->value);
+    }
+
+    /**
+     * @return list<FileDetail> by library and path
+     */
+    public function inState(MatchState $state, int $limit, int $offset = 0): array
+    {
+        return array_map($this->detail(...), $this->files->details($this->files->idsInMatchState($state->value, $limit, $offset)));
+    }
+
+    /**
+     * Records what a person decided about a file (REC-06): "manual" and
+     * "ignored" are then left alone by scans and linking, "pending" hands the
+     * file back to them.
+     */
+    public function decide(int $fileId, MatchState $state): void
+    {
+        $this->files->setMatchState($fileId, $state->value);
+    }
+
     /**
      * @param list<int> $fileIds
      *
@@ -91,6 +121,56 @@ class FileMatching
         }
 
         return $summaries;
+    }
+
+    /**
+     * How sharp the picture of each file is, in the usual words: "4K",
+     * "1080p". Files without a known video size are absent.
+     *
+     * @param list<int> $fileIds
+     *
+     * @return array<int, string> by file id
+     */
+    public function resolutions(array $fileIds): array
+    {
+        $found = [];
+
+        foreach ($this->files->pictureSizes($fileIds) as $row) {
+            $width  = (int) $row['width'];
+            $height = (int) $row['height'];
+
+            if ($height > 0) {
+                // By width too: a wide picture is less tall than its class.
+                $found[(int) $row['media_file_id']] = match (true) {
+                    $width >= 3800 || $height >= 2100 => '4K',
+                    $width >= 1900 || $height >= 1060 => '1080p',
+                    $width >= 1260 || $height >= 700  => '720p',
+                    default                           => $height . 'p',
+                };
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function detail(array $row): FileDetail
+    {
+        $kind = LibraryKind::from($row['kind']);
+
+        return new FileDetail(
+            (int) $row['id'],
+            (int) $row['library_id'],
+            $row['library_name'],
+            $kind,
+            rtrim($row['root_key'] . ':' . $row['folder_path'], ':'),
+            $row['relative_path'],
+            $row['status'],
+            MatchState::from($row['match_status']),
+            $row['parsed'] === null ? null : $this->read((string) $row['parsed'], $row['relative_path'], $kind),
+        );
     }
 
     /** The stored GuessIt result, read the way the scanner read it. */

@@ -27,6 +27,9 @@
     <php>
         <server name="app.baseURL" value="http://example.com/"/>
         <server name="CODEIGNITER_SCREAM_DEPRECATIONS" value="0"/>
+        <!-- Tests never use a developer's TMDB token or reach TMDB. -->
+        <server name="pms.tmdbToken" value=""/>
+        <server name="metadata.tmdbToken" value=""/>
         <const name="HOMEPATH" value="./"/>
         <const name="CONFIGPATH" value="./app/Config/"/>
         <const name="PUBLICPATH" value="./public/"/>

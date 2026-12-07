@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+
+// Administrators only. Controllers ask for the password again before changes of
+// accounts and settings. /admin/folders belongs to the Library module.
+$routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'DashboardController::index');
+
+    $routes->get('users', 'UserController::index');
+    $routes->get('users/new', 'UserController::new');
+    $routes->post('users', 'UserController::create');
+    $routes->get('users/(:num)', 'UserController::show/$1');
+    $routes->post('users/(:num)/role', 'UserController::role/$1');
+    $routes->post('users/(:num)/password', 'UserController::password/$1');
+    $routes->post('users/(:num)/disable', 'UserController::disable/$1');
+    $routes->post('users/(:num)/enable', 'UserController::enable/$1');
+    $routes->post('users/(:num)/delete', 'UserController::delete/$1');
+    $routes->post('users/(:num)/profiles/(:num)/remove-pin', 'UserController::removePin/$1/$2');
+    $routes->post('users/(:num)/profiles/(:num)/delete', 'UserController::deleteProfile/$1/$2');
+
+    $routes->get('jobs', 'JobController::index');
+    $routes->post('jobs/(:num)/retry', 'JobController::retry/$1');
+    $routes->post('jobs/(:num)/cancel', 'JobController::cancel/$1');
+
+    $routes->get('streams', 'StreamController::index');
+    $routes->post('streams/(:segment)/stop', 'StreamController::stop/$1');
+
+    $routes->get('settings', 'SettingsController::index');
+    $routes->post('settings', 'SettingsController::save');
+    $routes->post('settings/reset', 'SettingsController::reset');
+
+    $routes->get('health', 'HealthController::index');
+    $routes->post('health', 'HealthController::run');
+});

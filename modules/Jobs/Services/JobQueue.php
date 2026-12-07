@@ -191,14 +191,19 @@ final class JobQueue
      * Hands an unfinished job back, for example on shutdown. The interrupted
      * run does not count as an attempt.
      *
+     * @param int $delaySeconds before it is due again; 0 keeps its place
+     *
      * @return JobStatus|null the new status; null when the reservation is lost
      */
-    public function release(Job $job): ?JobStatus
+    public function release(Job $job, int $delaySeconds = 0): ?JobStatus
     {
+        $delay = $delaySeconds > 0 ? ', available_at = now() + make_interval(secs => ?)' : '';
+
         return $this->finish(
             $job,
             "status = CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' ELSE 'queued' END,
-             attempts = attempts - 1",
+             attempts = attempts - 1{$delay}",
+            $delaySeconds > 0 ? [$delaySeconds] : [],
         );
     }
 

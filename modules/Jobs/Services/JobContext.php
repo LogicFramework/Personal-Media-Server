@@ -7,6 +7,7 @@ namespace Modules\Jobs\Services;
 use Closure;
 use Modules\Jobs\Services\Exceptions\JobCancelled;
 use Modules\Jobs\Services\Exceptions\JobInterrupted;
+use Modules\Jobs\Services\Exceptions\JobPostponed;
 use Modules\Jobs\Services\Exceptions\ReservationLost;
 
 /**
@@ -79,6 +80,17 @@ final class JobContext
     public function interrupt(): never
     {
         throw new JobInterrupted();
+    }
+
+    /**
+     * Gives the job back to the queue, to run again after the delay, without
+     * using up an attempt.
+     *
+     * @throws JobPostponed
+     */
+    public function postpone(int $delaySeconds): never
+    {
+        throw new JobPostponed(max(1, $delaySeconds));
     }
 
     private function write(): void

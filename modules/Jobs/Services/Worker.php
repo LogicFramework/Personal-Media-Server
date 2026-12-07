@@ -9,6 +9,7 @@ use CodeIgniter\Database\BaseConnection;
 use Modules\Jobs\Config\Jobs;
 use Modules\Jobs\Services\Exceptions\JobCancelled;
 use Modules\Jobs\Services\Exceptions\JobInterrupted;
+use Modules\Jobs\Services\Exceptions\JobPostponed;
 use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
 use Modules\Jobs\Services\Exceptions\ReservationLost;
 use RuntimeException;
@@ -130,6 +131,10 @@ final class Worker
 
         if ($failure instanceof JobInterrupted) {
             return $this->queue->release($job);
+        }
+
+        if ($failure instanceof JobPostponed) {
+            return $this->queue->release($job, $failure->delaySeconds);
         }
 
         if ($failure instanceof ReservationLost) {

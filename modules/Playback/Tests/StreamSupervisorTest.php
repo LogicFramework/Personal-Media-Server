@@ -12,6 +12,7 @@ use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\IssuedGrant;
 use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\PlaybackLimits;
 use Modules\Playback\Tests\Support\FakeInspector;
 use Modules\Playback\Tests\Support\FakeRunner;
 
@@ -52,6 +53,23 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->assertSame('complete', $this->streamStatus($first));
         $this->assertSame('active', $this->streamStatus($third));
+    }
+
+    public function testLimitsSavedWhileRunningApplyAtTheNextTick(): void
+    {
+        $first  = $this->stream();
+        $second = $this->stream();
+        $this->supervisor->applyLimits(new PlaybackLimits(1, 90, 1800, 14400, 86400, 1_000_000, 2_000_000));
+
+        $this->supervisor->tick();
+
+        $this->assertSame('active', $this->streamStatus($first));
+        $this->assertSame('created', $this->streamStatus($second));
+
+        $this->supervisor->applyLimits(new PlaybackLimits(2, 90, 1800, 14400, 86400, 1_000_000, 2_000_000));
+        $this->supervisor->tick();
+
+        $this->assertSame('active', $this->streamStatus($second));
     }
 
     public function testRevocationKillsTheProcessAndRemovesTheCache(): void

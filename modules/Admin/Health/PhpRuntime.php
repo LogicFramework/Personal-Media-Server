@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Health;
 
+use Modules\Library\Support\OpenBasedir;
+
 /**
  * What the running PHP offers. Not final, so that tests can describe another one.
  */
@@ -33,6 +35,12 @@ class PhpRuntime
     public function isEnabled(string $setting): bool
     {
         return filter_var(ini_get($setting), FILTER_VALIDATE_BOOL);
+    }
+
+    /** The open_basedir of this process; empty without a restriction. */
+    public function openBasedir(): string
+    {
+        return OpenBasedir::current();
     }
 
     /** The account that runs this process; null where it cannot be told. */

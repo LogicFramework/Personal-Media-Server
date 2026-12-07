@@ -118,6 +118,7 @@ Scan rules (`modules/Library`):
 | library_id | FK libraries null | set on movies and shows; cascade |
 | match_key | text null | movies and shows: the recognized name reduced as for `search_name`; unique per library, kind and year; metadata does not change it |
 | name, sort_name, search_name, original_name | text | `search_name` is unaccented and lowercased; `name` is empty for seasons and for unnamed episodes |
+| recognized_name | text | the name from the file, restored when metadata is discarded |
 | season_number, episode_number | int null | |
 | year | smallint null | |
 | release_date | date null | |
@@ -128,10 +129,12 @@ Scan rules (`modules/Library`):
 | tmdb_id | int null | |
 | match_locked | boolean | protects manual matches |
 | locked_fields | jsonb | manually edited fields |
-| metadata_fetched_at | timestamptz null | drives the six-month refresh |
+| metadata_status | text | `pending`, `matched`, `review`, `none`, `failed` (movies and shows; seasons and episodes become `matched` once looked up) |
+| metadata_attempted_at | timestamptz null | orders the waiting titles; a `failed` one waits 24 hours |
+| metadata_fetched_at | timestamptz null | drives the six-month refresh; null on a season or episode not looked up yet |
 | added_at | timestamptz | |
 
-Created so far: everything up to `year`, `match_locked` and `added_at`; `original_name`, the other metadata columns, the TMDB constraint, the trigram index and the remaining tables below arrive with `Metadata` and search.
+Created so far: all columns above. Search folds names with `public.pms_fold(text)`, an immutable SQL function for `unaccent(lower(…))`, and has GIN trigram indexes on `pms_fold(search_name)` and `pms_fold(original_name)`. A part of a name matches; from four characters on also a name whose `word_similarity` to the text is at least 0.4, which forgives typos (threshold chosen on the test examples, untuned **(validate)** against a real library).
 
 Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `season_number`) for seasons; unique (`parent_id`, `episode_number`) for episodes; unique (`library_id`, `kind`, `tmdb_id`) for movies and shows. Indexes: GIN trigram on `search_name`; (`kind`, `sort_name`); (`kind`, `added_at`); `parent_id`.
 
@@ -144,29 +147,55 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 - A movie is found by library, reduced name and year. A show too, except that a file without a year joins the only show of that name, and the first year seen is given to a show that had none.
 - A multi-episode file is linked to each of its episodes. `part_number` comes from the part or disc marker; `version_label` from edition and screen size.
 - A renamed file is read again. If it was the only file of its movie and no movie has the new name and year, the title is renamed and keeps its id; otherwise the link moves to the other movie or episode.
+- When a file leaves titles without any file for other ones, the catalog announces it inside the same transaction, so that activity [follows](#activity-follows-moved-files).
 - Linking never deletes titles. A title without files (after a purge or a rename) is not shown and takes files back under the same name; it goes with its library.
 
-**genres** (`tmdb_id`, `name`), **title_genres**.
+#### Metadata rules
 
-**people** (`tmdb_id` unique, `name`, `fetched_at`), **credits** (`title_id`, `person_id`, `role` = `actor`/`director`/`writer`, `character_name`, `position`).
+- Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name` or file links, and never a field listed in `locked_fields`.
+- A title with `match_locked` is not searched for; if it has a `tmdb_id`, that record is fetched.
+- When the linker renames a movie, or gives a show its first year, an unlocked title forgets its metadata, its seasons and episodes included, and is `pending` again. Pictures are shown only for `matched` titles.
+- A season or episode TMDB does not know is marked as looked up and not asked about again until a refresh.
+- Refresh (MET-04): matched titles, their seasons and episodes and their pictures older than 150 days are fetched again; unmatched search results of that age are searched anew. A refresh that fails keeps the old data and is tried again a day later. A record TMDB no longer has takes its data with it.
+- Expiry: at 175 days (at most 180) everything from TMDB is deleted: title columns (names return to those from the files), search results, genres, people, credits and pictures. Identity, links to files, locked fields and records a person chose stay, and the title is looked up again later.
 
-**images**: `title_id` null, `person_id` null (exactly one set), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name`, `width`, `height`, `fetched_at`.
+#### Manual corrections (REC-06, REC-07)
+
+- Assigning a file sets `match_status` `manual`, ignoring it `ignored` (and unlinks it); scans and linking never change either, also after a move. "Recognize again" makes it `pending`.
+- Choosing a record sets `tmdb_id` and `match_locked`; "no record" sets `match_locked` without one, and the title is neither looked up nor listed for review. Both also make the title's files `manual`, so a later rename keeps them there. What was stored from TMDB before is deleted.
+- A typed name or description is listed in `locked_fields`; neither metadata, expiry nor a renamed file replaces it.
+- Merging moves the files of one movie or show to another of the same library and makes them `manual`. The empty title stays, hidden; a new file under its old name would join it again.
+- "Withdraw all corrections" clears `match_locked` and `locked_fields`; files stay `manual` until recognized again one by one.
+
+**title_matches** (module `Metadata`): `title_id` (primary key, cascade), `status` (`matched`, `needs_review`, `no_candidates`), `reason` null (`title_mismatch`, `year_mismatch`, `low_score`, `ambiguous`, `duplicate`), `confidence` null, `candidates` jsonb (at most 10: `tmdb_id`, names, year, overview, poster path, scores), `fetched_at`. The review queue is the titles in `review` or `none` with these rows.
+
+**genres** (`tmdb_id` unique, `name`, `fetched_at`), **title_genres**.
+
+**people** (`tmdb_id` unique, `name`, `fetched_at`), **credits** (`title_id`, `person_id`, `role` = `actor`/`director`/`writer`, `character_name`, `position`). Movies and shows: directors, writers and the first 30 actors.
+
+**images**: `title_id` (cascade), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name` null until downloaded (below `pms.cachePath`), `width`, `height`, `attempted_at`, `fetched_at`. Unique (`title_id`, `kind`). Portraits of people, with a `person_id`, are not built: the cast shows initials. Actor search uses a GIN trigram index on `public.pms_fold(people.name)`.
 
 ## Activity
 
-**playback_progress**: primary key (`profile_id`, `title_id`); `media_file_id` null (set null), `position_ms`, `duration_ms`, `state` (`partial`, `watched`), `play_count`, `last_played_at`. No row means unwatched. Applies to movies and episodes only; season and show state is derived. Index (`profile_id`, `last_played_at desc`).
+**playback_progress**: primary key (`profile_id`, `title_id`); `media_file_id` null (set null; the file last played, or the next part to play), `position_ms`, `duration_ms` null, `state` (`partial`, `watched`), `play_count`, `last_played_at`, `created_at`, `updated_at`. No row means unwatched. Applies to movies and episodes only; season and show state is derived. Index (`profile_id`, `last_played_at desc`).
 
-**watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`).
+**watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
-**favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`. Movies and shows.
+**favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
 
-All activity rows cascade from the profile. Titles with activity are not deleted automatically (LIB-06).
+All activity rows cascade from the profile and from the title. Titles are deleted only with their library, never by a scan or a purge, so a missing or purged file leaves activity untouched (LIB-05, LIB-06).
+
+### Activity follows moved files
+
+A moved or renamed file keeps its `media_files` id ([scan rules](#library)) and usually its title. When linking it gives it other titles instead (a renumbered episode, a renamed show folder, a name that is another movie's), progress and history of each title it leaves **without any file** move to the titles that took over, in the same transaction, for every profile. As many new titles as left ones pair up in viewing order; otherwise each new one takes over from each left one. Where a profile already has progress on the new title, the later activity wins and play counts add up. A title that keeps another file keeps its activity. Not covered: files renamed onto paths other files just had (seen as changed content, not as moves), and moves between libraries.
 
 ### Watch state rules
 
 Implemented without database access in `modules/Activity/Services/Rules`.
 
-- Reports under 60 s are ignored and leave existing progress untouched; reaching 90 % counts even below 60 s. Both thresholds are configurable.
+- Reports under 60 s are ignored and leave existing progress untouched; reaching 90 % counts even below 60 s. Both thresholds are configurable (`activity.recordAfterSeconds`, `activity.watchedPercent`; the history gap is `activity.historyGapMinutes`).
+- A part with a following part of the same version never makes a title watched; at its end the progress points to the start of the next part.
+- An episode counts towards its season and show while a file is linked to it, present or not, or while the profile has progress on it.
 - With an unknown or zero duration a title is watched only when the player reports `ended`.
 - Rewatching past 60 s turns a watched title partial again; `play_count` rises each time it becomes watched.
 - A report for a multi-episode file applies to each of its episodes.
@@ -225,7 +254,11 @@ Old rows are not pruned yet.
 | error | text null | last failure, at most 2000 characters |
 | created_at, updated_at | timestamptz | |
 
-A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
+A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A handler may postpone itself, which queues it for later without using up an attempt. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
+
+**health_reports**: the last health check recorded by the worker for the admin Health page; at most one row: `results` jsonb (status, and name and detail as language key and values, secrets removed), `checked_at`.
+
+**settings** (from `codeigniter4/settings`) also holds what administrators change: `Config\Pms` playback limits saved on the Settings page, and per account (`context` `user:<id>`) the moment its sessions were revoked.
 
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 

@@ -32,8 +32,8 @@ Each task is done when its acceptance criteria (**AC**) are met, tests pass and 
 T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's request (2026-12-04), because they do not depend on its outcome.
 
 - [x] **T2.1** Project skeleton with modules, language files and base layout. **AC:** modules auto-discovered; no hard-coded UI strings.
-- [ ] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
-  *Status 2026-12-05:* PSR-12 check, PHPStan (level 5, baseline) and `composer audit` added to CI; all checks and tests pass in Docker, the quality checks also on a clean copy without `.env`. Open: green on GitHub.
+- [x] **T2.2** CI: tests on PostgreSQL, static analysis, coding standard, `composer audit`. **AC:** pipeline green on a clean checkout.
+  PSR-12 check, PHPStan (level 5, baseline) and `composer audit`. Green on GitHub for `main` at `a75c141` (checked 2026-12-05): the quality job and the tests on PHP 8.3 and 8.4.
 - [x] **T2.3** Shield accounts, roles, CLI admin creation (ACC-01/02). **AC:** all routes deny anonymous access by default; login throttled; tests.
 - [x] **T2.4** Profiles, avatars, PIN (PRO-01/02). **AC:** hashed PIN; lockout; isolation tests.
 - [x] **T2.5** Security headers, CSP, noindex (NFR-07). **AC:** asserted by tests.
@@ -41,18 +41,18 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [x] **T2.6** Job queue, worker, scheduler (ADR-02). **AC:** retry, de-duplication, stale recovery and cancellation tested.
   Compose runs it as the `worker` and `scheduler` services; the native Supervisor and cron setup is described in DEPLOYMENT (templates and a server check: T2.7).
 - [ ] **T2.7** `pms:doctor` and aaPanel templates. **AC:** passes in Docker and on the server.
-  *Status 2026-12-05:* `pms:doctor` built and tested; in Docker no check fails (warnings: `zend.exception_ignore_args`, `pg_trgm` and `unaccent` not created; TMDB skipped without a token). Open: run on the server, a run with a real TMDB token, aaPanel templates.
+  *Status 2026-12-05:* `pms:doctor` built and tested, now also reporting an `open_basedir` that blocks the application, cache or media; in Docker with all services running no check fails (warnings: `zend.exception_ignore_args`, `pg_trgm` and `unaccent` not created; TMDB skipped without a token). aaPanel templates in `deploy/aapanel/`, their Nginx syntax checked against an imitated panel site; nothing proven on a panel. Open: run doctor and the templates on the server, a run with a real TMDB token.
 - [ ] **T2.8** Interface design ([UI-UX](docs/UI-UX.md)): theme, icons, navigation, restyled account pages, English and Romanian, and components shown with sample data under `/preview`. **AC:** every UI string exists in both languages; preview off by default and behind sign-in; usable at 360 px and by keyboard.
-  *Status 2026-12-05:* built; tests pass; preview checked in the browser at 375 px and 1280 px, dark theme. Open: 360 px check, keyboard pass, check on a real phone, light theme review. Library pages and 404 restyled later: checked at 360 px and 1280 px (dark theme; library list and new-library form also light).
+  *Status 2026-12-05:* built; tests pass. In an emulated 360 px browser: sign-in, profiles, PIN, home, movies, shows, title, search, My List, library, folder access, refusal, 404 and preview pages (with the casting remote) show no horizontal overflow, in English and in places Romanian. Keyboard pass and light theme review done on the main flows; fixed: invisible or faint focus on buttons and fields, hard to see control borders and checkbox marks, small links on the profile pages, untitled refusal page. Pages added after this check need their own. Open: check on a real phone.
 
 ## Phase 3 — Library
 
 - [x] **T3.1** Libraries and folders with media root validation (LIB-01/02). **AC:** traversal and symlink escape rejected.
-  Managed with `library:*` spark commands and the library pages (T3.8); the admin API remains (T8.1).
+  Managed with `library:*` spark commands and the library pages (T3.8); administrators reach them from the admin pages (T8.1). The JSON admin API is not built.
 - [x] **T3.2** Recursive and incremental scanner (LIB-03/04/09). **AC:** unchanged second scan reprocesses nothing.
 - [x] **T3.3** Safety guards (LIB-05/06/10). **AC:** unmounted-folder test keeps all data; a test proves no write operations reach media.
-- [ ] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
-  Done: moved files keep their `media_files` id within a library, and a renamed movie file keeps its title (tested). Remaining: prove progress survives once `playback_progress` exists (T6.5); a renamed show folder or episode file moves to other titles.
+- [x] **T3.4** Move detection (LIB-07). **AC:** renamed file keeps progress.
+  Moved files keep their `media_files` id within a library; progress and history stay with a renamed title, or follow the file to the titles that take over (renumbered episode, renamed show folder), tested with real scans. Not covered: moves between libraries and renames onto paths other files just had.
 - [x] **T3.5** FFprobe integration (LIB-08). **AC:** streams stored; corrupt file recorded as error without stopping the scan.
 - [x] **T3.6** GuessIt batch parsing and title mapping (REC-01/02/03). **AC:** fixture corpus of at least 100 file names, including multi-episode and specials, passes.
   `tools/guessit_batch.py`, `FilenameParser`, mapping to movie / season / episode, corpus of 114 names; `parsed` is stored by the scan (T3.2). The `Catalog` module creates and links movies, shows, seasons, episodes and `title_files` (multi-episode files, parts, versions) and flags assumed or unrecognized names for review.
@@ -62,33 +62,42 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 ## Phase 4 — Metadata and correction
 
-- [ ] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
-  Client built and faked in tests (`modules/Metadata`). Open: confirm against the catalog once it exists, and one run with a real token.
-- [ ] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
-  Scoring built and tested. Open: storing matches and the review queue (needs `Catalog` and `Jobs`).
+- [x] **T4.1** TMDB client with rate-limit handling (MET-01/06). **AC:** faked in tests; outage leaves catalog usable.
+  Client and `fetch_metadata` job (`modules/Metadata`); outage, rate limit and rejected token tested against a scanned catalog. Not yet run with a real token **(validate)**.
+- [x] **T4.2** Matching with confidence and review queue (REC-05). **AC:** low confidence never auto-applied.
+  Matches and candidates stored; queue listed with `metadata:review`. Choosing a candidate and the web screen: T4.5. Thresholds untuned **(validate)**.
 - [ ] **T4.3** Local artwork and attribution (MET-02/03). **AC:** no browser request to TMDB; notice and logo on About.
-- [ ] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
-- [ ] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
+  *Status 2026-12-05:* artwork downloaded and served locally (delivery checked through Nginx in Docker); pages reference no TMDB address; About shows the notice. Open: add the unmodified official logo as `public/assets/vendor/tmdb/tmdb-logo.svg` (from themoviedb.org/about/logos-attribution); About shows it once the file exists.
+- [x] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
+  Refresh after 150 days, deletion after 175, run by `schedule_metadata`; tested by ageing the stored times with TMDB reachable and not. Backups are outside the job's reach.
+- [x] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
+  Pages `/admin/review` and `/admin/files`; tested against real scans with a pretend TMDB. Not built: applying a correction to a whole folder at once.
 
 ## Phase 5 — Browsing
 
-- [ ] **T5.1** Lists and grid, sort, filters, pagination (BRW-03/04/06). **AC:** NFR-04 met with 20,000 seeded files.
-- [ ] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
-- [ ] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
-  Plain `/movies`, `/shows` and title pages exist (with T3.6), checked at 375 px. Open: design, metadata, artwork, actions, 360 px and keyboard check.
-- [ ] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
-- [ ] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
+- [x] **T5.1** Lists and grid, sort, filters, pagination (BRW-03/04/06). **AC:** NFR-04 met with 20,000 seeded files.
+  `/movies` and `/shows` with every sort and the library, genre, year and watch state filters, grid and list view, numbered pages, and a home page with *Continue and next up* and *Recently added*. Under 300 ms with 20,000 seeded files in Docker on a development PC ([measurements](docs/DEPLOYMENT.md#browsing-speed-nfr-04)); not measured on the target server. Not built: filters by resolution and language (BRW-05), the JSON catalog API.
+- [x] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
+  Names, original names, episode names and actors, forgiving accents and typos, tested on PostgreSQL. The similarity threshold is untuned against a real library.
+- [x] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
+  Movie and show pages, with seasons on the show page, Play and Resume links to the player, and watched, favorite and watchlist buttons. Checked on seeded sample data, without artwork or media files, in the built-in Chromium only: no horizontal overflow at 360 px; focus visible; play, mark and season controls reachable and working from the keyboard. A mark button reloads the page at the marked place without restoring focus to the button. Not checked on a phone, in other browsers or with a screen reader (T8.3).
+- [x] **T5.4** Favorites, watchlist, manual watched state (ACT-02/03/06). **AC:** isolated per profile.
+  Buttons on the title pages, My List with watchlist, favorites and history, and the API endpoints; isolation and library access tested. Lists follow titles whose files move (`TitlesReplaced`).
+- [x] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
+  Offers only titles with a present file in an enabled library.
 
 ## Phase 6 — Playback (MVP)
 
 - [x] **T6.1** Playback decision engine (PLY-02/03/04). **AC:** table-driven tests for every mode and reason.
 - [x] **T6.2** Grants and streaming endpoints (PLY-08). **AC:** SECURITY required tests pass.
-  `/api/v1/playback` and `/stream/` for scanned files, with WebVTT delivery. Left to later tasks: progress reporting and next episode (T6.5), playing by title (T3.6), profile language preferences and the player (T6.4), listing and stopping streams as administrator (T8.1).
+  `/api/v1/playback` and `/stream/` for scanned files, with WebVTT delivery. Left to later tasks: progress reporting and next episode (T6.5), playing by title (T3.6), profile language preferences and the player (T6.4). Administrators list and stop streams on the admin Streams page (T8.1).
 - [x] **T6.3** Stream supervisor, limits, cleanup (PLY-09). **AC:** no orphan processes after kill and restart tests.
   Kill and restart tests with real processes pass in Docker. Natively under aaPanel: T1.10.
 - [ ] **T6.4** Web player, audio and subtitle menus (PLY-01/05/06). **AC:** manual matrix on Chrome, Edge, Firefox, Android and Safari recorded.
-- [ ] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
-  - Rules done and tested (`modules/Activity`). Remaining: `playback_progress` and `watch_history` migrations and repositories (PostgreSQL tests, per-profile isolation), services wiring the rules to Catalog and Identity, configurable thresholds, continue-watching, history, watched and next-episode endpoints, progress reporting from playback grants, autoplay offer in the player.
+  *Status 2026-12-05:* player built, reached from the library pages; tests pass; checked only in the built-in Chromium ([results and what is untested](docs/STREAMING.md#web-player-t64)). Title pages link to it (T5.3). Open: the matrix on Chrome, Edge, Firefox, Android and Safari; remuxed AAC with a custom channel layout fails in Chromium; profile audio and subtitle language preferences (PRO-03). Watch data was connected on 2026-12-06 (T6.5).
+- [x] **T6.5** Progress, history, continue watching, next episode (ACT-01/04/05). **AC:** threshold and ordering rules tested.
+  *Status 2026-12-05:* server side done and tested on PostgreSQL: storage, progress reports through playback grants, continue-watching, history, state, watched and next-episode endpoints, configurable thresholds, per-profile isolation.
+  *Status 2026-12-06:* player connected: resumes, reports (the last report ends the session), offers the next part or episode with optional autoplay; threshold, ordering, resume and per-profile isolation tests pass, as do Node tests of the reporting and offer logic. Resume, reporting, leaving and the next offer checked only in the built-in Chromium ([results](docs/STREAMING.md#web-player-t64)).
 
 ## Phase 7 — Google Cast
 
@@ -100,6 +109,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 - [ ] **T8.1** Admin pages: jobs, streams, users, settings, health (ADM-01 to ADM-05).
   **AC:** every action authorized and audited.
+  *Status 2026-12-05:* pages under `/admin` built for accounts and their profiles, streams, jobs and scans, playback settings and health; authorization, password and audit tests pass. Reviewing and correcting matches (ADM-02) came with T4.5 and is the *Review queue* section of these pages. Open: the JSON admin API, check on the target server.
 - [ ] **T8.2** Backup and restore procedure. **AC:** restore rehearsed.
   *Status 2026-12-05:* built ahead (`deploy/backup/`, [DEPLOYMENT](docs/DEPLOYMENT.md#backups)); restore rehearsed in Docker, script safety tests pass. Open: backup and restore on the aaPanel server.
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.

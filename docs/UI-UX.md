@@ -52,7 +52,16 @@ Show → season → episode → player
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
 
-Built so far: Movies and Shows as plain grids by name with numbered pages, and a plain title page with files (versions, parts) or seasons and episodes; no artwork, filters or actions yet.
+Admin is built as pages under the account menu with a row of section links: Overview, Accounts, Libraries, Folder access, Streams, Jobs and scans, Settings, Health. Destructive forms are folded away and ask for the password when it was not entered recently. The Review queue is the *Review queue* section, with the pages described [below](#review-queue-manual-correction).
+
+Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and My List, and About, reached from the profile menu. Where they differ from the table above:
+
+- *Unwatched* is a state choice (any, unwatched, in progress, watched) beside the search field; library, genre, year, sort and order sit in a folding *Filters and sorting* section at every width. *Apply* works without JavaScript; with it the results follow each change.
+- The *Recently added* row stands above a list only while it has more than one page and nothing is filtered.
+- *Continue and next up* cards play at once and carry a *Details* link below. *Surprise me* offers only titles with a file that can be played.
+- A movie page has *Play* or *Resume* for the browser player. There is no *Play on TV* yet (phase 7), and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each.
+- A show page plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
+- Filtering by resolution or language (BRW-05) is not built.
 
 ## Casting on the phone
 
@@ -82,9 +91,13 @@ Show and season cards display the unwatched episode count. State is never convey
 - While casting: see [Casting on the phone](#casting-on-the-phone).
 - Errors explain the cause and offer an action.
 
+Built (T6.4), reached with *Play* on the home, list and title pages and beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. It resumes where the profile stopped (T6.5). When a file ends, a card over the picture offers the next part or episode: with autoplay it counts down 10 s and can be cancelled (also with Esc), and after three automatic starts it asks "Still watching?". N goes there at any moment. Not built: a next-episode button among the controls, the countdown before the end, a "start over" button, the Cast button (phase 7).
+
 ## Review queue (manual correction)
 
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.
+
+Built so far (T4.5), administrators only, linked from the account menu and from each title page: a list of titles to decide and one of files to look at or ignored; per title the stored candidates, a TMDB search, a record number, merging two titles, name and description, "no record" and "withdraw all corrections"; per file the movie or episodes it holds, ignore and recognize again. Candidates have no pictures (the browser never asks TMDB). Not built: parsed guess beside the candidates, and applying one correction to a whole folder.
 
 ## External sources (optional module, not implemented)
 
@@ -111,6 +124,8 @@ Nothing appears while the module is disabled.
 
 - WCAG 2.1 AA: contrast, visible focus, labels, keyboard operation, reduced motion.
 - Dark theme default, light available.
+- Keyboard focus is a 2 px outline in the accent text color on every control, replacing Bootstrap's shadows. Form control borders keep enough contrast to be seen in both themes, and focused content stays clear of the bottom bar.
+- The stand-alone error pages follow the system's light or dark preference, not the theme chosen in the app.
 - English and Romanian, chosen per profile; before a profile is chosen the browser's language decides.
 - All strings in language files; CSS logical properties and Bootstrap's RTL build for right-to-left languages; locale-aware dates and numbers.
 - Titles in mixed scripts render with `dir="auto"`.

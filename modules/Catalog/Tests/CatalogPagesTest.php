@@ -41,13 +41,13 @@ final class CatalogPagesTest extends IdentityTestCase
         $this->media = new TemporaryDirectory();
         $this->root  = $this->media->path . '/root';
 
-        foreach (
-            [
+        $files = [
             'ana/films/Hidden Orchard (2001).mkv',
             'ana/series/Secret Harbor/Season 1/Secret Harbor - S01E01 - Low Tide.mkv',
             'bob/films/Open Road (1999).mkv',
-            ] as $file
-        ) {
+        ];
+
+        foreach ($files as $file) {
             $this->media->file('root/' . $file, $file);
         }
 
@@ -81,7 +81,13 @@ final class CatalogPagesTest extends IdentityTestCase
     {
         parent::freshServices();
 
-        foreach (['libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner'] as $name) {
+        $services = [
+            'libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner',
+            'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview', 'viewing', 'watchProgress',
+            'titleCards', 'titleList', 'homeContent', 'titlePages', 'searchResults',
+        ];
+
+        foreach ($services as $name) {
             Services::resetSingle($name);
         }
     }
@@ -170,7 +176,9 @@ final class CatalogPagesTest extends IdentityTestCase
         $page->assertDontSee('Season 1/');
 
         foreach ([$season, $episode] as $id) {
-            $this->visit("titles/{$id}")->assertRedirectTo(site_url("titles/{$show}#season-1"));
+            $this->visit("titles/{$id}")->assertRedirectTo(site_url($id === $season
+                ? "titles/{$show}?season=1#episodes"
+                : "titles/{$show}?season=1#episode-{$episode}"));
         }
     }
 
@@ -213,12 +221,20 @@ final class CatalogPagesTest extends IdentityTestCase
         $this->scan($this->films);
         $this->signIn($this->ana);
 
-        $first = $this->visit('movies');
-        $first->assertSee('Hidden Orchard');
-        $first->assertDontSee('Zeta 065');
-        $this->send('GET', 'movies', ['page' => '2'])->assertSee('Zeta 065');
-        $this->send('GET', 'movies', ['page' => '900'])->assertSee('Zeta 065');
-        $this->send('GET', 'movies', ['page' => ['x']])->assertSee('Hidden Orchard');
+        // The collection, without the row of the newest above it.
+        $found = function (array $query = []): string {
+            $response = $this->send('GET', 'movies', $query === [] ? null : $query);
+            $html     = (string) $response->response()->getBody();
+
+            return substr($html, (int) strpos($html, '<div id="results">'));
+        };
+
+        $first = $found();
+        $this->assertStringContainsString('Hidden Orchard', $first);
+        $this->assertStringNotContainsString('Zeta 065', $first);
+        $this->assertStringContainsString('Zeta 065', $found(['page' => '2']));
+        $this->assertStringContainsString('Zeta 065', $found(['page' => '900']));
+        $this->assertStringContainsString('Hidden Orchard', $found(['page' => ['x']]));
     }
 
     public function testThePagesSpeakRomanian(): void

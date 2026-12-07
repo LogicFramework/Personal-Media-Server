@@ -11,7 +11,7 @@ namespace Modules\Admin\Health;
 interface HealthCheck
 {
     /** Names the area if the check itself breaks. */
-    public function label(): string;
+    public function label(): Text|string;
 
     /**
      * @return list<CheckResult>

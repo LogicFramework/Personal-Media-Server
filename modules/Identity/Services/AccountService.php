@@ -4,34 +4,38 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
+use Closure;
 use CodeIgniter\Shield\Entities\User;
 use SensitiveParameter;
+use Throwable;
 
 /**
- * Creates accounts. There is no self-registration: only the command line calls
- * this until the administration pages exist.
+ * Accounts and their roles. There is no self-registration: the command line and
+ * the administration pages create them. Callers check that the one acting is an
+ * administrator; the rules that keep an administrator able to sign in are here.
  */
 class AccountService
 {
     public const ROLE_ADMIN  = 'admin';
     public const ROLE_MEMBER = 'member';
 
-    public function __construct(private readonly AuditLog $audit)
-    {
+    public function __construct(
+        private readonly AuditLog $audit,
+        private readonly SignInService $signIn,
+    ) {
     }
 
     /**
-     * @return list<array{id: int, username: string, isAdmin: bool}> Ordered by username.
+     * @return list<array{id: int, username: string, isAdmin: bool, isDisabled: bool}> Ordered by username.
      */
     public function all(): array
     {
-        $accounts = array_map(static fn (User $user): array => [
-            'id'       => (int) $user->id,
-            'username' => (string) $user->username,
-            'isAdmin'  => $user->inGroup(self::ROLE_ADMIN),
+        return array_map(static fn (User $user): array => [
+            'id'         => (int) $user->id,
+            'username'   => (string) $user->username,
+            'isAdmin'    => $user->inGroup(self::ROLE_ADMIN),
+            'isDisabled' => $user->isBanned(),
         ], auth()->getProvider()->orderBy('username')->findAll());
-
-        return array_values($accounts);
     }
 
     public function isAdmin(int $userId): bool
@@ -42,11 +46,19 @@ class AccountService
     /**
      * @throws IdentityException
      */
-    public function create(string $username, #[SensitiveParameter] string $password, string $role): User
+    public function get(int $userId): User
     {
-        if (! in_array($role, [self::ROLE_ADMIN, self::ROLE_MEMBER], true)) {
-            throw IdentityException::invalid(['role' => lang('Identity.error.role')]);
-        }
+        return auth()->getProvider()->findById($userId) ?? throw IdentityException::accountNotFound();
+    }
+
+    /**
+     * @param int|null $actorId the administrator creating it; null on the command line
+     *
+     * @throws IdentityException
+     */
+    public function create(string $username, #[SensitiveParameter] string $password, string $role, ?int $actorId = null): User
+    {
+        $this->checkRole($role);
 
         $username = mb_strtolower(trim($username));
         $users    = auth()->getProvider();
@@ -66,11 +78,7 @@ class AccountService
         // not treat the placeholder domain below as personal information.
         $user = new User(['username' => $username, 'email' => $username, 'active' => true]);
 
-        $strength = service('passwords')->check($password, $user);
-
-        if (! $strength->isOK()) {
-            throw IdentityException::invalid(['password' => (string) $strength->reason()]);
-        }
+        $this->checkPassword($password, $user);
 
         // Shield keys the password identity on an e-mail address. PMS sends no
         // mail, so it stores a unique placeholder in a reserved domain.
@@ -83,10 +91,163 @@ class AccountService
         $users->save($user);
         $saved = $users->findById($users->getInsertID());
         $saved->addGroup($role);
-        $this->audit->record('account.created', (int) $saved->id, context: ['role' => $role]);
+        $this->audit->record('account.created', (int) $saved->id, context: ['role' => $role, 'by' => $actorId]);
 
         $db->transComplete();
 
         return $saved;
+    }
+
+    /**
+     * @return bool false when the account had this role already
+     *
+     * @throws IdentityException
+     */
+    public function setRole(int $actorId, int $userId, string $role, ?string $address = null): bool
+    {
+        $this->checkRole($role);
+
+        return $this->asAdmin($actorId, $userId, function (User $user) use ($actorId, $role, $address): bool {
+            if ($user->inGroup(self::ROLE_ADMIN) === ($role === self::ROLE_ADMIN)) {
+                return false;
+            }
+
+            $user->syncGroups($role);
+            $this->audit->record('account.role_changed', $actorId, address: $address, context: ['account' => (int) $user->id, 'role' => $role]);
+
+            return true;
+        });
+    }
+
+    /**
+     * A disabled account cannot sign in, and its sessions end.
+     *
+     * @throws IdentityException
+     */
+    public function disable(int $actorId, int $userId, ?string $address = null): void
+    {
+        $this->asAdmin($actorId, $userId, function (User $user) use ($actorId, $address): bool {
+            $user->ban();
+            // So that enabling it again does not revive old sessions.
+            $this->signIn->revokeSessions((int) $user->id);
+            $this->audit->record('account.disabled', $actorId, address: $address, context: ['account' => (int) $user->id]);
+
+            return true;
+        });
+    }
+
+    /**
+     * @throws IdentityException
+     */
+    public function enable(int $actorId, int $userId, ?string $address = null): void
+    {
+        $this->asAdmin($actorId, $userId, function (User $user) use ($actorId, $address): bool {
+            $user->unBan();
+            $this->audit->record('account.enabled', $actorId, address: $address, context: ['account' => (int) $user->id]);
+
+            return true;
+        });
+    }
+
+    /**
+     * A new password, for an account of someone else or one's own. Other
+     * sessions of the account end.
+     *
+     * @throws IdentityException
+     */
+    public function setPassword(int $actorId, int $userId, #[SensitiveParameter] string $password, ?string $address = null): void
+    {
+        $user = $this->get($userId);
+        $this->checkPassword($password, $user);
+
+        $db = db_connect();
+        $db->transException(true)->transStart();
+
+        $user->password = $password;
+        auth()->getProvider()->save($user);
+        $this->signIn->revokeSessions($userId);
+        $this->audit->record('account.password_reset', $actorId, address: $address, context: ['account' => $userId]);
+
+        $db->transComplete();
+    }
+
+    /**
+     * Removes the account with its profiles and everything they own. Libraries
+     * are not removed with it: the database refuses while it owns one.
+     *
+     * @throws IdentityException
+     */
+    public function delete(int $actorId, int $userId, ?string $address = null): void
+    {
+        $this->asAdmin($actorId, $userId, function (User $user) use ($actorId, $address): bool {
+            auth()->getProvider()->delete((int) $user->id, true);
+            $this->signIn->forgetSessions((int) $user->id);
+            $this->audit->record('account.deleted', $actorId, address: $address, context: [
+                'account'  => (int) $user->id,
+                'username' => (string) $user->username,
+            ]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Runs a change of another account's rights. Two administrators acting on
+     * each other at once cannot leave the server without one: changes take turns,
+     * and the one acting must still be an administrator when its turn comes.
+     *
+     * @param Closure(User): bool $change
+     *
+     * @throws IdentityException
+     */
+    private function asAdmin(int $actorId, int $userId, Closure $change): bool
+    {
+        if ($actorId === $userId) {
+            throw IdentityException::ownAccount();
+        }
+
+        $db = db_connect();
+        $db->transException(true)->transStart();
+
+        try {
+            $db->query('SELECT pg_advisory_xact_lock(hashtext(?))', ['pms:account-roles']);
+            $actor = $this->get($actorId);
+
+            if ($actor->isBanned() || ! $actor->inGroup(self::ROLE_ADMIN)) {
+                throw IdentityException::notAdministrator();
+            }
+
+            $result = $change($this->get($userId));
+        } catch (Throwable $e) {
+            $db->transRollback();
+
+            throw $e;
+        }
+
+        $db->transComplete();
+
+        return $result;
+    }
+
+    /**
+     * @throws IdentityException
+     */
+    private function checkRole(string $role): void
+    {
+        if (! in_array($role, [self::ROLE_ADMIN, self::ROLE_MEMBER], true)) {
+            throw IdentityException::invalid(['role' => lang('Identity.error.role')]);
+        }
+    }
+
+    /**
+     * @throws IdentityException
+     */
+    private function checkPassword(#[SensitiveParameter] string $password, User $user): void
+    {
+        $strength = service('passwords')->check($password, $user);
+
+        if (! $strength->isOK()) {
+            throw IdentityException::invalid(['password' => (string) $strength->reason()]);
+        }
     }
 }

@@ -134,6 +134,32 @@ class ProfileService
     }
 
     /**
+     * An administrator removes a forgotten PIN; no PIN or password of the
+     * account is needed. Callers check that the one acting is an administrator.
+     *
+     * @throws IdentityException
+     */
+    public function removePinAsAdmin(int $actorId, User $account, int $id, ?string $address = null): void
+    {
+        $this->get($account, $id);
+        $this->resetLock($id);
+        $this->profiles->update($id, ['pin_hash' => null, 'updated_at' => $this->timestamp(Time::now()->getTimestamp())]);
+        $this->audit->record('profile.pin_removed', $actorId, $id, $address, ['account' => (int) $account->id]);
+    }
+
+    /**
+     * An administrator deletes a profile and its viewing data.
+     *
+     * @throws IdentityException
+     */
+    public function deleteAsAdmin(int $actorId, User $account, int $id, ?string $address = null): void
+    {
+        $name = $this->get($account, $id)->name;
+        $this->profiles->delete($id);
+        $this->audit->record('profile.deleted', $actorId, address: $address, context: ['account' => (int) $account->id, 'profile' => $name]);
+    }
+
+    /**
      * Returns the profile if the visitor may act on it.
      *
      * @throws IdentityException

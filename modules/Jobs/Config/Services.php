@@ -6,6 +6,7 @@ namespace Modules\Jobs\Config;
 
 use CodeIgniter\Config\BaseService;
 use Config\Database;
+use Modules\Jobs\Services\JobMonitor;
 use Modules\Jobs\Services\JobQueue;
 
 class Services extends BaseService
@@ -21,5 +22,14 @@ class Services extends BaseService
         }
 
         return new JobQueue(Database::connect(), config(Jobs::class));
+    }
+
+    public static function jobMonitor(bool $getShared = true): JobMonitor
+    {
+        if ($getShared) {
+            return static::getSharedInstance('jobMonitor');
+        }
+
+        return new JobMonitor(Database::connect());
     }
 }
