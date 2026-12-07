@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Library\Tests;
 
 use Modules\Library\Process\ProcessException;
+use Modules\Library\Recognition\ParsedKind;
+use Modules\Library\Recognition\ParsedName;
+use Modules\Library\Repositories\MediaFileRepository;
 use Modules\Library\Scan\ScanKind;
 use Modules\Library\Scan\ScanStatus;
 use Modules\Library\Tests\Support\LibraryTestCase;
@@ -39,6 +42,33 @@ final class ScannerTest extends LibraryTestCase
             $this->sortedPaths(),
         );
         $this->assertSame([4, 4, 0], [$summary->seen, $summary->added, $summary->errors]);
+    }
+
+    public function testANameThatReadsDifferentlyIsMatchedAgain(): void
+    {
+        $this->file('movies/One (2001).mkv');
+        $this->file('movies/Two (2002).mkv');
+        $this->scan($this->library());
+        $ids        = array_map(intval(...), array_column($this->db->table('media_files')->orderBy('id')->get()->getResultArray(), 'id'));
+        $repository = new MediaFileRepository($this->db);
+        $read       = static fn (string $title): ParsedName => new ParsedName(ParsedKind::Movie, title: $title, raw: ['title' => $title]);
+
+        foreach ($ids as $id) {
+            $repository->storeParsed($id, $read('Same'));
+        }
+
+        $this->db->table('media_files')->where('id', $ids[0])->update(['match_status' => 'matched']);
+        $this->db->table('media_files')->where('id', $ids[1])->update(['match_status' => 'manual']);
+        $status = fn (int $id): string => $this->db->table('media_files')->where('id', $id)->get()->getRowArray()['match_status'];
+
+        // The same reading changes nothing.
+        $repository->storeParsed($ids[0], $read('Same'));
+        $this->assertSame('matched', $status($ids[0]));
+
+        // Another reading sends the file to the matcher, but never overrides a person.
+        $repository->storeParsed($ids[0], $read('Other'));
+        $repository->storeParsed($ids[1], $read('Other'));
+        $this->assertSame(['pending', 'manual'], [$status($ids[0]), $status($ids[1])]);
     }
 
     public function testTellsWhichPartOfTheScanIsGoingOn(): void

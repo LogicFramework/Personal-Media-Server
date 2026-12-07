@@ -189,13 +189,23 @@ class MediaFileRepository extends Repository
         $this->syncSubtitles($id, 'embedded', 'stream_index', []);
     }
 
+    /**
+     * Stores what GuessIt read. A name that now reads differently (another parser
+     * version, a new rule) is matched to the catalog again; one the administrator
+     * decided about is left as decided.
+     */
     public function storeParsed(int $id, ParsedName $parsed): void
     {
-        $json = json_encode((object) $parsed->raw, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        $json    = json_encode((object) $parsed->raw, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        $changed = "parsed IS NOT NULL AND parsed IS DISTINCT FROM ?::jsonb AND match_status NOT IN ('manual', 'ignored', 'pending')";
 
         $this->execute(
-            'UPDATE ' . $this->table('media_files') . ' SET parsed = ?::jsonb, updated_at = now() WHERE id = ?',
-            [$json, $id],
+            'UPDATE ' . $this->table('media_files') . " SET
+                match_status = CASE WHEN {$changed} THEN 'pending' ELSE match_status END,
+                match_confidence = CASE WHEN {$changed} THEN NULL ELSE match_confidence END,
+                parsed = ?::jsonb, updated_at = now()
+             WHERE id = ?",
+            [$json, $json, $json, $id],
         );
     }
 
