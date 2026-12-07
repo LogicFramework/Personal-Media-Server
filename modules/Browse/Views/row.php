@@ -3,7 +3,7 @@
     <div class="d-flex flex-wrap align-items-baseline gap-3">
         <h2 class="pms-section-title me-auto" id="<?= esc($id, 'attr') ?>"><?= esc($heading) ?></h2>
         <?php foreach ($links as $href => $label): ?>
-            <a class="small" href="<?= esc($href) ?>"><?= esc($label) ?></a>
+            <a class="small pms-link" href="<?= esc($href) ?>"><?= esc($label) ?></a>
         <?php endforeach ?>
     </div>
     <div class="pms-row">

@@ -30,5 +30,5 @@
     </ul>
 <?php endif ?>
 <?php if ($correct): ?>
-    <p class="mt-3 mb-0"><a href="/admin/titles/<?= $item->id ?>/match"><?= esc(lang('Catalog.correction.open')) ?></a></p>
+    <p class="mt-3 mb-0"><a class="pms-link" href="/admin/titles/<?= $item->id ?>/match"><?= esc(lang('Catalog.correction.open')) ?></a></p>
 <?php endif ?>

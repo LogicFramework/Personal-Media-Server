@@ -23,6 +23,9 @@
 
 Desktop: top bar — Home · Movies · TV Shows · My List · search · profile menu (switch profile, preferences, Admin, sign out).
 Mobile: bottom bar — Home · Movies · Shows · Search · My List.
+The top bar appears from 992 px; below that (phones and tablets) the bottom bar is used.
+
+**Large screens and televisions.** From 1920 px the root text size grows (125%, then 175% from 2560 px and 225% from 3200 px) and the content is up to 88 rem wide, so a 4K screen shows the same layout as a laptop, only larger. With a title card in focus, the arrow keys move to the next card in that direction (`public/assets/js/spatial-nav.js`); everywhere else they keep their normal behavior. Not tested on a television browser **(validate)**.
 
 ```
 Sign in → Profile picker (PIN) → Home
