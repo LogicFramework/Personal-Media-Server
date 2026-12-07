@@ -1,6 +1,6 @@
 # External Media Sources (optional module)
 
-Status: **Design approved on 2026-12-04, not implemented.** Disabled by default. Requirement IDs `EXT-*` are in [REQUIREMENTS §3.7](REQUIREMENTS.md#37-external-media-sources-optional). Statements marked **(validate)** are unproven.
+Status: **Design approved on 2026-12-04; implementation started on 2026-12-07 (T9.2 switch, T9.3 fetcher done).** Disabled by default. Requirement IDs `EXT-*` are in [REQUIREMENTS §3.7](REQUIREMENTS.md#37-external-media-sources-optional). Statements marked **(validate)** are unproven.
 
 ## 1. Purpose and boundaries
 

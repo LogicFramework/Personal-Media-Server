@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-07: Phase 9 started at the owner's request: the optional `Sources` module with its switch `sources.enabled` (off by default; off, it has no routes, jobs, schedules or requests) and the guarded fetcher (T9.2, T9.3): host list, SSRF checks on every resolved address, one lookup per request, manual and revalidated redirects, robots.txt and Crawl-delay, pacing, daily cap, back-off, blocking on 401/403/451 and challenge pages, size and content-type limits.
 - 2026-12-07: The official, unmodified TMDB logo is on the About page (completes T4.3).
 - 2026-12-07: Static checks for T8.3 and T8.4, recorded in `TASKS.md`: no hard-coded user-facing text, English and Romanian language files identical in keys, `composer audit` clean, licenses of PHP and Python dependencies and vendored scripts confirmed. 
 - 2026-12-07: The player page of an episode has previous and next episode buttons (when such an episode is in the library; episodes that are not on disk, or share the file being played, are skipped; specials and regular episodes stay separate sequences). The next one is also offered after the file ends, as before.
