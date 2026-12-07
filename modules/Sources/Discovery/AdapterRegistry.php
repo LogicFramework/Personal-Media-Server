@@ -6,8 +6,8 @@ namespace Modules\Sources\Discovery;
 
 /**
  * The adapters in the order of the discovery chain (EXTERNAL-SOURCES §2): an
- * official API the administrator chose, then WordPress REST, feeds and
- * structured data. AI analysis is not an adapter and is never reached from here.
+ * official API the administrator chose, then WordPress REST, feeds,
+ * structured data and the source's stored extraction rules. AI analysis is not an adapter and is never reached from here.
  */
 final class AdapterRegistry
 {
@@ -20,13 +20,13 @@ final class AdapterRegistry
     /**
      * @param list<OfficialApiAdapter> $official
      */
-    public function __construct(array $official = [])
+    public function __construct(array $official = [], ?RulesAdapter $rules = null)
     {
         foreach ($official as $adapter) {
             $this->official[$adapter->name()] = $adapter;
         }
 
-        $this->generic = [new WordPressRestAdapter(), new FeedAdapter(), new StructuredDataAdapter()];
+        $this->generic = [new WordPressRestAdapter(), new FeedAdapter(), new StructuredDataAdapter(), ...($rules === null ? [] : [$rules])];
     }
 
     /**

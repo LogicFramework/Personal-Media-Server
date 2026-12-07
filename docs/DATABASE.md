@@ -290,6 +290,7 @@ Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EX
 
 | Table | Main columns and constraints |
 |---|---|
+| `extraction_rule_sets`, `page_samples` | Created (T9.5) as described below; one active or degraded rule set per source and page type |
 | `source_hosts` | Created (T9.4): per host `last_request_at`, `day` and `day_requests` (cap), `not_before` (back-off), `blocked_reason`, `robots_text` and `robots_fetched_at`; the fetcher's memory |
 | `external_sources` | `name`, `base_url`, `allowed_hosts` jsonb, `download_hosts` jsonb, `enabled`, `method`, `method_config` jsonb, `scan_interval_minutes` (≥ 60), `next_scan_at`, `status` (`ok`, `degraded`, `blocked`, `needs_attention`), `terms_confirmed_by`, `terms_confirmed_at`, `ai_allowed` default false, `download_authorized` default false, `authorization_basis`, `authorized_by`, `authorized_at`, `credentials_encrypted` null |
 | `extraction_rule_sets` | `source_id`, `page_type`, `version`, `schema_version`, `rules` jsonb, `origin` (`ai`, `manual`), `status` (`candidate`, `active`, `degraded`, `retired`, `rejected`), `validation_report` jsonb, `structure_fingerprint`, `ai_request_id` null, `approved_by`, `activated_at`. Unique (`source_id`, `page_type`, `version`); one active per source and page type (partial unique index) |
