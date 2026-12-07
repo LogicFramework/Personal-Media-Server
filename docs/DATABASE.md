@@ -303,7 +303,7 @@ Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EX
 | `series_follows` | primary key (`profile_id`, `series_id`), `include_specials`, `created_at`; cascades from profile |
 | `ai_providers` | `kind`, `label`, `base_url`, `model`, `api_key_encrypted` null, `enabled`, `input_price`, `output_price` (per million tokens), `currency` |
 | `ai_requests` | `provider_id`, `source_id`, `purpose`, `status`, `input_tokens`, `output_tokens`, `estimated_cost`, `error`, `created_at`. No prompts or keys |
-| `download_tasks` | `source_id`, `external_item_id`, `url`, `status`, `requires_approval`, `approved_by`, `size_bytes`, `sha256`, `destination_path`, `error`, timestamps |
+| `download_tasks` | `source_id`, `external_item_id` (unique: one task per item), `url`, `status` (`awaiting_approval`, `queued`, `running`, `completed`, `failed`, `refused`), `requires_approval`, `approved_by`, `approved_at`, `expected_sha256` null, `size_bytes`, `sha256`, `destination_path` (relative to the import root), `error` (a code, never a page), `created_at`, `started_at`, `finished_at`. `external_items.found_by` records the method that found an item |
 
 AI limits live in `settings`. Watch state is read from `playback_progress`; nothing is duplicated.
 

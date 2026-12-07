@@ -29,6 +29,16 @@ final class TrackingRepository extends Repository
                 throw new \InvalidArgumentException('That is not a show.');
             }
 
+            // A show that was followed by name before the library had it becomes the library's show.
+            $named = $this->row(
+                "UPDATE {$series} SET title_id = ? WHERE id = (SELECT id FROM {$series} WHERE title_id IS NULL AND search_name = public.pms_fold(?) AND NOT EXISTS (SELECT 1 FROM {$series} o WHERE o.title_id = ?) ORDER BY id LIMIT 1) RETURNING id",
+                [$showTitleId, (string) $show['name'], $showTitleId],
+            );
+
+            if ($named !== null) {
+                return (int) $named['id'];
+            }
+
             $row = $this->row(
                 "INSERT INTO {$series} (title_id, name, search_name) VALUES (?, ?, public.pms_fold(?))
                  ON CONFLICT (title_id) WHERE title_id IS NOT NULL DO UPDATE SET name = EXCLUDED.name RETURNING id",

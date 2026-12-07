@@ -96,7 +96,7 @@ final class SourceScanner
         $collapsed = $result->found() && $baseline >= self::COLLAPSE_BASELINE && $count < $baseline * self::COLLAPSE_RATIO;
 
         if ($result->found() && ! $collapsed) {
-            $recorded = $this->items->record($sourceId, $result->items);
+            $recorded = $this->items->record($sourceId, $result->items, $result->method);
             $this->state->healthy($sourceId, $count, $result->method);
             $this->state->finishRun($run, ScanOutcome::OK, $result->method, $count, $recorded['added'], 'ok');
             $this->state->scheduleNext($sourceId, $this->next($interval));
@@ -105,7 +105,7 @@ final class SourceScanner
         }
 
         // A collapse still records what was found; it only counts as a bad run.
-        $recorded = $result->found() ? $this->items->record($sourceId, $result->items) : ['added' => 0, 'seen' => 0];
+        $recorded = $result->found() ? $this->items->record($sourceId, $result->items, $result->method) : ['added' => 0, 'seen' => 0];
         $message  = $collapsed ? "The item count fell from {$baseline} to {$count}." : 'No usable items.';
 
         if ($active !== null) {

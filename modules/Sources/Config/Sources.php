@@ -17,6 +17,25 @@ class Sources extends BaseConfig
     /** The module switch. Set by the operator in the environment, never from a page. */
     public bool $enabled = false;
 
+    /**
+     * Downloads and import (EXT-13). Off unless the operator turns it on, and even then only for
+     * sources an administrator authorized. A download needs `importRoot`, the one folder the
+     * module may create files in; `stagingPath` is where a file waits until it is checked
+     * (it defaults to writable/sources/staging) and must be outside every media root.
+     */
+    public bool $downloadsEnabled = false;
+
+    public string $importRoot = '';
+
+    public string $stagingPath = '';
+
+    /** The largest single file, the room all imported files may take together, and the free space that must stay. */
+    public int $maxDownloadBytes = 4_294_967_296;
+
+    public int $downloadQuotaBytes = 53_687_091_200;
+
+    public int $minFreeBytes = 5_368_709_120;
+
     /** Identifies the server to sources, without personal data. */
     public string $userAgent = 'PersonalMediaServer/0.1';
 
@@ -47,6 +66,18 @@ class Sources extends BaseConfig
 
         if ($value !== null) {
             $this->enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        $downloads = env('sources_downloads_enabled');
+
+        if ($downloads !== null) {
+            $this->downloadsEnabled = filter_var($downloads, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        foreach (['importRoot' => 'sources_import_root', 'stagingPath' => 'sources_staging_path'] as $property => $name) {
+            if (is_string($path = env($name)) && $path !== '') {
+                $this->{$property} = $path;
+            }
         }
     }
 }

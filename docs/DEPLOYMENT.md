@@ -225,7 +225,7 @@ open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
 
 - Switched on only by `sources.enabled=true` in `.env` (in Docker `sources_enabled`); without it the module has no routes, jobs or requests. No extra service is required. It adds a second `jobs:work` process for its own queue: `php spark jobs:work --queue sources` (run it only while the module is on).
 - Needs outbound HTTPS to the configured sources and AI provider.
-- Downloads need a separate writable import root with its own Nginx internal location and a quota. Existing media roots stay read-only.
+- Downloads need a separate writable import root with its own Nginx internal location and a quota. Existing media roots stay read-only. Set `sources.downloadsEnabled=true` (Docker `sources_downloads_enabled`), `sources.importRoot` (an absolute path writable by the worker; add the same folder as a media root and to a library so the normal scan finds the files) and optionally `sources.stagingPath` (default `writable/sources/staging`, must be outside every media root), `maxDownloadBytes` (4 GiB), `downloadQuotaBytes` (50 GiB) and `minFreeBytes` (5 GiB). The import root must not lie inside or around another media root.
 - A local Ollama instance, if used, is installed and run separately.
 
 ## Health check

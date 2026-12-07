@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Config;
 
+use Modules\Sources\Jobs\DownloadFileJob;
 use Modules\Sources\Jobs\ScanSourceJob;
+use Modules\Sources\Jobs\ScheduleDownloadsJob;
 use Modules\Sources\Jobs\ScheduleSourcesJob;
 
 /**
@@ -22,7 +24,7 @@ class Registrar
             return [];
         }
 
-        return [
+        $jobs = [
             'handlers' => [
                 ScanSourceJob::TYPE      => ScanSourceJob::class,
                 ScheduleSourcesJob::TYPE => ScheduleSourcesJob::class,
@@ -31,5 +33,14 @@ class Registrar
                 'sources' => ['type' => ScheduleSourcesJob::TYPE, 'everyMinutes' => 5],
             ],
         ];
+
+        // Downloads exist only when the operator also turned them on.
+        if (config(Sources::class)->downloadsEnabled) {
+            $jobs['handlers'][ScheduleDownloadsJob::TYPE] = ScheduleDownloadsJob::class;
+            $jobs['handlers'][DownloadFileJob::TYPE]      = DownloadFileJob::class;
+            $jobs['schedule']['source-downloads']         = ['type' => ScheduleDownloadsJob::TYPE, 'everyMinutes' => 10, 'queue' => ScanSourceJob::QUEUE];
+        }
+
+        return $jobs;
     }
 }

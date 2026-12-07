@@ -420,6 +420,15 @@ final class ScanningTest extends SourcesDatabaseTestCase
 
         $this->assertSame(['scan_source', 'schedule_sources'], array_keys($jobs['handlers']));
         $this->assertSame('schedule_sources', $jobs['schedule']['sources']['type']);
+        $this->assertArrayNotHasKey('download_file', $jobs['handlers'], 'downloads have their own switch');
+
+        config(Sources::class)->downloadsEnabled = true;
+        /** @var array<string, array<string, array<string, mixed>>> $withDownloads */
+        $withDownloads = (new \ReflectionMethod(Registrar::class, 'Jobs'))->invoke(null);
+        config(Sources::class)->downloadsEnabled = false;
+
+        $this->assertArrayHasKey('download_file', $withDownloads['handlers']);
+        $this->assertArrayHasKey('schedule_downloads', $withDownloads['handlers']);
     }
 
     public function testOnlyDueEnabledSourcesAreScheduled(): void
