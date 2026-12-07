@@ -845,6 +845,7 @@ summary {
     white-space: nowrap;
 }
 
+.pms-tag-accent,
 .pms-tag-warning {
     border-color: var(--pms-accent);
     color: var(--pms-accent-text);

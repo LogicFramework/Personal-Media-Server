@@ -14,7 +14,7 @@ $typed  = static fn (string $field, int|string|null $value): string => esc((stri
 <p class="text-body-secondary">
     <span dir="auto"><?= esc($file->libraryName) ?></span> ·
     <span class="text-break" dir="ltr"><?= esc($file->folder) ?></span> ·
-    <span class="badge text-bg-secondary"><?= esc(lang('Catalog.correction.states.' . $file->state->value)) ?></span>
+    <span class="pms-tag"><?= esc(lang('Catalog.correction.states.' . $file->state->value)) ?></span>
 </p>
 
 <section class="pms-panel mb-3">
@@ -79,12 +79,12 @@ $typed  = static fn (string $field, int|string|null $value): string => esc((stri
         <?php if ($file->state->value !== 'ignored'): ?>
             <form method="post" action="/admin/files/<?= $file->id ?>/ignore">
                 <?= csrf_field() ?>
-                <button class="btn btn-outline-secondary" type="submit"><?= esc(lang('Catalog.correction.ignore')) ?></button>
+                <button class="btn btn-quiet" type="submit"><?= esc(lang('Catalog.correction.ignore')) ?></button>
             </form>
         <?php endif ?>
         <form method="post" action="/admin/files/<?= $file->id ?>/recognize">
             <?= csrf_field() ?>
-            <button class="btn btn-outline-secondary" type="submit"><?= esc(lang('Catalog.correction.recognizeAgain')) ?></button>
+            <button class="btn btn-quiet" type="submit"><?= esc(lang('Catalog.correction.recognizeAgain')) ?></button>
         </form>
     </div>
 </section>

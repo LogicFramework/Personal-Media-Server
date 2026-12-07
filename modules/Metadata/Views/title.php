@@ -19,9 +19,9 @@ $list = static fn (array $rows): string => view('Modules\Metadata\Views\candidat
 <a class="pms-back" href="/admin/review"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Catalog.correction.review')) ?></a>
 <h1 class="h3 text-break" dir="auto"><?= esc($item->name) ?><?= $item->year === null ? '' : ' (' . $item->year . ')' ?></h1>
 <p class="text-body-secondary">
-    <span class="badge text-bg-secondary"><?= esc(lang('Metadata.web.states.' . $item->metadataState->value)) ?></span>
+    <span class="pms-tag"><?= esc(lang('Metadata.web.states.' . $item->metadataState->value)) ?></span>
     <?php if ($item->matchLocked): ?>
-        <span class="badge text-bg-info"><?= esc(lang('Metadata.web.byHand')) ?></span>
+        <span class="pms-tag pms-tag-accent"><?= esc(lang('Metadata.web.byHand')) ?></span>
     <?php endif ?>
     <?php if ($item->tmdbId !== null): ?>
         <span><?= esc(lang('Metadata.web.number', [(string) $item->tmdbId])) ?></span>
@@ -98,7 +98,7 @@ $list = static fn (array $rows): string => view('Modules\Metadata\Views\candidat
             <label class="form-label" for="tmdb_id"><?= esc(lang('Metadata.web.byNumber')) ?></label>
             <input class="form-control" id="tmdb_id" name="tmdb_id" inputmode="numeric" maxlength="10" required>
         </div>
-        <div class="col-auto"><button class="btn btn-outline-secondary" type="submit"><?= esc(lang('Metadata.web.use')) ?></button></div>
+        <div class="col-auto"><button class="btn btn-quiet" type="submit"><?= esc(lang('Metadata.web.use')) ?></button></div>
     </form>
 </section>
 
@@ -125,11 +125,11 @@ $list = static fn (array $rows): string => view('Modules\Metadata\Views\candidat
     <div class="d-flex flex-wrap gap-2">
         <form method="post" action="<?= $base ?>/no-record">
             <?= csrf_field() ?>
-            <button class="btn btn-outline-secondary" type="submit"><?= esc(lang('Metadata.web.noRecord')) ?></button>
+            <button class="btn btn-quiet" type="submit"><?= esc(lang('Metadata.web.noRecord')) ?></button>
         </form>
         <form method="post" action="<?= $base ?>/automatic">
             <?= csrf_field() ?>
-            <button class="btn btn-outline-secondary" type="submit"><?= esc(lang('Metadata.web.automatic')) ?></button>
+            <button class="btn btn-quiet" type="submit"><?= esc(lang('Metadata.web.automatic')) ?></button>
         </form>
     </div>
 </section>
