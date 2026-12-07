@@ -1,6 +1,6 @@
 # External Media Sources (optional module)
 
-Status: **Design approved on 2026-12-04; implementation started on 2026-12-07 (T9.2 switch, T9.3 fetcher, T9.4 discovery chain, T9.5 rules, T9.6 AI providers, T9.7 analysis done).** Disabled by default. Requirement IDs `EXT-*` are in [REQUIREMENTS §3.7](REQUIREMENTS.md#37-external-media-sources-optional). Statements marked **(validate)** are unproven.
+Status: **Design approved on 2026-12-04; implementation started on 2026-12-07 (T9.2 switch, T9.3 fetcher, T9.4 discovery chain, T9.5 rules, T9.6 AI providers, T9.7 analysis, T9.8 scheduling and self-healing done).** Disabled by default. Requirement IDs `EXT-*` are in [REQUIREMENTS §3.7](REQUIREMENTS.md#37-external-media-sources-optional). Statements marked **(validate)** are unproven.
 
 ## 1. Purpose and boundaries
 
@@ -188,7 +188,7 @@ The import folder is a separate writable root, added to a library by the adminis
 
 - Fetching, AI calls and downloads run only in CLI jobs. PHP-FPM only queues work and shows results.
 - Per-source scan interval (default 12 h, minimum 1 h) with jitter.
-- A separate worker queue so slow sources and downloads never delay library scans.
+- A separate worker queue (`sources`) so slow sources and downloads never delay library scans. Implemented in T9.8: `schedule_sources` queues due sources every 5 minutes, `scan_source` runs one; the thresholds are two bad runs, an item count below 30 % of the last good run, three regeneration attempts and a 6-hour cool-down per attempt.
 
 ## 12. Validation before implementation
 

@@ -12,7 +12,22 @@ use Modules\Sources\Fetch\DnsResolver;
 use Modules\Sources\Fetch\Fetcher;
 use Modules\Sources\Fetch\HostLedger;
 use Modules\Sources\Fetch\UrlPolicy;
+use Modules\Sources\Ai\AiGate;
+use Modules\Sources\Ai\AiLimits;
+use Modules\Sources\Ai\AiProviderFactory;
+use Modules\Sources\Ai\KeyVault;
+use Modules\Sources\Analysis\RuleAnalyzer;
+use Modules\Sources\Discovery\AdapterRegistry;
+use Modules\Sources\Discovery\DiscoveryChain;
+use Modules\Sources\Discovery\RulesAdapter;
+use Modules\Sources\Repositories\AiProviderRepository;
+use Modules\Sources\Repositories\AiUsageRepository;
 use Modules\Sources\Repositories\DatabaseHostLedger;
+use Modules\Sources\Repositories\ItemRepository;
+use Modules\Sources\Repositories\RuleSetRepository;
+use Modules\Sources\Repositories\SourceRepository;
+use Modules\Sources\Repositories\SourceStateRepository;
+use Modules\Sources\Scanning\SourceScanner;
 
 class Services extends BaseService
 {
@@ -46,6 +61,28 @@ class Services extends BaseService
             static function (int $seconds): void {
                 sleep($seconds);
             },
+        );
+    }
+
+    /** One scan of one source with its self-healing (T9.8). AI is reached only through the gate. */
+    public static function sourceScanner(bool $getShared = true): SourceScanner
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sourceScanner');
+        }
+
+        $db        = Database::connect();
+        $rules     = new RuleSetRepository($db);
+        $providers = new AiProviderRepository($db, new KeyVault(service('encrypter')));
+        $gate      = new AiGate($providers, new AiUsageRepository($db), new SourceRepository($db), new AiProviderFactory(), AiLimits::current());
+
+        return new SourceScanner(
+            static::sourceFetcher(),
+            new DiscoveryChain(new AdapterRegistry([], new RulesAdapter($rules))),
+            $rules,
+            new ItemRepository($db),
+            new SourceStateRepository($db),
+            new RuleAnalyzer($gate, $rules),
         );
     }
 }
