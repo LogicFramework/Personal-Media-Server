@@ -82,7 +82,7 @@ final class GuessItResultMapper
             $year  = $folders->showYear;
         } else {
             $title = $folders->season === null
-                ? $this->text($result['title'] ?? null)
+                ? $this->titleOfPath($result, $stem)
                 : $this->titleFromFileName($result, $stem);
             $year = $this->showYear($result, $path);
         }
@@ -137,6 +137,33 @@ final class GuessItResultMapper
             issues: $issues,
             raw: $result,
         );
+    }
+
+    /**
+     * The title when no season folder says which show this is. GuessIt reads the
+     * whole path; with a folder named after the release it can take a tag in the
+     * file name (the streaming service, say) for the title. When the path's title
+     * is found inside the file name but is not how it begins, and the file name
+     * begins with the title GuessIt reads from it alone, that one is the show. A
+     * title that comes from a folder ("Show/Episode 05.mkv") stands.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function titleOfPath(array $result, string $stem): ?string
+    {
+        $plain = static fn (string $value): string => mb_strtolower((string) preg_replace('/[^\p{L}\p{N}]+/u', '', $value));
+        $start = $plain($stem);
+        $path  = $this->text($result['title'] ?? null);
+        $file  = $this->text($result['file_title'] ?? null);
+
+        if ($path === null || $file === null) {
+            return $path ?? $file;
+        }
+
+        $inTheName   = str_contains($start, $plain($path)) && ! str_starts_with($start, $plain($path));
+        $nameStartsW = str_starts_with($start, $plain($file));
+
+        return $inTheName && $nameStartsW ? $file : $path;
     }
 
     /**
