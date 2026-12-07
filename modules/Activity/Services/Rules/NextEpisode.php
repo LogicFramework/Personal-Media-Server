@@ -10,6 +10,27 @@ namespace Modules\Activity\Services\Rules;
  */
 final class NextEpisode
 {
+    /**
+     * The playable episode before one, for a "previous" button. Episodes that
+     * share the file being played are skipped, like in after().
+     */
+    public function before(ShowEpisodes $show, int $titleId, ?int $playedFileId = null): ?Episode
+    {
+        foreach ($show->preceding($titleId) as $episode) {
+            if (! $episode->isPlayable()) {
+                continue;
+            }
+
+            if ($playedFileId !== null && in_array($playedFileId, $episode->fileIds, true)) {
+                continue;
+            }
+
+            return $episode;
+        }
+
+        return null;
+    }
+
     /** @param int|null $playedFileId the file just played; the other episodes it holds are skipped */
     public function after(ShowEpisodes $show, int $titleId, ?int $playedFileId = null): ?Episode
     {

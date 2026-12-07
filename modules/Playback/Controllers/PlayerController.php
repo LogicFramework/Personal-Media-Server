@@ -33,7 +33,9 @@ class PlayerController extends BaseController
         // A file that is missing or not read yet gets a page too: the player says why.
         $name = basename($file->relativePath);
         // The route filter guarantees a selected profile.
-        $opening = service('viewing')->opening(service('activeProfile')->current($account)->id, $file->id);
+        $profileId = service('activeProfile')->current($account)->id;
+        $opening   = service('viewing')->opening($profileId, $file->id);
+        $around    = service('viewing')->neighbours(PlaybackAccess::actor($account), $profileId, $file->id);
 
         return view('Modules\Playback\Views\player', [
             'title'     => $name,
@@ -44,6 +46,27 @@ class PlayerController extends BaseController
             // What the player asks about when the file ends (docs/API.md, Activity).
             'titleId'        => $opening['title_id'],
             'nextPartFileId' => $opening['next_part_file_id'],
+            // The episodes either side, when the file plays an episode of a show.
+            'previous'       => $this->episodeLink($around['previous']),
+            'next'           => $this->episodeLink($around['next']),
         ]);
+    }
+
+    /**
+     * @param array<string, mixed>|null $entry
+     *
+     * @return array{fileId: int, label: string}|null null when there is no such episode or no file to play
+     */
+    private function episodeLink(?array $entry): ?array
+    {
+        if ($entry === null || $entry['media_file_id'] === null) {
+            return null;
+        }
+
+        $title = $entry['title'];
+        $name  = trim((string) $title['name']);
+        $label = lang('Playback.player.episodeLabel', [(string) $title['season_number'], (string) $title['episode_number']]);
+
+        return ['fileId' => (int) $entry['media_file_id'], 'label' => $name === '' ? $label : $label . ' · ' . $name];
     }
 }

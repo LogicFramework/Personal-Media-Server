@@ -21,6 +21,8 @@ return [
         'video_stream_missing'           => 'Fișierul nu conține video.',
     ],
     'player' => [
+        'previousEpisode' => 'Episodul anterior',
+        'episodeLabel' => 'S{0} · E{1}',
         'back'            => 'Înapoi la bibliotecă',
         'play'            => 'Redare',
         'pause'           => 'Pauză',

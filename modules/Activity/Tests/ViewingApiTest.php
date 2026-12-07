@@ -237,4 +237,37 @@ final class ViewingApiTest extends ActivityTestCase
         $this->assertProblem($this->send('PUT', "api/v1/titles/{$movie['id']}/watched"), 403, 'csrf_invalid');
         $this->assertSame([], $this->progressRows());
     }
+
+    public function testThePlayerPageLinksTheEpisodesEitherSide(): void
+    {
+        // 1x3 is not on disk; 1x4 and 1x5 share a file.
+        $show = $this->show('Ember', ['1x1', '1x2', '1x4+1x5', '2x1']);
+        $movie = $this->movie('Aspen');
+        $this->watchAs($this->ana);
+        $page = fn (int $file): string => (string) $this->visit('play/' . $file)->response()->getBody();
+        $link = static fn (int $file): string => 'href="/play/' . $file . '"';
+
+        $middle = $page($show['files']['1x2']);
+        $this->assertStringContainsString($link($show['files']['1x1']) . ' rel="prev"', $middle);
+        $this->assertStringContainsString($link($show['files']['1x4']) . ' rel="next"', $middle);
+        $this->assertStringContainsString(esc(lang('Playback.player.previousEpisode') . ': S1 · E1', 'attr'), $middle);
+
+        $first = $page($show['files']['1x1']);
+        $this->assertStringNotContainsString('rel="prev"', $first);
+        $this->assertStringContainsString('rel="next"', $first);
+
+        // The second half of a double file leads back past its own file and on to the next season.
+        $double = $page($show['files']['1x5']);
+        $this->assertStringContainsString($link($show['files']['1x2']) . ' rel="prev"', $double);
+        $this->assertStringContainsString($link($show['files']['2x1']) . ' rel="next"', $double);
+
+        $last = $page($show['files']['2x1']);
+        $this->assertStringContainsString($link($show['files']['1x4']) . ' rel="prev"', $last);
+        $this->assertStringNotContainsString('rel="next"', $last);
+
+        // A movie has neither.
+        $film = $page($movie['file']);
+        $this->assertStringNotContainsString('rel="prev"', $film);
+        $this->assertStringNotContainsString('rel="next"', $film);
+    }
 }

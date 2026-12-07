@@ -1,5 +1,8 @@
 <?php
-/** The web player. Variables: $name, $fileId, $libraryId, $startMs, $titleId, $nextPartFileId. */
+/**
+ * The web player. Variables: $name, $fileId, $libraryId, $startMs, $titleId, $nextPartFileId,
+ * $previous and $next (the episodes either side: fileId and label, or null).
+ */
 $t       = static fn (string $key): string => esc(lang('Playback.player.' . $key));
 $attr    = static fn (string $key): string => esc(lang('Playback.player.' . $key), 'attr');
 $strings = json_encode(lang('Playback.player'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
@@ -46,9 +49,19 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
         <div class="pms-controls">
             <input type="range" class="form-range" data-timeline min="0" max="0" step="1" value="0" dir="ltr" aria-label="<?= $attr('position') ?>">
             <div class="pms-control-row">
+                <?php if ($previous !== null): ?>
+                    <a class="btn btn-quiet" href="/play/<?= $previous['fileId'] ?>" rel="prev" data-episode-link
+                       aria-label="<?= esc(lang('Playback.player.previousEpisode') . ': ' . $previous['label'], 'attr') ?>"
+                       title="<?= esc(lang('Playback.player.previousEpisode') . ': ' . $previous['label'], 'attr') ?>"><span class="pms-flip d-inline-flex"><?= icon('skip-start') ?></span></a>
+                <?php endif ?>
                 <button type="button" class="btn btn-primary" data-play <?= $switch('play', 'pause', 'play', 'pause') ?></button>
                 <button type="button" class="btn btn-quiet" data-skip="-10" aria-label="<?= $attr('rewind') ?>" title="<?= $attr('rewind') ?>"><?= icon('back') ?></button>
                 <button type="button" class="btn btn-quiet" data-skip="10" aria-label="<?= $attr('forward') ?>" title="<?= $attr('forward') ?>"><?= icon('forward') ?></button>
+                <?php if ($next !== null): ?>
+                    <a class="btn btn-quiet" href="/play/<?= $next['fileId'] ?>" rel="next" data-episode-link
+                       aria-label="<?= esc(lang('Playback.player.nextEpisode') . ': ' . $next['label'], 'attr') ?>"
+                       title="<?= esc(lang('Playback.player.nextEpisode') . ': ' . $next['label'], 'attr') ?>"><span class="pms-flip d-inline-flex"><?= icon('skip-end') ?></span></a>
+                <?php endif ?>
                 <span class="pms-time small" data-time dir="ltr"></span>
                 <button type="button" class="btn btn-quiet ms-auto" data-mute <?= $switch('volume', 'volume-off', 'mute', 'unmute') ?></button>
                 <input type="range" class="form-range pms-volume d-none d-sm-block" data-volume min="0" max="1" step="0.05" value="1" aria-label="<?= $attr('volume') ?>">

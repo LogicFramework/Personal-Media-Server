@@ -285,12 +285,56 @@ class ViewingService
             return null;
         }
 
-        $id       = $next->titleId;
+        return $this->entry($show, $next->titleId, $context->top, $profileId);
+    }
+
+    /**
+     * The episodes either side of the one a file plays, for the previous and
+     * next buttons of the player. Missing episodes are skipped; each side is
+     * null when there is none.
+     *
+     * @return array{previous: array<string, mixed>|null, next: array<string, mixed>|null}
+     */
+    public function neighbours(Actor $actor, int $profileId, int $mediaFileId): array
+    {
+        $none = ['previous' => null, 'next' => null];
+
+        foreach ($this->catalog->playedBy($mediaFileId) as $played) {
+            try {
+                $context = $this->sets->visible($actor, $played->titleId);
+            } catch (ActivityException) {
+                continue;
+            }
+
+            if ($context->title->kind !== TitleKind::Episode || ! $context->enabled) {
+                continue;
+            }
+
+            $show     = $this->sets->shows([$context->top->id], $profileId)[$context->top->id];
+            $previous = $this->nextEpisode->before($show['episodes'], $played->titleId, $mediaFileId);
+            $next     = $this->nextEpisode->after($show['episodes'], $played->titleId, $mediaFileId);
+
+            return [
+                'previous' => $previous === null ? null : $this->entry($show, $previous->titleId, $context->top, $profileId),
+                'next'     => $next === null ? null : $this->entry($show, $next->titleId, $context->top, $profileId),
+            ];
+        }
+
+        return $none;
+    }
+
+    /**
+     * @param array<string, mixed> $show one element of SetLoader::shows()
+     *
+     * @return array<string, mixed>
+     */
+    private function entry(array $show, int $id, Title $top, int $profileId): array
+    {
         $progress = $this->progress->of($profileId, [$id])[$id] ?? null;
         $file     = $this->preferred($show['files'][$id], $this->progress->filesOf($profileId, [$id])[$id] ?? null);
 
         return [
-            'title'         => $this->describe($show['titles'][$id], $context->top),
+            'title'         => $this->describe($show['titles'][$id], $top),
             'media_file_id' => $file?->file->id,
             'position_ms'   => $progress?->resumePositionMs() ?? 0,
             'duration_ms'   => $file?->file->durationMs,
