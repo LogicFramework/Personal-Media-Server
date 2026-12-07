@@ -22,6 +22,13 @@ def recognize(line):
         if request.get("type") in ("movie", "episode"):
             options["type"] = request["type"]
         result = dict(guessit(request["path"], options))
+        # A folder named after the release ("Show/Show.S01E01.1080p.VOYO.WEB/Show.S01E01...mkv")
+        # can make GuessIt take a tag such as the streaming service for the title. The file
+        # name alone often reads better, so it is offered next to the path's answer.
+        if "/" in request["path"]:
+            file_title = dict(guessit(request["path"].rsplit("/", 1)[1], options)).get("title")
+            if file_title is not None:
+                result["file_title"] = file_title
         # Languages, countries, dates and sizes become strings.
         return json.dumps({"id": request_id, "ok": True, "result": result}, default=str)
     except Exception as error:  # one bad name must not lose the batch
