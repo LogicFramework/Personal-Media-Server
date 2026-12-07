@@ -126,7 +126,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 
 Started on the owner's explicit request of 2026-12-07; tasks run in order, and nothing here is enabled unless the operator switches the module on. Design: [EXTERNAL-SOURCES](docs/EXTERNAL-SOURCES.md).
 
-- [ ] **T9.1** Terms and legal validation (X6, Q-15 to Q-20). **AC:** answers and go/no-go recorded.
+- [x] **T9.1** Terms and legal validation (X6, Q-15 to Q-20). **AC:** answers and go/no-go recorded. Recorded in `docs/REQUIREMENTS.md` on 2026-12-07 (safest defaults). Still open outside the code: TMDB's written position (Q-19) before releasing cloud AI, and the terms of each real source, which the administrator confirms when adding it.
 - [x] **T9.2** Module skeleton and switch (EXT-01). **AC:** disabled: routes return 404, no schedules, no outbound requests; core tests pass with the module removed.
   Module `Sources` with the switch `sources.enabled` (environment, default off): disabled, `Routes.php` registers nothing (404), no job handler or schedule exists and the fetcher refuses; a test checks that no core code names the module. Enabled it offers `GET /api/v1/admin/sources/status` (administrators).
 - [x] **T9.3** Guarded fetcher and access policy (EXT-09/10, X1). **AC:** SSRF, redirect and rebinding tests refused; robots, back-off and blocked states tested.
