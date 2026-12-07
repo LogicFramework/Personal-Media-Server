@@ -67,7 +67,7 @@ final class CorrectionTest extends IdentityTestCase
         parent::freshServices();
 
         $names = [
-            'libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'catalogCorrection',
+            'libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogBrowser', 'catalogLinker', 'catalogCorrection',
             'titleCorrections', 'fileMatching', 'libraryScanner', 'reviewQueue', 'catalogMetadata',
         ];
 
@@ -107,6 +107,28 @@ final class CorrectionTest extends IdentityTestCase
         }
 
         $this->visit("titles/{$title}")->assertSee("href=\"/admin/titles/{$title}/match\"");
+    }
+
+    public function testTheReviewPageFindsAnyTitleByName(): void
+    {
+        $this->film('Star Wars (1977).mkv');
+        $this->tmdb->movie(11, 'Star Wars', '1977-05-25');
+        $this->films();
+        $title = $this->movie('Star Wars')['id'];
+
+        $this->signIn($this->admin);
+        $page = $this->visit('admin/review');
+        $page->assertSee('Nothing waits here.');
+        $page->assertSee('Use the search above');
+        $page = $this->visit('admin/review?q=star');
+        $page->assertSee('Star Wars');
+        $page->assertSee('Matched');
+        $page->assertSee("href=\"/admin/titles/{$title}/match\"");
+        $page->assertSee('Correct');
+        $this->visit('admin/review?q=zzzz')->assertSee('Nothing has that name.');
+
+        $this->signIn($this->member);
+        $this->visit('admin/review?q=star')->assertStatus(403);
     }
 
     public function testAChosenRecordSurvivesRescansAndRefresh(): void

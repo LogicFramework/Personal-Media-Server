@@ -20,6 +20,7 @@ return [
         'file'           => 'File',
         'open'           => 'Correct this title',
         'openFile'       => 'Correct',
+        'correct'        => 'Correct',
         'none'           => 'Nothing waits here.',
         'more'           => 'Only the first {0, number, integer} are listed.',
         'lists'          => [

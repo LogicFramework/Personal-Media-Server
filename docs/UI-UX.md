@@ -111,7 +111,7 @@ Built (T6.4), reached with *Play* on the home, list and title pages and beside e
 
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.
 
-Built so far (T4.5), administrators only, linked from the account menu and from each title page: a list of titles to decide and one of files to look at or ignored; per title the stored candidates, a TMDB search, a record number, merging two titles, name and description, "no record" and "withdraw all corrections"; per file the movie or episodes it holds, ignore and recognize again. Candidates have no pictures (the browser never asks TMDB). Not built: parsed guess beside the candidates, and applying one correction to a whole folder.
+Built so far (T4.5), administrators only, linked from the account menu and from each title page: a list of titles to decide, a name search that finds any movie or show (matched or not, in any library) and a *Correct* button on every entry, and a list of files to look at or ignored; per title the stored candidates, a TMDB search, a record number, merging two titles, name and description, "no record" and "withdraw all corrections"; per file the movie or episodes it holds, ignore and recognize again. Candidates have no pictures (the browser never asks TMDB). Not built: parsed guess beside the candidates, and applying one correction to a whole folder.
 
 ## External sources (optional module, not implemented)
 

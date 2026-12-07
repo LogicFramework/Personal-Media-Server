@@ -9,6 +9,13 @@ return [
         'waiting'       => 'Titles waiting for a decision: {0, number, integer}',
     ],
     'web' => [
+        'kinds'       => ['movie' => 'Movie', 'show' => 'Show'],
+        'findTitle'   => 'Find a title to correct',
+        'findLabel'   => 'Name of a movie or show',
+        'find'        => 'Find',
+        'findHelp'    => 'Type part of a name. Any movie or show in any library can be corrected, matched or not.',
+        'findNone'    => 'Nothing has that name.',
+        'noneSearch'  => 'Use the search above to correct a title that is not waiting here.',
         'waiting'     => 'Titles waiting for a decision: {0, number, integer}',
         'states'      => [
             'pending' => 'Waiting for a lookup',
