@@ -98,6 +98,14 @@ Show and season cards display the unwatched episode count. State is never convey
 
 Built (T6.4), reached with *Play* on the home, list and title pages and beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. It resumes where the profile stopped (T6.5). When a file ends, a card over the picture offers the next part or episode: with autoplay it counts down 10 s and can be cancelled (also with Esc), and after three automatic starts it asks "Still watching?". N goes there at any moment. Not built: a next-episode button among the controls, the countdown before the end, a "start over" button, the Cast button (phase 7).
 
+## Subtitles from the internet
+
+- **Profile:** the profile form has *Subtitle language* (language names in the interface language; *No preference* is the default). It is the language the search uses.
+- **Control:** *Find subtitles* in the player's menu area and under each present file on movie and episode pages. It opens a panel with the state ("Looking for subtitles…"), the results (release name, a badge for hearing impaired, *Use*), a *Try again* button after a failure, and the credit "Subtitles from SubDL."
+- **Automatic:** when a movie page or the player opens, a profile that has a language and a file that has no subtitle in it gets the search without a click; the panel opens by itself only then. Episode lists and shows search on the button only. No profile language: the button says so and links to the profiles.
+- **Result:** *Use* shows "Getting the subtitle…", then the player adds the subtitle to the subtitle menu and shows it at once; on a title page it says "The subtitle was added." and the player lists it.
+- **Errors** say what is wrong in plain words: not set up (an administrator adds a key), key refused, limit reached, provider unreachable, unusable file. Results are text and escaped.
+
 ## Review queue (manual correction)
 
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.

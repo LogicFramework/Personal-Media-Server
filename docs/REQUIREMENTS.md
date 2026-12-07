@@ -98,6 +98,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | PLY-07 | C | Image-based subtitles (PGS, VobSub). Requires video transcoding. |
 | PLY-08 | M | Every media request is authorized by a short-lived, revocable playback grant. |
 | PLY-09 | M | Concurrent FFmpeg processes are limited and cleaned up when playback stops or goes idle. |
+| PLY-10 | S | Subtitles can be searched for and downloaded from a free service with an official API, in the profile's subtitle language, from the player and the title pages, and are shown at once as WebVTT. Downloads never touch a media root (ADR-17). |
 | CST-01 | M | Cast from supported browsers to Google TV with play, pause, seek, volume and stop. |
 | CST-02 | M | Audio and subtitle track selection while casting. |
 | CST-03 | M | Progress is saved while casting. |

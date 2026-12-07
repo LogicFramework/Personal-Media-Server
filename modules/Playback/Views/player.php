@@ -72,6 +72,9 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                     </div>
                 </div>
             </div>
+            <div class="mt-2">
+                <?= view('Modules\Subtitles\Views\finder', ['fileId' => $fileId, 'auto' => true], ['saveData' => false]) ?>
+            </div>
             <p class="small text-body-secondary mb-0 mt-2" role="status" data-notice hidden></p>
         </div>
     </div>

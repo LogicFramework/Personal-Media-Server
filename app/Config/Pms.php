@@ -23,6 +23,12 @@ class Pms extends BaseConfig
     /** Directory for derived files; Nginx serves it as /_cache/. */
     public string $cachePath = '';
 
+    /**
+     * Where downloaded subtitles are kept: the application's own storage, never
+     * below a media root. Empty means writable/subtitles.
+     */
+    public string $subtitlesPath = '';
+
     public string $ffmpegPath = 'ffmpeg';
     public string $ffprobePath = 'ffprobe';
 
@@ -55,4 +61,9 @@ class Pms extends BaseConfig
 
     /** A running FFmpeg whose files do not change for this long is stopped as failed. */
     public int $streamStallSeconds = 120;
+
+    public function subtitleStore(): string
+    {
+        return rtrim($this->subtitlesPath !== '' ? $this->subtitlesPath : WRITEPATH . 'subtitles', '/');
+    }
 }

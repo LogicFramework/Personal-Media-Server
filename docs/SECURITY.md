@@ -76,6 +76,14 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 - Query builder or bound parameters only.
 - Avatar uploads: size and type limits, re-encoded, random names, served from outside the web root.
 
+## Subtitles from the internet
+
+- Only the CLI worker makes the requests (`search_subtitles`, `download_subtitle`); PHP-FPM only queues jobs. The key (`pms.subdlApiKey`) is a server secret like the TMDB token: never in the repository, a log, an exception message, an API answer or a page.
+- SSRF: the client accepts `https` to `api.subdl.com` and `dl.subdl.com` only (no port, user information or redirect); the download path must match `/subtitle/<id>.zip`; clients choose a result by id and never supply an address.
+- Access: the search, its results and a download's state need a selected profile and the right to play that file; others get `404`. The hourly caps on provider requests are global, so one profile cannot use up the quota alone.
+- Content is untrusted: size limits at transfer, archive and store; ZIP entries are never written by name; stored by content hash outside every media root; decoded and cleaned by the converter before the browser sees it as WebVTT; provider text is shown with `textContent`.
+- Tests: `modules/Subtitles/Tests` (authorization, archive and store limits, address rules, provider parsing, the jobs, delivery).
+
 ## Files and processes
 
 - Media is mounted read-only in Docker; in production the application user has read permission only.

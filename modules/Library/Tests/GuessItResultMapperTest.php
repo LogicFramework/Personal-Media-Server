@@ -17,6 +17,23 @@ use Modules\Library\Recognition\ParseRequest;
  */
 final class GuessItResultMapperTest extends CIUnitTestCase
 {
+    public function testAFolderNamedAfterTheReleaseDoesNotChangeTheTitle(): void
+    {
+        $path = 'LasFierbinti/Las.Fierbinti.S30E01.1080p.VOYO.WEB-DL.H.264-SPWEB/Las.Fierbinti.S30E01.1080p.VOYO.WEB-DL.H.264-SPWEB.mkv';
+
+        // GuessIt took the streaming service for the title when it read the whole path.
+        $parsed = $this->show($path, ['title' => 'VOYO', 'file_title' => 'Las Fierbinti', 'season' => 30, 'episode' => 1]);
+
+        $this->assertSame(['Las Fierbinti', 30, [1]], [$parsed->title, $parsed->season, $parsed->episodes]);
+
+        // Without the second answer the path's title stays.
+        $this->assertSame('VOYO', $this->show($path, ['title' => 'VOYO', 'season' => 30, 'episode' => 1])->title);
+
+        // A file named after its folder keeps the folder's title.
+        $named = $this->show('Some Show/Episode 05.mkv', ['title' => 'Some Show', 'file_title' => 'Episode', 'episode' => 5]);
+        $this->assertSame('Some Show', $named->title);
+    }
+
     public function testSeasonOneIsAssumedAndFlagged(): void
     {
         $parsed = $this->show('Show/Show - E03.mkv', ['title' => 'Show', 'episode' => 3]);

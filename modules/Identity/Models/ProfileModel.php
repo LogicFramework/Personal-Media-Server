@@ -20,6 +20,7 @@ class ProfileModel extends Model
         'name',
         'avatar',
         'locale',
+        'preferred_subtitle_lang',
         'pin_hash',
         'pin_failed_attempts',
         'pin_lockouts',

@@ -1,0 +1,40 @@
+<?php
+
+return [
+    'error' => [
+        'not_found'            => 'Nu există un astfel de fișier.',
+        'not_configured'       => 'Căutarea de subtitrări nu este configurată pe acest server.',
+        'language_required'    => 'Alege mai întâi o limbă pentru subtitrări în profil.',
+        'language_unsupported' => 'Această limbă de subtitrare nu este disponibilă.',
+        'not_recognized'       => 'Acest fișier nu a fost încă recunoscut ca film sau episod.',
+        'unknown_result'       => 'Subtitrarea nu se află printre rezultate. Caută din nou.',
+        'rate_limited'         => 'Prea multe cereri de subtitrări. Încearcă mai târziu.',
+    ],
+    'finder' => [
+        'find'         => 'Caută subtitrări',
+        'heading'      => 'Subtitrări în {0}',
+        'searching'    => 'Se caută subtitrări…',
+        'none'         => 'Nu s-au găsit subtitrări în {0}.',
+        'use'          => 'Folosește',
+        'getting'      => 'Se preia subtitrarea…',
+        'added'        => 'Subtitrarea a fost adăugată.',
+        'retry'        => 'Încearcă din nou',
+        'alreadyHave'  => 'Fișierul are deja o subtitrare în {0}.',
+        'needsLanguage' => 'Alege în profil o limbă pentru subtitrări ca să cauți subtitrări.',
+        'profile'      => 'Deschide profilurile',
+        'notConfigured' => 'Căutarea de subtitrări nu este configurată pe acest server. Un administrator adaugă o cheie API SubDL (pms.subdlApiKey).',
+        'hearing'      => 'pentru persoane cu deficiențe de auz',
+        'credit'       => 'Subtitrări de la SubDL.',
+        'failed'       => 'Căutarea nu a reușit.',
+        'errors'       => [
+            'unauthorized'     => 'Furnizorul nu a acceptat cheia API a serverului.',
+            'rate_limited'     => 'Limita furnizorului a fost atinsă. Încearcă mai târziu.',
+            'unavailable'      => 'Furnizorul nu poate fi contactat acum.',
+            'invalid_response' => 'Furnizorul a trimis ceva ce nu a putut fi folosit.',
+            'no_subtitle_file' => 'Descărcarea nu conține un fișier de subtitrare pe care playerul îl poate citi.',
+            'invalid_subtitle' => 'Subtitrarea nu a putut fi citită.',
+            'not_configured'   => 'Căutarea de subtitrări nu este configurată pe acest server.',
+            'unsupported_language' => 'Furnizorul nu are această limbă.',
+        ],
+    ],
+];

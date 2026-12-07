@@ -48,4 +48,16 @@ class Identity extends BaseConfig
 
     /** Built-in avatars: public/assets/avatars/<key>.svg. */
     public array $avatars = ['fox', 'owl', 'cat', 'bear', 'frog', 'panda', 'rocket', 'star'];
+
+    /**
+     * Languages a profile can prefer for subtitles: ISO 639-1 codes, plus "pt-BR".
+     * The names shown come from the interface language through intl.
+     *
+     * @var list<string>
+     */
+    public array $subtitleLanguages = [
+        'ar', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'hu',
+        'id', 'it', 'ja', 'ko', 'lt', 'lv', 'nl', 'no', 'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sk', 'sl', 'sq', 'sr',
+        'sv', 'th', 'tr', 'uk', 'vi', 'zh',
+    ];
 }

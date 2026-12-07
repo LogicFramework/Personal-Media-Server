@@ -56,6 +56,7 @@ class ProfileService
         $avatar = $this->checkAvatar($input['avatar'] ?? null, $errors);
         $pin    = $this->checkPin($input['pin'] ?? null, $errors);
         $locale = $this->checkLocale($input['locale'] ?? config(App::class)->defaultLocale, $errors);
+        $subs   = $this->checkSubtitleLanguage($input['preferred_subtitle_lang'] ?? null, $errors);
 
         if ($errors !== []) {
             throw IdentityException::invalid($errors);
@@ -66,6 +67,7 @@ class ProfileService
             'name'     => $name,
             'avatar'   => $avatar,
             'locale'   => $locale,
+            'preferred_subtitle_lang' => $subs,
             'pin_hash' => $pin === '' ? null : $this->hashPin($pin),
         ], true);
 
@@ -76,7 +78,7 @@ class ProfileService
      * Changes the given fields only. A "pin" of null or "" removes the PIN.
      * A protected profile needs its PIN or the account password.
      *
-     * @param array<string, mixed> $input any of name, avatar, locale, pin
+     * @param array<string, mixed> $input any of name, avatar, locale, preferred_subtitle_lang, pin
      *
      * @throws IdentityException
      */
@@ -97,6 +99,10 @@ class ProfileService
 
         if (array_key_exists('locale', $input)) {
             $changes['locale'] = $this->checkLocale($input['locale'], $errors);
+        }
+
+        if (array_key_exists('preferred_subtitle_lang', $input)) {
+            $changes['preferred_subtitle_lang'] = $this->checkSubtitleLanguage($input['preferred_subtitle_lang'], $errors);
         }
 
         if (array_key_exists('pin', $input)) {
@@ -308,6 +314,26 @@ class ProfileService
         }
 
         return $locale;
+    }
+
+    /**
+     * Null or "" means no preferred language.
+     *
+     * @param array<string, mixed> $errors
+     */
+    private function checkSubtitleLanguage(mixed $language, array &$errors): ?string
+    {
+        if ($language === null || $language === '') {
+            return null;
+        }
+
+        if (! in_array($language, config(Identity::class)->subtitleLanguages, true)) {
+            $errors['preferred_subtitle_lang'] = lang('Identity.error.subtitleLanguage');
+
+            return null;
+        }
+
+        return $language;
     }
 
     /**

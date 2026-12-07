@@ -97,7 +97,13 @@ The `Identity` module also owns `ci_sessions` and `audit_events`; other modules 
 
 **media_streams**: `media_file_id` (cascade), `stream_index`, `kind` (`video`, `audio`, `subtitle`), `codec`, `profile`, `level`, `width`, `height`, `bit_depth`, `frame_rate`, `hdr_format`, `channels`, `language`, `label`, `is_default`, `is_forced`. Unique (`media_file_id`, `stream_index`).
 
-**subtitles**: `media_file_id` (cascade), `source` (`embedded`, `external`), `stream_index` null (embedded), `relative_path` null (external; below the library folder, like `media_files`), `format` (codec of an embedded stream), `is_text` null when the codec is unknown, `language` null, `is_forced`, `is_sdh`, `cache_status` (`none`, `pending`, `ready`, `failed`), `cache_name` null.
+**subtitles**: `media_file_id` (cascade), `source` (`embedded`, `external`, `downloaded`), `stream_index` null (embedded), `relative_path` null (external: below the library folder, like `media_files`; downloaded: below the subtitle store, `<2 hex>/<sha-256>.<ext>`), `format` (codec of an embedded stream), `is_text` null when the codec is unknown, `language` null, `is_forced`, `is_sdh`, `cache_status` (`none`, `pending`, `ready`, `failed`), `cache_name` null.
+
+A scan reads and writes `embedded` and `external` rows only; `downloaded` rows stay when the file is rescanned, renamed or moved (they follow the `media_files` id). A changed file resets their `cache_*` columns, like all others.
+
+**subtitle_searches** (module `Subtitles`): one row per (`media_file_id` cascade, `provider`, `language`): `query` jsonb (what was asked), `status` (`pending`, `ready`, `failed`), `error_code`, `results` jsonb (the provider's offers: title, release name, hearing impaired, season, episode, the provider's own reference), `requested_at`, `fetched_at`. A ready search is reused for 12 hours, a failed one for 5 minutes unless a person asks again.
+
+**subtitle_downloads**: `media_file_id` (cascade), `profile_id` (set null), `provider`, `candidate_id`, `language`, `candidate` jsonb, `status` (`queued`, `ready`, `failed`), `error_code`, `subtitle_id` (set null; the `subtitles` row made), `created_at`, `updated_at`. The rows also count what the server asked of the provider in the last hour.
 
 **scan_runs**: `library_id` (cascade), `kind` (`full`, `incremental`), `status` (`running`, `completed`, `incomplete` when part of the library could not be examined, `failed`, `cancelled`), `started_at`, `finished_at`, `files_seen`, `files_added`, `files_changed`, `files_moved`, `files_missing`, `errors`, `message`.
 

@@ -17,7 +17,7 @@ deploy/aapanel/                      # Nginx, Supervisor and cron templates
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python), `pms.scanIgnore` (comma-separated wildcards a scan leaves out, for example `*.part.*,extras/*`) and `pms.tmdbToken` are read so far; stream limits are in `app/Config/Pms.php`.
+Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python), `pms.scanIgnore` (comma-separated wildcards a scan leaves out, for example `*.part.*,extras/*`), `pms.tmdbToken`, `pms.subdlApiKey` and `pms.subtitlesPath` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|
@@ -27,6 +27,8 @@ Production uses the names below in `.env`. When passing them as real environment
 | `pms.cachePath` | HLS, subtitle and artwork cache |
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
 | `pms.tmdbToken` | TMDB credential (the v3 "API Read Access Token") |
+| `pms.subdlApiKey` | SubDL API key (free, from the account panel at subdl.com) for subtitle search; without it the *Find subtitles* control says it is not set up. The worker needs outbound HTTPS to `api.subdl.com` and `dl.subdl.com` |
+| `pms.subtitlesPath` | Where downloaded subtitles are kept; default `writable/subtitles` (writable by the web and worker user, never below a media root). Part of what a backup should include if the subtitles matter; they can be fetched again |
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
 | `pms.castAppId` | Empty for the Default Media Receiver |
 

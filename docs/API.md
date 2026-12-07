@@ -177,6 +177,35 @@ Status response: `id`, `media_file_id`, `target`, `mode`, `status` (`ready` for 
 
 Capabilities are a hint from an authenticated client. The server still enforces mode permissions and limits.
 
+### Subtitle search
+
+Subtitles from the internet ([STREAMING §7](STREAMING.md#subtitles-from-the-internet)). Profile required; the file must be one the account may play, otherwise `404 not_found`. The web request only reads and writes the database and queues jobs; a worker talks to the provider.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/files/{id}/subtitle-search?language=ro` | What is known; nothing is asked of the provider. Without `language` the profile's `preferred_subtitle_lang` is used |
+| POST | `/api/v1/files/{id}/subtitle-search` | Starts a search unless a recent result can be used. Optional body `{ "language": "ro", "retry": true }` (`retry` repeats a failed search at once). `202` while pending, otherwise `200` |
+| POST | `/api/v1/files/{id}/subtitle-downloads` | Body `{ "result": "<id of a result>" }`; `202` with the download |
+| GET | `/api/v1/subtitle-downloads/{id}` | State of a download |
+
+State:
+
+```json
+{
+  "file_id": 12, "language": "ro", "configured": true, "provider": "subdl",
+  "has_subtitle": false,
+  "status": "ready",
+  "error": null,
+  "results": [{ "id": "9f2c1a7e0b3d4c55", "release": "Ember.S02E05.720p.WEB.x264-GRP", "hearing_impaired": false, "season": 2, "episode": 5 }]
+}
+```
+
+- `status` is `idle` (nothing asked yet), `pending`, `ready` or `failed`; `error` is then one of `unauthorized`, `rate_limited`, `unavailable`, `invalid_response`, `not_configured`. `has_subtitle` says whether the file already has a subtitle (of any kind) in that language.
+- A result `id` is only valid for the file whose search returned it; the provider's own address is never sent to the client. Results are plain text and must be shown with `textContent`.
+- Download: `{ "id": 5, "status": "queued" | "ready" | "failed", "error": null, "subtitle": null | { "id": 31, "language": "ro", "forced": false, "sdh": false, "format": "srt" } }`; `error` can also be `no_subtitle_file` or `invalid_subtitle`. When `ready`, `subtitle.id` can be played at once: the open session delivers `/stream/{token}/subtitles/{id}.vtt` (the player builds the address from its session) and new sessions list it in `subtitles`.
+- Problems: `422 language_required` (the profile has none and none was given), `422 language_unsupported`, `422 not_configured` (no provider key), `422 not_recognized` (the file is no movie or episode yet), `404 unknown_result`, `429 rate_limited` (the server's own hourly caps on provider requests: `subtitles.searchesPerHour`, `subtitles.downloadsPerHour`).
+- The profile language is `preferred_subtitle_lang` on the profile (`PATCH /api/v1/profiles/{id}`): an ISO 639-1 code, `pt-BR`, or `""` or `null` for none; anything else is `422 validation_failed`.
+
 ## Streaming (grant token in path; no cookie)
 
 | Method | Path | Purpose |
