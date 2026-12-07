@@ -568,6 +568,49 @@ html:has(> body.pms-has-dock) {
     background: rgba(0, 0, 0, .75);
 }
 
+/* The picture shown while a stream is prepared: behind the message, above the video */
+.pms-cover {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    opacity: .55;
+    pointer-events: none;
+}
+
+.pms-message {
+    display: inline-flex;
+    align-items: center;
+    gap: .625rem;
+}
+
+.pms-spinner {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border: .2rem solid rgba(255, 255, 255, .3);
+    border-block-start-color: #fff;
+    border-radius: 50%;
+    animation: pms-spin .9s linear infinite;
+}
+
+@keyframes pms-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* No rotation: a slow fade tells that something goes on */
+    .pms-spinner {
+        animation: pms-pulse 2s ease-in-out infinite;
+        border-color: #fff;
+    }
+
+    @keyframes pms-pulse {
+        50% { opacity: .35; }
+    }
+}
+
 .pms-big-play {
     inline-size: 4rem;
     block-size: 4rem;

@@ -95,10 +95,27 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         toggleIcon(find('mute'), video.muted || video.volume === 0);
     }
 
-    function status(text) {
+    // A busy status shows the spinner too; the cover only while the stream is first prepared.
+    // The cover is left as it is unless told: it stays behind the play button until playback starts.
+    function status(text, { busy = false, cover = null } = {}) {
         const element = find('status');
-        element.textContent = text;
+        find('status-text').textContent = text;
+        find('spinner').hidden = !busy;
         element.hidden = text === '';
+
+        if (cover !== null) {
+            showCover(cover);
+        }
+    }
+
+    // The picture is loaded by the browser on its own; it never waits for the stream.
+    function showCover(on) {
+        const picture = root.querySelector('[data-cover]');
+
+        if (picture) {
+            picture.hidden = !on || !picture.complete || picture.naturalWidth === 0;
+            picture.dataset.wanted = on ? '1' : '';
+        }
     }
 
     function notice(text) {
@@ -106,6 +123,11 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         element.textContent = text;
         element.hidden = text === '';
     }
+
+    // A picture that arrives late shows if it is still wanted; one that fails never shows.
+    root.querySelector('[data-cover]')?.addEventListener('load', (event) => {
+        showCover(event.target.dataset.wanted === '1');
+    });
 
     // ---- Tracks ----
 
@@ -310,7 +332,8 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         find('mode').textContent = '';
         find('reasons').replaceChildren();
         find('failure').hidden = true;
-        status(event.detail === 'seeking' ? strings.seeking : strings.preparing);
+        const seeking = event.detail === 'seeking';
+        status(seeking ? strings.seeking : strings.preparing, { busy: true, cover: !seeking });
         renderState();
         renderTime();
     });
@@ -325,7 +348,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     });
 
     playback.addEventListener('failure', ({ detail }) => {
-        status('');
+        status('', { cover: false });
         subtitles.clear();
 
         if (detail.status === 401) {
@@ -404,7 +427,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         ended = false;
         engaged = true;
         next.dismiss();
-        status('');
+        status('', { cover: false });
         renderState();
         report('playing');
     });
@@ -423,7 +446,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     });
     video.addEventListener('waiting', () => {
         if (playback.ready) {
-            status(strings.buffering);
+            status(strings.buffering, { busy: true });
         }
     });
     video.addEventListener('canplay', () => {

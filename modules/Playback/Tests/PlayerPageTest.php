@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\Playback\Tests;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
+use Modules\Activity\Tests\Support\ActivityTestCase;
 use Modules\Playback\Services\Decision\PlaybackMode;
 use Modules\Playback\Services\Decision\ReasonCode;
-use Modules\Playback\Tests\Support\SessionTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  *
  * @internal
  */
-final class PlayerPageTest extends SessionTestCase
+final class PlayerPageTest extends ActivityTestCase
 {
     public function testThePageNeedsASignedInAccount(): void
     {
@@ -87,6 +87,79 @@ final class PlayerPageTest extends SessionTestCase
         $this->assertStringContainsString('href="/play/' . $read . '"', $page);
         $this->assertStringNotContainsString('href="/play/' . $unread . '"', $page);
         $this->assertStringNotContainsString('href="/play/' . $missing . '"', $page);
+    }
+
+    public function testAMovieShowsItsBackdropWhileThePageWaitsAndElseItsPoster(): void
+    {
+        $movie = $this->movie('Aspen');
+        $this->watchAs($this->ana);
+        $this->assertNull($this->cover($movie['file']));
+
+        $poster = $this->picture($movie['id'], 'poster');
+        $this->assertSame('/images/' . $poster, $this->cover($movie['file']));
+
+        $backdrop = $this->picture($movie['id'], 'backdrop');
+        $this->assertSame('/images/' . $backdrop, $this->cover($movie['file']));
+    }
+
+    public function testAnEpisodeShowsItsStillElseThePicturesOfItsShow(): void
+    {
+        $show = $this->show('Ember', ['1x1', '1x2']);
+        $this->watchAs($this->ana);
+        $this->assertNull($this->cover($show['files']['1x1']));
+
+        $poster = $this->picture($show['id'], 'poster');
+        $this->assertSame('/images/' . $poster, $this->cover($show['files']['1x1']));
+
+        $backdrop = $this->picture($show['id'], 'backdrop');
+        $this->assertSame('/images/' . $backdrop, $this->cover($show['files']['1x1']));
+
+        $still = $this->picture($show['episodes']['1x1'], 'still');
+        $this->assertSame('/images/' . $still, $this->cover($show['files']['1x1']));
+        // Another episode has no still of its own.
+        $this->assertSame('/images/' . $backdrop, $this->cover($show['files']['1x2']));
+    }
+
+    public function testAPictureOfAMovieThatIsNotMatchedIsNotShown(): void
+    {
+        $movie = $this->movie('Aspen');
+        $this->picture($movie['id'], 'poster');
+        $this->db->table('titles')->where('id', $movie['id'])->update(['metadata_status' => 'pending']);
+        $this->watchAs($this->ana);
+
+        $this->assertNull($this->cover($movie['file']));
+    }
+
+    public function testTheCoverIsDecorationAndTheStatusStaysAccessible(): void
+    {
+        $movie = $this->movie('Aspen');
+        $this->picture($movie['id'], 'poster');
+        $this->watchAs($this->ana);
+        $body = (string) $this->visit('play/' . $movie['file'])->response()->getBody();
+
+        $this->assertMatchesRegularExpression('/<img class="pms-cover" data-cover [^>]*alt="" hidden/', $body);
+        $this->assertStringContainsString('role="status" data-status hidden', $body);
+        $this->assertStringContainsString('data-spinner aria-hidden="true"', $body);
+    }
+
+    /** The address of the cover on the player page, or null. */
+    private function cover(int $fileId): ?string
+    {
+        $body = (string) $this->visit('play/' . $fileId)->response()->getBody();
+
+        return preg_match('/data-cover src="([^"]*)"/', $body, $found) === 1 ? html_entity_decode($found[1]) : null;
+    }
+
+    /** A downloaded picture of a title, matched against TMDB; the id of the image. */
+    private function picture(int $titleId, string $kind): int
+    {
+        $this->db->table('titles')->where('id', $titleId)->update(['metadata_status' => 'matched']);
+        $this->db->table('images')->insert([
+            'title_id' => $titleId, 'kind' => $kind, 'remote_path' => '/' . $kind . '.jpg',
+            'local_name' => $kind . '-' . $titleId . '.jpg', 'fetched_at' => '2026-12-01 00:00:00+00',
+        ]);
+
+        return (int) $this->db->insertID();
     }
 
     /** The script looks every code up in these tables. */

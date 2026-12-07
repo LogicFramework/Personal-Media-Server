@@ -1,7 +1,8 @@
 <?php
 /**
  * The web player. Variables: $name, $fileId, $libraryId, $startMs, $titleId, $nextPartFileId,
- * $previous and $next (the episodes either side: fileId and label, or null).
+ * $previous and $next (the episodes either side: fileId and label, or null), $cover (address of
+ * the picture shown while the stream is prepared, or null).
  */
 $t       = static fn (string $key): string => esc(lang('Playback.player.' . $key));
 $attr    = static fn (string $key): string => esc(lang('Playback.player.' . $key), 'attr');
@@ -28,8 +29,11 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
     <div class="pms-stage" data-stage>
         <div class="pms-screen">
             <video data-video playsinline preload="metadata" tabindex="0" aria-label="<?= esc($name, 'attr') ?>"></video>
+            <?php if ($cover !== null): ?>
+                <img class="pms-cover" data-cover src="<?= esc($cover, 'attr') ?>" alt="" hidden decoding="async">
+            <?php endif ?>
             <div class="pms-overlay">
-                <p class="pms-message" role="status" data-status hidden></p>
+                <p class="pms-message" role="status" data-status hidden><span class="pms-spinner" data-spinner aria-hidden="true" hidden></span><span data-status-text></span></p>
                 <button type="button" class="btn btn-primary pms-big-play" data-play data-big-play hidden
                         aria-label="<?= $attr('play') ?>"><?= icon('play') ?></button>
                 <div data-failure hidden>

@@ -45,6 +45,7 @@ class PlayerController extends BaseController
             'startMs'   => $opening['position_ms'],
             // What the player asks about when the file ends (docs/API.md, Activity).
             'titleId'        => $opening['title_id'],
+            'cover'          => service('playerCover')->urlOf(PlaybackAccess::actor($account), $opening['title_id']),
             'nextPartFileId' => $opening['next_part_file_id'],
             // The episodes either side, when the file plays an episode of a show.
             'previous'       => $this->episodeLink($around['previous']),
