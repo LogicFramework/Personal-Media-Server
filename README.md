@@ -4,15 +4,17 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![PHP 8.3 | 8.4](https://img.shields.io/badge/PHP-8.3%20%7C%208.4-777BB4.svg)
 
-A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
+A lightweight, self-hosted media server for your own movie and TV show collection, built with PHP 8, CodeIgniter 4 and PostgreSQL. A small, privacy-first alternative to Plex and Jellyfin for modest hardware: it scans your library, identifies titles with TMDB, and streams them to the browser with Direct Play first. Your original files are never modified.
 
-> **Status:** proof of concept in progress. Libraries can be scanned, matched against TMDB (with your own token) and their movies and shows listed with posters; there is no player in the interface yet.
+> **Status:** proof of concept, not yet released. Scanning, TMDB matching, browsing, search, profiles, the web player with watch progress, and the administration pages work; Google Cast is still planned. Expect breaking changes.
 
 ## Development quick start
 
 Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
 
-## Planned features
+## Features
+
+Implemented today are scanning, recognition, TMDB metadata, browsing and search, accounts and profiles, the web player with audio and subtitle menus, watch progress, the job queue and administration (English and Romanian). Google Cast and the external sources module are planned; see the [Roadmap](ROADMAP.md).
 
 - Recursive, incremental scanning of multiple library folders
 - Movie, show, season and episode recognition (GuessIt) with manual correction
