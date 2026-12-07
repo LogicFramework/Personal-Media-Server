@@ -298,8 +298,8 @@ Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EX
 | `page_samples` | `source_id`, `page_type`, `url`, `content_reduced`, `fetched_at`; few per source, for validation |
 | `source_scan_runs` | `source_id`, `rule_set_id` null, `status` (`running`, `ok`, `bad`, `error`, `blocked`), `method`, `items_found`, `items_added`, `message`, `started_at`, `finished_at` |
 | `external_items` | `source_id`, `kind` (`movie`, `show`, `season`, `episode`), `external_key`, `name`, `season_number`, `episode_number`, `published_at`, `canonical_url`, `enclosure_url` null, `series_id` null, `match_status`, `first_seen_at`, `last_seen_at`. Unique (`source_id`, `external_key`) |
-| `tracked_series` | `title_id` null (library show), `name`, `tmdb_id` null |
-| `tracked_episodes` | `series_id`, `season_number`, `episode_number`, `air_date`, `published_at`, `title_id` null. Unique (`series_id`, `season_number`, `episode_number`). Status is derived, not stored |
+| `tracked_series` | `title_id` null (library show; unique when set; set null when the show goes), `name`, `search_name` (folded as for titles), `tmdb_id` null, `created_at` |
+| `tracked_episodes` | `series_id`, `season_number`, `episode_number`, `air_date`, `published_at`, `title_id` null. Primary key (`series_id`, `season_number`, `episode_number`); rows are only added or completed. Status is derived, not stored. `external_items.series_id` points to the followed show an item was matched to |
 | `series_follows` | primary key (`profile_id`, `series_id`), `include_specials`, `created_at`; cascades from profile |
 | `ai_providers` | `kind`, `label`, `base_url`, `model`, `api_key_encrypted` null, `enabled`, `input_price`, `output_price` (per million tokens), `currency` |
 | `ai_requests` | `provider_id`, `source_id`, `purpose`, `status`, `input_tokens`, `output_tokens`, `estimated_cost`, `error`, `created_at`. No prompts or keys |

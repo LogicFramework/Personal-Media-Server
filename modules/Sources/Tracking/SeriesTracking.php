@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Sources\Tracking;
+
+use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/**
+ * Profiles follow shows and see what is upcoming, new and missing (EXT-11, EXT-12).
+ * Expected episodes come from the library's metadata and from the items sources
+ * published; a refresh only adds or completes them, so a degraded or empty scan
+ * removes nothing. Watch state is read from each profile's own progress.
+ */
+final class SeriesTracking
+{
+    /**
+     * @param Closure(): DateTimeImmutable|null $clock
+     */
+    public function __construct(private readonly TrackingRepository $repository, private readonly ?Closure $clock = null)
+    {
+    }
+
+    /**
+     * @return int the series id
+     *
+     * @throws \InvalidArgumentException when the title is not a show or the name is unusable
+     */
+    public function follow(int $profileId, ?int $showTitleId, string $name = '', bool $includeSpecials = false): int
+    {
+        $series = $this->repository->series($showTitleId, $name);
+        $this->repository->follow($profileId, $series, $includeSpecials);
+        $this->refresh($series);
+
+        return $series;
+    }
+
+    public function unfollow(int $profileId, int $seriesId): void
+    {
+        $this->repository->unfollow($profileId, $seriesId);
+    }
+
+    /**
+     * Matches new source items to followed shows and brings every followed show's expected
+     * episodes up to date. Called after each scan and when a show is followed.
+     */
+    public function refreshAll(): void
+    {
+        $this->repository->matchItems();
+
+        foreach ($this->repository->followedSeries() as $series) {
+            $this->sync($series);
+        }
+    }
+
+    public function refresh(int $seriesId): void
+    {
+        $this->repository->matchItems();
+        $this->sync($seriesId);
+    }
+
+    /**
+     * @return list<FollowView> every show the profile follows
+     */
+    public function overview(int $profileId): array
+    {
+        $views = [];
+
+        foreach ($this->repository->follows($profileId) as $follow) {
+            $views[] = $this->build($profileId, $follow['series_id'], $follow['name'], $follow['include_specials']);
+        }
+
+        return $views;
+    }
+
+    public function view(int $profileId, int $seriesId): ?FollowView
+    {
+        $follow = $this->repository->followOf($profileId, $seriesId);
+        $series = $this->repository->find($seriesId);
+
+        return $follow === null || $series === null ? null : $this->build($profileId, $seriesId, (string) $series['name'], $follow['include_specials']);
+    }
+
+    private function sync(int $seriesId): void
+    {
+        $this->repository->attachLibraryShow($seriesId);
+        $this->repository->syncFromLibrary($seriesId);
+        $this->repository->syncFromItems($seriesId);
+    }
+
+    private function build(int $profileId, int $seriesId, string $name, bool $includeSpecials): FollowView
+    {
+        $now      = $this->clock === null ? new DateTimeImmutable('now', new DateTimeZone('UTC')) : ($this->clock)();
+        $rows     = $this->repository->episodes($seriesId);
+        $titleIds = [];
+
+        foreach ($rows as $row) {
+            if ($row['title_id'] !== null) {
+                $titleIds[] = (int) $row['title_id'];
+            }
+        }
+
+        $progress  = $this->repository->progress($profileId, $titleIds);
+        $watchedAt = [];
+        $lines     = [];
+
+        foreach ($rows as $row) {
+            $titleId   = $row['title_id'] === null ? null : (int) $row['title_id'];
+            $air       = $row['air_date'] === null ? null : new DateTimeImmutable((string) $row['air_date'] . ' 00:00:00', new DateTimeZone('UTC'));
+            $published = $row['published_at'] === null ? null : new DateTimeImmutable((string) $row['published_at']);
+            $state     = $titleId === null ? null : ($progress[$titleId] ?? null);
+            $watch     = match ($state['state'] ?? null) {
+                'watched' => EpisodeLine::WATCHED,
+                'partial' => EpisodeLine::PARTIAL,
+                default   => EpisodeLine::UNWATCHED,
+            };
+
+            if ($titleId !== null && $watch === EpisodeLine::WATCHED && ($state['at'] ?? null) !== null) {
+                $watchedAt[$titleId] = new DateTimeImmutable((string) $state['at']);
+            }
+
+            $inLibrary = $row['in_library'] === true || $row['in_library'] === 't';
+            $lines[]   = new EpisodeLine(
+                (int) $row['season_number'],
+                (int) $row['episode_number'],
+                EpisodeStatus::of($inLibrary, $air, $published, $now),
+                $watch,
+                $published ?? $air,
+                $titleId,
+            );
+        }
+
+        return EpisodeStatus::view($seriesId, $name, $lines, $watchedAt, $includeSpecials);
+    }
+}
