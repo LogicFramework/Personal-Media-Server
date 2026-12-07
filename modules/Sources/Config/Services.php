@@ -28,6 +28,8 @@ use Modules\Sources\Repositories\RuleSetRepository;
 use Modules\Sources\Repositories\SourceRepository;
 use Modules\Sources\Repositories\SourceStateRepository;
 use Modules\Sources\Scanning\SourceScanner;
+use Modules\Sources\Tracking\SeriesTracking;
+use Modules\Sources\Tracking\TrackingRepository;
 
 class Services extends BaseService
 {
@@ -84,5 +86,15 @@ class Services extends BaseService
             new SourceStateRepository($db),
             new RuleAnalyzer($gate, $rules),
         );
+    }
+
+    /** Followed shows and the status of their episodes (T9.9). */
+    public static function sourceTracking(bool $getShared = true): SeriesTracking
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sourceTracking');
+        }
+
+        return new SeriesTracking(new TrackingRepository(Database::connect()));
     }
 }

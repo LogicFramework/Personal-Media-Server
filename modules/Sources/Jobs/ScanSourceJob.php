@@ -7,6 +7,7 @@ namespace Modules\Sources\Jobs;
 use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
 use Modules\Jobs\Services\JobContext;
 use Modules\Jobs\Services\JobHandler;
+use Modules\Sources\Scanning\ScanOutcome;
 
 /**
  * The "scan_source" job: one scan of one source. A failed scan is a recorded outcome,
@@ -25,6 +26,11 @@ final class ScanSourceJob implements JobHandler
             throw new PermanentJobFailure('The job has no source.');
         }
 
-        service('sourceScanner')->scan($id);
+        $outcome = service('sourceScanner')->scan($id);
+
+        // New items may belong to shows somebody follows; this only adds expected episodes.
+        if ($outcome->status !== ScanOutcome::SKIPPED) {
+            service('sourceTracking')->refreshAll();
+        }
     }
 }
