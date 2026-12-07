@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-07: Release polish (T2.8): the interface scales on large screens and televisions (root size 125% from 1920 px, 175% from 2560 px, 225% from 3200 px, wider content), arrow keys move between title cards, controls meet the 24 px target size of WCAG 2.2, danger text has enough contrast, the top navigation switches at 992 px instead of 768 px, and an empty Home guides an administrator through adding a library.
+- 2026-12-07: Nginx compresses static files under `/assets/` (CSS, JavaScript, SVG), cutting the first load from about 340 KB to about 62 KB, and the HLS script from 624 KB to 193 KB; pages are not compressed. Reload Nginx after deploying.
 - 2026-12-07: A running scan says which part it is in on the activity panel: looking through the folders, noting new files, looking for subtitles, reading file 340 of 1017, recognizing names. A migration adds `jobs.note`; restart the worker after deploying.
 - 2026-12-07: An administrator can see what the server is doing: an indicator in the header (idle, working with the job and its percentage and how many wait, or needing attention when the worker, scheduler or stream supervisor is not running or a job has gone quiet) and, on *Jobs and scans*, a live panel that updates every few seconds with the running jobs, a progress bar and the time since the last sign of life, what waits by kind, what finished lately and how far each library has come (files found, read, recognized, to review, unreadable, missing). English and Romanian. No migration.
 - 2026-12-07: Romanian texts for the job worker and scheduler commands (`modules/Jobs/Language/ro`), so every language file now has both languages.

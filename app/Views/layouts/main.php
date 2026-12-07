@@ -43,7 +43,7 @@ $entries = [
                 <?= icon('play') ?><span class="text-truncate"><?= esc(lang('App.name')) ?></span>
             </a>
             <?php if ($hasNav): ?>
-                <nav class="pms-topnav d-none d-md-flex gap-3" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
+                <nav class="pms-topnav d-none d-lg-flex gap-3" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
                     <?php foreach ($entries as $key => [$href]): ?>
                         <?php if ($key !== 'search'): ?>
                             <a href="<?= $href ?>" <?= $nav === $key ? 'aria-current="page"' : '' ?>><?= esc(lang('App.nav.' . $key)) ?></a>
@@ -53,7 +53,7 @@ $entries = [
             <?php endif ?>
             <div class="d-flex flex-shrink-0 align-items-center gap-2 ms-auto">
                 <?php if ($hasNav): ?>
-                    <a class="btn btn-sm btn-quiet d-none d-md-inline-flex" href="/search"
+                    <a class="btn btn-sm btn-quiet d-none d-lg-inline-flex" href="/search"
                        aria-label="<?= esc(lang('App.nav.search'), 'attr') ?>"><?= icon('search') ?></a>
                 <?php endif ?>
                 <?php if ($hasNav && auth()->user()->inGroup('admin')): ?>
@@ -87,7 +87,7 @@ $entries = [
     <?php if ($hasNav): ?>
         <div class="pms-dock">
             <?= $this->renderSection('dock') ?>
-            <nav class="pms-bottomnav d-md-none" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
+            <nav class="pms-bottomnav d-lg-none" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
                 <?php foreach ($entries as $key => [$href, $symbol]): ?>
                     <a href="<?= $href ?>" <?= $nav === $key ? 'aria-current="page"' : '' ?>>
                         <?= icon($symbol) ?><span><?= esc(lang('App.nav.short.' . $key)) ?></span>

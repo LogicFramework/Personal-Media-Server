@@ -19,6 +19,15 @@ return [
         'history'  => 'History',
         'newest'   => 'All, newest first',
         'empty'    => 'Nothing to show yet. Titles appear here once a library you can see has been scanned.',
+        'setup'    => [
+            'title'   => 'Set up your library',
+            'intro'   => 'Nothing to watch yet. Three steps:',
+            'library' => 'Add a library: choose a folder with your movies or shows. Your files are only read, never changed.',
+            'scan'    => 'Wait for the scan to finish. Jobs and scans shows its progress.',
+            'watch'   => 'Come back here and press play.',
+            'add'     => 'Add a library',
+            'health'  => 'Check the server',
+        ],
     ],
     'list' => [
         'recent'     => 'Recently added',

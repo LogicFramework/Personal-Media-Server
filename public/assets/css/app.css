@@ -47,8 +47,8 @@ body {
 }
 
 :focus-visible {
-    outline: 2px solid var(--pms-accent-text);
-    outline-offset: 2px;
+    outline: .125rem solid var(--pms-accent-text);
+    outline-offset: .125rem;
 }
 
 /* Bootstrap removes the outline of its controls and puts a faint or, for some,
@@ -182,9 +182,12 @@ html:has(> body.pms-has-dock) {
 }
 
 .pms-topnav a {
+    white-space: nowrap;
     color: var(--bs-secondary-color);
     text-decoration: none;
-    padding-block: .25rem;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
     border-block-end: 2px solid transparent;
 }
 
@@ -1121,6 +1124,7 @@ summary {
     align-items: center;
     gap: .5rem;
     max-inline-size: 16rem;
+    min-block-size: 2rem;
     padding: .25rem .625rem;
     border-radius: 2rem;
     border: 1px solid var(--bs-border-color);
@@ -1172,4 +1176,63 @@ summary {
 .pms-progress {
     block-size: .75rem;
     accent-color: var(--pms-accent);
+}
+
+/* Targets of at least 24 px (WCAG 2.2, 2.5.8) and readable danger text */
+.pms-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+}
+
+.form-check {
+    min-block-size: 1.75rem;
+    padding-inline-start: 2rem;
+}
+
+.form-check .form-check-input {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-block-start: 0;
+    margin-inline-start: -2rem;
+}
+
+.form-check-label {
+    padding-block: .125rem;
+}
+
+[data-bs-theme="dark"] .text-danger {
+    color: #ff8a94 !important;
+}
+
+[data-bs-theme="light"] .text-danger {
+    color: #b02a37 !important;
+}
+
+/* Large screens and televisions: the interface scales with the root size, so
+   text stays readable from a sofa and the content fills more of the screen. */
+@media (min-width: 1400px) {
+    .container {
+        max-inline-size: min(94vw, 88rem);
+    }
+}
+
+@media (min-width: 1920px) {
+    html { font-size: 125%; }
+}
+
+@media (min-width: 2560px) {
+    html { font-size: 175%; }
+}
+
+@media (min-width: 3200px) {
+    html { font-size: 225%; }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .btn,
+    .form-control,
+    .form-select {
+        min-block-size: 2.75rem;
+    }
 }

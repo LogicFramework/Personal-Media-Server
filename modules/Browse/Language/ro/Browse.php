@@ -19,6 +19,15 @@ return [
         'history'  => 'Istoric',
         'newest'   => 'Toate, cele mai noi întâi',
         'empty'    => 'Încă nu este nimic de afișat. Titlurile apar aici după ce o bibliotecă pe care o puteți vedea a fost scanată.',
+        'setup'    => [
+            'title'   => 'Configurați biblioteca',
+            'intro'   => 'Încă nu este nimic de privit. Trei pași:',
+            'library' => 'Adăugați o bibliotecă: alegeți un dosar cu filme sau seriale. Fișierele sunt doar citite, niciodată modificate.',
+            'scan'    => 'Așteptați încheierea scanării. Pagina Sarcini și scanări îi arată progresul.',
+            'watch'   => 'Reveniți aici și apăsați redare.',
+            'add'     => 'Adăugați o bibliotecă',
+            'health'  => 'Verificați serverul',
+        ],
     ],
     'list' => [
         'recent'     => 'Adăugate recent',

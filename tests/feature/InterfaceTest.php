@@ -7,6 +7,7 @@ namespace Tests\feature;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Entities\User;
 use Config\Pms;
+use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Profile;
 use Modules\Identity\Tests\Support\IdentityTestCase;
 
@@ -69,6 +70,26 @@ final class InterfaceTest extends IdentityTestCase
             ->assertRedirectTo(site_url('preview/titles/second-sun'));
     }
 
+    public function testAnEmptyHomeGuidesAnAdministratorOnly(): void
+    {
+        $admin   = $this->createAccount('boss', AccountService::ROLE_ADMIN);
+        $profile = $this->createProfile($admin, 'Boss');
+        $this->actingAs($admin);
+        $this->submit("profiles/{$profile->id}/select");
+
+        $home = $this->visit('/');
+        $home->assertSee(lang('Browse.home.setup.title'));
+        $home->assertSee('/libraries/new');
+
+        [$member, $memberProfile] = $this->memberWithProfile();
+        $this->actingAs($member);
+        $this->submit("profiles/{$memberProfile->id}/select");
+
+        $page = (string) $this->visit('/')->response()->getBody();
+        $this->assertStringNotContainsString(lang('Browse.home.setup.title'), $page);
+        $this->assertStringContainsString(lang('Browse.home.empty'), $page);
+    }
+
     public function testTheProfileLanguageWinsOverTheBrowser(): void
     {
         [$account, $profile] = $this->signInWithProfile();
@@ -94,7 +115,7 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testEveryInterfaceStringExistsInRomanian(): void
     {
-        foreach ([APPPATH . 'Language', ROOTPATH . 'modules/Identity/Language', ROOTPATH . 'modules/Library/Language', ROOTPATH . 'modules/Playback/Language'] as $directory) {
+        foreach ([APPPATH . 'Language', ROOTPATH . 'modules/Identity/Language', ROOTPATH . 'modules/Library/Language', ROOTPATH . 'modules/Playback/Language', ROOTPATH . 'modules/Browse/Language', ROOTPATH . 'modules/Admin/Language', ROOTPATH . 'modules/Catalog/Language', ROOTPATH . 'modules/Metadata/Language'] as $directory) {
             foreach (glob($directory . '/en/*.php') as $english) {
                 $strings = require $english;
 
@@ -121,6 +142,16 @@ final class InterfaceTest extends IdentityTestCase
         $this->submit("profiles/{$profile->id}/select");
 
         return [$account, $profile];
+    }
+
+    /**
+     * @return array{User, Profile}
+     */
+    private function memberWithProfile(): array
+    {
+        $account = $this->createAccount('viewer');
+
+        return [$account, $this->createProfile($account, 'Viewer')];
     }
 
     /**

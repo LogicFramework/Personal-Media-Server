@@ -21,6 +21,7 @@ class HomeController extends BrowseController
             'title'    => lang('App.home.title'),
             'nav'      => 'home',
             'featured' => $home->featured($actor, $profile, $continue, $recent),
+            'isAdmin'  => $actor->isAdmin,
             'continue' => $continue,
             'recent'   => $recent,
         ]);

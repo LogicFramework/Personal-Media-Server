@@ -21,7 +21,7 @@ $parts = count(array_unique(array_column($files, 'part'))) > 1;
                         <span class="badge text-bg-warning"><?= esc(lang('Catalog.statuses.' . $entry->file->status)) ?></span>
                     <?php endif ?>
                     <?php if ($correct): ?>
-                        <a href="/admin/files/<?= $entry->file->id ?>"><?= esc(lang('Catalog.correction.openFile')) ?></a>
+                        <a class="pms-link" href="/admin/files/<?= $entry->file->id ?>"><?= esc(lang('Catalog.correction.openFile')) ?></a>
                     <?php endif ?>
                 </span>
             </span>

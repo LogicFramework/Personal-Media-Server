@@ -1,9 +1,25 @@
-<?php /** Variables: $featured, $continue, $recent. */ ?>
+<?php /** Variables: $featured, $continue, $recent, $isAdmin. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
 <?php if ($featured === null): ?>
+    <?php if ($isAdmin): ?>
+        <section class="pms-panel pms-wide" aria-labelledby="setup">
+            <h1 class="h3" id="setup"><?= esc(lang('Browse.home.setup.title')) ?></h1>
+            <p class="text-body-secondary"><?= esc(lang('Browse.home.setup.intro')) ?></p>
+            <ol class="ps-3 mb-4">
+                <li><?= esc(lang('Browse.home.setup.library')) ?></li>
+                <li><?= esc(lang('Browse.home.setup.scan')) ?></li>
+                <li><?= esc(lang('Browse.home.setup.watch')) ?></li>
+            </ol>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="/libraries/new"><?= icon('plus') ?><?= esc(lang('Browse.home.setup.add')) ?></a>
+                <a class="btn btn-quiet" href="/admin/health"><?= esc(lang('Browse.home.setup.health')) ?></a>
+            </div>
+        </section>
+    <?php else: ?>
     <?= view('components/empty', ['symbol' => 'movie', 'heading' => lang('App.home.title'), 'text' => lang('Browse.home.empty')], ['saveData' => false]) ?>
+    <?php endif ?>
 <?php else: ?>
     <?php $card = $featured['card'] ?>
     <section class="pms-hero pms-art pms-art-<?= $card->id % 8 + 1 ?>" aria-labelledby="featured">
