@@ -21,6 +21,8 @@ return [
         'video_stream_missing'           => 'The file has no video.',
     ],
     'player' => [
+        'previousEpisode' => 'Previous episode',
+        'episodeLabel' => 'S{0} · E{1}',
         'back'            => 'Back to the library',
         'play'            => 'Play',
         'pause'           => 'Pause',

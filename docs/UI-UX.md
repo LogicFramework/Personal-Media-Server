@@ -64,7 +64,7 @@ Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and M
 - *Unwatched* is a state choice (any, unwatched, in progress, watched) beside the search field; library, genre, year, sort and order sit in a folding *Filters and sorting* section at every width. *Apply* works without JavaScript; with it the results follow each change.
 - The *Recently added* row stands above a list only while it has more than one page and nothing is filtered.
 - *Continue and next up* cards play at once and carry a *Details* link below. *Surprise me* offers only titles with a file that can be played.
-- A movie page has *Play* or *Resume* for the browser player. There is no *Play on TV* yet (phase 7), and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each.
+- A movie page has *Play* or *Resume* for the browser player. There is no *Play on TV* yet (phase 7), and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each. The player of an episode has *Previous episode* and *Next episode* buttons beside the play button, shown only when such an episode is in the library.
 - A show page plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
 - Filtering by resolution or language (BRW-05) is not built.
 

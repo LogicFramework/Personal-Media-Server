@@ -50,4 +50,32 @@ final class NextEpisodeTest extends RulesTestCase
 
         $this->assertSame($expected, self::code($next?->titleId));
     }
+
+    /** @return iterable<string, array{list<string>, string, ?string, 3?: array<string, list<int>>, 4?: ?int}> */
+    public static function previous(): iterable
+    {
+        yield 'same season' => [['1x1', '1x2'], '1x2', '1x1'];
+        yield 'input order is irrelevant' => [['2x1', '1x2', '1x10', '1x1'], '1x10', '1x2'];
+        yield 'previous season' => [['1x1', '1x2', '2x1'], '2x1', '1x2'];
+        yield 'first episode' => [['1x1', '1x2'], '1x1', null];
+        yield 'season one does not follow specials' => [['0x1', '1x1'], '1x1', null];
+        yield 'special to special' => [['0x1', '0x3', '1x1'], '0x3', '0x1'];
+        yield 'missing episode skipped' => [['1x1', '!1x2', '1x3'], '1x3', '1x1'];
+        yield 'nothing playable before' => [['!1x1', '1x2'], '1x2', null];
+        yield 'unknown title' => [['1x1', '1x2'], '9x9', null];
+        yield 'double episode file skips its other half' => [['1x1', '1x2', '1x3'], '1x3', '1x1', ['1x2' => [50], '1x3' => [50]], 50];
+        yield 'from the second half of a double file' => [['1x0', '1x1', '1x2'], '1x2', '1x0', ['1x1' => [50], '1x2' => [50]], 50];
+    }
+
+    /**
+     * @param list<string>             $codes
+     * @param array<string, list<int>> $files
+     */
+    #[DataProvider('previous')]
+    public function testPreviousEpisode(array $codes, string $current, ?string $expected, array $files = [], ?int $playedFile = null): void
+    {
+        $before = (new NextEpisode())->before(self::showOf($codes, $files), self::id($current), $playedFile);
+
+        $this->assertSame($expected, self::code($before?->titleId));
+    }
 }

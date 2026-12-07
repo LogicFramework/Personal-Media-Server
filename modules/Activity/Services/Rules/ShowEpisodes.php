@@ -65,4 +65,40 @@ final readonly class ShowEpisodes
 
         return $following;
     }
+
+    /**
+     * Episodes before the given one in the same sequence, the nearest first.
+     *
+     * @return list<Episode> empty when the title is first or not part of this show
+     */
+    public function preceding(int $titleId): array
+    {
+        $current = null;
+
+        foreach ($this->episodes as $episode) {
+            if ($episode->titleId === $titleId) {
+                $current = $episode;
+
+                break;
+            }
+        }
+
+        if ($current === null) {
+            return [];
+        }
+
+        $before = [];
+
+        foreach ($this->episodes as $episode) {
+            if ($episode === $current) {
+                break;
+            }
+
+            if ($episode->isSpecial() === $current->isSpecial()) {
+                array_unshift($before, $episode);
+            }
+        }
+
+        return $before;
+    }
 }
