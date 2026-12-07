@@ -70,7 +70,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
   *Status 2026-12-05:* artwork downloaded and served locally (delivery checked through Nginx in Docker); pages reference no TMDB address; About shows the notice. *2026-12-07:* the unmodified official logo ("Primary short (blue)", SVG, 2232 bytes) from themoviedb.org/about/logos-attribution is `public/assets/vendor/tmdb/tmdb-logo.svg`; About shows it.
 - [x] **T4.4** Refresh and expiry (MET-04). **AC:** time-travel test: nothing from TMDB older than six months remains.
   Refresh after 150 days, deletion after 175, run by `schedule_metadata`; tested by ageing the stored times with TMDB reachable and not. Backups are outside the job's reach.
-- [x] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh.
+- [x] **T4.5** Manual correction UI (REC-06/07). **AC:** corrections survive rescan and refresh. *Note 2026-12-07:* the Titles tab also has a name search (any movie or show, any library) with a *Correct* button per entry, so a wrong match outside the queue can be reached.
   Pages `/admin/review` and `/admin/files`; tested against real scans with a pretend TMDB. Not built: applying a correction to a whole folder at once.
 
 ## Phase 5 — Browsing

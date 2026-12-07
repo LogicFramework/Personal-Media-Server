@@ -20,6 +20,7 @@ return [
         'file'           => 'Fișier',
         'open'           => 'Corectați acest titlu',
         'openFile'       => 'Corectați',
+        'correct'        => 'Corectează',
         'none'           => 'Nu așteaptă nimic aici.',
         'more'           => 'Sunt afișate doar primele {0, number, integer}.',
         'lists'          => [

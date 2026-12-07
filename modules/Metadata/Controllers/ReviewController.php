@@ -30,15 +30,29 @@ class ReviewController extends BaseController
 
     private const MAX_QUERY = 200;
 
+    private const FOUND_LIMIT = 50;
+
     public function index(): string
     {
         $queue = service('reviewQueue');
         $count = $queue->count();
         $pages = max(1, (int) ceil($count / self::PAGE_SIZE));
         $page  = max(1, min((int) $this->query('page'), $pages));
+        $text  = mb_substr(trim($this->query('q')), 0, self::MAX_QUERY);
+        $found = null;
+
+        if ($text !== '') {
+            /** @var User $account The global filter guarantees a signed-in account. */
+            $account = auth()->user();
+            $hits    = service('catalogBrowser')->search(new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN)), $text, self::FOUND_LIMIT, 0);
+            $found   = array_slice([...$hits->movies, ...$hits->shows], 0, self::FOUND_LIMIT);
+        }
 
         return view('Modules\Metadata\Views\review', [
             'title' => lang('Catalog.correction.review'),
+            'text'  => $text,
+            'found' => $found,
+            'foundMatches' => $found === null ? [] : service('metadataRepository')->matches(array_map(static fn (Title $t): int => $t->id, $found)),
             'items' => $queue->items(self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE),
             'count' => $count,
             'page'  => $page,
