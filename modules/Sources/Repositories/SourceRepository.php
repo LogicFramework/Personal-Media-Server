@@ -42,6 +42,27 @@ final class SourceRepository extends Repository
             throw new \InvalidArgumentException('A download needs a recorded basis and at least one host.');
         }
 
+        try {
+            $clean = self::hosts($hosts);
+        } catch (\InvalidArgumentException) {
+            throw new \InvalidArgumentException('A download needs host names.');
+        }
+
+        $this->execute(
+            'UPDATE ' . $this->table('external_sources') . ' SET download_authorized = true, authorization_basis = ?, authorized_by = ?, authorized_at = now(), download_hosts = ?::jsonb WHERE id = ?',
+            [$basis, $adminId, json_encode($clean, JSON_THROW_ON_ERROR), $sourceId],
+        );
+    }
+
+    /**
+     * @param list<string> $hosts
+     *
+     * @return list<string> lower case, without duplicates
+     *
+     * @throws \InvalidArgumentException for anything that is not a host name
+     */
+    public static function hosts(array $hosts): array
+    {
         $clean = [];
 
         foreach ($hosts as $host) {
@@ -54,10 +75,7 @@ final class SourceRepository extends Repository
             $clean[$host] = $host;
         }
 
-        $this->execute(
-            'UPDATE ' . $this->table('external_sources') . ' SET download_authorized = true, authorization_basis = ?, authorized_by = ?, authorized_at = now(), download_hosts = ?::jsonb WHERE id = ?',
-            [$basis, $adminId, json_encode(array_values($clean), JSON_THROW_ON_ERROR), $sourceId],
-        );
+        return array_values($clean);
     }
 
     public function revokeDownload(int $sourceId): void
