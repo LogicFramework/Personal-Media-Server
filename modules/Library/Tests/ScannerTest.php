@@ -41,6 +41,23 @@ final class ScannerTest extends LibraryTestCase
         $this->assertSame([4, 4, 0], [$summary->seen, $summary->added, $summary->errors]);
     }
 
+    public function testTellsWhichPartOfTheScanIsGoingOn(): void
+    {
+        $this->file('movies/One (2001).mkv');
+        $this->file('movies/Two (2002).mkv');
+        $notes = [];
+
+        $this->scanner(2)->scan($this->library()->id, ScanKind::Incremental, false, static function (int $percent, string $note = '') use (&$notes): void {
+            $notes[$note] = true;
+        });
+
+        $this->assertArrayHasKey('walking', $notes);
+        $this->assertArrayHasKey('registering', $notes);
+        $this->assertArrayHasKey('subtitles', $notes);
+        $this->assertArrayHasKey('reading|0|2', $notes);
+        $this->assertArrayHasKey('reading|1|2', $notes);
+    }
+
     public function testStoresWhatWasReadAboutAFile(): void
     {
         $path    = $this->file('movies/Film.mkv', 'some content');

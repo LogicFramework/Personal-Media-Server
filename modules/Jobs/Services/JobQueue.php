@@ -113,7 +113,7 @@ final class JobQueue
 
         $row = $this->row(
             "UPDATE {$this->table}
-             SET status = 'running', attempts = attempts + 1, reservation = ?, progress = 0,
+             SET status = 'running', attempts = attempts + 1, reservation = ?, progress = 0, note = NULL,
                  reserved_at = now(), heartbeat_at = now(), updated_at = now()
              WHERE id = (
                  SELECT id FROM {$this->table}
@@ -134,15 +134,15 @@ final class JobQueue
      *
      * @return bool|null whether cancellation was requested; null when the reservation is lost
      */
-    public function heartbeat(Job $job, ?int $progress = null): ?bool
+    public function heartbeat(Job $job, ?int $progress = null, ?string $note = null): ?bool
     {
         $row = $this->row(
             "UPDATE {$this->table}
              SET heartbeat_at = clock_timestamp(), updated_at = clock_timestamp(),
-                 progress = COALESCE(?, progress)
+                 progress = COALESCE(?, progress), note = COALESCE(?, note)
              WHERE id = ? AND status = 'running' AND reservation = ?
              RETURNING (cancel_requested_at IS NOT NULL)::int AS cancel_requested",
-            [$progress === null ? null : max(0, min(100, $progress)), $job->id, $job->reservation],
+            [$progress === null ? null : max(0, min(100, $progress)), $note === null ? null : mb_substr($this->cleanError($note), 0, 100, 'UTF-8'), $job->id, $job->reservation],
         );
 
         return $row === null ? null : (bool) $row['cancel_requested'];

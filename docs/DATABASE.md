@@ -250,6 +250,7 @@ Old rows are not pruned yet.
 | reserved_at, heartbeat_at | timestamptz null | |
 | cancel_requested_at | timestamptz null | a running job stops at its next heartbeat |
 | progress | smallint | percent |
+| note | text null | what a running job is doing (`reading\|340\|1017`), written with the heartbeat, cleared when the job starts; shown to administrators |
 | dedupe_key | text null | partial unique index while `queued` or `running`, across queues |
 | error | text null | last failure, at most 2000 characters |
 | created_at, updated_at | timestamptz | |
