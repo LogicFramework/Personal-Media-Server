@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Modules\Sources\Config;
 
 use CodeIgniter\Config\BaseService;
+use Config\Database;
 use Modules\Sources\Fetch\AddressGuard;
 use Modules\Sources\Fetch\CurlTransport;
 use Modules\Sources\Fetch\DnsResolver;
 use Modules\Sources\Fetch\Fetcher;
 use Modules\Sources\Fetch\HostLedger;
-use Modules\Sources\Fetch\MemoryHostLedger;
 use Modules\Sources\Fetch\UrlPolicy;
+use Modules\Sources\Repositories\DatabaseHostLedger;
 
 class Services extends BaseService
 {
@@ -21,7 +22,7 @@ class Services extends BaseService
             return static::getSharedInstance('sourceHostLedger');
         }
 
-        return new MemoryHostLedger();
+        return new DatabaseHostLedger(Database::connect());
     }
 
     /** The only way the module reaches a source. It refuses everything while the module is switched off. */
@@ -42,6 +43,9 @@ class Services extends BaseService
             explode('/', $config->userAgent)[0],
             static fn (): bool => config(Sources::class)->enabled,
             static fn (): int => time(),
+            static function (int $seconds): void {
+                sleep($seconds);
+            },
         );
     }
 }

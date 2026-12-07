@@ -7,7 +7,7 @@ namespace Modules\Sources\Fetch;
 /**
  * What the fetcher remembers about each host between requests: when it last
  * asked, how many requests today, a back-off, a block and the robots.txt it read.
- * Kept in memory for now; the sources table persists it with the sources (T9.4).
+ * `MemoryHostLedger` for tests, `DatabaseHostLedger` (table `source_hosts`) in use.
  */
 interface HostLedger
 {
@@ -34,9 +34,9 @@ interface HostLedger
     public function unblock(string $host): void;
 
     /**
-     * @return array{robots: Robots, fetchedAt: int}|null
+     * @return array{text: string, fetchedAt: int}|null the robots.txt as read; absent files are stored as an empty text
      */
     public function robots(string $host): ?array;
 
-    public function storeRobots(string $host, Robots $robots, int $fetchedAt): void;
+    public function storeRobots(string $host, string $text, int $fetchedAt): void;
 }
