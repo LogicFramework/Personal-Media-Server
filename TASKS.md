@@ -117,7 +117,9 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 - [ ] **T8.2** Backup and restore procedure. **AC:** restore rehearsed.
   *Status 2026-12-05:* built ahead (`deploy/backup/`, [DEPLOYMENT](docs/DEPLOYMENT.md#backups)); restore rehearsed in Docker, script safety tests pass. Open: backup and restore on the aaPanel server.
 - [ ] **T8.3** Accessibility, RTL and i18n check. **AC:** no hard-coded strings; keyboard pass.
+  *Status 2026-12-07 (done without devices):* no user-facing text outside `lang()` in app and module views or in `public/assets/js` (only the framework's debug error pages, shown in development); English and Romanian files match key by key (13 files, 862 keys); `<html>` carries `lang` and `dir`, Bootstrap RTL is vendored. Open: the keyboard pass and a screen-reader and RTL look in real browsers.
 - [ ] **T8.4** Security review and dependency/license audit. **AC:** no open high findings.
+  *Status 2026-12-07:* `composer audit` reports no advisories; the license table matches the installed packages (Composer: MIT/BSD-3-Clause; GuessIt 4.5.5 LGPL-3.0-or-later with rebulk MIT, babelfish and python-dateutil BSD-3-Clause; vendored Bootstrap MIT and hls.js Apache-2.0 with their license files). The subtitle code was reviewed for SSRF (fixed hosts, no redirects, size limits), archive handling (no entry name used as a path, sizes and CRC checked) and key handling (never logged): no finding. Open: a review of the whole code base by a second reader, and the Python audit in CI.
 - [ ] **T8.5** Release 1.0. **AC:** CHANGELOG and version tag.
 
 ## Phase 9 — External sources (optional, not started)
