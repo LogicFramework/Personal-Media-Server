@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Metadata\Services\Tmdb;
 
 use DateTimeImmutable;
+use Modules\Metadata\Data\CollectionDetails;
+use Modules\Metadata\Data\CollectionSummary;
 use Modules\Metadata\Data\Credit;
 use Modules\Metadata\Data\CreditRole;
 use Modules\Metadata\Data\EpisodeDetails;
@@ -88,6 +90,22 @@ class TmdbMapper
             $this->imagePath($data, 'backdrop_path'),
             $this->genres($data),
             $this->credits($this->rows($credits, 'cast'), $this->rows($credits, 'crew')),
+            $fetchedAt,
+            $this->collectionOf($data),
+        );
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    public function collection(array $data, DateTimeImmutable $fetchedAt): CollectionDetails
+    {
+        return new CollectionDetails(
+            $this->requiredInt($data, 'id'),
+            $this->requiredString($data, 'name'),
+            $this->string($data, 'overview'),
+            $this->imagePath($data, 'poster_path'),
+            $this->imagePath($data, 'backdrop_path'),
             $fetchedAt,
         );
     }
@@ -304,6 +322,23 @@ class TmdbMapper
         }
 
         return null;
+    }
+
+    /**
+     * TMDB sends null for a movie of no collection. A collection without a
+     * usable number or name is as good as none.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    private function collectionOf(array $data): ?CollectionSummary
+    {
+        $row = $this->object($data, 'belongs_to_collection');
+        $id  = $this->int($row, 'id');
+        $name = $this->string($row, 'name');
+
+        return $id === null || $id < 1 || $name === null
+            ? null
+            : new CollectionSummary($id, $name, $this->imagePath($row, 'poster_path'), $this->imagePath($row, 'backdrop_path'));
     }
 
     /**

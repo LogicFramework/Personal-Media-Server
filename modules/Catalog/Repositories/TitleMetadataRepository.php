@@ -43,6 +43,11 @@ class TitleMetadataRepository
             array_push($binds, $staleAfterDays, $retryAfterHours);
         }
 
+        // Movies matched before collections existed: asked once more for theirs.
+        $stale .= " OR (t.kind = 'movie' AND t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND NOT t.collection_checked
+                        AND (t.metadata_attempted_at IS NULL OR t.metadata_attempted_at < now() - make_interval(hours => ?)))";
+        $binds[] = $retryAfterHours;
+
         $rows = $this->rows(
             "SELECT t.* FROM {$titles} AS t
              WHERE t.kind IN ('movie', 'show')
@@ -229,6 +234,8 @@ class TitleMetadataRepository
                 $values['tmdb_id'] = null;
             }
 
+            // What a source said about the collection goes too; a new lookup says it again.
+            $values['collection_id']         = null;
             $values['metadata_status']       = MetadataState::Pending->value;
             $values['metadata_attempted_at'] = null;
             $values['metadata_fetched_at']   = null;

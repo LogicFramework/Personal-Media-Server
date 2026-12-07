@@ -27,6 +27,7 @@ final readonly class MovieDetails
         public array $genres,
         public array $credits,
         public DateTimeImmutable $fetchedAt,
+        public ?CollectionSummary $collection = null,
     ) {
     }
 }

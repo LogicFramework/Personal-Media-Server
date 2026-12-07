@@ -46,7 +46,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | REC-05 | M | Low-confidence or failed matches go to a review queue instead of being guessed silently. |
 | REC-06 | M | An administrator can correct a match: search TMDB, reassign files, edit season/episode numbers, ignore a file. |
 | REC-07 | M | Manual corrections are never overwritten by later scans or metadata refreshes. |
-| MET-01 | M | TMDB provides titles, overviews, genres, posters, backdrops, cast and episode information. |
+| MET-01 | M | TMDB provides titles, overviews, genres, posters, backdrops, cast, episode information and the collections movies belong to. |
 | MET-02 | M | Images are downloaded and served by PMS; browsers never request them from TMDB. |
 | MET-03 | M | TMDB attribution (logo and notice) is shown on an About page. |
 | MET-04 | M | Cached TMDB content is refreshed or purged before it is six months old. |
@@ -83,6 +83,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | BRW-05 | S | Filter by resolution, audio language and subtitle language. |
 | BRW-06 | M | Compact list view and grid view. |
 | BRW-07 | S | *Surprise me* opens a random unwatched title among those matching the current filters. |
+| BRW-08 | S | Collections: movies that belong together (a trilogy, a series) are browsed as one entry next to Movies and Shows, with watch progress, a link from each movie, and search by name. Each part stays in the Movies list. |
 
 ### 3.5 Playback
 

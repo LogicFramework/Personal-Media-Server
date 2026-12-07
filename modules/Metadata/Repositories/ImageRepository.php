@@ -40,6 +40,47 @@ class ImageRepository
         }
     }
 
+    /**
+     * Like want(), for a collection: only its poster and backdrop.
+     *
+     * @param string|null $remotePath null when TMDB has none
+     */
+    public function wantForCollection(int $collectionId, ImageKind $kind, ?string $remotePath): void
+    {
+        $table = $this->table();
+
+        $this->execute(
+            "DELETE FROM {$table} WHERE collection_id = ? AND kind = ? AND source = 'tmdb' AND remote_path IS DISTINCT FROM ?",
+            [$collectionId, $kind->value, $remotePath],
+        );
+
+        if ($remotePath !== null) {
+            $this->execute(
+                "INSERT INTO {$table} (collection_id, kind, remote_path) VALUES (?, ?, ?) ON CONFLICT (collection_id, kind) DO NOTHING",
+                [$collectionId, $kind->value, $remotePath],
+            );
+        }
+    }
+
+    /**
+     * Removes the pictures of these collections, which are about to be deleted.
+     *
+     * @param list<int> $collectionIds
+     *
+     * @return list<string> local names of the files to delete
+     */
+    public function removeOfCollections(array $collectionIds): array
+    {
+        if ($collectionIds === []) {
+            return [];
+        }
+
+        return array_values(array_filter(array_column($this->rows(
+            'DELETE FROM ' . $this->table() . ' WHERE collection_id IN ? RETURNING local_name',
+            [$collectionIds],
+        ), 'local_name')));
+    }
+
     public function removeFromTmdb(int $titleId): void
     {
         $this->execute('DELETE FROM ' . $this->table() . " WHERE title_id = ? AND source = 'tmdb'", [$titleId]);
@@ -49,7 +90,7 @@ class ImageRepository
      * Pictures not downloaded yet and, if asked for, those downloaded so long
      * ago that they are to be fetched again.
      *
-     * @return list<array{id: int, title_id: int, kind: string, remote_path: string}> those tried longest ago first
+     * @return list<array{id: int, title_id: int|null, collection_id: int|null, kind: string, remote_path: string}> those tried longest ago first
      */
     public function waiting(int $limit, ?int $staleAfterDays = null): array
     {
@@ -57,12 +98,13 @@ class ImageRepository
                   AND attempted_at < now() - interval '1 day')";
 
         return array_map(static fn (array $row): array => [
-            'id'          => (int) $row['id'],
-            'title_id'    => (int) $row['title_id'],
-            'kind'        => $row['kind'],
-            'remote_path' => $row['remote_path'],
+            'id'            => (int) $row['id'],
+            'title_id'      => $row['title_id'] === null ? null : (int) $row['title_id'],
+            'collection_id' => $row['collection_id'] === null ? null : (int) $row['collection_id'],
+            'kind'          => $row['kind'],
+            'remote_path'   => $row['remote_path'],
         ], $this->rows(
-            'SELECT id, title_id, kind, remote_path FROM ' . $this->table() . "
+            'SELECT id, title_id, collection_id, kind, remote_path FROM ' . $this->table() . "
              WHERE remote_path IS NOT NULL AND (local_name IS NULL {$stale})
              ORDER BY attempted_at NULLS FIRST, id LIMIT ?",
             $staleAfterDays === null ? [$limit] : [$staleAfterDays, $limit],
@@ -148,13 +190,39 @@ class ImageRepository
     }
 
     /**
-     * @return array{title_id: int, local_name: string}|null a downloaded image
+     * @return array{title_id: int|null, collection_id: int|null, local_name: string}|null a downloaded image
      */
     public function find(int $id): ?array
     {
-        $row = $this->rows('SELECT title_id, local_name FROM ' . $this->table() . ' WHERE id = ? AND local_name IS NOT NULL', [$id])[0] ?? null;
+        $row = $this->rows(
+            'SELECT title_id, collection_id, local_name FROM ' . $this->table() . ' WHERE id = ? AND local_name IS NOT NULL',
+            [$id],
+        )[0] ?? null;
 
-        return $row === null ? null : ['title_id' => (int) $row['title_id'], 'local_name' => $row['local_name']];
+        return $row === null ? null : [
+            'title_id'      => $row['title_id'] === null ? null : (int) $row['title_id'],
+            'collection_id' => $row['collection_id'] === null ? null : (int) $row['collection_id'],
+            'local_name'    => $row['local_name'],
+        ];
+    }
+
+    /**
+     * @param list<int> $collectionIds
+     *
+     * @return array<int, int> id of the downloaded image of this kind, by collection id
+     */
+    public function ofCollections(array $collectionIds, string $kind): array
+    {
+        if ($collectionIds === []) {
+            return [];
+        }
+
+        $rows = $this->rows(
+            'SELECT id, collection_id FROM ' . $this->table() . ' WHERE collection_id IN ? AND kind = ? AND local_name IS NOT NULL',
+            [$collectionIds, $kind],
+        );
+
+        return array_map('intval', array_column($rows, 'id', 'collection_id'));
     }
 
     /**

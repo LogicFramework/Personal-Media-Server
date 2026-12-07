@@ -40,8 +40,10 @@ Web pages (profile), limited to the visible libraries:
 |---|---|---|
 | GET | `/` | Home: a featured title, *Continue and next up*, *Recently added* |
 | GET | `/movies`, `/shows` | 60 per page. `?q=` (part of a name), `state` = `unwatched`, `partial`, `watched`; `library`, `year`, `genre` (ids and year); `sort` = `name`, `year`, `added`, `rating`, `played`; `reverse=1`; `view` = `grid`, `list`; `page`. An unusable value is ignored. `surprise=1` redirects to a random unwatched title with a present file among those matching, or shows the list with a message |
+| GET | `/collections` | Collections with a movie that has a file in a library the account may see; 60 per page. `?q=` (part of a name; accents and typos forgiven), `page`. An unusable value is ignored |
+| GET | `/collections/{id}` | The movies of one collection in release order, or `404` for a collection none of whose movies the account may see. There is no JSON endpoint for collections |
 | GET | `/titles/{id}` | A movie or show (`?season=`); a season or episode redirects to its place on the show page; anything else answers `404` |
-| GET | `/search?q=` | Movies, shows, episodes and people; from 2 characters |
+| GET | `/search?q=` | Collections, movies, shows, episodes and people; from 2 characters |
 | GET | `/my-list?tab=` | `watchlist`, `favorites`, `history`; `page` |
 | POST | `/titles/{id}/watched`, `/favorite`, `/watchlist` | Form posts with `value` = `1` or `0`; they answer with a redirect back. `/watched` takes a movie, show, season or episode, the others a movie or show |
 

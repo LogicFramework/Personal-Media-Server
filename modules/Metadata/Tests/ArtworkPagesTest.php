@@ -119,6 +119,38 @@ final class ArtworkPagesTest extends IdentityTestCase
         $this->assertNotFound($path);
     }
 
+    public function testACollectionPictureIsDeliveredToThoseWhoMaySeeAMovieOfIt(): void
+    {
+        $title = (int) $this->db->table('titles')->get()->getRowArray()['id'];
+        $this->db->table('collections')->insert([
+            'tmdb_id' => 230, 'name' => 'Star Wars Collection', 'sort_name' => 'star wars collection',
+            'search_name' => 'star wars collection', 'fetched_at' => '2026-12-01 00:00:00+00',
+        ]);
+        $collection = (int) $this->db->insertID();
+        $this->db->table('titles')->where('id', $title)->update(['collection_id' => $collection, 'collection_checked' => true]);
+
+        $image = imagecreatetruecolor(4, 6);
+        ob_start();
+        imagejpeg($image);
+        $stored = service('artworkStore')->write('a collection picture', (string) ob_get_clean());
+        $this->db->table('images')->insert([
+            'collection_id' => $collection, 'kind' => 'poster', 'remote_path' => '/collection.jpg',
+            'local_name' => $stored['name'], 'fetched_at' => '2026-12-01 00:00:00+00',
+        ]);
+        $path = 'images/' . $this->db->insertID();
+
+        $this->visit($path)->assertRedirectTo(site_url('login'));
+
+        $this->signIn($this->ana);
+        $picture = $this->visit($path);
+        $picture->assertStatus(200);
+        $this->assertSame('/_cache/' . $stored['name'], $picture->response()->getHeaderLine('X-Accel-Redirect'));
+
+        // Not those who see no movie of the collection.
+        $this->signIn($this->bob);
+        $this->assertNotFound($path);
+    }
+
     public function testAboutCreditsTmdb(): void
     {
         $this->visit('about')->assertRedirectTo(site_url('login'));

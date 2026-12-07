@@ -7,6 +7,7 @@ namespace Modules\Browse\Services;
 use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\CatalogBrowser;
+use Modules\Catalog\Services\CatalogCollections;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Library\Services\Actor;
@@ -36,11 +37,13 @@ class SearchResults
         private readonly Catalog $catalog,
         private readonly TitleFacts $facts,
         private readonly Cards $cards,
+        private readonly CatalogCollections $collections,
+        private readonly CollectionCards $collectionCards,
     ) {
     }
 
     /**
-     * @return array{movies: list<Card>, shows: list<Card>, episodes: list<array{episode: Title, show: Title}>, people: list<array{name: string, titles: list<Title>}>}
+     * @return array{collections: list<CollectionCard>, movies: list<Card>, shows: list<Card>, episodes: list<array{episode: Title, show: Title}>, people: list<array{name: string, titles: list<Title>}>}
      */
     public function find(Actor $actor, int $profileId, string $text): array
     {
@@ -55,6 +58,7 @@ class SearchResults
         }
 
         return [
+            'collections' => $this->collectionCards->of($profileId, $this->collections->search($actor, $text, self::TITLES)),
             'movies'   => $this->cards->of($actor, $profileId, $hits->movies),
             'shows'    => $this->cards->of($actor, $profileId, $hits->shows),
             'episodes' => $episodes,

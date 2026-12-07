@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Services;
 
+use Modules\Metadata\Data\CollectionDetails;
 use Modules\Metadata\Data\EpisodeDetails;
 use Modules\Metadata\Data\ImageKind;
 use Modules\Metadata\Data\MovieDetails;
@@ -36,6 +37,13 @@ interface MetadataProvider
      * @throws MetadataException
      */
     public function movie(int $movieId): MovieDetails;
+
+    /**
+     * The record of a movie collection, as "belongs_to_collection" of a movie names it.
+     *
+     * @throws MetadataException
+     */
+    public function collection(int $collectionId): CollectionDetails;
 
     /**
      * @throws MetadataException

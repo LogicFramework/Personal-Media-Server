@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Browse\Config;
 
 use CodeIgniter\Config\BaseService;
+use Modules\Browse\Services\CollectionCards;
+use Modules\Browse\Services\CollectionPages;
 use Modules\Browse\Services\Cards;
 use Modules\Browse\Services\HomeContent;
 use Modules\Browse\Services\SearchResults;
@@ -20,6 +22,24 @@ class Services extends BaseService
         }
 
         return new Cards(service('catalog'), service('titleArtwork'), service('stateOverview'), service('viewing'), service('fileMatching'));
+    }
+
+    public static function collectionCards(bool $getShared = true): CollectionCards
+    {
+        if ($getShared) {
+            return static::getSharedInstance('collectionCards');
+        }
+
+        return new CollectionCards(service('titleArtwork'), service('stateOverview'));
+    }
+
+    public static function collectionPages(bool $getShared = true): CollectionPages
+    {
+        if ($getShared) {
+            return static::getSharedInstance('collectionPages');
+        }
+
+        return new CollectionPages(service('catalogCollections'), service('titleCards'), service('collectionCards'), service('titleArtwork'));
     }
 
     public static function titleList(bool $getShared = true): TitleList
@@ -53,6 +73,7 @@ class Services extends BaseService
             service('viewing'),
             service('profileLists'),
             service('fileMatching'),
+            service('catalogCollections'),
         );
     }
 
@@ -62,6 +83,6 @@ class Services extends BaseService
             return static::getSharedInstance('searchResults');
         }
 
-        return new SearchResults(service('catalogBrowser'), service('catalog'), service('titleFacts'), service('titleCards'));
+        return new SearchResults(service('catalogBrowser'), service('catalog'), service('titleFacts'), service('titleCards'), service('catalogCollections'), service('collectionCards'));
     }
 }

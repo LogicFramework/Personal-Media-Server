@@ -17,6 +17,7 @@ $entries = [
     'home'   => [$preview ? '/preview' : '/', 'home'],
     'movies' => [$preview ? '/preview/movies' : '/movies', 'movie'],
     'shows'  => ['/shows', 'tv'],
+    'collections' => ['/collections', 'collection'],
     'search' => ['/search', 'search'],
     'mylist' => ['/my-list', 'bookmark'],
 ];

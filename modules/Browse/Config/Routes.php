@@ -11,6 +11,8 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('/', 'HomeController::index');
     $routes->get('movies', 'ListController::movies');
     $routes->get('shows', 'ListController::shows');
+    $routes->get('collections', 'CollectionController::index');
+    $routes->get('collections/(:num)', 'CollectionController::show/$1');
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('search', 'SearchController::index');
     $routes->get('my-list', 'MyListController::index');

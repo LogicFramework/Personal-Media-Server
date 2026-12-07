@@ -31,6 +31,9 @@ final class FakeTmdb
     public readonly RoutedTransport $pictures;
     public readonly MemoryLogger $logger;
 
+    /** @var list<array<string, mixed>> what search finds for movies that belong to collections */
+    private array $found = [];
+
     public function __construct(string $cachePath)
     {
         self::reset();
@@ -83,6 +86,40 @@ final class FakeTmdb
         ] + Fixtures::movie();
         $this->picture("w500/poster{$id}.jpg");
         $this->picture('w1280/zqkmTXzjkAgXmEWLRsY4UpTWCeo.jpg');
+    }
+
+    /**
+     * A movie of a collection. Search finds it together with the ones added
+     * before; the collection has a record, a poster and a backdrop.
+     */
+    public function partOf(int $collectionId, string $collectionName, int $id, string $title, string $date): void
+    {
+        $this->found[]                     = Fixtures::searchMovie($id, $title, $date);
+        $this->api->routes['search/movie'] = Fixtures::page(...$this->found);
+        $this->api->routes["movie/{$id}"]  = [
+            'id'                    => $id,
+            'title'                 => $title,
+            'release_date'          => $date,
+            'poster_path'           => "/poster{$id}.jpg",
+            'belongs_to_collection' => [
+                'id'            => $collectionId,
+                'name'          => $collectionName,
+                'poster_path'   => "/collection{$collectionId}.jpg",
+                'backdrop_path' => "/collectionback{$collectionId}.jpg",
+            ],
+        ] + Fixtures::movie();
+        $this->api->routes["collection/{$collectionId}"] = [
+            'id'            => $collectionId,
+            'name'          => $collectionName,
+            'overview'      => "All of {$collectionName}.",
+            'poster_path'   => "/collection{$collectionId}.jpg",
+            'backdrop_path' => "/collectionback{$collectionId}.jpg",
+            'parts'         => [],
+        ];
+        $this->picture("w500/poster{$id}.jpg");
+        $this->picture('w1280/zqkmTXzjkAgXmEWLRsY4UpTWCeo.jpg');
+        $this->picture("w500/collection{$collectionId}.jpg");
+        $this->picture("w1280/collectionback{$collectionId}.jpg");
     }
 
     public function picture(string $path): void

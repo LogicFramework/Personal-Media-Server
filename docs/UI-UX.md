@@ -21,8 +21,8 @@
 
 ## Navigation
 
-Desktop: top bar — Home · Movies · TV Shows · My List · search · profile menu (switch profile, preferences, Admin, sign out).
-Mobile: bottom bar — Home · Movies · Shows · Search · My List.
+Desktop: top bar — Home · Movies · TV Shows · Collections · My List · search · profile menu (switch profile, preferences, Admin, sign out).
+Mobile: bottom bar — Home · Movies · Shows · Sets (collections) · Search · My List. The label is short to fit six entries.
 
 ```
 Sign in → Profile picker (PIN) → Home
@@ -43,7 +43,8 @@ Show → season → episode → player
 | Grid view | Posters with title, year, state badge and progress bar. |
 | Movie detail | Wide art, title and facts, large *Play on TV* button, play here, watched, favorite, watchlist, version/audio/subtitle choice, overview, cast. |
 | Show detail | Header, season selector, episode list with state and progress, *Play next*. |
-| Search | Results as you type (debounced), grouped by Movies, Shows, Episodes, People. |
+| Collections | A grid of poster cards, one per collection, with the number of movies the libraries hold and, once something was watched, how many are left (a check badge when all are watched), a name filter and numbered pages. A collection page has its poster and backdrop, the description, *Play next* or *Resume* for the first movie not watched to the end, and the movies in release order as quick-play cards. Only movies with a file in a library the account may see are listed; nothing marks the missing parts. A movie page links to its collection (*Part of: …*). |
+| Search | Results as you type (debounced), grouped by Collections, Movies, Shows, Episodes, People. |
 | My List | Tabs: Watchlist, Favorites, History. |
 | Player | See below. |
 | Libraries | From the account menu: own, shared and (administrators) server libraries. A library page shows file counts, the last scan, up to 100 files, folders, settings, sharing and deletion; people it is only shared with see files and status. Folders are chosen in a picker, never typed. |
@@ -51,6 +52,8 @@ Show → season → episode → player
 | About | Version, licenses, TMDB logo and notice. |
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
+
+The Movies list keeps listing every part of a collection as a movie of its own (BRW-08): a collection is another way in, not a replacement, so a movie is found the same way whether or not TMDB knows a series for it. Collections come from TMDB; a movie it puts in none, or that a person left without a record, appears only in Movies.
 
 Admin is built as pages under the account menu with a row of section links: Overview, Accounts, Libraries, Folder access, Streams, Jobs and scans, Settings, Health. Destructive forms are folded away and ask for the password when it was not entered recently. The Review queue is the *Review queue* section, with the pages described [below](#review-queue-manual-correction).
 

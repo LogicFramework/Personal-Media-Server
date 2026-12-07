@@ -11,6 +11,7 @@ use Modules\Metadata\Repositories\ImageRepository;
 /**
  * Gives the catalog pages the addresses of local pictures. Only titles whose
  * metadata is current have one, so a renamed title never shows an old picture.
+ * A collection has the pictures its movies' lookups gave it.
  */
 final class TitleArtwork implements Artwork
 {
@@ -21,6 +22,14 @@ final class TitleArtwork implements Artwork
         return array_map(
             static fn (int $id): string => '/images/' . $id,
             (new ImageRepository(Database::connect()))->ofTitles($matched, $kind),
+        );
+    }
+
+    public function collectionUrls(array $collectionIds, string $kind): array
+    {
+        return array_map(
+            static fn (int $id): string => '/images/' . $id,
+            (new ImageRepository(Database::connect()))->ofCollections($collectionIds, $kind),
         );
     }
 }

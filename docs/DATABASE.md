@@ -30,6 +30,8 @@ erDiagram
   titles ||--o{ title_genres : tagged
   genres ||--o{ title_genres : groups
   titles ||--o{ credits : features
+  collections ||--o{ titles : groups
+  collections ||--o{ images : pictured_by
   people ||--o{ credits : appears_in
   profiles ||--o{ playback_progress : tracks
   profiles ||--o{ watch_history : logs
@@ -133,6 +135,8 @@ Scan rules (`modules/Library`):
 | rating | numeric(3,1) null | |
 | content_rating | text null | |
 | tmdb_id | int null | |
+| collection_id | FK collections null | movies only; set null when the collection goes. Cleared with everything else TMDB said about the title |
+| collection_checked | boolean | false for movies matched before collections existed: the next lookup fetches such a movie again, once, to learn its collection |
 | match_locked | boolean | protects manual matches |
 | locked_fields | jsonb | manually edited fields |
 | metadata_status | text | `pending`, `matched`, `review`, `none`, `failed` (movies and shows; seasons and episodes become `matched` once looked up) |
@@ -175,11 +179,18 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **title_matches** (module `Metadata`): `title_id` (primary key, cascade), `status` (`matched`, `needs_review`, `no_candidates`), `reason` null (`title_mismatch`, `year_mismatch`, `low_score`, `ambiguous`, `duplicate`), `confidence` null, `candidates` jsonb (at most 10: `tmdb_id`, names, year, overview, poster path, scores), `fetched_at`. The review queue is the titles in `review` or `none` with these rows.
 
+**collections** (module `Catalog`): `tmdb_id` unique, `name`, `sort_name`, `search_name` (as for titles), `overview` null, `fetched_at` (set whenever a movie of it is fetched), `details_fetched_at` null (when its own record was fetched), `details_attempted_at` null (a failed try waits 24 hours). A collection is a series TMDB says movies belong to (`belongs_to_collection` of a movie, then `GET /collection/{id}` for the description; the answer's list of parts is not kept). It is not scanned or typed: a row exists while a movie refers to it, and a collection page lists only movies with a file. A movie belongs to at most one.
+
+- A lookup that applies a movie's record sets its collection (creating or renaming the row) in the same transaction, or clears it when TMDB names none. A movie that is left for review or fails to match leaves its collection.
+- Whatever discards what TMDB said about a title (a corrected record, "no record", withdrawn corrections, a record TMDB no longer has, expiry) also clears `collection_id`; the next lookup of that title sets the collection of the record it now has. Rows no movie refers to are deleted, with their pictures, by the scheduled tidy-up.
+- Expiry (MET-04): a collection fetched longer ago than the expiry age is deleted with its pictures; its movies lose the link and are looked up again.
+- Pictures: `images` rows with a `collection_id` instead of a `title_id`; only `poster` and `backdrop`.
+
 **genres** (`tmdb_id` unique, `name`, `fetched_at`), **title_genres**.
 
 **people** (`tmdb_id` unique, `name`, `fetched_at`), **credits** (`title_id`, `person_id`, `role` = `actor`/`director`/`writer`, `character_name`, `position`). Movies and shows: directors, writers and the first 30 actors.
 
-**images**: `title_id` (cascade), `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name` null until downloaded (below `pms.cachePath`), `width`, `height`, `attempted_at`, `fetched_at`. Unique (`title_id`, `kind`). Portraits of people, with a `person_id`, are not built: the cast shows initials. Actor search uses a GIN trigram index on `public.pms_fold(people.name)`.
+**images**: `title_id` (cascade) or `collection_id` (cascade), exactly one of them, `kind` (`poster`, `backdrop`, `still`, `portrait`), `source` (`tmdb`, `manual`), `remote_path` null, `local_name` null until downloaded (below `pms.cachePath`), `width`, `height`, `attempted_at`, `fetched_at`. Unique (`title_id`, `kind`) and unique (`collection_id`, `kind`). Portraits of people, with a `person_id`, are not built: the cast shows initials. Actor search uses a GIN trigram index on `public.pms_fold(people.name)`.
 
 ## Activity
 

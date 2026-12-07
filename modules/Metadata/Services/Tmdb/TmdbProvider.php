@@ -7,6 +7,7 @@ namespace Modules\Metadata\Services\Tmdb;
 use CodeIgniter\I18n\Time;
 use InvalidArgumentException;
 use Modules\Metadata\Config\Metadata;
+use Modules\Metadata\Data\CollectionDetails;
 use Modules\Metadata\Data\EpisodeDetails;
 use Modules\Metadata\Data\ImageKind;
 use Modules\Metadata\Data\MovieDetails;
@@ -51,6 +52,11 @@ class TmdbProvider implements MetadataProvider
         $data = $this->fetch("movie/{$movieId}", ['append_to_response' => 'credits,release_dates']);
 
         return $this->mapper->movie($data, $this->region, $this->now());
+    }
+
+    public function collection(int $collectionId): CollectionDetails
+    {
+        return $this->mapper->collection($this->fetch("collection/{$collectionId}"), $this->now());
     }
 
     public function show(int $showId): ShowDetails
