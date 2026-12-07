@@ -186,3 +186,15 @@ The defaults were accepted on 2026-12-04. This does not settle the facts behind 
 | Q-18 | Monthly AI budget? | Zero until set. | EXT-07 |
 | Q-19 | Do TMDB's terms permit an application that also contains an AI feature, given that no TMDB data reaches a model? | Confirm with TMDB before release. | Licensing |
 | Q-20 | Should newly generated rules ever activate without approval? | Only regenerations, and only if enabled per source. | EXT-05 |
+
+Answers recorded on 2026-12-07 (the owner asked for the safest option; the code already behaves this way). This is a project decision, not legal advice, and it does not settle the facts about any real source.
+
+| ID | Answer | Go / no-go |
+|---|---|---|
+| Q-15 | No source is listed in the repository. The administrator adds a source only after reading its terms and confirms this when adding it (recorded with the account and time). Without a source's permission for automated access, it is not added. | Go: the module ships switched off and reads nothing until a source is added. |
+| Q-16 | Yes: one separate import root, new files only. | Go. |
+| Q-17 | Local models first. A cloud provider is used only when the administrator added it and allowed AI for that source; no page content leaves the server otherwise. | Go for local models; cloud AI stays off until Q-19 is confirmed. |
+| Q-18 | Zero by default. The administrator sets a budget and limits on the AI tab. | Go. |
+| Q-19 | Not confirmed. TMDB has to answer in writing before any release that includes the AI feature. | No-go for releasing cloud AI until confirmed; the rest can ship. |
+| Q-20 | Automatic activation only for regenerations, only when enabled for that source, and only for rules that pass every check. A first set of rules always waits for the administrator. | Go. |
+
