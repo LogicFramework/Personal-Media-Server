@@ -206,6 +206,13 @@ return [
             'quiet' => 'Fără semne de viață: {0}',
             'broken' => 'Nu rulează: {0}',
         ],
+        'notes' => [
+            'walking' => 'Caută fișiere prin foldere.',
+            'registering' => 'Notează fișierele noi, modificate și mutate.',
+            'subtitles' => 'Caută subtitrări lângă filme.',
+            'reading' => 'Citește fișierul {0} din {1} (fluxuri, durată).',
+            'recognizing' => 'Recunoaște numele, {0} din {1} fișiere citite.',
+        ],
         'running' => 'În lucru',
         'nothingRunning' => 'Nimic nu rulează.',
         'waiting' => 'În așteptare ({0})',

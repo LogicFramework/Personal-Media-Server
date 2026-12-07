@@ -31,8 +31,13 @@ final class ScanLibraryJob implements JobHandler
             $libraryId,
             $kind,
             ($payload['accept_empty'] ?? false) === true,
-            static function (int $percent) use ($context, &$reached): void {
+            static function (int $percent, string $note = '') use ($context, &$reached): void {
                 $reached = max($reached, $percent);
+
+                if ($note !== '') {
+                    $context->note($note);
+                }
+
                 $context->progress($reached);
 
                 // A scan resumes cheaply: finished files are not read again.

@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-07: A running scan says which part it is in on the activity panel: looking through the folders, noting new files, looking for subtitles, reading file 340 of 1017, recognizing names. A migration adds `jobs.note`; restart the worker after deploying.
 - 2026-12-07: An administrator can see what the server is doing: an indicator in the header (idle, working with the job and its percentage and how many wait, or needing attention when the worker, scheduler or stream supervisor is not running or a job has gone quiet) and, on *Jobs and scans*, a live panel that updates every few seconds with the running jobs, a progress bar and the time since the last sign of life, what waits by kind, what finished lately and how far each library has come (files found, read, recognized, to review, unreadable, missing). English and Romanian. No migration.
 - 2026-12-07: Romanian texts for the job worker and scheduler commands (`modules/Jobs/Language/ro`), so every language file now has both languages.
 - 2026-12-06: Hardening from the review of the new code: TMDB answers and pictures are given up while they arrive once they are too large, and the artwork sweep deletes only files it named itself.

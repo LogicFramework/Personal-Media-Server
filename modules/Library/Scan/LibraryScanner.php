@@ -48,7 +48,8 @@ class LibraryScanner
     /**
      * @param bool                    $acceptEmpty The administrator confirms that folders which are
      *                                             now empty were emptied on purpose.
-     * @param Closure(int): void|null $tick        Called often with the progress in percent; may throw to stop.
+     * @param Closure(int, string=): void|null $tick Called often with the progress in percent and a note on
+     *                                             the part of the scan ('reading|done|total'); may throw to stop.
      *
      * @return ScanSummary|null null when the library is gone or disabled
      */
@@ -86,11 +87,12 @@ class LibraryScanner
     }
 
     /**
-     * @param Closure(int): void $tick
+     * @param Closure(int, string=): void $tick
      */
     private function run(Library $library, ScanKind $kind, bool $acceptEmpty, Closure $tick, ScanSummary $summary): void
     {
-        $alive = static fn () => $tick(0);
+        // A sign of life that also says which part of the scan is going on.
+        $alive = static fn (string $note): Closure => static fn () => $tick(0, $note);
         $known = [];
 
         foreach ($this->files->ofLibrary($library->id) as $record) {
@@ -103,7 +105,7 @@ class LibraryScanner
 
         foreach ($this->libraries->folders($library->id) as $folder) {
             $resolved = $this->roots->resolveFolder($folder->rootKey, $folder->relativePath);
-            $walk     = $resolved === null ? null : $this->walker->walk($resolved, $alive);
+            $walk     = $resolved === null ? null : $this->walker->walk($resolved, $alive('walking'));
 
             if ($walk === null) {
                 $summary->error('Folder is unavailable, nothing was changed: ' . $folder->label());
@@ -141,9 +143,9 @@ class LibraryScanner
             $summary->seen += count($walk->files);
         }
 
-        [$present, $moved] = $this->applyDifferences($library, $known, $paths, $found, $alive, $summary);
+        [$present, $moved] = $this->applyDifferences($library, $known, $paths, $found, $alive('registering'), $summary);
 
-        $this->discoverSubtitles($present, $paths, $alive, $summary);
+        $this->discoverSubtitles($present, $paths, $alive('subtitles'), $summary);
         $this->process($library, $kind, $present, $moved, $paths, $tick, $summary);
 
         $summary->status = $incomplete ? ScanStatus::Incomplete : ScanStatus::Completed;
@@ -348,7 +350,7 @@ class LibraryScanner
      * @param array<int, array{int, FoundFile}> $present
      * @param array<int, true>                  $moved
      * @param array<int, string>                $paths
-     * @param Closure(int): void                $tick
+     * @param Closure(int, string=): void        $tick
      */
     private function process(Library $library, ScanKind $kind, array $present, array $moved, array $paths, Closure $tick, ScanSummary $summary): void
     {
@@ -368,7 +370,8 @@ class LibraryScanner
             $probed = $requests = $parsed = $vanished = [];
 
             foreach ($batch as $record) {
-                $tick(intdiv($done++ * 100, count($work)));
+                $tick(intdiv($done * 100, count($work)), 'reading|' . $done . '|' . count($work));
+                ++$done;
 
                 if ($kind === ScanKind::Full || ! $record->isProbed) {
                     [$folderId] = $present[$record->id];
@@ -392,7 +395,7 @@ class LibraryScanner
             }
 
             if ($requests !== []) {
-                $tick(intdiv($done * 100, count($work)));
+                $tick(intdiv($done * 100, count($work)), 'recognizing|' . $done . '|' . count($work));
 
                 try {
                     $parsed = $this->parser->parseBatch($requests);
@@ -437,7 +440,7 @@ class LibraryScanner
      * Stores the streams of one file. A file that cannot be read is recorded and
      * the scan goes on (LIB-08); a prober that cannot run ends the scan.
      *
-     * @param Closure(int): void $tick
+     * @param Closure(int, string=): void $tick
      *
      * @return bool|null true when the file was examined, false when it could not be
      *                   opened, null when it has disappeared

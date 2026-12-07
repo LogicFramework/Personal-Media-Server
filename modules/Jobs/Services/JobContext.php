@@ -17,6 +17,7 @@ final class JobContext
 {
     private float $lastWrite;
     private int $progress = 0;
+    private ?string $note   = null;
 
     /**
      * @param Closure(): bool $stopRequested
@@ -64,6 +65,15 @@ final class JobContext
     }
 
     /**
+     * What the job is doing, in a few words an administrator can read; stored
+     * with the next heartbeat. Cheap enough for tight loops.
+     */
+    public function note(string $note): void
+    {
+        $this->note = $note;
+    }
+
+    /**
      * True once the worker was told to stop. Short jobs can ignore this and
      * finish; long ones should save their place and call interrupt().
      */
@@ -95,7 +105,8 @@ final class JobContext
 
     private function write(): void
     {
-        $cancelRequested   = $this->queue->heartbeat($this->job, $this->progress);
+        $cancelRequested = $this->queue->heartbeat($this->job, $this->progress, $this->note);
+        $this->note      = null;
         $this->lastWrite = microtime(true);
 
         if ($cancelRequested === null) {
