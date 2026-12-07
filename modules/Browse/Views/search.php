@@ -15,11 +15,21 @@
     <?php if ($found === null): ?>
         <p class="text-body-secondary" data-live-count><?= esc(lang('Browse.search.hint')) ?></p>
     <?php else: ?>
-        <?php $total = count($found['movies']) + count($found['shows']) + count($found['episodes']) + count($found['people']) ?>
+        <?php $total = count($found['collections']) + count($found['movies']) + count($found['shows']) + count($found['episodes']) + count($found['people']) ?>
         <?php if ($total === 0): ?>
             <p class="pms-panel text-center text-break" data-live-count><?= esc(lang('Browse.search.nothing', [$text])) ?></p>
         <?php else: ?>
             <p class="visually-hidden" data-live-count><?= esc(lang('Catalog.count', [$total])) ?></p>
+        <?php endif ?>
+        <?php if ($found['collections'] !== []): ?>
+            <section aria-labelledby="found-collections">
+                <h2 class="pms-section-title" id="found-collections"><?= esc(lang('Browse.search.collections')) ?></h2>
+                <div class="pms-grid">
+                    <?php foreach ($found['collections'] as $card): ?>
+                        <?= view('Modules\Browse\Views\collection-card', ['card' => $card], ['saveData' => false]) ?>
+                    <?php endforeach ?>
+                </div>
+            </section>
         <?php endif ?>
         <?php foreach (['movies', 'shows'] as $group): ?>
             <?php if ($found[$group] !== []): ?>

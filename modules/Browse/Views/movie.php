@@ -24,6 +24,10 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
         ],
     ], ['saveData' => false]) ?>
 
+    <?php if ($collection !== null): ?>
+        <p class="mb-3"><a href="/collections/<?= $collection->id ?>"><?= icon('collection') ?><?= esc(lang('Browse.collection.partOf', [$collection->name])) ?></a></p>
+    <?php endif ?>
+
     <div id="actions">
         <?php if ($playable): ?>
             <a class="btn btn-primary btn-lg w-100" href="/play/<?= $state['media_file_id'] ?>">

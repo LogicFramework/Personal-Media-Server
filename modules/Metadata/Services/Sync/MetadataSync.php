@@ -7,6 +7,7 @@ namespace Modules\Metadata\Services\Sync;
 use Closure;
 use DateTimeImmutable;
 use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\CollectionTarget;
 use Modules\Catalog\Services\MetadataState;
 use Modules\Catalog\Services\MetadataTarget;
 use Modules\Catalog\Services\SeasonTarget;
@@ -64,8 +65,8 @@ class MetadataSync
     }
 
     /**
-     * Movies and shows first, then the seasons of the matched shows. What is
-     * getting old is fetched again (MET-04).
+     * Movies and shows first, then the seasons of the matched shows, then the
+     * collections the movies belong to. What is getting old is fetched again (MET-04).
      *
      * @param Closure(): void $tick called before each lookup; may throw to stop
      *
@@ -83,6 +84,7 @@ class MetadataSync
             $this->season(...),
             $tick,
         );
+        $this->collections($tick);
     }
 
     /**
@@ -201,7 +203,28 @@ class MetadataSync
             $this->metadata->replaceCredits($target->id, $this->kept($found->credits), $found->fetchedAt);
             $this->images->want($target->id, ImageKind::Poster, $found->posterPath);
             $this->images->want($target->id, ImageKind::Backdrop, $found->backdropPath);
+
+            if ($found instanceof MovieDetails) {
+                $this->collect($target->id, $found);
+            }
         });
+    }
+
+    /** A movie belongs to the collection TMDB names, or to none; its pictures are asked for. */
+    private function collect(int $movieId, MovieDetails $movie): void
+    {
+        $collection = $movie->collection;
+        $id         = $this->catalog->placeInCollection(
+            $movieId,
+            $collection?->id,
+            $this->clipped($collection?->name) ?? '',
+            $movie->fetchedAt,
+        );
+
+        if ($id !== null && $collection !== null) {
+            $this->images->wantForCollection($id, ImageKind::Poster, $collection->posterPath);
+            $this->images->wantForCollection($id, ImageKind::Backdrop, $collection->backdropPath);
+        }
     }
 
     /** Files a title for review, without anything of an earlier match. */
@@ -227,6 +250,54 @@ class MetadataSync
             $this->metadata->replaceGenres($target->id, [], new \DateTimeImmutable());
             $this->metadata->replaceCredits($target->id, [], new \DateTimeImmutable());
             $this->images->removeFromTmdb($target->id);
+            $this->catalog->removeFromCollection($target->id);
+        });
+    }
+
+    /**
+     * The description of each collection a movie belongs to. A collection that
+     * TMDB does not answer for keeps what it has and is asked again later.
+     *
+     * @param Closure(): void $tick
+     */
+    private function collections(Closure $tick): void
+    {
+        $seen = [];
+
+        while (($batch = array_filter($this->catalog->pendingCollections(self::BATCH, $this->refreshAfterDays), static fn (CollectionTarget $t): bool => ! isset($seen[$t->id]))) !== []) {
+            foreach ($batch as $target) {
+                $tick();
+                $seen[$target->id] = true;
+
+                try {
+                    $this->collection($target);
+                } catch (RateLimitedException | ProviderUnavailableException $e) {
+                    $this->catalog->postponeCollection($target->id);
+
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    private function collection(CollectionTarget $target): void
+    {
+        try {
+            $found = $this->provider->collection($target->tmdbId);
+        } catch (NotFoundException | InvalidResponseException $e) {
+            $this->logger->warning("Metadata of collection {$target->id} is not available: {$e->getMessage()}");
+            $this->catalog->postponeCollection($target->id);
+
+            return;
+        }
+
+        $this->metadata->transaction(function () use ($target, $found): void {
+            if (! $this->catalog->saveCollection($target->id, $this->clipped($found->name) ?? $found->name, $this->clipped($found->overview), $found->fetchedAt)) {
+                return;
+            }
+
+            $this->images->wantForCollection($target->id, ImageKind::Poster, $found->posterPath);
+            $this->images->wantForCollection($target->id, ImageKind::Backdrop, $found->backdropPath);
         });
     }
 

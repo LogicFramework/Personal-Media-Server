@@ -41,6 +41,9 @@ class MetadataRetention
             ];
             $this->catalog->lookUpAgain($this->metadata->removeFetchedBefore($this->expireAfterDays));
             $this->metadata->removeUnused();
+            $collections = $this->catalog->staleCollections($this->expireAfterDays);
+            $files       = [...$files, ...$this->images->removeOfCollections($collections)];
+            $this->catalog->deleteCollections($collections);
 
             if ($titles !== []) {
                 $this->logger->notice('Expired metadata of ' . count($titles) . ' titles was deleted.');

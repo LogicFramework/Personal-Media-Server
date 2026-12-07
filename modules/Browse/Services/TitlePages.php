@@ -9,6 +9,7 @@ use Modules\Activity\Services\ProfileList;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\Catalog;
+use Modules\Catalog\Services\CatalogCollections;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleFile;
 use Modules\Catalog\Services\TitleKind;
@@ -31,6 +32,7 @@ class TitlePages
         private readonly ViewingService $viewing,
         private readonly ListService $lists,
         private readonly FileMatching $files,
+        private readonly CatalogCollections $collections,
     ) {
     }
 
@@ -62,6 +64,7 @@ class TitlePages
             'state'      => $state,
             'durationMs' => $length ?? $main->file->durationMs,
             'resolution' => $sizes[$main->file->id] ?? null,
+            'collection' => $this->collections->ofMovie($movie),
         ];
     }
 

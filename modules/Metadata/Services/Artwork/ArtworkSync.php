@@ -54,14 +54,14 @@ class ArtworkSync
                 try {
                     $url  = $this->provider->imageUrl($image['remote_path'], ImageKind::from($image['kind']));
                     $file = $this->store->write(
-                        $image['title_id'] . '|' . $image['kind'] . '|' . $image['remote_path'],
+                        $this->key($image),
                         $this->downloader->download($url),
                     );
                     $this->images->stored($image['id'], $file['name'], $file['width'], $file['height']);
                     $stored++;
                 } catch (NotFoundException | InvalidResponseException $e) {
                     // Asking again would give the same; a refresh records it anew.
-                    $this->logger->warning("Picture of title {$image['title_id']} dropped: {$e->getMessage()}");
+                    $this->logger->warning('Picture ' . $this->owner($image) . " dropped: {$e->getMessage()}");
                     $this->images->delete($image['id']);
                 } catch (RateLimitedException | ProviderUnavailableException $e) {
                     $this->images->touch($image['id']);
@@ -72,6 +72,27 @@ class ArtworkSync
         }
 
         return $stored;
+    }
+
+    /**
+     * A title's keys are what they were before collections had pictures, so that
+     * no file is downloaded again for it.
+     *
+     * @param array{title_id: int|null, collection_id: int|null, kind: string, remote_path: string} $image
+     */
+    private function key(array $image): string
+    {
+        $owner = $image['title_id'] ?? 'collection' . $image['collection_id'];
+
+        return $owner . '|' . $image['kind'] . '|' . $image['remote_path'];
+    }
+
+    /**
+     * @param array{title_id: int|null, collection_id: int|null} $image
+     */
+    private function owner(array $image): string
+    {
+        return $image['title_id'] === null ? "of collection {$image['collection_id']}" : "of title {$image['title_id']}";
     }
 
     public function hasWaiting(): bool

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalog\Services;
 
 use DateTimeImmutable;
+use Modules\Catalog\Repositories\CollectionRepository;
 use Modules\Catalog\Repositories\TitleMetadataRepository;
 
 /**
@@ -17,8 +18,10 @@ class CatalogMetadata
     /** A lookup that gave unusable answers, or a refresh that did not work, is tried again after this. */
     private const RETRY_AFTER_HOURS = 24;
 
-    public function __construct(private readonly TitleMetadataRepository $titles)
-    {
+    public function __construct(
+        private readonly TitleMetadataRepository $titles,
+        private readonly CollectionRepository $collections,
+    ) {
     }
 
     /**
@@ -49,7 +52,8 @@ class CatalogMetadata
 
     public function hasPending(?int $staleAfterDays = null): bool
     {
-        return $this->pending(1, $staleAfterDays) !== [] || $this->pendingSeasons(1, $staleAfterDays) !== [];
+        return $this->pending(1, $staleAfterDays) !== [] || $this->pendingSeasons(1, $staleAfterDays) !== []
+            || $this->pendingCollections(1, $staleAfterDays) !== [];
     }
 
     /** Whether another movie or show of the library already is this record. */
@@ -203,5 +207,68 @@ class CatalogMetadata
     public function matched(array $titleIds): array
     {
         return $this->titles->matched($titleIds);
+    }
+
+    /**
+     * Says which collection a movie belongs to, or none. Call inside a
+     * transaction, with what is written about the movie.
+     *
+     * @return int|null the collection, which is created or renamed as the source says
+     */
+    public function placeInCollection(int $movieId, ?int $tmdbId, string $name, DateTimeImmutable $fetchedAt): ?int
+    {
+        $id = $tmdbId === null || trim($name) === '' ? null : $this->collections->upsert($tmdbId, trim($name), $fetchedAt);
+        $this->collections->link($movieId, $id);
+
+        return $id;
+    }
+
+    /** The movie leaves its collection, for example because nothing is known about it any more. */
+    public function removeFromCollection(int $movieId): void
+    {
+        $this->collections->link($movieId, null);
+    }
+
+    /**
+     * Collections whose own record is not fetched yet or is getting old.
+     *
+     * @return list<CollectionTarget>
+     */
+    public function pendingCollections(int $limit, ?int $refreshAfterDays): array
+    {
+        return $this->collections->pendingDetails(self::RETRY_AFTER_HOURS, $refreshAfterDays, $limit);
+    }
+
+    /**
+     * @return bool false when the collection is gone meanwhile
+     */
+    public function saveCollection(int $id, string $name, ?string $overview, DateTimeImmutable $fetchedAt): bool
+    {
+        return $this->collections->saveDetails($id, $name, $overview, $fetchedAt);
+    }
+
+    /** Notes a lookup that gave nothing, so that it is not repeated at once. */
+    public function postponeCollection(int $id): void
+    {
+        $this->collections->touchDetails($id);
+    }
+
+    /**
+     * Collections no movie belongs to, and those fetched longer ago than this
+     * (MET-04). Call inside a transaction.
+     *
+     * @return list<int> ids, still to be passed to deleteCollections()
+     */
+    public function staleCollections(int $days): array
+    {
+        return $this->collections->unusedOrOlderThan($days);
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    public function deleteCollections(array $ids): void
+    {
+        $this->collections->delete($ids);
     }
 }

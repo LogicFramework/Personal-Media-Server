@@ -35,7 +35,8 @@ abstract class BrowseTestCase extends ActivityTestCase
         foreach (
             [
             'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview',
-            'titleCards', 'titleList', 'homeContent', 'titlePages', 'searchResults',
+            'titleCards', 'titleList', 'homeContent', 'titlePages', 'searchResults', 'catalogCollections', 'collectionCards',
+            'collectionPages',
             ] as $name
         ) {
             Services::resetSingle($name);
@@ -84,6 +85,32 @@ abstract class BrowseTestCase extends ActivityTestCase
 
         $this->db->table('credits')->insert(['title_id' => $titleId, 'person_id' => $row['id'], 'role' => 'actor', 'character_name' => $character, 'position' => 1]);
         $this->describe($titleId, ['metadata_status' => 'matched']);
+    }
+
+    /**
+     * A collection as a metadata source puts movies together.
+     *
+     * @param list<int> $movieIds
+     *
+     * @return int the id of the collection
+     */
+    protected function collection(string $name, array $movieIds, ?string $overview = null): int
+    {
+        $this->db->table('collections')->insert([
+            'tmdb_id'     => ++$this->facts,
+            'name'        => $name,
+            'sort_name'   => TitleKey::of($name),
+            'search_name' => TitleKey::of($name),
+            'overview'    => $overview,
+            'fetched_at'  => '2026-12-01 00:00:00+00',
+        ]);
+        $id = (int) $this->db->insertID();
+
+        foreach ($movieIds as $movieId) {
+            $this->db->table('titles')->where('id', $movieId)->update(['collection_id' => $id, 'collection_checked' => true]);
+        }
+
+        return $id;
     }
 
     /** The HTML of a page that must be there. */

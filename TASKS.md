@@ -85,6 +85,8 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
   Buttons on the title pages, My List with watchlist, favorites and history, and the API endpoints; isolation and library access tested. Lists follow titles whose files move (`TitlesReplaced`).
 - [x] **T5.5** *Surprise me* (BRW-07) on real data. **AC:** only unwatched titles of the current filter; per profile.
   Offers only titles with a present file in an enabled library.
+- [x] **T5.6** Collections (BRW-08). **AC:** a collection lists only the movies a visible library holds; a corrected record moves the movie to its own collection; nothing of a collection outlives MET-04.
+  *Collections* in the navigation, a list with name filter, a collection page with *Play next* and the movies in release order, a link from each movie page, and search by name. TMDB's `belongs_to_collection` and `GET /collection/{id}` are read, pictures are local; movies matched earlier are asked once more. Each part also stays in Movies. Tested against a pretend TMDB and on PostgreSQL; the field names of the answers are **(validate)**d only against TMDB's documentation and one run on the development library.
 
 ## Phase 6 — Playback (MVP)
 

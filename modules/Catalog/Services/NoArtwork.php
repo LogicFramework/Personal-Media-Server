@@ -10,4 +10,9 @@ final class NoArtwork implements Artwork
     {
         return [];
     }
+
+    public function collectionUrls(array $collectionIds, string $kind): array
+    {
+        return [];
+    }
 }

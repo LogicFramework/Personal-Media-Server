@@ -21,4 +21,12 @@ interface Artwork
      * @return array<int, string> address on this server by title id, for the titles that have one
      */
     public function urls(array $titleIds, string $kind): array;
+
+    /**
+     * @param list<int> $collectionIds
+     * @param string    $kind          POSTER or BACKDROP
+     *
+     * @return array<int, string> address on this server by collection id, for the collections that have one
+     */
+    public function collectionUrls(array $collectionIds, string $kind): array;
 }
