@@ -182,8 +182,8 @@ Consequences:
 | `timestamptz`, `now()` | `TEXT` in UTC (`strftime('%Y-%m-%dT%H:%M:%fZ','now')`) or integer epoch; one convention for all tables |
 | `generated always as identity` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
 | `CHECK` enumerations | unchanged |
-| `pg_trgm` (fuzzy name search) | FTS5 with `tokenize='trigram'` |
-| `unaccent`, `pms_fold` | FTS5 `unicode61 remove_diacritics 2`, plus a PHP function registered on each connection for folding in plain queries |
+| `pg_trgm` (fuzzy name search) | the SQLite function `pms_word_similar`, a PHP port of `word_similarity` (T10.4); FTS5 with `tokenize='trigram'` as a prefilter if a library outgrows it (20,000 titles: 0.5 s worst case) |
+| `unaccent`, `pms_fold` | `pms_fold`, a PHP function registered on each connection (`Folding::fold`) |
 | `FOR UPDATE SKIP LOCKED` | `BEGIN IMMEDIATE`, then `SELECT` the job and `UPDATE` it (one writer, so nobody else can claim it in between) |
 | `INSERT/UPDATE ... RETURNING` | not usable: PHP's SQLite3 extension runs such a statement twice when the result is read (checked on PHP 8.4, SQLite 3.46), so the driver refuses it. Read the id with `insertID()`, or `SELECT` inside the transaction |
 | `pg_advisory_xact_lock` | `BEGIN IMMEDIATE` (one writer) or a lock row |

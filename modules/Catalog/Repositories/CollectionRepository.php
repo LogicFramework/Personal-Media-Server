@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Repositories;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use DateTimeInterface;
@@ -185,11 +186,13 @@ class CollectionRepository
         }
 
         [$where, $binds] = $this->listed($libraryIds, $key);
+        $sql             = Dialect::of($this->db);
+        $name            = $sql->fold('c.search_name');
 
         return array_map(Collection::fromRow(...), $this->rows(
             'SELECT c.* FROM ' . $this->table('collections') . " AS c WHERE {$where}
-             ORDER BY (public.pms_fold(c.search_name) = public.pms_fold(?)) DESC,
-                      COALESCE(public.word_similarity(public.pms_fold(?), public.pms_fold(c.search_name)), 0) DESC, c.sort_name, c.id
+             ORDER BY ({$name} = {$sql->fold('?')}) DESC,
+                      COALESCE({$sql->closeness($sql->fold('?'), $name)}, 0) DESC, c.sort_name, c.id
              LIMIT ?",
             [...$binds, $key, $key, $limit],
         ));
@@ -259,13 +262,14 @@ class CollectionRepository
         $binds = [$libraryIds];
 
         if ($key !== '') {
-            $this->rows("SELECT set_config('pg_trgm.word_similarity_threshold', ?, false)", [self::SIMILARITY]);
-            $name    = 'public.pms_fold(c.search_name)';
-            $any     = ["{$name} LIKE public.pms_fold(?)"];
+            $sql = Dialect::of($this->db);
+            $sql->typoThreshold($this->db, self::SIMILARITY);
+            $name    = $sql->fold('c.search_name');
+            $any     = [$sql->like($name, $sql->fold('?'))];
             $binds[] = (mb_strlen($key) < 2 ? '' : '%') . addcslashes($key, '\\%_') . '%';
 
             if (mb_strlen($key) >= self::FUZZY_FROM) {
-                $any[]   = "public.pms_fold(?) OPERATOR(public.<%) {$name}";
+                $any[]   = $sql->typo('?', $name, self::SIMILARITY);
                 $binds[] = $key;
             }
 

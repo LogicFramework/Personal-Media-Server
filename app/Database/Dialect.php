@@ -28,6 +28,64 @@ final class Dialect
     }
 
     /**
+     * Lower case and without accents, as the search compares names.
+     */
+    public function fold(string $expression): string
+    {
+        return $this->sqlite ? "pms_fold({$expression})" : "public.pms_fold({$expression})";
+    }
+
+    /**
+     * `$left LIKE $right`, with a backslash as the escape character on both databases.
+     */
+    public function like(string $left, string $right): string
+    {
+        return $this->sqlite ? "{$left} LIKE {$right} ESCAPE '\'" : "{$left} LIKE {$right}";
+    }
+
+    /**
+     * True when the text of `$needle` (folded here) is close to a stretch of `$haystack`
+     * (already folded): pg_trgm's `<%` with the threshold, or its PHP twin.
+     */
+    public function typo(string $needle, string $haystack, string $threshold): string
+    {
+        return $this->sqlite
+            ? "pms_word_similar({$this->fold($needle)}, {$haystack}, {$threshold}) = 1"
+            : "{$this->fold($needle)} OPERATOR(public.<%) {$haystack}";
+    }
+
+    /**
+     * How close the text is, 0 to 1 (both folded by the caller).
+     */
+    public function closeness(string $needle, string $haystack): string
+    {
+        return $this->sqlite ? "pms_word_similarity({$needle}, {$haystack})" : "public.word_similarity({$needle}, {$haystack})";
+    }
+
+    /**
+     * The largest of several values.
+     *
+     * @param list<string> $expressions
+     */
+    public function greatest(array $expressions): string
+    {
+        $list = implode(', ', $expressions);
+
+        // SQLite's max() with two or more arguments is the scalar one.
+        return $this->sqlite ? (count($expressions) === 1 ? $list : "max({$list})") : "GREATEST({$list})";
+    }
+
+    /**
+     * Sets the typo threshold of the session where the database has one (pg_trgm).
+     */
+    public function typoThreshold(BaseConnection $db, string $threshold): void
+    {
+        if (! $this->sqlite) {
+            $db->query("SELECT set_config('pg_trgm.word_similarity_threshold', ?, false)", [$threshold]);
+        }
+    }
+
+    /**
      * The database clock.
      */
     public function now(): string

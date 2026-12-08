@@ -33,6 +33,8 @@ class Connection extends BaseConnection
         }
 
         $this->connID->createFunction('pms_fold', Folding::fold(...), 1, SQLITE3_DETERMINISTIC);
+        $this->connID->createFunction('pms_word_similarity', WordSimilarity::of(...), 2, SQLITE3_DETERMINISTIC);
+        $this->connID->createFunction('pms_word_similar', WordSimilarity::reaches(...), 3, SQLITE3_DETERMINISTIC);
         $this->connID->createFunction(
             'regexp',
             static fn (?string $pattern, ?string $value): int => $pattern !== null && $value !== null

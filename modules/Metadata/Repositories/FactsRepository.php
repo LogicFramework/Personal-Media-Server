@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Repositories;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 
@@ -89,25 +90,28 @@ class FactsRepository
      */
     public function actors(string $text, int $limit): array
     {
-        $this->rows("SELECT set_config('pg_trgm.word_similarity_threshold', ?, false)", [self::SIMILARITY]);
+        $sql = Dialect::of($this->db);
+        $sql->typoThreshold($this->db, self::SIMILARITY);
 
         $part  = '%' . addcslashes($text, '\\%_') . '%';
-        $match = 'public.pms_fold(p.name) LIKE public.pms_fold(?)';
+        $name  = $sql->fold('p.name');
+        $match = $sql->like($name, $sql->fold('?'));
         $binds = [$part];
 
         if (mb_strlen($text) >= self::FUZZY_FROM) {
-            $match .= ' OR public.pms_fold(?) OPERATOR(public.<%) public.pms_fold(p.name)';
+            $match .= ' OR ' . $sql->typo('?', $name, self::SIMILARITY);
             $binds[] = $text;
         }
 
-        $rows = $this->rows(
-            'SELECT p.name, string_agg(DISTINCT c.title_id::text, \',\') AS titles
-             FROM ' . $this->table('people') . ' AS p
-             JOIN ' . $this->table('credits') . " AS c ON c.person_id = p.id AND c.role = 'actor'
+        $titles = $sql->isSqlite() ? 'group_concat(DISTINCT c.title_id)' : "string_agg(DISTINCT c.title_id::text, ',')";
+        $rows   = $this->rows(
+            "SELECT p.name, {$titles} AS titles
+             FROM {$this->table('people')} AS p
+             JOIN {$this->table('credits')} AS c ON c.person_id = p.id AND c.role = 'actor'
              WHERE {$match}
              GROUP BY p.id, p.name
-             ORDER BY (public.pms_fold(p.name) LIKE public.pms_fold(?)) DESC,
-                 public.word_similarity(public.pms_fold(?), public.pms_fold(p.name)) DESC, p.name, p.id
+             ORDER BY ({$sql->like($name, $sql->fold('?'))}) DESC,
+                 {$sql->closeness($sql->fold('?'), $name)} DESC, p.name, p.id
              LIMIT ?",
             [...$binds, $part, $text, $limit],
         );
