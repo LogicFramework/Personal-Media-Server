@@ -1,6 +1,6 @@
 #!/bin/sh
-# Backup and restore of everything PMS cannot rebuild: the database, writable/uploads and the
-# configuration. Media files are never read or written. Procedure: docs/DEPLOYMENT.md, "Backups".
+# Backup and restore of everything PMS cannot rebuild: the database (SQLite, or PostgreSQL until
+# it leaves in T10.9), writable/uploads and the configuration. Media files are never read or written. Procedure: docs/DEPLOYMENT.md, "Backups".
 #
 #   pms-backup.sh backup
 #   pms-backup.sh verify <backup directory>
@@ -11,6 +11,10 @@
 #   PMS_BACKUP_KEEP         backups to keep, default 14; 0 keeps all
 #   PMS_BACKUP_EXTRA_FILES  more configuration files to include, colon separated absolute paths
 #   PMS_APP_ROOT            application directory, default two levels above this script
+#   PMS_DB_DRIVER           sqlite or postgres; default: from database.default.DBDriver in .env
+#   PMS_SQLITE_PATH         the SQLite file; default: database.default.database in .env (a bare
+#                           name lives in writable/)
+#   PMS_PHP_BIN             PHP used to read and copy a SQLite file, default php
 #   PMS_PG_BIN              directory of pg_dump, pg_restore and psql, if not on PATH
 #   PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD
 #                           database connection; unset ones are read from .env
@@ -23,6 +27,7 @@ umask 077
 # Not restored: sign-ins and playback grants that ended after a backup must not come back.
 TRANSIENT_TABLES="ci_sessions playback_sessions"
 FILES="database.dump uploads.tar.gz config.tar.gz manifest.txt"
+SQLITE_FILES="database.sqlite uploads.tar.gz config.tar.gz manifest.txt"
 
 WORK=''
 PARTIAL=''
@@ -102,6 +107,57 @@ connect_settings() {
     set_pg PGUSER database.default.username
     set_pg PGPASSWORD database.default.password
     [ -n "${PGDATABASE:-}" ] || die 'no database name: set database.default.database in .env or PGDATABASE'
+}
+
+# sqlite or postgres.
+db_kind() {
+    case "${PMS_DB_DRIVER:-}" in
+        sqlite | postgres) printf '%s' "$PMS_DB_DRIVER"; return 0 ;;
+        '') ;;
+        *) die 'PMS_DB_DRIVER must be sqlite or postgres' ;;
+    esac
+    driver=${database_default_DBDriver:-$(env_file_value database.default.DBDriver)}
+    case "$driver" in
+        *[Ss]qlite*) printf sqlite ;;
+        *) printf postgres ;;
+    esac
+}
+
+# Absolute path of the SQLite file. A bare name lives in writable/, as in the driver.
+sqlite_path() {
+    path=${PMS_SQLITE_PATH:-${database_default_database:-$(env_file_value database.default.database)}}
+    [ -n "$path" ] || die 'no SQLite file: set database.default.database in .env or PMS_SQLITE_PATH'
+    case "$path" in
+        /*) ;;
+        */*) path="$APP_ROOT/$path" ;;
+        *) path="$APP_ROOT/writable/$path" ;;
+    esac
+    case "$path" in
+        *"'"*) die 'the SQLite path must not contain a single quote' ;;
+    esac
+    printf '%s' "$path"
+}
+
+# sqlite_run <file> <sql> [ro|probe]: runs one statement, prints the first column of each row.
+# `probe` fails at once when another process is writing, `ro` never writes.
+sqlite_run() {
+    "${PMS_PHP_BIN:-php}" -r '
+        $mode = $argv[3] ?? "";
+        $db = new SQLite3($argv[1], $mode === "ro" ? SQLITE3_OPEN_READONLY : SQLITE3_OPEN_READWRITE);
+        $db->enableExceptions(true);
+        $db->busyTimeout($mode === "probe" ? 0 : 20000);
+        $result = $db->query($argv[2]);
+        // A statement without columns has run already; reading it would run it again.
+        while ($result->numColumns() > 0 && ($row = $result->fetchArray(SQLITE3_NUM))) {
+            echo $row[0], "\n";
+        }
+    ' "$@"
+}
+
+# A SQLite file that opens, is intact and keeps its foreign keys.
+sqlite_intact() {
+    [ "$(sqlite_run "$1" 'PRAGMA integrity_check' ro 2>/dev/null)" = ok ] || return 1
+    [ -z "$(sqlite_run "$1" 'PRAGMA foreign_key_check' ro 2>/dev/null)" ]
 }
 
 query() { pg psql -X -q -A -t -v ON_ERROR_STOP=1 -c "$1"; }
@@ -213,7 +269,15 @@ backup() {
     [ -d "$APP_ROOT/writable/uploads" ] || die "no writable/uploads in $APP_ROOT"
     [ -z "$(find "$APP_ROOT/writable/uploads/" -type l)" ] \
         || die 'writable/uploads contains symbolic links; PMS creates none, remove them first'
-    connect_settings
+    kind=$(db_kind)
+    if [ "$kind" = sqlite ]; then
+        database=$(sqlite_path)
+        [ -f "$database" ] || die "SQLite file not found: $database"
+        files=$SQLITE_FILES
+    else
+        connect_settings
+        files=$FILES
+    fi
 
     name="pms-$(date -u +%Y%m%dT%H%M%SZ)"
     final="$destination/$name"
@@ -221,12 +285,27 @@ backup() {
     PARTIAL="$final.partial"
     mkdir -- "$PARTIAL" || die "cannot create $PARTIAL"
 
-    set --
-    for table in $TRANSIENT_TABLES; do
-        set -- "$@" "--exclude-table-data=public.$table"
-    done
-    pg pg_dump --format=custom --no-password "$@" --file="$PARTIAL/database.dump" \
-        || die 'pg_dump failed'
+    if [ "$kind" = sqlite ]; then
+        case "$PARTIAL" in
+            *"'"*) die 'the backup path must not contain a single quote' ;;
+        esac
+        # A consistent snapshot while the application writes (a read transaction of the WAL).
+        sqlite_run "$database" "VACUUM INTO '$PARTIAL/database.sqlite'" || die 'copying the SQLite file failed'
+        for table in $TRANSIENT_TABLES; do
+            [ "$(sqlite_run "$PARTIAL/database.sqlite" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '$table'")" = 0 ] \
+                || sqlite_run "$PARTIAL/database.sqlite" "DELETE FROM $table" || die "emptying $table failed"
+        done
+        # One self-contained file; the application switches WAL on when it opens it.
+        sqlite_run "$PARTIAL/database.sqlite" 'PRAGMA journal_mode = DELETE' > /dev/null || die 'finishing the copy failed'
+        sqlite_run "$PARTIAL/database.sqlite" 'VACUUM' || die 'finishing the copy failed'
+    else
+        set --
+        for table in $TRANSIENT_TABLES; do
+            set -- "$@" "--exclude-table-data=public.$table"
+        done
+        pg pg_dump --format=custom --no-password "$@" --file="$PARTIAL/database.dump" \
+            || die 'pg_dump failed'
+    fi
 
     tar -C "$APP_ROOT/writable" -czf "$PARTIAL/uploads.tar.gz" uploads || die 'archiving writable/uploads failed'
 
@@ -253,20 +332,30 @@ backup() {
     rm -rf -- "$WORK"
     WORK=''
 
-    migrations=$(query 'SELECT namespace || chr(32) || version FROM migrations ORDER BY version, namespace') \
-        || die 'cannot read the migration list'
-    server=$(query 'SHOW server_version') || die 'cannot read the server version'
+    if [ "$kind" = sqlite ]; then
+        migrations=$(sqlite_run "$PARTIAL/database.sqlite" "SELECT namespace || ' ' || version FROM migrations ORDER BY version, namespace" ro) \
+            || die 'cannot read the migration list'
+        server=$(sqlite_run "$PARTIAL/database.sqlite" 'SELECT sqlite_version()' ro) || die 'cannot read the SQLite version'
+        engine="sqlite=$server"
+        database=$(basename -- "$database")
+    else
+        migrations=$(query 'SELECT namespace || chr(32) || version FROM migrations ORDER BY version, namespace') \
+            || die 'cannot read the migration list'
+        server=$(query 'SHOW server_version') || die 'cannot read the server version'
+        engine="postgresql=$server"
+        database=$PGDATABASE
+    fi
     {
         say 'format=1'
         say "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-        say "database=$PGDATABASE"
-        say "postgresql=$server"
+        say "database=$database"
+        say "$engine"
         say "without_data=$TRANSIENT_TABLES"
         [ -z "$migrations" ] || printf '%s\n' "$migrations" | sed 's/^/migration=/'
     } > "$PARTIAL/manifest.txt"
 
     # shellcheck disable=SC2086
-    (cd "$PARTIAL" && sha256sum $FILES > SHA256SUMS) || die 'checksums failed'
+    (cd "$PARTIAL" && sha256sum $files > SHA256SUMS) || die 'checksums failed'
     check "$PARTIAL"
     sync
     mv -- "$PARTIAL" "$final"
@@ -293,14 +382,20 @@ prune() {
 }
 
 check() {
-    for file in $FILES SHA256SUMS; do
+    files=$FILES
+    [ ! -f "$1/database.sqlite" ] || files=$SQLITE_FILES
+    for file in $files SHA256SUMS; do
         [ -f "$1/$file" ] || die "incomplete backup, $file is missing: $1"
     done
     grep -qx 'format=1' "$1/manifest.txt" || die 'unknown backup format'
     listed=$(awk '{ print $2 }' "$1/SHA256SUMS" | tr '\n' ' ')
-    [ "$listed" = "$FILES " ] || die 'SHA256SUMS does not list the expected files'
+    [ "$listed" = "$files " ] || die 'SHA256SUMS does not list the expected files'
     (cd "$1" && sha256sum --check --status SHA256SUMS) || die "checksum mismatch, the backup is damaged: $1"
-    pg pg_restore --list "$1/database.dump" > /dev/null || die 'the database dump is not readable'
+    if [ -f "$1/database.sqlite" ]; then
+        sqlite_intact "$1/database.sqlite" || die 'the SQLite copy is damaged'
+    else
+        pg pg_restore --list "$1/database.dump" > /dev/null || die 'the database dump is not readable'
+    fi
     tar -tzf "$1/config.tar.gz" > /dev/null || die 'the configuration archive is not readable'
     entries=$(tar -tvzf "$1/uploads.tar.gz") || die 'the uploads archive is not readable'
     ! printf '%s\n' "$entries" | grep -qv '^[-d]' || die 'the uploads archive holds links or special files'
@@ -366,6 +461,74 @@ restore() {
     [ -d "$writable" ] || die "no writable directory in $APP_ROOT"
     refuse_media "$(readlink -f -- "$writable")"
     [ ! -L "$writable/uploads" ] || die 'writable/uploads is a symbolic link'
+
+    if [ -f "$source/database.sqlite" ]; then
+        restore_sqlite
+    else
+        restore_postgres
+    fi
+
+    if [ -e "$writable/uploads" ]; then
+        previous="$writable/uploads.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
+        [ ! -e "$previous" ] || die "already exists: $previous"
+        mv -- "$writable/uploads" "$previous"
+        say "previous uploads kept in: $previous (delete when no longer needed)"
+    fi
+    mv -- "$WORK/uploads" "$writable/uploads"
+    say 'uploads restored'
+    say 'configuration not touched: it is in config.tar.gz if needed'
+    say 'next: php spark migrate --all, then start the services; everyone signs in again'
+}
+
+# SQLite: the copy replaces the file in one rename; the old file and its log stay beside it.
+restore_sqlite() {
+    target=$(sqlite_path)
+    folder=$(dirname -- "$target")
+    [ -d "$folder" ] || die "no such folder: $folder"
+    refuse_media "$(readlink -f -- "$folder")"
+    [ ! -L "$target" ] || die "the SQLite file is a symbolic link: $target"
+
+    existing=no
+    if [ -s "$target" ]; then
+        existing=yes
+        [ "$replace" = yes ] || die "the database $target is not empty; add --replace to discard its contents"
+        # A running application holds the file open; a writer in the middle of a transaction shows here.
+        sqlite_run "$target" 'BEGIN IMMEDIATE' probe > /dev/null 2>&1 || die 'the database is in use; stop PHP-FPM, workers and the streamer'
+    fi
+
+    # A log without its file would be applied to the copy.
+    [ "$existing" = yes ] || { [ ! -e "$target-wal" ] && [ ! -e "$target-shm" ]; } \
+        || die "$target is missing but its log files remain; move them away first"
+
+    # Everything that can fail without touching current data happens first.
+    WORK=$(mktemp -d "$writable/.restore.XXXXXX")
+    tar -C "$WORK" -xzpf "$source/uploads.tar.gz" || die 'cannot unpack the uploads'
+    staged="$target.restoring"
+    cp -- "$source/database.sqlite" "$staged" || die 'cannot copy the database'
+    sqlite_intact "$staged" || { rm -f -- "$staged"; die 'the copy of the database is damaged'; }
+
+    if [ "$existing" = yes ]; then
+        stamp=$(date -u +%Y%m%dT%H%M%SZ)
+        for suffix in '' -wal -shm; do
+            [ ! -e "$target$suffix" ] || [ ! -e "$target.before-restore-$stamp$suffix" ]                 || die "already exists: $target.before-restore-$stamp$suffix"
+        done
+        # The new file must not meet the log of the old one.
+        for suffix in '' -wal -shm; do
+            [ ! -e "$target$suffix" ] || mv -- "$target$suffix" "$target.before-restore-$stamp$suffix"
+        done
+        say "previous database kept in: $target.before-restore-$stamp (delete when no longer needed)"
+        chown --reference="$target.before-restore-$stamp" -- "$staged" 2>/dev/null || true
+        chmod --reference="$target.before-restore-$stamp" -- "$staged" 2>/dev/null || true
+    else
+        chown --reference="$folder" -- "$staged" 2>/dev/null || true
+        chmod 660 -- "$staged" 2>/dev/null || true
+    fi
+    mv -- "$staged" "$target"
+    say "database restored: $target"
+    say "make sure the web and worker account can write $target and its folder"
+}
+
+restore_postgres() {
     connect_settings
 
     others=$(query "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()
@@ -390,17 +553,6 @@ restore() {
         --single-transaction -f "$WORK/drop.sql" -f "$WORK/restore.sql" > /dev/null \
         || die 'database restore failed and was rolled back; nothing changed'
     say "database restored: $PGDATABASE"
-
-    if [ -e "$writable/uploads" ]; then
-        previous="$writable/uploads.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
-        [ ! -e "$previous" ] || die "already exists: $previous"
-        mv -- "$writable/uploads" "$previous"
-        say "previous uploads kept in: $previous (delete when no longer needed)"
-    fi
-    mv -- "$WORK/uploads" "$writable/uploads"
-    say 'uploads restored'
-    say 'configuration not touched: it is in config.tar.gz if needed'
-    say 'next: php spark migrate --all, then start the services; everyone signs in again'
 }
 
 APP_ROOT=${PMS_APP_ROOT:-$(dirname -- "$(readlink -f -- "$0")")/../..}

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Tests\feature;
 
 use CodeIgniter\Test\CIUnitTestCase;
+use SQLite3;
 
 /**
- * Safety rules of deploy/backup/pms-backup.sh. The PostgreSQL tools are stand-ins here;
- * the real dump and restore are rehearsed by hand (docs/DEPLOYMENT.md, "Backups").
+ * Safety rules of deploy/backup/pms-backup.sh. The PostgreSQL tools are stand-ins here (the real
+ * dump and restore are rehearsed by hand, docs/DEPLOYMENT.md, "Backups"); SQLite is real.
  *
  * @internal
  */
@@ -163,6 +164,134 @@ final class BackupScriptTest extends CIUnitTestCase
         [$status, $output] = $this->script(['restore', $backup, '--yes']);
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('checksum mismatch', $output);
+    }
+
+    public function testSqliteBackupIsAConsistentCopyWithoutSessions(): void
+    {
+        $database = $this->sqlite();
+        // A second connection keeps writing into the log while the backup runs.
+        $writer = new SQLite3($database);
+        $writer->exec("INSERT INTO titles (name) VALUES ('Late')");
+
+        [$status, $output] = $this->script(['backup'], $this->sqliteEnvironment($database));
+
+        $this->assertSame(0, $status, $output);
+        $backup = $this->backups()[0];
+        $this->assertFileExists("{$backup}/database.sqlite");
+        $this->assertFileDoesNotExist("{$backup}/database.dump");
+        $this->assertSame(0600, fileperms("{$backup}/database.sqlite") & 0777);
+        $this->assertStringContainsString('sqlite=', (string) file_get_contents("{$backup}/manifest.txt"));
+        $this->assertStringContainsString('migration=App 2026-01-01-000000', (string) file_get_contents("{$backup}/manifest.txt"));
+        $this->assertSame(0, $this->script(['verify', $backup], $this->sqliteEnvironment($database))[0]);
+
+        $copy = new SQLite3("{$backup}/database.sqlite", SQLITE3_OPEN_READONLY);
+        $this->assertSame(2, $copy->querySingle('SELECT count(*) FROM titles'));
+        $this->assertSame(0, $copy->querySingle('SELECT count(*) FROM ci_sessions'));
+        $this->assertSame(0, $copy->querySingle('SELECT count(*) FROM playback_sessions'));
+        $this->assertSame('delete', $copy->querySingle('PRAGMA journal_mode'));
+        // The live database keeps its sessions.
+        $this->assertSame(1, $writer->querySingle('SELECT count(*) FROM ci_sessions'));
+    }
+
+    public function testSqliteRestoreReplacesTheFileAndKeepsTheOldOne(): void
+    {
+        $database = $this->sqlite();
+        $this->assertSame(0, $this->script(['backup'], $this->sqliteEnvironment($database))[0]);
+        $backup = $this->backups()[0];
+
+        $db = new SQLite3($database);
+        $db->exec("INSERT INTO titles (name) VALUES ('After the backup')");
+        $db->close();
+
+        [$status, $output] = $this->script(['restore', $backup, '--yes'], $this->sqliteEnvironment($database));
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('--replace', $output);
+
+        [$status, $output] = $this->script(['restore', $backup, '--yes', '--replace'], $this->sqliteEnvironment($database));
+        $this->assertSame(0, $status, $output);
+        $this->assertStringNotContainsString(self::SECRET, $output);
+
+        $db = new SQLite3($database);
+        $this->assertSame(1, $db->querySingle('SELECT count(*) FROM titles'));
+        $this->assertSame(0, $db->querySingle('SELECT count(*) FROM ci_sessions'));
+        $db->close();
+        $kept = glob("{$database}.before-restore-*");
+        $this->assertCount(1, array_filter($kept, static fn (string $file): bool => ! str_ends_with($file, '-wal') && ! str_ends_with($file, '-shm')));
+        $this->assertFileDoesNotExist("{$database}-wal");
+        $this->assertFileDoesNotExist("{$database}.restoring");
+        $this->assertSame('avatar', file_get_contents("{$this->base}/app/writable/uploads/avatar.webp"));
+    }
+
+    public function testSqliteRestoreIntoAMissingFileAndRefusesAStrayLog(): void
+    {
+        $database = $this->sqlite();
+        $this->assertSame(0, $this->script(['backup'], $this->sqliteEnvironment($database))[0]);
+        $backup = $this->backups()[0];
+        foreach (glob("{$database}*") as $file) {
+            unlink($file);
+        }
+
+        file_put_contents("{$database}-wal", 'stale');
+        [$status, $output] = $this->script(['restore', $backup, '--yes'], $this->sqliteEnvironment($database));
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('log files remain', $output);
+
+        unlink("{$database}-wal");
+        $this->assertSame(0, $this->script(['restore', $backup, '--yes'], $this->sqliteEnvironment($database))[0]);
+        $this->assertSame(1, (new SQLite3($database))->querySingle('SELECT count(*) FROM titles'));
+    }
+
+    public function testSqliteRestoreRefusesADamagedCopyAndAWriterInTheWay(): void
+    {
+        $database = $this->sqlite();
+        $this->assertSame(0, $this->script(['backup'], $this->sqliteEnvironment($database))[0]);
+        $backup = $this->backups()[0];
+
+        $writer = new SQLite3($database);
+        $writer->exec('BEGIN IMMEDIATE');
+        [$status, $output] = $this->script(['restore', $backup, '--yes', '--replace'], $this->sqliteEnvironment($database));
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('in use', $output);
+        $writer->exec('ROLLBACK');
+        $writer->close();
+
+        file_put_contents("{$backup}/database.sqlite", 'x', FILE_APPEND);
+        [$status, $output] = $this->script(['restore', $backup, '--yes', '--replace'], $this->sqliteEnvironment($database));
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('checksum mismatch', $output);
+        $this->assertSame(1, (new SQLite3($database))->querySingle('SELECT count(*) FROM titles') - 0);
+    }
+
+    /** A database in WAL mode with one title, a session and a playback grant. */
+    private function sqlite(): string
+    {
+        $path = "{$this->base}/app/writable/pms.db";
+        $db   = new SQLite3($path);
+        $db->exec('PRAGMA journal_mode = WAL');
+        $db->exec('CREATE TABLE migrations (id INTEGER PRIMARY KEY, version TEXT, class TEXT, "group" TEXT, namespace TEXT, time INTEGER, batch INTEGER)');
+        $db->exec("INSERT INTO migrations (version, class, namespace) VALUES ('2026-01-01-000000', 'X', 'App')");
+        $db->exec('CREATE TABLE titles (id INTEGER PRIMARY KEY, name TEXT)');
+        $db->exec('CREATE TABLE ci_sessions (id TEXT)');
+        $db->exec('CREATE TABLE playback_sessions (id TEXT)');
+        $db->exec("INSERT INTO titles (name) VALUES ('Film')");
+        $db->exec("INSERT INTO ci_sessions VALUES ('a')");
+        $db->exec("INSERT INTO playback_sessions VALUES ('b')");
+        $db->close();
+
+        file_put_contents("{$this->base}/app/.env", implode("\n", [
+            "database.default.DBDriver = 'App\\Database\\Sqlite'",
+            "database.default.database = '{$path}'",
+            "pms.mediaRoots = main:{$this->base}/media",
+            'encryption.key = ' . self::SECRET,
+        ]) . "\n");
+
+        return $path;
+    }
+
+    /** @return array<string, string> */
+    private function sqliteEnvironment(string $database): array
+    {
+        return ['PMS_PHP_BIN' => PHP_BINARY, 'PMS_SQLITE_PATH' => $database];
     }
 
     /**
