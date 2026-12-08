@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Library\Repositories;
 
+use App\Database\Locks;
+use AppDatabaseocks;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Scan\ScanKind;
 use Modules\Library\Scan\ScanSummary;
@@ -87,7 +89,7 @@ class LibraryRepository extends Repository
      */
     public function lockFolders(): void
     {
-        $this->execute('SELECT pg_advisory_xact_lock(hashtext(?))', [$this->table('library_folders')]);
+        Locks::exclusive($this->db, $this->table('library_folders'));
     }
 
     public function insertFolder(int $libraryId, string $rootKey, string $relativePath): int

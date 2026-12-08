@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Services;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use InvalidArgumentException;
 use Modules\Jobs\Config\Jobs;
 use RuntimeException;
+use Throwable;
 
 /**
- * PostgreSQL job queue (ADR-02). All times come from the database clock.
+ * Database job queue (ADR-02, ADR-18). All times come from the database clock.
+ *
+ * No statement uses RETURNING (PHP's SQLite3 extension runs it twice). A claim is a
+ * transaction that selects and then updates; on SQLite a transaction begins immediate,
+ * so only one claims at a time, on PostgreSQL the selected row is locked and skipped
+ * by the others.
  *
  * A reserved job carries a random reservation token. Every later write by the
  * worker is conditional on it, so a worker whose job was recovered and given
@@ -23,11 +30,14 @@ final class JobQueue
 
     private readonly string $table;
 
+    private readonly Dialect $sql;
+
     public function __construct(
         private readonly BaseConnection $db,
         private readonly Jobs $config,
     ) {
         $this->table = $db->prefixTable('jobs');
+        $this->sql   = Dialect::of($db);
     }
 
     /**
@@ -57,17 +67,16 @@ final class JobQueue
         // The active duplicate can finish between the insert and the lookup,
         // in which case the insert is simply tried again.
         for ($try = 0; $try < 3; $try++) {
-            $row = $this->row(
+            $inserted = $this->write(
                 "INSERT INTO {$this->table} (queue, type, payload, priority, max_attempts, available_at, dedupe_key)
-                 VALUES (?, ?, ?, ?, ?, now() + make_interval(secs => ?), ?)
+                 VALUES (?, ?, ?, ?, ?, {$this->sql->nowPlusSeconds()}, ?)
                  ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL AND status IN ('queued', 'running')
-                 DO NOTHING
-                 RETURNING id",
+                 DO NOTHING",
                 [$queue, $type, $json, $priority, $maxAttempts, $delaySeconds, $dedupeKey],
             );
 
-            if ($row !== null) {
-                return new PushResult((int) $row['id'], true);
+            if ($inserted > 0) {
+                return new PushResult($this->db->insertID(), true);
             }
 
             $row = $this->row(
@@ -111,22 +120,36 @@ final class JobQueue
             throw new InvalidArgumentException('At least one queue is required.');
         }
 
-        $row = $this->row(
-            "UPDATE {$this->table}
-             SET status = 'running', attempts = attempts + 1, reservation = ?, progress = 0, note = NULL,
-                 reserved_at = now(), heartbeat_at = now(), updated_at = now()
-             WHERE id = (
-                 SELECT id FROM {$this->table}
-                 WHERE status = 'queued' AND queue IN ? AND available_at <= now()
-                 ORDER BY priority DESC, available_at, id
-                 LIMIT 1
-                 FOR UPDATE SKIP LOCKED
-             )
-             RETURNING *",
-            [bin2hex(random_bytes(16)), array_values($queues)],
-        );
+        $list = array_values($queues);
+        $due  = "SELECT id FROM {$this->table}
+                WHERE status = 'queued' AND queue IN ? AND available_at <= {$this->sql->now()}
+                ORDER BY priority DESC, available_at, id
+                LIMIT 1";
 
-        return $row === null ? null : Job::fromRow($row);
+        // Idle workers poll often: nothing due is answered without taking the write lock.
+        if ($this->row($due, [$list]) === null) {
+            return null;
+        }
+
+        return $this->atomic(function () use ($due, $list): ?Job {
+            $next = $this->row($due . $this->sql->claimLock(), [$list]);
+
+            if ($next === null) {
+                return null;
+            }
+
+            $this->write(
+                "UPDATE {$this->table}
+                 SET status = 'running', attempts = attempts + 1, reservation = ?, progress = 0, note = NULL,
+                     reserved_at = {$this->sql->now()}, heartbeat_at = {$this->sql->now()}, updated_at = {$this->sql->now()}
+                 WHERE id = ?",
+                [bin2hex(random_bytes(16)), $next['id']],
+            );
+
+            $row = $this->row("SELECT * FROM {$this->table} WHERE id = ?", [$next['id']]);
+
+            return $row === null ? null : Job::fromRow($row);
+        });
     }
 
     /**
@@ -136,16 +159,23 @@ final class JobQueue
      */
     public function heartbeat(Job $job, ?int $progress = null, ?string $note = null): ?bool
     {
-        $row = $this->row(
-            "UPDATE {$this->table}
-             SET heartbeat_at = clock_timestamp(), updated_at = clock_timestamp(),
-                 progress = COALESCE(?, progress), note = COALESCE(?, note)
-             WHERE id = ? AND status = 'running' AND reservation = ?
-             RETURNING (cancel_requested_at IS NOT NULL)::int AS cancel_requested",
-            [$progress === null ? null : max(0, min(100, $progress)), $note === null ? null : mb_substr($this->cleanError($note), 0, 100, 'UTF-8'), $job->id, $job->reservation],
-        );
+        return $this->atomic(function () use ($job, $progress, $note): ?bool {
+            $updated = $this->write(
+                "UPDATE {$this->table}
+                 SET heartbeat_at = {$this->sql->now()}, updated_at = {$this->sql->now()},
+                     progress = COALESCE(?, progress), note = COALESCE(?, note)
+                 WHERE id = ? AND status = 'running' AND reservation = ?",
+                [$progress === null ? null : max(0, min(100, $progress)), $note === null ? null : mb_substr($this->cleanError($note), 0, 100, 'UTF-8'), $job->id, $job->reservation],
+            );
 
-        return $row === null ? null : (bool) $row['cancel_requested'];
+            if ($updated === 0) {
+                return null;
+            }
+
+            $row = $this->row("SELECT CASE WHEN cancel_requested_at IS NULL THEN 0 ELSE 1 END AS cancel_requested FROM {$this->table} WHERE id = ?", [$job->id]);
+
+            return $row !== null && (int) $row['cancel_requested'] === 1;
+        });
     }
 
     /**
@@ -170,7 +200,7 @@ final class JobQueue
         return $this->finish(
             $job,
             "status = CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' ELSE ? END,
-             available_at = now() + make_interval(secs => ?), error = ?",
+             available_at = {$this->sql->nowPlusSeconds()}, error = ?",
             [
                 ($retry ? JobStatus::Queued : JobStatus::Failed)->value,
                 $retry ? $this->retryDelay($job->attempts) : 0,
@@ -197,7 +227,7 @@ final class JobQueue
      */
     public function release(Job $job, int $delaySeconds = 0): ?JobStatus
     {
-        $delay = $delaySeconds > 0 ? ', available_at = now() + make_interval(secs => ?)' : '';
+        $delay = $delaySeconds > 0 ? ', available_at = ' . $this->sql->nowPlusSeconds() : '';
 
         return $this->finish(
             $job,
@@ -215,14 +245,13 @@ final class JobQueue
      */
     public function cancel(int $id): bool
     {
-        return $this->row(
+        return $this->write(
             "UPDATE {$this->table}
              SET status = CASE WHEN status = 'queued' THEN 'cancelled' ELSE status END,
-                 cancel_requested_at = now(), updated_at = now()
-             WHERE id = ? AND status IN ('queued', 'running')
-             RETURNING id",
+                 cancel_requested_at = {$this->sql->now()}, updated_at = {$this->sql->now()}
+             WHERE id = ? AND status IN ('queued', 'running')",
             [$id],
-        ) !== null;
+        ) > 0;
     }
 
     /**
@@ -233,23 +262,22 @@ final class JobQueue
     public function retry(int $id): bool
     {
         try {
-            return $this->row(
+            return $this->write(
                 "UPDATE {$this->table} AS j
                  SET status = 'queued', attempts = 0, progress = 0, error = NULL, reservation = NULL,
                      reserved_at = NULL, heartbeat_at = NULL, cancel_requested_at = NULL,
-                     available_at = now(), updated_at = now()
+                     available_at = {$this->sql->now()}, updated_at = {$this->sql->now()}
                  WHERE j.id = ? AND j.status IN ('failed', 'cancelled')
                    AND NOT EXISTS (
                        SELECT 1 FROM {$this->table} AS other
                        WHERE other.dedupe_key = j.dedupe_key AND other.status IN ('queued', 'running')
-                   )
-                 RETURNING j.id",
+                   )",
                 [$id],
-            ) !== null;
+            ) > 0;
         } catch (DatabaseException $e) {
             // The framework has no exception of its own for this; the index name
             // is in the message whatever the server language is.
-            if (! str_contains($e->getMessage(), 'jobs_dedupe_active')) {
+            if (! str_contains($e->getMessage(), 'jobs_dedupe_active') && ! str_contains($e->getMessage(), 'jobs.dedupe_key')) {
                 throw $e;
             }
 
@@ -266,18 +294,17 @@ final class JobQueue
      */
     public function recoverStale(?int $olderThanSeconds = null): int
     {
-        return count($this->rows(
+        return $this->write(
             "UPDATE {$this->table}
              SET status = CASE
                      WHEN cancel_requested_at IS NOT NULL THEN 'cancelled'
                      WHEN attempts >= max_attempts THEN 'failed'
                      ELSE 'queued'
                  END,
-                 error = ?, reservation = NULL, updated_at = now()
-             WHERE status = 'running' AND heartbeat_at < now() - make_interval(secs => ?)
-             RETURNING id",
+                 error = ?, reservation = NULL, updated_at = {$this->sql->now()}
+             WHERE status = 'running' AND heartbeat_at < {$this->sql->nowMinus('seconds')}",
             ['The worker stopped responding.', $olderThanSeconds ?? $this->config->staleAfter],
-        ));
+        );
     }
 
     /**
@@ -288,11 +315,11 @@ final class JobQueue
      */
     public function prune(): int
     {
-        return count($this->rows(
+        return $this->write(
             "DELETE FROM {$this->table} AS j
              WHERE (
-                     (j.status IN ('done', 'cancelled') AND j.updated_at < now() - make_interval(days => ?))
-                     OR (j.status = 'failed' AND j.updated_at < now() - make_interval(days => ?))
+                     (j.status IN ('done', 'cancelled') AND j.updated_at < {$this->sql->nowMinus('days')})
+                     OR (j.status = 'failed' AND j.updated_at < {$this->sql->nowMinus('days')})
                  )
                AND NOT (
                      COALESCE(j.dedupe_key, '') LIKE ?
@@ -300,10 +327,9 @@ final class JobQueue
                          SELECT 1 FROM {$this->table} AS newer
                          WHERE newer.dedupe_key = j.dedupe_key AND newer.id > j.id
                      )
-                 )
-             RETURNING j.id",
+                 )",
             [$this->config->keepFinishedDays, $this->config->keepFailedDays, Scheduler::KEY_PREFIX . '%'],
-        ));
+        );
     }
 
     /**
@@ -322,24 +348,56 @@ final class JobQueue
      */
     private function finish(Job $job, string $set, array $binds = []): ?JobStatus
     {
-        $row = $this->row(
-            "UPDATE {$this->table}
-             SET {$set}, reservation = NULL, updated_at = now()
-             WHERE id = ? AND status = 'running' AND reservation = ?
-             RETURNING status",
-            [...$binds, $job->id, $job->reservation],
-        );
+        return $this->atomic(function () use ($job, $set, $binds): ?JobStatus {
+            $updated = $this->write(
+                "UPDATE {$this->table}
+                 SET {$set}, reservation = NULL, updated_at = {$this->sql->now()}
+                 WHERE id = ? AND status = 'running' AND reservation = ?",
+                [...$binds, $job->id, $job->reservation],
+            );
 
-        return $row === null ? null : JobStatus::from($row['status']);
+            if ($updated === 0) {
+                return null;
+            }
+
+            $row = $this->row("SELECT status FROM {$this->table} WHERE id = ?", [$job->id]);
+
+            return $row === null ? null : JobStatus::from($row['status']);
+        });
     }
 
     /**
-     * PostgreSQL rejects NUL bytes and invalid UTF-8, which messages about
+     * The database rejects NUL bytes and invalid UTF-8, which messages about
      * odd file names or process output can contain.
      */
     private function cleanError(string $error): string
     {
         return mb_substr(str_replace("\0", '', mb_scrub($error, 'UTF-8')), 0, self::MAX_ERROR_LENGTH, 'UTF-8');
+    }
+
+    /**
+     * Runs the work in a transaction: on SQLite the only writer meanwhile.
+     *
+     * @template T
+     *
+     * @param callable(): T $work
+     *
+     * @return T
+     */
+    private function atomic(callable $work): mixed
+    {
+        $this->db->transBegin();
+
+        try {
+            $result = $work();
+            $this->db->transCommit();
+
+            return $result;
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+
+            throw $e;
+        }
     }
 
     /**
@@ -349,16 +407,6 @@ final class JobQueue
      */
     private function row(string $sql, array $binds): ?array
     {
-        return $this->rows($sql, $binds)[0] ?? null;
-    }
-
-    /**
-     * @param list<mixed> $binds
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function rows(string $sql, array $binds): array
-    {
         $result = $this->db->query($sql, $binds);
 
         // Only reachable with DBDebug off; otherwise the driver has thrown.
@@ -366,6 +414,20 @@ final class JobQueue
             throw new DatabaseException('Job queue query failed.');
         }
 
-        return $result->getResultArray();
+        return $result->getResultArray()[0] ?? null;
+    }
+
+    /**
+     * @param list<mixed> $binds
+     *
+     * @return int number of rows changed
+     */
+    private function write(string $sql, array $binds): int
+    {
+        if ($this->db->query($sql, $binds) === false) {
+            throw new DatabaseException('Job queue query failed.');
+        }
+
+        return $this->db->affectedRows();
     }
 }

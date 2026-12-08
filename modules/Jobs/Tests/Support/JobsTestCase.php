@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Tests\Support;
 
+use App\Database\Dialect;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Modules\Jobs\Config\Jobs;
@@ -21,9 +22,6 @@ abstract class JobsTestCase extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        // The queue relies on PostgreSQL, see docs/DEPLOYMENT.md for the test database.
-        $this->assertSame('Postgre', $this->db->DBDriver, 'Job tests need the PostgreSQL test database.');
 
         $this->config                    = new Jobs();
         $this->config->handlers          = ['test' => ScriptedHandler::class];
@@ -53,8 +51,11 @@ abstract class JobsTestCase extends CIUnitTestCase
      */
     protected function age(int $id, int $seconds, string ...$columns): void
     {
-        $set = implode(', ', array_map(
-            static fn (string $column): string => "{$column} = {$column} - make_interval(secs => {$seconds})",
+        $sqlite = Dialect::of($this->db)->isSqlite();
+        $set    = implode(', ', array_map(
+            static fn (string $column): string => $sqlite
+                ? "{$column} = datetime({$column}, '-{$seconds} seconds')"
+                : "{$column} = {$column} - make_interval(secs => {$seconds})",
             $columns,
         ));
 
@@ -63,11 +64,10 @@ abstract class JobsTestCase extends CIUnitTestCase
 
     protected function secondsUntilAvailable(int $id): int
     {
-        $row = $this->db->query(
-            'SELECT round(extract(epoch FROM available_at - now()))::int AS wait FROM '
-            . $this->db->prefixTable('jobs') . ' WHERE id = ?',
-            [$id],
-        )->getRowArray();
+        $wait = Dialect::of($this->db)->isSqlite()
+            ? "CAST(strftime('%s', available_at) AS INTEGER) - CAST(strftime('%s', 'now') AS INTEGER)"
+            : 'round(extract(epoch FROM available_at - now()))::int';
+        $row = $this->db->query("SELECT {$wait} AS wait FROM " . $this->db->prefixTable('jobs') . ' WHERE id = ?', [$id])->getRowArray();
 
         return (int) $row['wait'];
     }

@@ -191,6 +191,8 @@ Consequences:
 | `interval`, `date_trunc`, `extract(epoch ...)` | `strftime`, `unixepoch()` |
 | `pg_dump` backup | `VACUUM INTO` or the backup API, with the checksums of the current script |
 
+**Transactions (T10.3).** Every transaction of the application begins `BEGIN IMMEDIATE` (`App\Database\Sqlite\Connection`): a deferred one that reads and then writes fails at once with "database is locked" when another writer committed in between, an immediate one waits its turn (`busy_timeout` 5 s). Code inside a transaction is therefore exclusive, which replaces the advisory locks (`App\Database\Locks`). The price: a write transaction must stay short. A job handler does not keep one open across slow work (file reads, FFmpeg, network), or the worker's heartbeat and every web request that writes wait behind it.
+
 **Data on the live server.** A one-time tool reads the PostgreSQL database and writes the SQLite file (T10.8); it is the last thing that needs PostgreSQL.
 
 ## 7. Technical risks

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Repositories;
 
+use App\Database\Locks;
+use AppDatabaseocks;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -56,7 +58,7 @@ class TitleRepository
      */
     public function lockLibrary(int $libraryId): void
     {
-        $this->execute('SELECT pg_advisory_xact_lock(hashtext(?))', [$this->table('titles') . ':' . $libraryId]);
+        Locks::exclusive($this->db, $this->table('titles') . ':' . $libraryId);
     }
 
     public function find(int $id): ?Title

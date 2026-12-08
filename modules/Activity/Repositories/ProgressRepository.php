@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Repositories;
 
+use App\Database\Locks;
+use AppDatabaseocks;
 use Closure;
 use DateTimeImmutable;
 use Modules\Activity\Services\Rules\Progress;
@@ -31,7 +33,7 @@ class ProgressRepository extends Repository
         $this->db->transException(true)->transBegin();
 
         try {
-            $this->execute('SELECT pg_advisory_xact_lock(hashtext(?))', [$this->table('playback_progress') . ':' . $profileId]);
+            Locks::exclusive($this->db, $this->table('playback_progress') . ':' . $profileId);
             $result = $work();
             $this->db->transCommit();
 

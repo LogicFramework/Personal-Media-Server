@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Services;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 
 /**
@@ -44,13 +45,14 @@ final class JobMonitor
      */
     public function page(?JobStatus $status, int $page, int $perPage): array
     {
-        $table = $this->db->prefixTable('jobs');
+        $table   = $this->db->prefixTable('jobs');
+        $dialect = Dialect::of($this->db);
         $where = $status === null ? '' : 'WHERE status = ?';
         $binds = $status === null ? [] : [$status->value];
 
         $rows = $this->db->query(
-            "SELECT *, floor(extract(epoch FROM created_at))::bigint AS created_epoch,
-                    floor(extract(epoch FROM updated_at))::bigint AS updated_epoch
+            "SELECT *, {$dialect->epoch('created_at')} AS created_epoch,
+                    {$dialect->epoch('updated_at')} AS updated_epoch
              FROM {$table} {$where} ORDER BY id DESC LIMIT ? OFFSET ?",
             [...$binds, $perPage, (max(1, $page) - 1) * $perPage],
         )->getResultArray();

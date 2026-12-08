@@ -6,7 +6,7 @@ declare(strict_types=1);
  * A second PHP process for the concurrency and signal tests. It boots the
  * application against the test database.
  *
- *   php process.php reserve <barrier key>   takes and completes jobs, printing their ids
+ *   php process.php reserve <barrier>       takes and completes jobs, printing their ids
  *   php process.php work [spark options]    runs jobs:work with SlowHandler as type "slow"
  */
 
@@ -30,11 +30,19 @@ if ($mode === 'reserve') {
 
     echo "ready\n";
     // Waits until the test releases the barrier, so that all processes start together.
-    $db->query('SELECT pg_advisory_lock_shared(?)', [(int) $argv[2]]);
+    // PostgreSQL: an advisory lock key; SQLite: the path of a file that appears.
+    if (str_contains($db->DBDriver, 'Sqlite')) {
+        while (! is_file($argv[2])) {
+            usleep(5000);
+        }
+    } else {
+        $db->query('SELECT pg_advisory_lock_shared(?)', [(int) $argv[2]]);
+    }
 
     while (($job = $queue->reserve(['default'])) !== null) {
         echo $job->id, "\n";
         usleep(2000);
+        $queue->heartbeat($job, 50);
         $queue->complete($job);
     }
 

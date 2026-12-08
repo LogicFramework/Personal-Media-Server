@@ -172,6 +172,41 @@ final class SqliteConnectionTest extends CIUnitTestCase
     }
 
     /** @param array<string, mixed> $override */
+    public function testATransactionBeginsAsTheOnlyWriter(): void
+    {
+        $first  = $this->connect();
+        $second = $this->connect();
+        $first->query('CREATE TABLE t (id INTEGER)');
+        $second->query('PRAGMA busy_timeout = 100');
+
+        $first->transBegin();
+
+        try {
+            $this->expectException(\SQLite3Exception::class);
+            $this->expectExceptionMessage('locked');
+            $second->transBegin();
+        } finally {
+            $first->transRollback();
+        }
+    }
+
+    public function testAWaitingTransactionGetsItsTurn(): void
+    {
+        $first  = $this->connect();
+        $second = $this->connect();
+        $first->query('CREATE TABLE t (id INTEGER)');
+
+        $first->transBegin();
+        $first->query('INSERT INTO t VALUES (1)');
+        $first->transCommit();
+
+        $second->transBegin();
+        $second->query('INSERT INTO t VALUES (2)');
+        $second->transCommit();
+
+        $this->assertSame(2, (int) $first->query('SELECT count(*) AS n FROM t')->getRow()->n);
+    }
+
     private function connect(array $override = []): BaseConnection
     {
         $params = array_merge((new Database())->sqlite, ['database' => $this->file], $override);

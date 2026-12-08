@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Tests;
 
+use App\Database\Dialect;
 use Modules\Jobs\Services\DedicatedConnection;
 use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
 use Modules\Jobs\Services\JobContext;
@@ -90,6 +91,10 @@ final class WorkerTest extends JobsTestCase
 
     public function testProgressIsVisibleWhileTheHandlerHoldsATransaction(): void
     {
+        if (Dialect::of($this->db)->isSqlite()) {
+            $this->markTestSkipped('SQLite has one writer: a handler keeps its write transactions short instead (ADR-18).');
+        }
+
         $this->queue->push('test');
         $seen = null;
 

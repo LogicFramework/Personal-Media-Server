@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
+use App\Database\Locks;
+use AppDatabaseocks;
 use Closure;
 use CodeIgniter\Shield\Entities\User;
 use SensitiveParameter;
@@ -210,7 +212,7 @@ class AccountService
         $db->transException(true)->transStart();
 
         try {
-            $db->query('SELECT pg_advisory_xact_lock(hashtext(?))', ['pms:account-roles']);
+            Locks::exclusive($db, 'pms:account-roles');
             $actor = $this->get($actorId);
 
             if ($actor->isBanned() || ! $actor->inGroup(self::ROLE_ADMIN)) {
