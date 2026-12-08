@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Repositories;
 
+use App\Database\Flag;
 use Modules\Library\Repositories\Repository;
 
 /**
@@ -16,12 +17,12 @@ final class SourceRepository extends Repository
     {
         $row = $this->row('SELECT ai_allowed FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$sourceId]);
 
-        return $row !== null && ($row['ai_allowed'] === true || $row['ai_allowed'] === 't');
+        return $row !== null && (Flag::is($row['ai_allowed']));
     }
 
     public function allowAi(int $sourceId, bool $allowed): void
     {
-        $this->execute('UPDATE ' . $this->table('external_sources') . ' SET ai_allowed = ? WHERE id = ?', [$allowed ? 'true' : 'false', $sourceId]);
+        $this->execute('UPDATE ' . $this->table('external_sources') . ' SET ai_allowed = ? WHERE id = ?', [$allowed, $sourceId]);
     }
 
     /** Why a source's files may be downloaded; an administrator picks one when authorizing. */
@@ -95,7 +96,7 @@ final class SourceRepository extends Repository
         }
 
         return [
-            'authorized'   => $row['download_authorized'] === true || $row['download_authorized'] === 't',
+            'authorized'   => Flag::is($row['download_authorized']),
             'basis'        => $row['authorization_basis'] === null ? null : (string) $row['authorization_basis'],
             'authorizedBy' => $row['authorized_by'] === null ? null : (int) $row['authorized_by'],
             'hosts'        => array_values(array_map('strval', (array) json_decode((string) $row['download_hosts'], true, 8, JSON_THROW_ON_ERROR))),

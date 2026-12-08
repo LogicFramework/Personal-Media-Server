@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Tests;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Modules\Admin\Health\CheckResult;
@@ -35,7 +36,6 @@ final class DatabaseChecksTest extends HealthTestCase
     {
         parent::setUp();
 
-        $this->assertSame('Postgre', $this->db->DBDriver, 'These tests need the PostgreSQL test database.');
         $this->lockPath = sys_get_temp_dir() . '/pms-doctor-' . bin2hex(random_bytes(8)) . '.lock';
     }
 
@@ -111,7 +111,7 @@ final class DatabaseChecksTest extends HealthTestCase
         $config = $this->schedule();
         (new Scheduler($this->db, new JobQueue($this->db, $config), $config))->enqueueDue();
         $table = $this->db->prefixTable('jobs');
-        $this->db->query("UPDATE {$table} SET created_at = now() - interval '1 hour'");
+        $this->db->query("UPDATE {$table} SET created_at = " . Dialect::of($this->db)->nowMinus('seconds'), [3600]);
 
         // Still waiting: the scheduler would not enqueue another one.
         $this->assertSame(Status::Warning, $this->scheduler($config)->status);

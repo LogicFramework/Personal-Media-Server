@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Downloads;
 
+use App\Database\Writes;
 use Modules\Library\Repositories\Repository;
 
 /**
@@ -29,7 +30,7 @@ final class DownloadRepository extends Repository
         $row      = $this->row(
             'INSERT INTO ' . $this->table('download_tasks') . ' (source_id, external_item_id, url, status, requires_approval) VALUES (?, ?, ?, ?, ?)
              ON CONFLICT (external_item_id) DO NOTHING RETURNING id',
-            [(int) $item['source_id'], $itemId, (string) $item['enclosure_url'], $approval ? 'awaiting_approval' : 'queued', $approval ? 'true' : 'false'],
+            [(int) $item['source_id'], $itemId, (string) $item['enclosure_url'], $approval ? 'awaiting_approval' : 'queued', $approval],
         );
 
         return $row === null ? null : (int) $row['id'];
@@ -44,9 +45,8 @@ final class DownloadRepository extends Repository
     public function queueWanted(): int
     {
         $trusted = "('" . implode("', '", DownloadPolicy::TRUSTED_METHODS) . "')";
-        $row     = $this->row(
-            'WITH made AS (
-                INSERT INTO ' . $this->table('download_tasks') . " (source_id, external_item_id, url, status, requires_approval)
+        $this->execute(
+            'INSERT INTO ' . $this->table('download_tasks') . " (source_id, external_item_id, url, status, requires_approval)
                 SELECT i.source_id, i.id, i.enclosure_url,
                        CASE WHEN i.found_by IN {$trusted} THEN 'queued' ELSE 'awaiting_approval' END,
                        NOT COALESCE(i.found_by IN {$trusted}, false)
@@ -56,11 +56,11 @@ final class DownloadRepository extends Repository
                 WHERE i.kind = \'episode\' AND i.match_status = \'matched\' AND i.enclosure_url IS NOT NULL
                   AND EXISTS (SELECT 1 FROM ' . $this->table('series_follows') . ' f WHERE f.series_id = i.series_id)
                   AND NOT EXISTS (SELECT 1 FROM ' . $this->table('title_files') . ' tf JOIN ' . $this->table('media_files') . " mf ON mf.id = tf.media_file_id AND mf.status = 'present' WHERE tf.title_id = te.title_id)
-                ON CONFLICT (external_item_id) DO NOTHING RETURNING id
-             ) SELECT count(*) AS n FROM made",
+                ON CONFLICT (external_item_id) DO NOTHING",
+            [],
         );
 
-        return (int) ($row['n'] ?? 0);
+        return $this->db->affectedRows();
     }
 
     /** An administrator approves one download whose address did not come from the source's own interface. */
@@ -94,7 +94,7 @@ final class DownloadRepository extends Repository
     /** Takes a queued task for running; false when somebody else did. */
     public function start(int $taskId): bool
     {
-        return $this->row('UPDATE ' . $this->table('download_tasks') . " SET status = 'running', started_at = now(), error = NULL WHERE id = ? AND status = 'queued' RETURNING id", [$taskId]) !== null;
+        return Writes::update($this->db, $this->table('download_tasks'), "status = 'running', started_at = now(), error = NULL", [], "id = ? AND status = 'queued'", [$taskId]) !== [];
     }
 
     public function complete(int $taskId, int $size, string $sha256, string $destination): void

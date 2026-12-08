@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Tests;
 
+use App\Database\Dialect;
 use Config\Services;
 use Modules\Jobs\Config\Jobs;
 use Modules\Jobs\Services\JobOutcome;
@@ -112,7 +113,7 @@ final class ScanJobTest extends LibraryTestCase
 
         // It has just run.
         $this->assertSame([], $this->libraries->enqueueDueScans());
-        $this->db->query('UPDATE ' . $this->db->prefixTable('scan_runs') . " SET started_at = now() - interval '61 minutes'");
+        $this->db->query('UPDATE ' . $this->db->prefixTable('scan_runs') . ' SET started_at = ' . Dialect::of($this->db)->nowMinus('minutes'), [61]);
         $this->queue->push(ScheduleScansJob::TYPE);
 
         $this->assertSame(JobStatus::Done, $this->work()?->status);

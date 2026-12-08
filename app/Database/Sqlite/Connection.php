@@ -33,6 +33,15 @@ class Connection extends BaseConnection
         }
 
         $this->connID->createFunction('pms_fold', Folding::fold(...), 1, SQLITE3_DETERMINISTIC);
+        // The clock and epoch conversion under their PostgreSQL names, so that the same SQL runs on both.
+        $this->connID->createFunction('now', static fn (): string => gmdate('Y-m-d H:i:s'), 0);
+        $this->connID->createFunction('clock_timestamp', static fn (): string => gmdate('Y-m-d H:i:s'), 0);
+        $this->connID->createFunction('to_timestamp', static fn (int|float|string|null $epoch): ?string => $epoch === null ? null : gmdate('Y-m-d H:i:s', (int) $epoch), 1, SQLITE3_DETERMINISTIC);
+        $this->connID->createFunction('jsonb_exists', static function (?string $json, ?string $key): int {
+            $list = $json === null ? null : json_decode($json, true);
+
+            return is_array($list) && $key !== null && in_array($key, $list, true) ? 1 : 0;
+        }, 2, SQLITE3_DETERMINISTIC);
         $this->connID->createFunction('pms_word_similarity', WordSimilarity::of(...), 2, SQLITE3_DETERMINISTIC);
         $this->connID->createFunction('pms_word_similar', WordSimilarity::reaches(...), 3, SQLITE3_DETERMINISTIC);
         $this->connID->createFunction(
@@ -47,18 +56,38 @@ class Connection extends BaseConnection
     /**
      * PHP's SQLite3 extension runs "INSERT/UPDATE/DELETE ... RETURNING" a second time when the
      * result is read (checked on PHP 8.4 with SQLite 3.46): the row would be written twice, or fail
-     * on a unique key. The statement is refused instead. Read the id with insertID(), or select
-     * inside "BEGIN IMMEDIATE" (one writer at a time) and update afterwards.
+     * on a unique key. A single-row INSERT ... RETURNING is therefore run without the clause and
+     * answered by selecting the new row; every other statement with RETURNING is refused. Read the
+     * ids of an UPDATE or DELETE first, inside a transaction (one writer), then write.
      *
      * @return bool|SQLite3Result
      */
     protected function execute(string $sql)
     {
-        if (preg_match('/^\s*(WITH\s.+\s)?(INSERT|UPDATE|DELETE|REPLACE)\s.*\sRETURNING\s/is', $sql) === 1) {
+        $sql = PgSyntax::translate($sql);
+
+        if (preg_match('/^\s*(WITH\s.+\s)?(INSERT|UPDATE|DELETE|REPLACE)\s.*\sRETURNING\s/is', $sql) !== 1) {
+            return parent::execute($sql);
+        }
+
+        $insert = '/^\s*INSERT\s+(?:OR\s+\w+\s+)?INTO\s+("?[\w.]+"?)\s(.*?)\sRETURNING\s+([^;]+?);?\s*$/is';
+
+        if (preg_match($insert, $sql, $m) !== 1 || preg_match('/\bDO\s+UPDATE\b/i', $m[2]) === 1) {
             throw new DatabaseException('RETURNING cannot be used with the SQLite3 extension: it runs the statement twice.');
         }
 
-        return parent::execute($sql);
+        $done = parent::execute(substr($sql, 0, (int) strripos($sql, 'RETURNING')));
+
+        if ($done === false || $this->connID->changes() === 0) {
+            // Nothing was inserted (ON CONFLICT DO NOTHING): an empty answer.
+            return parent::execute('SELECT ' . $m[3] . ' FROM ' . $m[1] . ' WHERE 0');
+        }
+
+        if ($this->connID->changes() > 1) {
+            throw new DatabaseException('INSERT ... RETURNING of several rows is not supported on SQLite.');
+        }
+
+        return parent::execute('SELECT ' . $m[3] . ' FROM ' . $m[1] . ' WHERE rowid = ' . $this->connID->lastInsertRowID());
     }
 
     /**

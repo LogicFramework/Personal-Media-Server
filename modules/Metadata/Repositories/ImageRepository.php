@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Repositories;
 
+use App\Database\Writes;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use Modules\Metadata\Data\ImageKind;
@@ -75,10 +76,7 @@ class ImageRepository
             return [];
         }
 
-        return array_values(array_filter(array_column($this->rows(
-            'DELETE FROM ' . $this->table() . ' WHERE collection_id IN ? RETURNING local_name',
-            [$collectionIds],
-        ), 'local_name')));
+        return array_values(array_filter(Writes::delete($this->db, $this->table(), 'collection_id IN ?', [$collectionIds], 'local_name')));
     }
 
     public function removeFromTmdb(int $titleId): void
@@ -95,7 +93,7 @@ class ImageRepository
     public function waiting(int $limit, ?int $staleAfterDays = null): array
     {
         $stale = $staleAfterDays === null ? '' : "OR (source = 'tmdb' AND fetched_at < now() - make_interval(days => ?)
-                  AND attempted_at < now() - interval '1 day')";
+                  AND attempted_at < now() - make_interval(days => 1))";
 
         return array_map(static fn (array $row): array => [
             'id'            => (int) $row['id'],
@@ -143,12 +141,7 @@ class ImageRepository
             return [];
         }
 
-        $rows = $this->rows(
-            'DELETE FROM ' . $this->table() . " WHERE title_id IN ? AND source = 'tmdb' RETURNING local_name",
-            [$titleIds],
-        );
-
-        return array_values(array_filter(array_column($rows, 'local_name')));
+        return array_values(array_filter(Writes::delete($this->db, $this->table(), "title_id IN ? AND source = 'tmdb'", [$titleIds], 'local_name')));
     }
 
     /**

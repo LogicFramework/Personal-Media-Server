@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Library\Repositories;
 
+use App\Database\Dialect;
+use App\Database\Writes;
 use Modules\Library\Probe\MediaInfo;
 use Modules\Library\Probe\StreamKind;
 use Modules\Library\Recognition\ParsedName;
@@ -16,9 +18,12 @@ use Modules\Library\Subtitles\ExternalSubtitle;
  */
 class MediaFileRepository extends Repository
 {
-    private const COLUMNS = 'f.id, f.library_folder_id, f.relative_path, f.size_bytes,
-        floor(extract(epoch FROM f.modified_at))::bigint AS modified_epoch,
-        f.fingerprint, f.status, f.probed_at, (f.parsed IS NOT NULL)::int AS is_parsed';
+    private function columns(): string
+    {
+        return 'f.id, f.library_folder_id, f.relative_path, f.size_bytes, '
+            . Dialect::of($this->db)->epoch('f.modified_at') . ' AS modified_epoch,
+            f.fingerprint, f.status, f.probed_at, CAST(f.parsed IS NOT NULL AS int) AS is_parsed';
+    }
 
     /**
      * @return list<MediaFileRecord>
@@ -26,7 +31,7 @@ class MediaFileRepository extends Repository
     public function ofLibrary(int $libraryId): array
     {
         $rows = $this->rows(
-            'SELECT ' . self::COLUMNS . ' FROM ' . $this->table('media_files') . ' AS f
+            'SELECT ' . $this->columns() . ' FROM ' . $this->table('media_files') . ' AS f
              JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
              WHERE d.library_id = ? ORDER BY f.id',
             [$libraryId],
@@ -197,13 +202,13 @@ class MediaFileRepository extends Repository
     public function storeParsed(int $id, ParsedName $parsed): void
     {
         $json    = json_encode((object) $parsed->raw, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-        $changed = "parsed IS NOT NULL AND parsed IS DISTINCT FROM ?::jsonb AND match_status NOT IN ('manual', 'ignored', 'pending')";
+        $changed = "parsed IS NOT NULL AND parsed IS DISTINCT FROM ? AND match_status NOT IN ('manual', 'ignored', 'pending')";
 
         $this->execute(
             'UPDATE ' . $this->table('media_files') . " SET
                 match_status = CASE WHEN {$changed} THEN 'pending' ELSE match_status END,
                 match_confidence = CASE WHEN {$changed} THEN NULL ELSE match_confidence END,
-                parsed = ?::jsonb, updated_at = now()
+                parsed = ?, updated_at = now()
              WHERE id = ?",
             [$json, $json, $json, $id],
         );
@@ -269,14 +274,14 @@ class MediaFileRepository extends Repository
      */
     public function purgeMissing(int $libraryId): array
     {
-        $rows = $this->rows(
-            'DELETE FROM ' . $this->table('media_files') . " WHERE status = 'missing' AND library_folder_id IN (
-                 SELECT id FROM " . $this->table('library_folders') . ' WHERE library_id = ?
-             ) RETURNING id',
+        $ids = Writes::delete(
+            $this->db,
+            $this->table('media_files'),
+            "status = 'missing' AND library_folder_id IN (SELECT id FROM " . $this->table('library_folders') . ' WHERE library_id = ?)',
             [$libraryId],
         );
 
-        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+        return array_map(intval(...), $ids);
     }
 
     /**
@@ -301,7 +306,7 @@ class MediaFileRepository extends Repository
     public function listing(int $libraryId, int $limit): array
     {
         return $this->rows(
-            'SELECT f.id, f.relative_path, f.status, (f.probed_at IS NOT NULL AND f.container IS NOT NULL)::int AS is_read
+            'SELECT f.id, f.relative_path, f.status, CAST(f.probed_at IS NOT NULL AND f.container IS NOT NULL AS int) AS is_read
              FROM ' . $this->table('media_files') . ' AS f
              JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
              WHERE d.library_id = ? ORDER BY lower(f.relative_path), f.id LIMIT ?',
@@ -344,12 +349,14 @@ class MediaFileRepository extends Repository
      */
     public function resolvePending(int $id, int $folderId, string $relativePath, string $status, ?float $confidence): bool
     {
-        return $this->row(
-            'UPDATE ' . $this->table('media_files') . " SET match_status = ?, match_confidence = ?, updated_at = now()
-             WHERE id = ? AND library_folder_id = ? AND relative_path = ? AND match_status = 'pending' AND parsed IS NOT NULL
-             RETURNING id",
-            [$status, $confidence, $id, $folderId, $relativePath],
-        ) !== null;
+        return Writes::update(
+            $this->db,
+            $this->table('media_files'),
+            'match_status = ?, match_confidence = ?, updated_at = now()',
+            [$status, $confidence],
+            "id = ? AND library_folder_id = ? AND relative_path = ? AND match_status = 'pending' AND parsed IS NOT NULL",
+            [$id, $folderId, $relativePath],
+        ) !== [];
     }
 
     /**
@@ -384,8 +391,10 @@ class MediaFileRepository extends Repository
 
         foreach (array_chunk($ids, 1000) as $chunk) {
             array_push($rows, ...$this->rows(
-                'SELECT DISTINCT ON (media_file_id) media_file_id, width, height FROM ' . $this->table('media_streams') . "
-                 WHERE kind = 'video' AND media_file_id IN ? ORDER BY media_file_id, stream_index",
+                'SELECT s.media_file_id, s.width, s.height FROM ' . $this->table('media_streams') . " s
+                 WHERE s.kind = 'video' AND s.media_file_id IN ? AND s.stream_index = (
+                     SELECT min(f.stream_index) FROM " . $this->table('media_streams') . " f
+                     WHERE f.media_file_id = s.media_file_id AND f.kind = 'video')",
                 [$chunk],
             ));
         }
@@ -457,9 +466,9 @@ class MediaFileRepository extends Repository
      */
     public function deleteInFolder(int $folderId): array
     {
-        $rows = $this->rows('DELETE FROM ' . $this->table('media_files') . ' WHERE library_folder_id = ? RETURNING id', [$folderId]);
+        $ids = Writes::delete($this->db, $this->table('media_files'), 'library_folder_id = ?', [$folderId]);
 
-        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+        return array_map(intval(...), $ids);
     }
 
     /**

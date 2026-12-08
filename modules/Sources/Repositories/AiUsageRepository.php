@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Repositories;
 
+use App\Database\Dialect;
 use Modules\Library\Repositories\Repository;
 
 /**
@@ -29,7 +30,7 @@ final class AiUsageRepository extends Repository
     {
         $row = $this->row(
             'SELECT count(*) AS requests, COALESCE(sum(input_tokens + output_tokens), 0) AS tokens, COALESCE(sum(estimated_cost), 0) AS cost FROM ' . $this->table('ai_requests')
-            . " WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'",
+            . ' WHERE created_at >= ' . Dialect::of($this->db)->startOf('month'),
         );
 
         return ['requests' => (int) $row['requests'], 'tokens' => (int) $row['tokens'], 'cost' => (float) $row['cost']];
@@ -38,7 +39,7 @@ final class AiUsageRepository extends Repository
     public function sourceRequestsToday(int $sourceId): int
     {
         return (int) $this->row(
-            'SELECT count(*) AS n FROM ' . $this->table('ai_requests') . " WHERE source_id = ? AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'",
+            'SELECT count(*) AS n FROM ' . $this->table('ai_requests') . ' WHERE source_id = ? AND created_at >= ' . Dialect::of($this->db)->startOf('day'),
             [$sourceId],
         )['n'];
     }

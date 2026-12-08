@@ -138,7 +138,7 @@ class TitleRepository
             'UPDATE ' . $this->table('titles') . ' SET tmdb_id = ?, match_locked = ?,
                  metadata_status = COALESCE(?, metadata_status), updated_at = now()
              WHERE id = ?',
-            [$tmdbId, $locked ? 'true' : 'false', $status, $id],
+            [$tmdbId, $locked, $status, $id],
         );
     }
 

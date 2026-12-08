@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Tracking;
 
+use App\Database\Flag;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -129,7 +130,7 @@ final class SeriesTracking
                 $watchedAt[$titleId] = new DateTimeImmutable((string) $state['at']);
             }
 
-            $inLibrary = $row['in_library'] === true || $row['in_library'] === 't';
+            $inLibrary = Flag::is($row['in_library']);
             $lines[]   = new EpisodeLine(
                 (int) $row['season_number'],
                 (int) $row['episode_number'],

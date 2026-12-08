@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalog\Repositories;
 
 use App\Database\Dialect;
+use App\Database\Writes;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use DateTimeInterface;
@@ -38,15 +39,16 @@ class CollectionRepository
     {
         $key = TitleKey::of($name);
 
-        return (int) $this->rows(
+        $this->execute(
             'INSERT INTO ' . $this->table('collections') . ' (tmdb_id, name, sort_name, search_name, fetched_at)
              VALUES (?, ?, ?, ?, ?)
              ON CONFLICT (tmdb_id) DO UPDATE
                 SET name = EXCLUDED.name, sort_name = EXCLUDED.sort_name, search_name = EXCLUDED.search_name,
-                    fetched_at = EXCLUDED.fetched_at
-             RETURNING id',
+                    fetched_at = EXCLUDED.fetched_at',
             [$tmdbId, $name, $key, $key, $fetchedAt->format('Y-m-d H:i:sP')],
-        )[0]['id'];
+        );
+
+        return (int) $this->rows('SELECT id FROM ' . $this->table('collections') . ' WHERE tmdb_id = ?', [$tmdbId])[0]['id'];
     }
 
     /** Says which collection a movie belongs to; null for none. The movie counts as looked at either way. */
@@ -88,10 +90,13 @@ class CollectionRepository
         $key  = TitleKey::of($name);
         $time = $fetchedAt->format('Y-m-d H:i:sP');
 
-        return $this->rows(
-            'UPDATE ' . $this->table('collections') . ' SET name = ?, sort_name = ?, search_name = ?, overview = ?,
-                 fetched_at = ?, details_fetched_at = ?, details_attempted_at = now() WHERE id = ? RETURNING id',
-            [$name, $key, $key, $overview, $time, $time, $id],
+        return Writes::update(
+            $this->db,
+            $this->table('collections'),
+            'name = ?, sort_name = ?, search_name = ?, overview = ?, fetched_at = ?, details_fetched_at = ?, details_attempted_at = now()',
+            [$name, $key, $key, $overview, $time, $time],
+            'id = ?',
+            [$id],
         ) !== [];
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Tests;
 
+use App\Database\Dialect;
 use Modules\Admin\Tests\Support\AdminTestCase;
 
 /**
@@ -53,7 +54,7 @@ final class ActivityTest extends AdminTestCase
         $queue = service('jobQueue');
         $queue->push('scan_library', ['library_id' => $this->films->id, 'kind' => 'full', 'accept_empty' => false]);
         $job = $queue->reserve();
-        $this->db->query("UPDATE jobs SET heartbeat_at = now() - interval '200 seconds' WHERE id = ?", [$job->id]);
+        $this->db->query('UPDATE jobs SET heartbeat_at = ' . Dialect::of($this->db)->nowMinus('seconds') . ' WHERE id = ?', [200, $job->id]);
 
         $activity = service('activity')->snapshot();
 
@@ -61,7 +62,7 @@ final class ActivityTest extends AdminTestCase
         $this->assertFalse($activity['running'][0]['stalled']);
         $this->assertSame('attention', $activity['state']);
 
-        $this->db->query("UPDATE jobs SET heartbeat_at = now() - interval '1 hour' WHERE id = ?", [$job->id]);
+        $this->db->query('UPDATE jobs SET heartbeat_at = ' . Dialect::of($this->db)->nowMinus('seconds') . ' WHERE id = ?', [3600, $job->id]);
 
         $this->assertTrue(service('activity')->snapshot()['running'][0]['stalled']);
     }

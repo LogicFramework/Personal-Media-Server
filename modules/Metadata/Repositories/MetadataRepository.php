@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Repositories;
 
+use App\Database\Writes;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -112,12 +113,12 @@ class MetadataRepository
         $this->execute('DELETE FROM ' . $this->table('title_genres') . ' WHERE title_id = ?', [$titleId]);
 
         foreach ($genres as $genre) {
-            $id = $this->rows(
+            $this->execute(
                 'INSERT INTO ' . $this->table('genres') . ' (tmdb_id, name, fetched_at) VALUES (?, ?, ?)
-                 ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, fetched_at = excluded.fetched_at
-                 RETURNING id',
+                 ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, fetched_at = excluded.fetched_at',
                 [$genre->id, $genre->name, $this->time($fetchedAt)],
-            )[0]['id'];
+            );
+            $id = $this->rows('SELECT id FROM ' . $this->table('genres') . ' WHERE tmdb_id = ?', [$genre->id])[0]['id'];
 
             $this->execute(
                 'INSERT INTO ' . $this->table('title_genres') . ' (title_id, genre_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
@@ -134,12 +135,12 @@ class MetadataRepository
         $this->execute('DELETE FROM ' . $this->table('credits') . ' WHERE title_id = ?', [$titleId]);
 
         foreach ($credits as $credit) {
-            $person = $this->rows(
+            $this->execute(
                 'INSERT INTO ' . $this->table('people') . ' (tmdb_id, name, fetched_at) VALUES (?, ?, ?)
-                 ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, fetched_at = excluded.fetched_at
-                 RETURNING id',
+                 ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, fetched_at = excluded.fetched_at',
                 [$credit->personId, $credit->name, $this->time($fetchedAt)],
-            )[0]['id'];
+            );
+            $person = $this->rows('SELECT id FROM ' . $this->table('people') . ' WHERE tmdb_id = ?', [$credit->personId])[0]['id'];
 
             $this->execute(
                 'INSERT INTO ' . $this->table('credits') . ' (title_id, person_id, role, character_name, position)
@@ -173,7 +174,7 @@ class MetadataRepository
     public function removeFetchedBefore(int $days): array
     {
         $old    = 'fetched_at < now() - make_interval(days => ?)';
-        $titles = $this->rows('DELETE FROM ' . $this->table('title_matches') . " WHERE {$old} RETURNING title_id", [$days]);
+        $titles = array_map(static fn (mixed $id): array => ['title_id' => $id], Writes::delete($this->db, $this->table('title_matches'), $old, [$days], 'title_id'));
 
         foreach (['genres', 'people'] as $table) {
             $this->execute('DELETE FROM ' . $this->table($table) . " WHERE {$old}", [$days]);

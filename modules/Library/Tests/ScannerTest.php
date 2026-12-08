@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Tests;
 
+use App\Database\Flag;
 use Modules\Library\Process\ProcessException;
 use Modules\Library\Recognition\ParsedKind;
 use Modules\Library\Recognition\ParsedName;
@@ -109,8 +110,8 @@ final class ScannerTest extends LibraryTestCase
         $this->assertSame(['h264', 'aac', 'subrip'], array_column($streams, 'codec'));
 
         $subtitle = $this->db->table('subtitles')->get()->getRowArray();
-        $this->assertSame(['embedded', 'subrip', 'fr', 't', 'f', 't'], [
-            $subtitle['source'], $subtitle['format'], $subtitle['language'], $subtitle['is_text'], $subtitle['is_forced'], $subtitle['is_sdh'],
+        $this->assertSame(['embedded', 'subrip', 'fr', true, false, true], [
+            $subtitle['source'], $subtitle['format'], $subtitle['language'], Flag::is($subtitle['is_text']), Flag::is($subtitle['is_forced']), Flag::is($subtitle['is_sdh']),
         ]);
 
         $this->assertSame([(int) $row['id']], $this->announcedIds('added'));
@@ -269,7 +270,7 @@ final class ScannerTest extends LibraryTestCase
         $library = $this->library();
         $this->scan($library);
 
-        $this->assertSame([['Film/Film.en.forced.srt', 'srt', 'en', 't', 'f']], $this->externalSubtitles());
+        $this->assertSame([['Film/Film.en.forced.srt', 'srt', 'en', true, false]], $this->externalSubtitles());
         $id = $this->externalRows()[0]['id'];
         $this->db->table('subtitles')->where('id', $id)->update(['cache_status' => 'ready', 'cache_name' => 'x.vtt']);
 
@@ -278,7 +279,7 @@ final class ScannerTest extends LibraryTestCase
 
         $this->assertSame([], $this->prober->probed);
         $this->assertSame(
-            [['Film/Film.en.forced.srt', 'srt', 'en', 't', 'f'], ['Film/Subs/German SDH.ass', 'ass', 'de', 'f', 't']],
+            [['Film/Film.en.forced.srt', 'srt', 'en', true, false], ['Film/Subs/German SDH.ass', 'ass', 'de', false, true]],
             $this->externalSubtitles(),
         );
         $this->assertSame([$id, 'ready'], [$this->externalRows()[0]['id'], $this->externalRows()[0]['cache_status']]);
@@ -286,7 +287,7 @@ final class ScannerTest extends LibraryTestCase
         unlink($forced);
         $this->scan($library);
 
-        $this->assertSame([['Film/Subs/German SDH.ass', 'ass', 'de', 'f', 't']], $this->externalSubtitles());
+        $this->assertSame([['Film/Subs/German SDH.ass', 'ass', 'de', false, true]], $this->externalSubtitles());
         $this->assertSame(1, $this->db->table('subtitles')->where('source', 'embedded')->countAllResults());
     }
 
@@ -296,7 +297,7 @@ final class ScannerTest extends LibraryTestCase
         $this->file('movies/1917/1917.en.srt', 'cues');
 
         $this->assertSame(0, $this->scan($this->library())->errors);
-        $this->assertSame([['1917/1917.en.srt', 'srt', 'en', 'f', 'f']], $this->externalSubtitles());
+        $this->assertSame([['1917/1917.en.srt', 'srt', 'en', false, false]], $this->externalSubtitles());
     }
 
     public function testDoesNothingForADisabledOrUnknownLibrary(): void
@@ -329,12 +330,12 @@ final class ScannerTest extends LibraryTestCase
     }
 
     /**
-     * @return list<list<string>> Path, format, language, forced, SDH.
+     * @return list<array{string, string, string|null, bool, bool}> Path, format, language, forced, SDH.
      */
     private function externalSubtitles(): array
     {
         return array_map(
-            static fn (array $row): array => [$row['relative_path'], $row['format'], $row['language'], $row['is_forced'], $row['is_sdh']],
+            static fn (array $row): array => [$row['relative_path'], $row['format'], $row['language'], Flag::is($row['is_forced']), Flag::is($row['is_sdh'])],
             $this->externalRows(),
         );
     }

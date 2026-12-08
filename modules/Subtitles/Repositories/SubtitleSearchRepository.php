@@ -38,13 +38,16 @@ class SubtitleSearchRepository extends Repository
      */
     public function markPending(int $fileId, string $provider, string $language, array $query): int
     {
-        $row = $this->row(
+        $this->execute(
             'INSERT INTO ' . $this->table('subtitle_searches') . " (media_file_id, provider, language, query, status)
              VALUES (?, ?, ?, ?::jsonb, 'pending')
              ON CONFLICT (media_file_id, provider, language) DO UPDATE
-             SET query = EXCLUDED.query, status = 'pending', error_code = NULL, results = '[]', requested_at = now(), fetched_at = NULL
-             RETURNING id",
+             SET query = EXCLUDED.query, status = 'pending', error_code = NULL, results = '[]', requested_at = now(), fetched_at = NULL",
             [$fileId, $provider, $language, json_encode($query, JSON_THROW_ON_ERROR)],
+        );
+        $row = $this->row(
+            'SELECT id FROM ' . $this->table('subtitle_searches') . ' WHERE media_file_id = ? AND provider = ? AND language = ?',
+            [$fileId, $provider, $language],
         );
 
         return (int) $row['id'];
@@ -158,13 +161,16 @@ class SubtitleSearchRepository extends Repository
      */
     public function addDownloaded(int $fileId, string $relativePath, string $format, string $language, bool $sdh): int
     {
-        $row = $this->row(
+        $this->execute(
             'INSERT INTO ' . $this->table('subtitles') . " (media_file_id, source, relative_path, format, is_text, language, is_sdh)
              VALUES (?, 'downloaded', ?, ?, true, ?, ?::boolean)
              ON CONFLICT (media_file_id, relative_path) WHERE source = 'downloaded' DO UPDATE
-             SET language = EXCLUDED.language, is_sdh = EXCLUDED.is_sdh, updated_at = now()
-             RETURNING id",
-            [$fileId, $relativePath, $format, $language, $sdh ? 'true' : 'false'],
+             SET language = EXCLUDED.language, is_sdh = EXCLUDED.is_sdh, updated_at = now()",
+            [$fileId, $relativePath, $format, $language, $sdh],
+        );
+        $row = $this->row(
+            'SELECT id FROM ' . $this->table('subtitles') . " WHERE media_file_id = ? AND relative_path = ? AND source = 'downloaded'",
+            [$fileId, $relativePath],
         );
 
         return (int) $row['id'];

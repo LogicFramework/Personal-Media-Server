@@ -148,19 +148,40 @@ final class SqliteConnectionTest extends CIUnitTestCase
         $this->assertSame(1, $db->table('k')->countAllResults());
     }
 
-    public function testReturningIsRefusedBecauseTheExtensionRunsItTwice(): void
+    public function testASingleRowInsertAnswersWithReturningWithoutRunningTwice(): void
     {
         $db = $this->connect();
         $db->query('CREATE TABLE k (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)');
 
-        try {
-            $db->query("INSERT INTO k (name) VALUES ('a') RETURNING id");
-            $this->fail('A statement with RETURNING ran.');
-        } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
-            $this->assertStringContainsString('RETURNING', $e->getMessage());
+        $row = $db->query("INSERT INTO k (name) VALUES ('a') RETURNING id, name")->getRowArray();
+        $this->assertSame(['id' => 1, 'name' => 'a'], $row);
+        $this->assertSame(1, $db->table('k')->countAllResults());
+
+        // Nothing inserted: an empty answer.
+        $this->assertSame([], $db->query("INSERT INTO k (name) VALUES ('a') ON CONFLICT DO NOTHING RETURNING id")->getResultArray());
+        $this->assertSame(1, $db->table('k')->countAllResults());
+    }
+
+    public function testOtherStatementsWithReturningAreRefused(): void
+    {
+        $db = $this->connect();
+        $db->query('CREATE TABLE k (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)');
+        $db->query("INSERT INTO k (name) VALUES ('a')");
+
+        foreach ([
+            "UPDATE k SET name = 'b' RETURNING id",
+            'DELETE FROM k RETURNING id',
+            "INSERT INTO k (name) VALUES ('a') ON CONFLICT (name) DO UPDATE SET name = 'a' RETURNING id",
+        ] as $sql) {
+            try {
+                $db->query($sql);
+                $this->fail('A statement with RETURNING ran: ' . $sql);
+            } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
+                $this->assertStringContainsString('RETURNING', $e->getMessage());
+            }
         }
 
-        $this->assertSame(0, $db->table('k')->countAllResults());
+        $this->assertSame('a', $db->table('k')->get()->getRow()->name);
     }
 
     public function testTheConfiguredGroupUsesThisDriver(): void

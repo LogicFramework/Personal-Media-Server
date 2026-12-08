@@ -32,7 +32,7 @@ class HistoryRepository extends Repository
         $this->execute(
             'INSERT INTO ' . $this->table('watch_history') . ' (profile_id, title_id, started_at, ended_at, completed, target)
              VALUES (?, ?, ?, ?, ?, ?)',
-            [$profileId, $titleId, $this->timestamp($at), $this->timestamp($at), $completed ? 'true' : 'false', $target],
+            [$profileId, $titleId, $this->timestamp($at), $this->timestamp($at), $completed, $target],
         );
     }
 
@@ -40,7 +40,7 @@ class HistoryRepository extends Repository
     {
         $this->execute(
             'UPDATE ' . $this->table('watch_history') . ' SET ended_at = ?, completed = completed OR ?::boolean WHERE id = ?',
-            [$this->timestamp($at), $completed ? 'true' : 'false', $id],
+            [$this->timestamp($at), $completed, $id],
         );
     }
 

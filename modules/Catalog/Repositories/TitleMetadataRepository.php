@@ -138,13 +138,12 @@ class TitleMetadataRepository
      */
     public function claim(MetadataTarget $target, MetadataState $state): bool
     {
-        return $this->rows(
+        return $this->changed(
             'UPDATE ' . $this->table('titles') . ' SET metadata_status = ?, metadata_attempted_at = now(), updated_at = now()
              WHERE id = ? AND match_key IS NOT DISTINCT FROM ? AND year IS NOT DISTINCT FROM ? AND match_locked = ?
-               AND tmdb_id IS NOT DISTINCT FROM ?
-             RETURNING id',
-            [$state->value, $target->id, $target->matchKey, $target->year, $target->matchLocked ? 'true' : 'false', $target->tmdbId],
-        ) !== [];
+               AND tmdb_id IS NOT DISTINCT FROM ?',
+            [$state->value, $target->id, $target->matchKey, $target->year, $target->matchLocked, $target->tmdbId],
+        ) > 0;
     }
 
     /** Whether the show of a season is still matched to this record; locks it if so. */
@@ -267,12 +266,12 @@ class TitleMetadataRepository
     /** Puts unmatched movies and shows back in line when their lookup is this old. */
     public function resetUnmatchedBefore(int $days): int
     {
-        return count($this->rows(
+        return $this->changed(
             'UPDATE ' . $this->table('titles') . " SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
              WHERE kind IN ('movie', 'show') AND metadata_status IN ('review', 'none') AND NOT match_locked
-               AND metadata_attempted_at < now() - make_interval(days => ?) RETURNING id",
+               AND metadata_attempted_at < now() - make_interval(days => ?)",
             [$days],
-        ));
+        );
     }
 
     /**
@@ -321,11 +320,11 @@ class TitleMetadataRepository
      */
     public function reset(array $states): int
     {
-        return count($this->rows(
+        return $this->changed(
             'UPDATE ' . $this->table('titles') . " SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
-             WHERE kind IN ('movie', 'show') AND metadata_status IN ? AND NOT match_locked RETURNING id",
+             WHERE kind IN ('movie', 'show') AND metadata_status IN ? AND NOT match_locked",
             [$this->values($states)],
-        ));
+        );
     }
 
     /**
@@ -420,6 +419,18 @@ class TitleMetadataRepository
     private function values(array $states): array
     {
         return array_map(static fn (MetadataState $state): string => $state->value, $states);
+    }
+
+    /**
+     * @param list<mixed> $binds
+     *
+     * @return int rows the statement changed
+     */
+    private function changed(string $sql, array $binds): int
+    {
+        $this->db->query($sql, $binds);
+
+        return $this->db->affectedRows();
     }
 
     private function table(string $name): string

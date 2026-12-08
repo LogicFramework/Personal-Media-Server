@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Health\Checks;
 
+use App\Database\Dialect;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Admin\Health\CheckResult;
@@ -95,10 +96,11 @@ final class ProcessesCheck implements HealthCheck
         $entry = (string) array_key_first($entries);
 
         $db  = ($this->connect)();
+        $e   = Dialect::of($db);
         $row = $db->query(
-            'SELECT floor(extract(epoch FROM now() - created_at) / 60) AS age,
-                    (status IN (\'queued\', \'running\'))::int AS active
-             FROM ' . $db->prefixTable('jobs') . ' WHERE dedupe_key = ? ORDER BY id DESC LIMIT 1',
+            "SELECT ({$e->epoch('now()')} - {$e->epoch('created_at')}) / 60 AS age,
+                    CAST(status IN ('queued', 'running') AS int) AS active
+             FROM " . $db->prefixTable('jobs') . ' WHERE dedupe_key = ? ORDER BY id DESC LIMIT 1',
             [Scheduler::KEY_PREFIX . $entry],
         )->getRowArray();
 

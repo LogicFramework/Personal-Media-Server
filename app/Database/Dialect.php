@@ -76,6 +76,16 @@ final class Dialect
     }
 
     /**
+     * The start of the current UTC month or day.
+     */
+    public function startOf(string $unit): string
+    {
+        return $this->sqlite
+            ? "datetime('now', 'start of {$unit}')"
+            : "date_trunc('{$unit}', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
+    }
+
+    /**
      * Sets the typo threshold of the session where the database has one (pg_trgm).
      */
     public function typoThreshold(BaseConnection $db, string $threshold): void
@@ -117,6 +127,14 @@ final class Dialect
     }
 
     /**
+     * The clock minus the number of minutes held by a column.
+     */
+    public function nowMinusMinutesOf(string $column): string
+    {
+        return $this->sqlite ? "datetime('now', '-' || {$column} || ' minutes')" : "now() - make_interval(mins => {$column})";
+    }
+
+    /**
      * True when the column's minute is later than the minute a bound number of minutes ago:
      * whole minutes are compared.
      */
@@ -128,6 +146,14 @@ final class Dialect
     }
 
     /**
+     * The year of a date or timestamp column, as a number.
+     */
+    public function yearOf(string $column): string
+    {
+        return $this->sqlite ? "CAST(strftime('%Y', {$column}) AS INTEGER)" : "EXTRACT(YEAR FROM {$column})::int";
+    }
+
+    /**
      * Seconds since 1970 of a timestamp column.
      */
     public function epoch(string $column): string
@@ -135,6 +161,15 @@ final class Dialect
         return $this->sqlite
             ? "CAST(strftime('%s', {$column}) AS INTEGER)"
             : "floor(extract(epoch FROM {$column}))::bigint";
+    }
+
+    /**
+     * Appended to a SELECT of rows that are changed next, inside a transaction. SQLite has no
+     * row locks: its transactions begin immediate, so the rows cannot change in between.
+     */
+    public function rowLock(): string
+    {
+        return $this->sqlite ? '' : ' FOR UPDATE';
     }
 
     /**

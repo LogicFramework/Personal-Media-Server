@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Downloads;
 
+use App\Database\Flag;
 use Closure;
 use Modules\Library\Probe\MediaProber;
 use Modules\Library\Probe\ProbeException;
 use Modules\Library\Probe\StreamKind;
+use Modules\Sources\Fetch\Fetcher;
 use Modules\Sources\Fetch\FetchException;
 use Modules\Sources\Fetch\FetchRules;
-use Modules\Sources\Fetch\Fetcher;
 use Modules\Sources\Repositories\SourceRepository;
 use RuntimeException;
 
@@ -61,7 +62,7 @@ final class DownloadWorker
         }
 
         $terms   = $this->sources->downloadTerms((int) $task['source_id']);
-        $refusal = $this->policy->refusal($terms, (string) $task['url'], $task['requires_approval'] === true || $task['requires_approval'] === 't', $task['approved_by'] === null ? null : (int) $task['approved_by']);
+        $refusal = $this->policy->refusal($terms, (string) $task['url'], Flag::is($task['requires_approval']), $task['approved_by'] === null ? null : (int) $task['approved_by']);
 
         if ($refusal !== null || $terms === null) {
             $this->tasks->refuse($taskId, $refusal ?? Refusal::NOT_AUTHORIZED);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Tests;
 
+use App\Database\Flag;
 use Modules\Catalog\Tests\Support\CatalogTestCase;
 use Modules\Metadata\Jobs\FetchRequest;
 use Modules\Metadata\Jobs\ScheduleMetadataJob;
@@ -159,7 +160,7 @@ final class CollectionSyncTest extends CatalogTestCase
         $this->assertSame(9999, (int) $this->db->table('collections')->where('id', $movie['collection_id'])->get()->getRowArray()['tmdb_id']);
         $this->assertSame('The Godfather Part II', $this->movieNamed('The Godfather Part II')['name']);
         $this->assertNotNull($this->movieNamed('The Godfather Part II')['collection_id']);
-        $this->assertTrue($movie['match_locked'] === 't' || $movie['match_locked'] === true);
+        $this->assertTrue(Flag::is($movie['match_locked']));
     }
 
     public function testAMovieLeftWithoutARecordLeavesItsCollectionAndTheLastOneTakesTheCollectionAlong(): void

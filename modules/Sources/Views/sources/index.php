@@ -29,7 +29,7 @@ $badge = ['ok' => 'success', 'degraded' => 'warning', 'blocked' => 'danger', 'ne
                 </tr></thead>
                 <tbody>
                 <?php foreach ($sources as $source): ?>
-                    <?php $on = $source['enabled'] === true || $source['enabled'] === 't' ?>
+                    <?php $on = \App\Database\Flag::is($source['enabled']) ?>
                     <tr>
                         <td><a class="text-break" dir="auto" href="/admin/sources/<?= (int) $source['id'] ?>"><?= esc($source['name']) ?></a>
                             <span class="d-block small text-body-secondary text-break" dir="ltr"><?= esc($source['base_url']) ?></span></td>

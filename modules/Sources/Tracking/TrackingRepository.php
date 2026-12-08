@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Tracking;
 
+use App\Database\Flag;
 use Modules\Library\Repositories\Repository;
 
 /**
@@ -31,21 +32,23 @@ final class TrackingRepository extends Repository
 
             // A show that was followed by name before the library had it becomes the library's show.
             $named = $this->row(
-                "UPDATE {$series} SET title_id = ? WHERE id = (SELECT id FROM {$series} WHERE title_id IS NULL AND search_name = public.pms_fold(?) AND NOT EXISTS (SELECT 1 FROM {$series} o WHERE o.title_id = ?) ORDER BY id LIMIT 1) RETURNING id",
-                [$showTitleId, (string) $show['name'], $showTitleId],
+                "SELECT id FROM {$series} WHERE title_id IS NULL AND search_name = public.pms_fold(?) AND NOT EXISTS (SELECT 1 FROM {$series} o WHERE o.title_id = ?) ORDER BY id LIMIT 1",
+                [(string) $show['name'], $showTitleId],
             );
 
             if ($named !== null) {
+                $this->execute("UPDATE {$series} SET title_id = ? WHERE id = ?", [$showTitleId, (int) $named['id']]);
+
                 return (int) $named['id'];
             }
 
-            $row = $this->row(
+            $this->execute(
                 "INSERT INTO {$series} (title_id, name, search_name) VALUES (?, ?, public.pms_fold(?))
-                 ON CONFLICT (title_id) WHERE title_id IS NOT NULL DO UPDATE SET name = EXCLUDED.name RETURNING id",
+                 ON CONFLICT (title_id) WHERE title_id IS NOT NULL DO UPDATE SET name = EXCLUDED.name",
                 [$showTitleId, (string) $show['name'], (string) $show['name']],
             );
 
-            return (int) $row['id'];
+            return (int) $this->row("SELECT id FROM {$series} WHERE title_id = ?", [$showTitleId])['id'];
         }
 
         $name = trim($name);
@@ -68,7 +71,7 @@ final class TrackingRepository extends Repository
         $this->execute(
             'INSERT INTO ' . $this->table('series_follows') . ' (profile_id, series_id, include_specials) VALUES (?, ?, ?)
              ON CONFLICT (profile_id, series_id) DO UPDATE SET include_specials = EXCLUDED.include_specials',
-            [$profileId, $seriesId, $includeSpecials ? 'true' : 'false'],
+            [$profileId, $seriesId, $includeSpecials],
         );
     }
 
@@ -83,7 +86,7 @@ final class TrackingRepository extends Repository
     public function follows(int $profileId): array
     {
         return array_map(
-            static fn (array $r): array => ['series_id' => (int) $r['series_id'], 'name' => (string) $r['name'], 'include_specials' => $r['include_specials'] === true || $r['include_specials'] === 't'],
+            static fn (array $r): array => ['series_id' => (int) $r['series_id'], 'name' => (string) $r['name'], 'include_specials' => Flag::is($r['include_specials'])],
             $this->rows(
                 'SELECT f.series_id, s.name, f.include_specials FROM ' . $this->table('series_follows') . ' f JOIN ' . $this->table('tracked_series') . ' s ON s.id = f.series_id
                  WHERE f.profile_id = ? ORDER BY s.name, s.id',
@@ -113,7 +116,7 @@ final class TrackingRepository extends Repository
     {
         $row = $this->row('SELECT include_specials FROM ' . $this->table('series_follows') . ' WHERE profile_id = ? AND series_id = ?', [$profileId, $seriesId]);
 
-        return $row === null ? null : ['include_specials' => $row['include_specials'] === true || $row['include_specials'] === 't'];
+        return $row === null ? null : ['include_specials' => Flag::is($row['include_specials'])];
     }
 
     /**
@@ -128,24 +131,22 @@ final class TrackingRepository extends Repository
         $items  = $this->table('external_items');
         $series = $this->table('tracked_series');
 
-        $matched = $this->count(
+        $matched = $this->changed(
             "WITH hit AS (
                 SELECT i.id, min(s.id) AS series_id
                 FROM {$items} i JOIN {$series} s ON s.search_name = public.pms_fold(i.name)
                 WHERE i.match_status = 'pending' AND i.kind = 'episode' AND i.season_number IS NOT NULL AND i.episode_number IS NOT NULL
                 GROUP BY i.id HAVING count(*) = 1
-            ), done AS (
-                UPDATE {$items} i SET series_id = hit.series_id, match_status = 'matched' FROM hit WHERE i.id = hit.id RETURNING i.id
-            ) SELECT count(*) AS n FROM done",
+            )
+            UPDATE {$items} SET series_id = hit.series_id, match_status = 'matched' FROM hit WHERE {$items}.id = hit.id",
         );
 
-        $review = $this->count(
+        $review = $this->changed(
             "WITH hit AS (
                 SELECT i.id FROM {$items} i JOIN {$series} s ON s.search_name = public.pms_fold(i.name)
                 WHERE i.match_status = 'pending' AND i.kind = 'episode'
-            ), done AS (
-                UPDATE {$items} i SET match_status = 'review' FROM hit WHERE i.id = hit.id RETURNING i.id
-            ) SELECT count(*) AS n FROM done",
+            )
+            UPDATE {$items} SET match_status = 'review' FROM hit WHERE {$items}.id = hit.id",
         );
 
         return ['matched' => $matched, 'review' => $review];
@@ -157,7 +158,7 @@ final class TrackingRepository extends Repository
     public function attachLibraryShow(int $seriesId): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('tracked_series') . " s SET title_id = t.id FROM ({$this->oneShowSql()}) t
+            'UPDATE ' . $this->table('tracked_series') . " AS s SET title_id = t.id FROM ({$this->oneShowSql()}) t
              WHERE s.id = ? AND s.title_id IS NULL AND t.search_name = s.search_name
              AND NOT EXISTS (SELECT 1 FROM " . $this->table('tracked_series') . ' o WHERE o.title_id = t.id)',
             [$seriesId],
@@ -234,9 +235,11 @@ final class TrackingRepository extends Repository
         return $out;
     }
 
-    private function count(string $sql): int
+    private function changed(string $sql): int
     {
-        return (int) ($this->row($sql)['n'] ?? 0);
+        $this->execute($sql);
+
+        return $this->db->affectedRows();
     }
 
     /** Shows whose name is held by no other show. */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 use Modules\Identity\Services\AuditLog;
@@ -36,11 +37,12 @@ final class StreamMonitor
         $sessions = $this->db->prefixTable('playback_sessions');
         $users    = $this->db->prefixTable(config('Auth')->tables['users']);
         $profiles = $this->db->prefixTable('profiles');
+        $e        = Dialect::of($this->db);
 
         $rows = $this->db->query(
             "SELECT s.id, u.username, p.name AS profile, s.media_root_key, s.relative_path, s.target, s.mode, s.status,
-                    floor(extract(epoch FROM s.created_at))::bigint AS started_at,
-                    floor(extract(epoch FROM s.last_seen_at))::bigint AS seen_at
+                    {$e->epoch('s.created_at')} AS started_at,
+                    {$e->epoch('s.last_seen_at')} AS seen_at
              FROM {$sessions} AS s
              LEFT JOIN {$users} AS u ON u.id = s.user_id
              LEFT JOIN {$profiles} AS p ON p.id = s.profile_id
