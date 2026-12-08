@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Scanning;
 
+use App\Database\Flag;
 use Closure;
 use Modules\Sources\Ai\AiException;
 use Modules\Sources\Analysis\AnalysisResult;
@@ -11,9 +12,9 @@ use Modules\Sources\Analysis\RuleAnalyzer;
 use Modules\Sources\Discovery\DiscoveryChain;
 use Modules\Sources\Discovery\ExternalItem;
 use Modules\Sources\Discovery\SourceEndpoint;
+use Modules\Sources\Fetch\Fetcher;
 use Modules\Sources\Fetch\FetchException;
 use Modules\Sources\Fetch\FetchRules;
-use Modules\Sources\Fetch\Fetcher;
 use Modules\Sources\Repositories\ItemRepository;
 use Modules\Sources\Repositories\RuleSetRepository;
 use Modules\Sources\Repositories\SourceStateRepository;
@@ -234,6 +235,6 @@ final class SourceScanner
 
     private function flag(mixed $value): bool
     {
-        return $value === true || $value === 't' || $value === '1' || $value === 1;
+        return Flag::is($value) || $value === '1' || $value === 1;
     }
 }

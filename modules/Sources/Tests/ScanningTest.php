@@ -73,7 +73,7 @@ final class ScanningTest extends SourcesDatabaseTestCase
         $this->source = $this->sourceId();
         $sources->allowAi($this->source, true);
         $this->db->table('external_sources')->where('id', $this->source)->update([
-            'enabled'        => 'true',
+            'enabled'        => true,
             'allowed_hosts'  => json_encode(['example.org']),
             'method_config'  => json_encode(['rule_pages' => ['episode_list' => ['https://example.org/episodes']]]),
             'ai_provider_id' => $provider,
@@ -159,7 +159,7 @@ final class ScanningTest extends SourcesDatabaseTestCase
 
     private function expireCooldown(): void
     {
-        $this->db->table('external_sources')->where('id', $this->source)->update(['regeneration_cooldown_until' => date('c', time() - 60)]);
+        $this->db->table('external_sources')->where('id', $this->source)->update(['regeneration_cooldown_until' => gmdate('Y-m-d H:i:s', time() - 60)]);
     }
 
     public function testAGoodScanRecordsItemsAndSchedulesTheNextWithinTheJitter(): void
@@ -311,7 +311,7 @@ final class ScanningTest extends SourcesDatabaseTestCase
 
     public function testAutoActivationNeedsTheSettingAndAgreementWithKnownItems(): void
     {
-        $this->db->table('external_sources')->where('id', $this->source)->update(['auto_activate' => 'true']);
+        $this->db->table('external_sources')->where('id', $this->source)->update(['auto_activate' => true]);
         $this->scanner->scan($this->source);
         $this->newLayout();
         $this->modelAnswersWithRulesForTheNewLayout();
@@ -327,7 +327,7 @@ final class ScanningTest extends SourcesDatabaseTestCase
 
     public function testAnAnswerThatDisagreesWithKnownItemsIsNotActivatedAutomatically(): void
     {
-        $this->db->table('external_sources')->where('id', $this->source)->update(['auto_activate' => 'true']);
+        $this->db->table('external_sources')->where('id', $this->source)->update(['auto_activate' => true]);
         $this->scanner->scan($this->source);
 
         // The new page lists other things than the source published before: the rules cannot be trusted by themselves.
@@ -435,8 +435,8 @@ final class ScanningTest extends SourcesDatabaseTestCase
     {
         $second = $this->sourceId('Second');
         $off    = $this->sourceId('Off');
-        $this->db->table('external_sources')->where('id', $second)->update(['enabled' => 'true', 'next_scan_at' => date('c', time() - 5)]);
-        $this->db->table('external_sources')->where('id', $off)->update(['enabled' => 'false']);
+        $this->db->table('external_sources')->where('id', $second)->update(['enabled' => true, 'next_scan_at' => gmdate('Y-m-d H:i:s', time() - 5)]);
+        $this->db->table('external_sources')->where('id', $off)->update(['enabled' => false]);
 
         $this->assertSame([$this->source, $second], $this->state->due(), 'never scanned first, then the one that is due');
 

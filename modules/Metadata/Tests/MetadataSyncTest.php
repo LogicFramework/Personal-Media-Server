@@ -145,7 +145,7 @@ final class MetadataSyncTest extends CatalogTestCase
 
         $this->catalogue($this->library());
 
-        $rows = $this->db->table('titles')->orderBy('year')->get()->getResultArray();
+        $rows = $this->db->table('titles')->orderBy('year IS NULL, year', '', false)->get()->getResultArray();
         $this->assertSame(['matched', 'review'], array_column($rows, 'metadata_status'));
         $this->assertSame('duplicate', service('reviewQueue')->items()[0]->reason);
     }

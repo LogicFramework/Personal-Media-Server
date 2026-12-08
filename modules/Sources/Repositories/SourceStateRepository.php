@@ -91,11 +91,12 @@ final class SourceStateRepository extends Repository
     /** A run that found nothing usable. @return int the number of consecutive bad runs now */
     public function bad(int $sourceId): int
     {
-        $row = $this->row(
+        $this->execute(
             'UPDATE ' . $this->table('external_sources') . " SET consecutive_bad_runs = consecutive_bad_runs + 1,
-                status = CASE WHEN status = 'needs_attention' THEN status ELSE 'degraded' END WHERE id = ? RETURNING consecutive_bad_runs",
+                status = CASE WHEN status = 'needs_attention' THEN status ELSE 'degraded' END WHERE id = ?",
             [$sourceId],
         );
+        $row = $this->row('SELECT consecutive_bad_runs FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$sourceId]);
 
         return (int) ($row['consecutive_bad_runs'] ?? 0);
     }
@@ -122,13 +123,14 @@ final class SourceStateRepository extends Repository
      */
     public function regenerationFailed(int $sourceId, int $cooldownSeconds, int $maxAttempts): int
     {
-        $row = $this->row(
+        $this->execute(
             'UPDATE ' . $this->table('external_sources') . " SET regeneration_attempts = regeneration_attempts + 1,
                 regeneration_cooldown_until = now() + make_interval(secs => ?),
                 status = CASE WHEN regeneration_attempts + 1 >= ? THEN 'needs_attention' ELSE status END
-             WHERE id = ? RETURNING regeneration_attempts",
+             WHERE id = ?",
             [$cooldownSeconds, $maxAttempts, $sourceId],
         );
+        $row = $this->row('SELECT regeneration_attempts FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$sourceId]);
 
         return (int) ($row['regeneration_attempts'] ?? 0);
     }

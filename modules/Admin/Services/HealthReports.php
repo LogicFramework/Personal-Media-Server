@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Services;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\Status;
@@ -55,7 +56,7 @@ class HealthReports
     public function latest(): ?array
     {
         $row = $this->db->query(
-            'SELECT results, floor(extract(epoch FROM checked_at))::bigint AS checked_at FROM '
+            'SELECT results, ' . Dialect::of($this->db)->epoch('checked_at') . ' AS checked_at FROM '
             . $this->db->prefixTable(self::TABLE) . ' WHERE id = 1',
         )->getRowArray();
 

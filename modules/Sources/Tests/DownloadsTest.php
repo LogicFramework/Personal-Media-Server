@@ -72,7 +72,7 @@ final class DownloadsTest extends ActivityTestCase
         $this->sources = new SourceRepository($this->db);
         $this->tasks   = new DownloadRepository($this->db);
 
-        $this->db->table('external_sources')->insert(['name' => 'Example', 'base_url' => 'https://example.org/', 'enabled' => 'true']);
+        $this->db->table('external_sources')->insert(['name' => 'Example', 'base_url' => 'https://example.org/', 'enabled' => true]);
         $this->source = (int) $this->db->insertID();
         $this->sources->authorizeDownload($this->source, (int) $this->admin->id, 'own_server', ['cdn.example.org']);
         $this->item = $this->recordItem('feed', self::URL);
@@ -199,7 +199,7 @@ final class DownloadsTest extends ActivityTestCase
 
         // A flag without a recorded basis does not count either.
         $this->db->table('download_tasks')->update(['status' => 'queued', 'error' => null]);
-        $this->db->table('external_sources')->where('id', $this->source)->update(['download_authorized' => 'true', 'authorization_basis' => null]);
+        $this->db->table('external_sources')->where('id', $this->source)->update(['download_authorized' => true, 'authorization_basis' => null]);
         $this->assertSame(DownloadWorker::REFUSED, $this->worker()->run($id));
         $this->assertSame(Refusal::NO_BASIS, $this->task()['error']);
         $this->nothingRequested();

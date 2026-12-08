@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Services;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Admin\Health\Checks\ProcessesCheck;
 use Modules\Admin\Health\Status;
@@ -109,11 +110,12 @@ class Activity
      */
     private function running(array $names): array
     {
+        $e    = Dialect::of($this->db);
         $rows = $this->db->query(
-            'SELECT id, type, payload, progress, note,
-                    floor(extract(epoch FROM now() - coalesce(reserved_at, updated_at)))::int AS running_for,
-                    floor(extract(epoch FROM now() - coalesce(heartbeat_at, reserved_at, updated_at)))::int AS quiet_for
-             FROM ' . $this->db->prefixTable('jobs') . " WHERE status = 'running' ORDER BY id",
+            "SELECT id, type, payload, progress, note,
+                    {$e->epoch('now()')} - {$e->epoch('coalesce(reserved_at, updated_at)')} AS running_for,
+                    {$e->epoch('now()')} - {$e->epoch('coalesce(heartbeat_at, reserved_at, updated_at)')} AS quiet_for
+             FROM " . $this->db->prefixTable('jobs') . " WHERE status = 'running' ORDER BY id",
         )->getResultArray();
 
         return array_map(fn (array $row): array => [
@@ -164,12 +166,13 @@ class Activity
      */
     private function recent(array $names): array
     {
+        $e    = Dialect::of($this->db);
         $rows = $this->db->query(
-            'SELECT id, type, payload, status, error,
-                    floor(extract(epoch FROM now() - updated_at))::int AS ago,
+            "SELECT id, type, payload, status, error,
+                    {$e->epoch('now()')} - {$e->epoch('updated_at')} AS ago,
                     CASE WHEN reserved_at IS NULL THEN NULL
-                         ELSE floor(extract(epoch FROM updated_at - reserved_at))::int END AS took
-             FROM ' . $this->db->prefixTable('jobs')
+                         ELSE {$e->epoch('updated_at')} - {$e->epoch('reserved_at')} END AS took
+             FROM " . $this->db->prefixTable('jobs')
             . " WHERE status IN ('done', 'failed', 'cancelled') ORDER BY updated_at DESC, id DESC LIMIT " . self::RECENT,
         )->getResultArray();
 

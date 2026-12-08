@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Models;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Model;
 
@@ -60,7 +61,7 @@ class ProfileModel extends Model
         $table = $this->db->protectIdentifiers($this->db->prefixTable($this->table));
 
         return $this->db
-            ->query("SELECT * FROM {$table} WHERE user_id = ? AND id = ? FOR UPDATE", [$userId, $id])
+            ->query("SELECT * FROM {$table} WHERE user_id = ? AND id = ?" . Dialect::of($this->db)->rowLock(), [$userId, $id])
             ->getRowArray();
     }
 

@@ -46,7 +46,7 @@ final class AiProviderRepository extends Repository
 
     public function setEnabled(int $id, bool $enabled): void
     {
-        $this->execute('UPDATE ' . $this->table('ai_providers') . ' SET enabled = ? WHERE id = ?', [$enabled ? 'true' : 'false', $id]);
+        $this->execute('UPDATE ' . $this->table('ai_providers') . ' SET enabled = ? WHERE id = ?', [$enabled, $id]);
     }
 
     /** Replaces the key; null removes it. */

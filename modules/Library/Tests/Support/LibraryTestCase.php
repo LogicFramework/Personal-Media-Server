@@ -47,8 +47,6 @@ abstract class LibraryTestCase extends CIUnitTestCase
     {
         parent::setUp();
 
-        $this->assertSame('Postgre', $this->db->DBDriver, 'Library tests need the PostgreSQL test database.');
-
         $this->media = new TemporaryDirectory();
         $this->root  = $this->media->path . '/root';
         mkdir($this->root);

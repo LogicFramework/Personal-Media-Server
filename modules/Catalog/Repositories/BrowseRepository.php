@@ -198,18 +198,26 @@ class BrowseRepository
         }
 
         if ($query->onlyIds !== null) {
-            $where[] = 't.id = ANY (?::bigint[])';
-            $binds[] = $this->numbers($query->onlyIds);
+            if ($query->onlyIds === []) {
+                $where[] = '1 = 0';
+            } else {
+                $where[] = 't.id IN ?';
+                $binds[] = array_map('intval', $query->onlyIds);
+            }
         }
 
         if ($query->exceptIds !== []) {
-            $where[] = 'NOT (t.id = ANY (?::bigint[]))';
-            $binds[] = $this->numbers($query->exceptIds);
+            $where[] = 't.id NOT IN ?';
+            $binds[] = array_map('intval', $query->exceptIds);
         }
 
         if ($query->genreIds !== null) {
-            $where[] = "t.metadata_status = 'matched' AND t.id = ANY (?::bigint[])";
-            $binds[] = $this->numbers($query->genreIds);
+            if ($query->genreIds === []) {
+                $where[] = "t.metadata_status = 'matched' AND 1 = 0";
+            } else {
+                $where[] = "t.metadata_status = 'matched' AND t.id IN ?";
+                $binds[] = array_map('intval', $query->genreIds);
+            }
         }
 
         return [implode(' AND ', $where), $binds];
@@ -223,6 +231,20 @@ class BrowseRepository
         $down  = $query->reverse ? 'ASC' : 'DESC';
         $up    = $query->reverse ? 'DESC' : 'ASC';
         $names = 't.sort_name, t.year, t.id';
+
+        if ($query->sort === BrowseSort::Ranked && Dialect::of($this->db)->isSqlite()) {
+            $rows  = $binds = [];
+
+            foreach ($query->ranks as $id => $time) {
+                $rows[] = 'SELECT ? AS id, ? AS at';
+                array_push($binds, $id, $time);
+            }
+
+            // The times are UTC text, which sorts as time.
+            $source = $rows === [] ? 'SELECT NULL AS id, NULL AS at WHERE 0' : implode(' UNION ALL ', $rows);
+
+            return ["LEFT JOIN ({$source}) AS r ON r.id = t.id", "r.at {$down} NULLS LAST, {$names}", $binds];
+        }
 
         if ($query->sort === BrowseSort::Ranked) {
             $ids   = array_keys($query->ranks);
@@ -260,7 +282,7 @@ class BrowseRepository
 
     private function year(string $alias): string
     {
-        return "COALESCE({$alias}.year, EXTRACT(YEAR FROM {$alias}.release_date)::int)";
+        return "COALESCE({$alias}.year, " . Dialect::of($this->db)->yearOf("{$alias}.release_date") . ')';
     }
 
     private function added(string $alias): string

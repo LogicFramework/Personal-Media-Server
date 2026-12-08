@@ -49,7 +49,7 @@ class AccessRepository extends Repository
     {
         $this->execute(
             'UPDATE ' . $this->table('libraries') . ' SET shared_all = ?, updated_at = now() WHERE id = ?',
-            [$everyone ? 'true' : 'false', $libraryId],
+            [$everyone, $libraryId],
         );
         $this->execute('DELETE FROM ' . $this->table('library_shares') . ' WHERE library_id = ?', [$libraryId]);
 

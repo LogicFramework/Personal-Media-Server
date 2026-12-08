@@ -27,7 +27,7 @@ final class DatabaseHostLedger extends Repository implements HostLedger
                  last_request_at = CASE WHEN ?::boolean THEN EXCLUDED.last_request_at ELSE ' . $this->table('source_hosts') . '.last_request_at END,
                  day_requests = CASE WHEN ' . $this->table('source_hosts') . '.day = EXCLUDED.day THEN ' . $this->table('source_hosts') . '.day_requests + 1 ELSE 1 END,
                  day = EXCLUDED.day',
-            [$host, $paced ? $now : 0, $day, $paced ? 'true' : 'false'],
+            [$host, $paced ? $now : 0, $day, $paced],
         );
     }
 

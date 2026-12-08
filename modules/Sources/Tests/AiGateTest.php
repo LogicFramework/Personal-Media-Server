@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Tests;
 
+use App\Database\Flag;
 use Config\Encryption;
 use Config\Services;
 use Modules\Sources\Ai\AiException;
@@ -102,7 +103,7 @@ final class AiGateTest extends SourcesDatabaseTestCase
             $this->assertStringNotContainsString('SECRET', var_export($shown, true));
         }
 
-        $this->assertTrue((bool) ($this->providers->find($id)['has_key'] === true || $this->providers->find($id)['has_key'] === 't'));
+        $this->assertTrue(Flag::is($this->providers->find($id)['has_key']));
         $this->assertSame(self::KEY, $this->providers->keyFor($id));
 
         $this->providers->replaceKey($id, null);

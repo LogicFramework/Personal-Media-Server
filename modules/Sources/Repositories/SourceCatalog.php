@@ -78,7 +78,7 @@ final class SourceCatalog extends Repository
 
         $this->execute(
             'UPDATE ' . $this->table('external_sources') . ' SET name = ?, enabled = ?, scan_interval_minutes = ?, allowed_hosts = ?::jsonb, method_config = ?::jsonb, ai_allowed = ?, ai_provider_id = ?, auto_activate = ? WHERE id = ?',
-            [$this->name($name), $enabled ? 'true' : 'false', $this->interval($interval), json_encode($allowed, JSON_THROW_ON_ERROR), json_encode((object) $config, JSON_THROW_ON_ERROR), $aiAllowed ? 'true' : 'false', $providerId, $autoActivate ? 'true' : 'false', $id],
+            [$this->name($name), $enabled, $this->interval($interval), json_encode($allowed, JSON_THROW_ON_ERROR), json_encode((object) $config, JSON_THROW_ON_ERROR), $aiAllowed, $providerId, $autoActivate, $id],
         );
     }
 

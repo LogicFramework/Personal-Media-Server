@@ -36,9 +36,9 @@ class FactsRepository
         $rows = $this->rows(
             'SELECT g.id, g.name FROM ' . $this->table('genres') . ' AS g
              WHERE EXISTS (SELECT 1 FROM ' . $this->table('title_genres') . ' AS t
-                           WHERE t.genre_id = g.id AND t.title_id = ANY (?::bigint[]))
+                           WHERE t.genre_id = g.id AND t.title_id IN ?)
              ORDER BY g.name, g.id',
-            ['{' . implode(',', array_map('intval', $titleIds)) . '}'],
+            [array_map('intval', $titleIds)],
         );
 
         return array_column($rows, 'name', 'id');

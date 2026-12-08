@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Repositories;
 
+use App\Database\Dialect;
 use App\Database\Locks;
 use AppDatabaseocks;
 use Modules\Library\Recognition\LibraryKind;
@@ -45,7 +46,7 @@ class LibraryRepository extends Repository
     {
         $this->execute(
             'UPDATE ' . $this->table('libraries') . ' SET name = ?, scan_interval_minutes = ?, enabled = ?, updated_at = now() WHERE id = ?',
-            [$name, $scanIntervalMinutes, $enabled ? 'true' : 'false', $id],
+            [$name, $scanIntervalMinutes, $enabled, $id],
         );
     }
 
@@ -118,7 +119,7 @@ class LibraryRepository extends Repository
                AND NOT EXISTS (
                    SELECT 1 FROM ' . $this->table('scan_runs') . ' AS r
                    WHERE r.library_id = l.id
-                     AND r.started_at > now() - make_interval(mins => l.scan_interval_minutes)
+                     AND r.started_at > ' . Dialect::of($this->db)->nowMinusMinutesOf('l.scan_interval_minutes') . '
                )
              ORDER BY l.id',
         );
