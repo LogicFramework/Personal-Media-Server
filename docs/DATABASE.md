@@ -23,7 +23,7 @@ The target database is SQLite. Every module keeps its tables in `modules/<Module
 | `jsonb` | `TEXT CHECK (json_valid(x))` |
 | `inet`, `uuid`, `varchar` | `TEXT` |
 | `x = ANY (ARRAY[...])`, `num_nonnulls` | `x IN (...)`, a sum of `IS NOT NULL` |
-| `pg_trgm` and `unaccent` indexes | FTS5 tables (T10.4) |
+| `pg_trgm` and `unaccent` indexes | no index: the functions `pms_fold` and `pms_word_similar` filter the names (T10.4) |
 | `ci_sessions.data bytea` | `TEXT` |
 
 Column names, nullability, foreign keys, checks and indexes are the same as in the PostgreSQL schema; a script compared both after the conversion.

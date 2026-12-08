@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Repositories;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use Modules\Catalog\Services\BrowseQuery;
@@ -285,15 +286,16 @@ class BrowseRepository
     private function matches(string $alias, string $key): array
     {
         $part  = (mb_strlen($key) < 2 ? '' : '%') . $this->escaped($key) . '%';
-        $names = ["public.pms_fold({$alias}.search_name)", "public.pms_fold({$alias}.original_name)"];
+        $sql   = Dialect::of($this->db);
+        $names = [$sql->fold("{$alias}.search_name"), $sql->fold("{$alias}.original_name")];
         $any   = $binds = [];
 
         foreach ($names as $name) {
-            $any[]   = "{$name} LIKE public.pms_fold(?)";
+            $any[]   = $sql->like($name, $sql->fold('?'));
             $binds[] = $part;
 
             if (mb_strlen($key) >= self::FUZZY_FROM) {
-                $any[]   = "public.pms_fold(?) OPERATOR(public.<%) {$name}";
+                $any[]   = $sql->typo('?', $name, self::SIMILARITY);
                 $binds[] = $key;
             }
         }
@@ -309,27 +311,28 @@ class BrowseRepository
      */
     private function relevance(string $alias, string $key): array
     {
-        $names = ["public.pms_fold({$alias}.search_name)", "public.pms_fold({$alias}.original_name)"];
+        $sql   = Dialect::of($this->db);
+        $names = [$sql->fold("{$alias}.search_name"), $sql->fold("{$alias}.original_name")];
         $ranks = $closeness = $first = $second = [];
 
         foreach ($names as $name) {
-            $ranks[] = "CASE WHEN {$name} = public.pms_fold(?) THEN 3
-                WHEN {$name} LIKE public.pms_fold(?) THEN 2
-                WHEN {$name} LIKE public.pms_fold(?) THEN 1 ELSE 0 END";
+            $ranks[] = "CASE WHEN {$name} = {$sql->fold('?')} THEN 3
+                WHEN {$sql->like($name, $sql->fold('?'))} THEN 2
+                WHEN {$sql->like($name, $sql->fold('?'))} THEN 1 ELSE 0 END";
             array_push($first, $key, $this->escaped($key) . '%', '%' . $this->escaped($key) . '%');
-            $closeness[] = "COALESCE(public.word_similarity(public.pms_fold(?), {$name}), 0)";
+            $closeness[] = "COALESCE({$sql->closeness($sql->fold('?'), $name)}, 0)";
             $second[]    = $key;
         }
 
         return [
-            'GREATEST(' . implode(', ', $ranks) . ') DESC, GREATEST(' . implode(', ', $closeness) . ') DESC',
+            $sql->greatest($ranks) . ' DESC, ' . $sql->greatest($closeness) . ' DESC',
             [...$first, ...$second],
         ];
     }
 
     private function tolerateTypos(): void
     {
-        $this->rows("SELECT set_config('pg_trgm.word_similarity_threshold', ?, false)", [self::SIMILARITY]);
+        Dialect::of($this->db)->typoThreshold($this->db, self::SIMILARITY);
     }
 
     private function escaped(string $text): string
