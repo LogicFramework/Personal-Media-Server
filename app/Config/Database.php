@@ -51,6 +51,30 @@ class Database extends Config
         ],
     ];
 
+    /**
+     * The SQLite connection of ADR-18 (docs/DATABASE.md). It is not the default until Phase 10
+     * has moved the SQL: select it with database.default.DBDriver = 'App\Database\Sqlite' and
+     * database.default.database = the path of the file.
+     *
+     * @var array<string, mixed>
+     */
+    public array $sqlite = [
+        'database'    => '',
+        'DBDriver'    => 'App\Database\Sqlite',
+        'DBPrefix'    => '',
+        'DBDebug'     => true,
+        'swapPre'     => '',
+        'failover'    => [],
+        'foreignKeys' => true,
+        'busyTimeout' => 5000,
+        'synchronous' => 1,
+        'dateFormat'  => [
+            'date'     => 'Y-m-d',
+            'datetime' => 'Y-m-d H:i:s',
+            'time'     => 'H:i:s',
+        ],
+    ];
+
     //    /**
     //     * Sample database connection for SQLite3.
     //     *

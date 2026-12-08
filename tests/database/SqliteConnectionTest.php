@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\database;
+
+use App\Database\Sqlite\Folding;
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Test\CIUnitTestCase;
+use Config\Database;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/**
+ * ADR-18: the SQLite connection of the application (T10.1).
+ *
+ * @internal
+ */
+final class SqliteConnectionTest extends CIUnitTestCase
+{
+    private string $file = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->file = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pms-sqlite-' . bin2hex(random_bytes(6)) . '.db';
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ([$this->file, $this->file . '-wal', $this->file . '-shm'] as $path) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        parent::tearDown();
+    }
+
+    public function testItSwitchesOnWalForeignKeysAndTheWaitingTime(): void
+    {
+        $db = $this->connect();
+
+        $this->assertSame('wal', $db->query('PRAGMA journal_mode')->getRow()->journal_mode);
+        $this->assertSame(1, (int) $db->query('PRAGMA foreign_keys')->getRow()->foreign_keys);
+        $this->assertSame(5000, (int) $db->query('PRAGMA busy_timeout')->getRow()->timeout);
+        $this->assertSame(1, (int) $db->query('PRAGMA synchronous')->getRow()->synchronous);
+    }
+
+    public function testForeignKeysAreEnforced(): void
+    {
+        $db = $this->connect();
+        $db->query('CREATE TABLE a (id INTEGER PRIMARY KEY)');
+        $db->query('CREATE TABLE b (id INTEGER PRIMARY KEY, a_id INTEGER NOT NULL REFERENCES a(id) ON DELETE CASCADE)');
+        $db->query('INSERT INTO a (id) VALUES (1)');
+        $db->query('INSERT INTO b (id, a_id) VALUES (1, 1)');
+
+        $db->query('DELETE FROM a WHERE id = 1');
+        $this->assertSame(0, $db->table('b')->countAllResults());
+
+        $this->expectException(\Throwable::class);
+        $db->query('INSERT INTO b (id, a_id) VALUES (2, 99)');
+    }
+
+    public function testTheFunctionsExistOnTheConnection(): void
+    {
+        $db = $this->connect();
+
+        $this->assertSame('dirilis ertugrul kudus', $db->query("SELECT pms_fold('Diriliş Ertuğrul KUDÜS') AS v")->getRow()->v);
+        $this->assertSame(1, (int) $db->query("SELECT 'Las Fierbinti S30E01' REGEXP 'S\d+E\d+' AS v")->getRow()->v);
+        $this->assertSame(1, (int) $db->query("SELECT regexp('E\d+', 'S30E01') AS v")->getRow()->v);
+        $this->assertSame(0, (int) $db->query("SELECT regexp('^Z', 'S30E01') AS v")->getRow()->v);
+        $this->assertNull($db->query('SELECT pms_fold(NULL) AS v')->getRow()->v);
+    }
+
+    #[DataProvider('names')]
+    public function testFoldingMatchesWhatTheSearchExpects(string $name, string $expected): void
+    {
+        $this->assertSame($expected, Folding::fold($name));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function names(): iterable
+    {
+        yield 'romanian' => ['Ștefan și Țară', 'stefan si tara'];
+        yield 'turkish' => ['Kuruluş Osman – Diriliş ISPARTA ıi İ', 'kurulus osman – dirilis isparta ii i'];
+        yield 'french' => ['Amélie à l’œuvre', 'amelie a l’oeuvre'];
+        yield 'german and nordic' => ['Straße Ærø', 'strasse aero'];
+        yield 'polish' => ['Łódź', 'lodz'];
+        yield 'plain' => ['The Godfather', 'the godfather'];
+        yield 'empty' => ['', ''];
+    }
+
+    public function testASecondConnectionReadsWhileTheFirstWrites(): void
+    {
+        $writer = $this->connect();
+        $writer->query('CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)');
+        $writer->query("INSERT INTO t (v) VALUES ('before')");
+
+        $reader = $this->connect();
+        $writer->transStart();
+        $writer->query("INSERT INTO t (v) VALUES ('inside')");
+
+        // WAL: the reader sees the last committed state and does not wait.
+        $this->assertSame(1, $reader->table('t')->countAllResults());
+
+        $writer->transComplete();
+        $this->assertSame(2, $reader->table('t')->countAllResults());
+    }
+
+    public function testAWaitingWriterFailsAfterTheTimeInsteadOfHanging(): void
+    {
+        $first = $this->connect();
+        $first->query('CREATE TABLE t (id INTEGER PRIMARY KEY)');
+
+        $second = $this->connect(['busyTimeout' => 100]);
+        $first->query('BEGIN IMMEDIATE');
+
+        $started = microtime(true);
+
+        try {
+            $second->query('BEGIN IMMEDIATE');
+            $this->fail('A second writer got the lock.');
+        } catch (\Throwable) {
+            $this->assertLessThan(2.0, microtime(true) - $started);
+        } finally {
+            $first->query('ROLLBACK');
+        }
+    }
+
+    public function testAnInMemoryDatabaseNeedsNoWal(): void
+    {
+        $db = $this->connect(['database' => ':memory:']);
+
+        $this->assertSame('memory', $db->query('PRAGMA journal_mode')->getRow()->journal_mode);
+    }
+
+    public function testAnUpsertWorksAndInsertIdReplacesReturning(): void
+    {
+        $db = $this->connect();
+        $db->query('CREATE TABLE k (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, n INTEGER NOT NULL DEFAULT 0)');
+
+        $db->query("INSERT INTO k (name) VALUES ('a')");
+        $this->assertSame(1, (int) $db->insertID());
+
+        $db->query("INSERT INTO k (name, n) VALUES ('a', 5) ON CONFLICT (name) DO UPDATE SET n = excluded.n");
+        $this->assertSame(5, (int) $db->table('k')->where('name', 'a')->get()->getRow()->n);
+        $this->assertSame(1, $db->table('k')->countAllResults());
+    }
+
+    public function testReturningIsRefusedBecauseTheExtensionRunsItTwice(): void
+    {
+        $db = $this->connect();
+        $db->query('CREATE TABLE k (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)');
+
+        try {
+            $db->query("INSERT INTO k (name) VALUES ('a') RETURNING id");
+            $this->fail('A statement with RETURNING ran.');
+        } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
+            $this->assertStringContainsString('RETURNING', $e->getMessage());
+        }
+
+        $this->assertSame(0, $db->table('k')->countAllResults());
+    }
+
+    public function testTheConfiguredGroupUsesThisDriver(): void
+    {
+        $config = new Database();
+
+        $this->assertSame('App\Database\Sqlite', $config->sqlite['DBDriver']);
+        $this->assertSame(5000, $config->sqlite['busyTimeout']);
+    }
+
+    /** @param array<string, mixed> $override */
+    private function connect(array $override = []): BaseConnection
+    {
+        $params = array_merge((new Database())->sqlite, ['database' => $this->file], $override);
+
+        return Database::connect($params, false);
+    }
+}

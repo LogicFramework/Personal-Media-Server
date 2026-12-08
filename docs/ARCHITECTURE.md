@@ -174,7 +174,7 @@ Consequences:
 
 **What it costs.** SQLite has one writer at a time. In WAL mode readers do not block it, but every write transaction queues behind the one running; the scanner writes in small batches, the job queue claims jobs with `BEGIN IMMEDIATE`, and a `busy_timeout` makes the others wait. This suits a personal server (few simultaneous writers), not a large multi-user one. Every module's SQL, the 27 migrations and all tests move. The plan is [Phase 10](../TASKS.md).
 
-**Replacements (checked in the PHP image: SQLite 3.46, FTS5, trigram tokenizer, JSON functions, `RETURNING`, upserts, `createFunction`).**
+**Replacements (checked in the PHP image: SQLite 3.46, FTS5, trigram tokenizer, JSON functions, upserts, `createFunction`).**
 
 | PostgreSQL | SQLite |
 |---|---|
@@ -184,7 +184,8 @@ Consequences:
 | `CHECK` enumerations | unchanged |
 | `pg_trgm` (fuzzy name search) | FTS5 with `tokenize='trigram'` |
 | `unaccent`, `pms_fold` | FTS5 `unicode61 remove_diacritics 2`, plus a PHP function registered on each connection for folding in plain queries |
-| `FOR UPDATE SKIP LOCKED` | `BEGIN IMMEDIATE` and an atomic `UPDATE ... RETURNING` claim |
+| `FOR UPDATE SKIP LOCKED` | `BEGIN IMMEDIATE`, then `SELECT` the job and `UPDATE` it (one writer, so nobody else can claim it in between) |
+| `INSERT/UPDATE ... RETURNING` | not usable: PHP's SQLite3 extension runs such a statement twice when the result is read (checked on PHP 8.4, SQLite 3.46), so the driver refuses it. Read the id with `insertID()`, or `SELECT` inside the transaction |
 | `pg_advisory_xact_lock` | `BEGIN IMMEDIATE` (one writer) or a lock row |
 | `DISTINCT ON`, `array_agg`, `string_agg` | window functions, `group_concat` |
 | `interval`, `date_trunc`, `extract(epoch ...)` | `strftime`, `unixepoch()` |
