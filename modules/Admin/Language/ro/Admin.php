@@ -108,6 +108,18 @@ return [
             'overdue' => 'ultima sarcină planificată acum {0} min; rulează intrarea cron din fiecare minut?',
         ],
     ],
+    'import' => [
+        'needPath'      => 'Dați calea absolută a fișierului SQLite de creat.',
+        'exists'        => '{0} există deja; importul nu suprascrie niciodată un fișier. Alegeți alt nume.',
+        'notPostgres'   => 'Conexiunea implicită nu este PostgreSQL; nu e nimic de importat.',
+        'unreachable'   => 'PostgreSQL nu poate fi contactat; verificați database.default.*.',
+        'migrating'     => 'Se creează schema în {0} ...',
+        'migrateFailed' => 'Migrările au eșuat în fișierul nou; a fost șters.',
+        'failed'        => 'Importul a eșuat și fișierul nou a fost șters; PostgreSQL nu a fost schimbat. {0}',
+        'skipped'       => 'necopiat (sesiuni și permisiuni de redare; migrările se compară)',
+        'rows'          => '{0} rânduri, egale în ambele baze',
+        'done'          => 'Gata: {0}. Setați database.default.DBDriver = App\\Database\\Sqlite și database.default.database la acest fișier, faceți-l scriptibil pentru contul web și al workerului, reporniți.',
+    ],
     'web' => [
         'title' => 'Administrare',
         'nav' => 'Secțiuni de administrare',

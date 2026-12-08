@@ -108,6 +108,18 @@ return [
             'overdue'          => 'last scheduled job {0} min ago; is the per-minute cron entry running?',
         ],
     ],
+    'import' => [
+        'needPath'      => 'Give the absolute path of the SQLite file to create.',
+        'exists'        => '{0} exists already; the importer never overwrites a file. Choose a new name.',
+        'notPostgres'   => 'The default connection is not PostgreSQL; there is nothing to import.',
+        'unreachable'   => 'PostgreSQL cannot be reached; check database.default.*.',
+        'migrating'     => 'Creating the schema in {0} ...',
+        'migrateFailed' => 'The migrations failed in the new file; it was removed.',
+        'failed'        => 'The import failed and the new file was removed; PostgreSQL was not changed. {0}',
+        'skipped'       => 'not copied (sessions and playback grants; migrations are compared instead)',
+        'rows'          => '{0} rows, equal in both databases',
+        'done'          => 'Done: {0}. Set database.default.DBDriver = App\\Database\\Sqlite and database.default.database to this file, make it writable for the web and worker account, restart.',
+    ],
     'web' => [
         'title' => 'Administration',
         'nav' => 'Administration sections',

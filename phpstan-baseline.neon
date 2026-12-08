@@ -7,6 +7,18 @@ parameters:
 			path: app/Filters/Csrf.php
 
 		-
+			message: '#^Parameter \#2 \$descriptor_spec of function proc_open expects array\<1\|2, list\<string\>\|resource\>, array\{1\: array\{''pipe'', ''w''\}, 2\: array\{''redirect'', 1\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Admin/Commands/ImportPostgres.php
+
+		-
+			message: '#^Parameter \#2 \$descriptor_spec of function proc_open expects array\<1\|2, list\<string\>\|resource\>, array\{1\: array\{''pipe'', ''w''\}, 2\: array\{''redirect'', 1\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/database/PostgresImporterTest.php
+
+		-
 			message: '#^Using nullsafe property access "\?\-\>playCount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
