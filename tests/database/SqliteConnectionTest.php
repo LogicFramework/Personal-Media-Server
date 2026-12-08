@@ -168,11 +168,13 @@ final class SqliteConnectionTest extends CIUnitTestCase
         $db->query('CREATE TABLE k (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)');
         $db->query("INSERT INTO k (name) VALUES ('a')");
 
-        foreach ([
+        foreach (
+            [
             "UPDATE k SET name = 'b' RETURNING id",
             'DELETE FROM k RETURNING id',
             "INSERT INTO k (name) VALUES ('a') ON CONFLICT (name) DO UPDATE SET name = 'a' RETURNING id",
-        ] as $sql) {
+            ] as $sql
+        ) {
             try {
                 $db->query($sql);
                 $this->fail('A statement with RETURNING ran: ' . $sql);

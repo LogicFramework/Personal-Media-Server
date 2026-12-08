@@ -12,7 +12,8 @@ use Modules\Admin\Health\Text;
 use Modules\Admin\Jobs\HealthCheckJob;
 use Modules\Jobs\Services\JobQueue;
 use Modules\Jobs\Services\PushResult;
-use Modules\Jobs\Services\Worker;
+use Modules\Jobs\Config\Jobs;
+use Modules\Jobs\Services\WorkerPresence;
 
 /**
  * The health check as the web interface sees it. PHP-FPM runs no programs: it
@@ -87,9 +88,6 @@ class HealthReports
     /** Seen in the database, so it can be told even while no job gets done. */
     public function isWorkerConnected(): bool
     {
-        return (int) $this->db->query(
-            'SELECT count(*) AS total FROM pg_stat_activity WHERE datname = current_database() AND application_name = ?',
-            [Worker::CONNECTION_NAME],
-        )->getRow()->total > 0;
+        return (new WorkerPresence(config(Jobs::class)))->isAlive($this->db);
     }
 }

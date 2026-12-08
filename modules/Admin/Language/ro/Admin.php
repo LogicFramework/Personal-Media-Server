@@ -40,6 +40,13 @@ return [
             'notMigrated' => 'lipsesc tabele; rulați php spark migrate --all',
             'extension' => 'Extensia {0}',
             'unavailable' => 'nu este oferită de această instalare PostgreSQL',
+            'file'        => 'Fișierul bazei de date',
+            'fileSize'    => '{0} MiB',
+            'journal'     => 'Modul jurnalului',
+            'notWal'      => '{0}; PMS se așteaptă la WAL, ca cititorii să nu aștepte workerul',
+            'space'       => 'Spațiu lângă baza de date',
+            'spaceFree'   => '{0} GiB liberi',
+            'spaceUnknown' => 'spațiul liber nu poate fi aflat',
             'notCreated' => 'necreată încă; rulați CREATE EXTENSION {0} în baza de date PMS',
         ],
         'binaries' => [
@@ -88,7 +95,7 @@ return [
         'processes' => [
             'label' => 'Procese de fundal',
             'worker' => 'Procesul de sarcini',
-            'workers' => 'conectate: {0}',
+            'workers' => 'pornit',
             'noWorker' => 'nu rulează (php spark jobs:work)',
             'supervisor' => 'Supervizorul de redare',
             'running' => 'rulează',

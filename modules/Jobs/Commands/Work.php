@@ -13,6 +13,7 @@ use Modules\Jobs\Services\DedicatedConnection;
 use Modules\Jobs\Services\JobOutcome;
 use Modules\Jobs\Services\JobQueue;
 use Modules\Jobs\Services\Worker;
+use Modules\Jobs\Services\WorkerPresence;
 
 final class Work extends BaseCommand
 {
@@ -54,6 +55,7 @@ final class Work extends BaseCommand
             new JobQueue(DedicatedConnection::open(Worker::CONNECTION_NAME), $config),
             $config,
             Database::connect(),
+            new WorkerPresence($config),
         );
 
         $this->resetState();

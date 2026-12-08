@@ -40,6 +40,13 @@ return [
             'notMigrated' => 'tables missing; run php spark migrate --all',
             'extension'   => 'Database extension {0}',
             'unavailable' => 'not offered by this PostgreSQL installation',
+            'file'        => 'Database file',
+            'fileSize'    => '{0} MiB',
+            'journal'     => 'Journal mode',
+            'notWal'      => '{0}; PMS expects WAL, so that readers do not wait for the worker',
+            'space'       => 'Space next to the database',
+            'spaceFree'   => '{0} GiB free',
+            'spaceUnknown' => 'the free space cannot be told',
             'notCreated'  => 'not created yet; run CREATE EXTENSION {0} in the PMS database',
         ],
         'binaries' => [
@@ -88,7 +95,7 @@ return [
         'processes' => [
             'label'            => 'Background processes',
             'worker'           => 'Job worker',
-            'workers'          => '{0} connected',
+            'workers'          => 'running',
             'noWorker'         => 'not running (php spark jobs:work)',
             'supervisor'       => 'Stream supervisor',
             'running'          => 'running',

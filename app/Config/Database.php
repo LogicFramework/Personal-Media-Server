@@ -205,7 +205,7 @@ class Database extends Config
         'failover'    => [],
         'port'        => 3306,
         'foreignKeys' => true,
-        'busyTimeout' => 1000,
+        'busyTimeout' => 5000,
         'synchronous' => null,
         'dateFormat'  => [
             'date'     => 'Y-m-d',

@@ -12,13 +12,13 @@ use Modules\Admin\Health\HealthCheck;
 use Modules\Admin\Health\Text;
 use Modules\Jobs\Config\Jobs;
 use Modules\Jobs\Services\Scheduler;
-use Modules\Jobs\Services\Worker;
+use Modules\Jobs\Services\WorkerPresence;
 use Modules\Playback\Services\Hls\SupervisorLock;
 use Throwable;
 
 /**
  * The job worker, the stream supervisor and the per-minute scheduler. Each is
- * recognized by what it leaves visible: a database connection, a file lock and
+ * recognized by what it leaves visible: a heartbeat file, a file lock and
  * the jobs it enqueued. This also works when they run in other containers.
  */
 final class ProcessesCheck implements HealthCheck
@@ -66,13 +66,8 @@ final class ProcessesCheck implements HealthCheck
 
     private function worker(Text $name): CheckResult
     {
-        $count = (int) ($this->connect)()->query(
-            'SELECT count(*) AS total FROM pg_stat_activity WHERE datname = current_database() AND application_name = ?',
-            [Worker::CONNECTION_NAME],
-        )->getRow()->total;
-
-        return $count > 0
-            ? CheckResult::ok($name, Text::of('Admin.doctor.processes.workers', [(string) $count]))
+        return (new WorkerPresence($this->jobs))->isAlive(($this->connect)())
+            ? CheckResult::ok($name, Text::of('Admin.doctor.processes.workers'))
             : CheckResult::failed($name, Text::of('Admin.doctor.processes.noWorker'));
     }
 

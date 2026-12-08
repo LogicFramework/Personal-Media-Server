@@ -66,4 +66,9 @@ class Jobs extends BaseConfig
     public int $keepFinishedDays = 7;
 
     public int $keepFailedDays = 30;
+
+    /**
+     * File a running worker touches to show it is alive (Services\WorkerPresence).
+     */
+    public string $presenceFile = WRITEPATH . 'worker.alive';
 }
