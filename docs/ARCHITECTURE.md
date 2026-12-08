@@ -144,6 +144,7 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-15 | One guarded fetcher for all source traffic | Single place for SSRF and access policy | Per-adapter HTTP clients | X1 |
 | ADR-16 | Downloads go only to a dedicated import root | Keeps original media read-only | Writing into library folders | accepted (Q-16) |
 | ADR-17 | Subtitles from the internet come from SubDL's official API, behind a `SubtitleProvider` interface; OpenSubtitles is not used for now | See [ADR-17](#adr-17-subtitle-providers) | OpenSubtitles.com, Podnapisi, Addic7ed, scraping | **validate** with a real key |
+| ADR-18 | SQLite replaces PostgreSQL as the only database (decided 2026-12-08) | See [ADR-18](#adr-18-sqlite-as-the-only-database) | Keeping PostgreSQL; both side by side | accepted (owner) |
 
 ### ADR-17: subtitle providers
 
@@ -163,6 +164,33 @@ Consequences:
 - Downloaded files are untrusted text: a size limit at the transfer, in the ZIP reader and in the store, a ZIP reader that never writes and uses no entry name as a path, only `srt`, `vtt`, `ass`, `ssa`, decoding and cleaning by the existing converter, and WebVTT output that the browser only displays as cues.
 - Subtitles belong to the household copy of the server: they are kept in the application's storage, are not shared with other servers, and a file is only downloaded after someone chose it (no prefetching of a library).
 - Not verified: live answers of SubDL with a valid key (field names `language`/`lang`, wording of its error for an unknown title, its language codes beyond `BR_PT`) **(validate)**.
+
+
+### ADR-18: SQLite as the only database
+
+**Decision (owner, 2026-12-08).** PMS stores everything in one SQLite file. PostgreSQL is dropped from the application, the Docker image, the aaPanel setup and the tests. This replaces ADR-02's `FOR UPDATE SKIP LOCKED` queue and the `pg_trgm` and `unaccent` search.
+
+**Why.** Installation: no database service to install, upgrade or back up separately; the data is one file in the data volume, copied with the SQLite backup API.
+
+**What it costs.** SQLite has one writer at a time. In WAL mode readers do not block it, but every write transaction queues behind the one running; the scanner writes in small batches, the job queue claims jobs with `BEGIN IMMEDIATE`, and a `busy_timeout` makes the others wait. This suits a personal server (few simultaneous writers), not a large multi-user one. Every module's SQL, the 27 migrations and all tests move. The plan is [Phase 10](../TASKS.md).
+
+**Replacements (checked in the PHP image: SQLite 3.46, FTS5, trigram tokenizer, JSON functions, `RETURNING`, upserts, `createFunction`).**
+
+| PostgreSQL | SQLite |
+|---|---|
+| `jsonb` | `TEXT` with `CHECK (json_valid(...))`, read with `json_extract` / `json_each` |
+| `timestamptz`, `now()` | `TEXT` in UTC (`strftime('%Y-%m-%dT%H:%M:%fZ','now')`) or integer epoch; one convention for all tables |
+| `generated always as identity` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
+| `CHECK` enumerations | unchanged |
+| `pg_trgm` (fuzzy name search) | FTS5 with `tokenize='trigram'` |
+| `unaccent`, `pms_fold` | FTS5 `unicode61 remove_diacritics 2`, plus a PHP function registered on each connection for folding in plain queries |
+| `FOR UPDATE SKIP LOCKED` | `BEGIN IMMEDIATE` and an atomic `UPDATE ... RETURNING` claim |
+| `pg_advisory_xact_lock` | `BEGIN IMMEDIATE` (one writer) or a lock row |
+| `DISTINCT ON`, `array_agg`, `string_agg` | window functions, `group_concat` |
+| `interval`, `date_trunc`, `extract(epoch ...)` | `strftime`, `unixepoch()` |
+| `pg_dump` backup | `VACUUM INTO` or the backup API, with the checksums of the current script |
+
+**Data on the live server.** A one-time tool reads the PostgreSQL database and writes the SQLite file (T10.8); it is the last thing that needs PostgreSQL.
 
 ## 7. Technical risks
 
