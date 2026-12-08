@@ -16,9 +16,8 @@ use Throwable;
  * Database job queue (ADR-02, ADR-18). All times come from the database clock.
  *
  * No statement uses RETURNING (PHP's SQLite3 extension runs it twice). A claim is a
- * transaction that selects and then updates; on SQLite a transaction begins immediate,
- * so only one claims at a time, on PostgreSQL the selected row is locked and skipped
- * by the others.
+ * transaction that selects and then updates; a transaction begins immediate, so only
+ * one claims at a time.
  *
  * A reserved job carries a random reservation token. Every later write by the
  * worker is conditional on it, so a worker whose job was recovered and given
@@ -132,7 +131,7 @@ final class JobQueue
         }
 
         return $this->atomic(function () use ($due, $list): ?Job {
-            $next = $this->row($due . $this->sql->claimLock(), [$list]);
+            $next = $this->row($due, [$list]);
 
             if ($next === null) {
                 return null;

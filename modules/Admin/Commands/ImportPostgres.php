@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Modules\Admin\Commands;
 
 use App\Database\Import\PostgresImporter;
-use App\Database\SqliteBaseline;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use Config\Database;
 use Throwable;
 
 /**
- * Copies the PostgreSQL database that is configured as the default connection into a new SQLite
+ * Copies the PostgreSQL database that `database.import.*` points to into a new SQLite
  * file (ADR-18, T10.8). PostgreSQL is only read; the file must not exist yet. Used once, then
  * removed together with PostgreSQL.
  */
@@ -40,13 +39,13 @@ class ImportPostgres extends BaseCommand
             return EXIT_ERROR;
         }
 
-        $source = Database::connect();
-
-        if (SqliteBaseline::isSqlite($source)) {
-            CLI::error(lang('Admin.import.notPostgres'));
+        if (config(Database::class)->import['database'] === '') {
+            CLI::error(lang('Admin.import.noSource'));
 
             return EXIT_ERROR;
         }
+
+        $source = Database::connect('import', false);
 
         try {
             $source->initialize();
@@ -66,7 +65,7 @@ class ImportPostgres extends BaseCommand
             return EXIT_ERROR;
         }
 
-        $target = Database::connect(['database' => $path] + config(Database::class)->sqlite, false);
+        $target = Database::connect(['database' => $path] + config(Database::class)->default, false);
 
         try {
             $report = (new PostgresImporter())->run($source, $target);

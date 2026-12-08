@@ -1,4 +1,4 @@
-# One image with everything: database, web server, worker, streamer and scheduler.
+# One image with everything: web server, worker, streamer and scheduler; the database is a SQLite file in the data volume.
 # Build it on the machine that runs it, from a checkout of this repository:
 #   docker compose -f compose.prod.yaml up -d --build
 # Procedure: docs/DEPLOYMENT.md, "Docker (installation)". The development stack is compose.yaml.
@@ -14,7 +14,7 @@ services:
         PHP_VERSION: ${PMS_PHP_VERSION:-8.4}
     init: true
     restart: unless-stopped
-    # Time to finish the job in hand and shut the database down cleanly.
+    # Time to finish the job in hand.
     stop_grace_period: 90s
     ports:
       # Local only: put a reverse proxy with HTTPS in front, or set PMS_BIND=0.0.0.0 on a trusted network.
@@ -23,14 +23,8 @@ services:
       # The address devices use, with the trailing slash. Sign-in needs HTTPS (or localhost).
       PMS_BASE_URL: ${PMS_BASE_URL:-http://localhost:${PMS_HTTP_PORT:-8080}/}
       PMS_TMDB_TOKEN: ${PMS_TMDB_TOKEN:-}
-      # Optional: an external database instead of the one inside (then also PMS_DB_PASSWORD).
-      PMS_DB_HOST: ${PMS_DB_HOST:-}
-      PMS_DB_PORT: ${PMS_DB_PORT:-}
-      PMS_DB_NAME: ${PMS_DB_NAME:-}
-      PMS_DB_USER: ${PMS_DB_USER:-}
-      PMS_DB_PASSWORD: ${PMS_DB_PASSWORD:-}
     volumes:
-      # Database, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
+      # The database file, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
       - data:/data
       # The media folder is mounted read-only: PMS never writes there.
       - ${PMS_MEDIA_PATH:?Set PMS_MEDIA_PATH in .env to the folder with your movies and shows}:/media/main:ro

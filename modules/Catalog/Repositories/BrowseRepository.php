@@ -130,7 +130,6 @@ class BrowseRepository
             return [];
         }
 
-        $this->tolerateTypos();
         [$where, $binds] = $this->where(new BrowseQuery([$kind], text: $key), $libraryIds);
         [$rank, $more]   = $this->relevance('t', $key);
 
@@ -153,7 +152,6 @@ class BrowseRepository
             return [];
         }
 
-        $this->tolerateTypos();
         $titles          = $this->table('titles');
         $files           = $this->table('title_files');
         [$match, $binds] = $this->matches('e', $key);
@@ -191,7 +189,6 @@ class BrowseRepository
         }
 
         if ($query->text !== '') {
-            $this->tolerateTypos();
             [$match, $more] = $this->matches('t', TitleKey::of($query->text));
             $where[]        = $match;
             array_push($binds, ...$more);
@@ -232,7 +229,7 @@ class BrowseRepository
         $up    = $query->reverse ? 'DESC' : 'ASC';
         $names = 't.sort_name, t.year, t.id';
 
-        if ($query->sort === BrowseSort::Ranked && Dialect::of($this->db)->isSqlite()) {
+        if ($query->sort === BrowseSort::Ranked) {
             $rows  = $binds = [];
 
             foreach ($query->ranks as $id => $time) {
@@ -244,17 +241,6 @@ class BrowseRepository
             $source = $rows === [] ? 'SELECT NULL AS id, NULL AS at WHERE 0' : implode(' UNION ALL ', $rows);
 
             return ["LEFT JOIN ({$source}) AS r ON r.id = t.id", "r.at {$down} NULLS LAST, {$names}", $binds];
-        }
-
-        if ($query->sort === BrowseSort::Ranked) {
-            $ids   = array_keys($query->ranks);
-            $times = '{' . implode(',', array_map(static fn (string $time): string => '"' . preg_replace('/[^0-9TZ:+. -]/', '', $time) . '"', $query->ranks)) . '}';
-
-            return [
-                'LEFT JOIN unnest(?::bigint[], ?::timestamptz[]) AS r (id, at) ON r.id = t.id',
-                "r.at {$down} NULLS LAST, {$names}",
-                [$this->numbers($ids), $times],
-            ];
         }
 
         return ['', match ($query->sort) {
@@ -352,22 +338,9 @@ class BrowseRepository
         ];
     }
 
-    private function tolerateTypos(): void
-    {
-        Dialect::of($this->db)->typoThreshold($this->db, self::SIMILARITY);
-    }
-
     private function escaped(string $text): string
     {
         return addcslashes($text, '\\%_');
-    }
-
-    /**
-     * @param list<int> $ids
-     */
-    private function numbers(array $ids): string
-    {
-        return '{' . implode(',', array_map('intval', $ids)) . '}';
     }
 
     private function table(string $name): string

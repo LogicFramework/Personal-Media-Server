@@ -8,8 +8,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use SQLite3;
 
 /**
- * Safety rules of deploy/backup/pms-backup.sh. The PostgreSQL tools are stand-ins here (the real
- * dump and restore are rehearsed by hand, docs/DEPLOYMENT.md, "Backups"); SQLite is real.
+ * Safety rules of deploy/backup/pms-backup.sh, run against a real SQLite file.
  *
  * @internal
  */
@@ -18,6 +17,8 @@ final class BackupScriptTest extends CIUnitTestCase
     private const SECRET = 'Sup3r-Secret-Value';
 
     private string $base = '';
+
+    private string $database = '';
 
     protected function setUp(): void
     {
@@ -29,22 +30,13 @@ final class BackupScriptTest extends CIUnitTestCase
 
         $this->base = sys_get_temp_dir() . '/pms-backup-' . bin2hex(random_bytes(6));
 
-        foreach (['app/writable/uploads', 'media/Movies', 'backups', 'bin'] as $directory) {
+        foreach (['app/writable/uploads', 'media/Movies', 'backups'] as $directory) {
             mkdir("{$this->base}/{$directory}", 0700, true);
         }
 
-        file_put_contents("{$this->base}/app/.env", implode("\n", [
-            "database.default.database = 'pms'",
-            'database.default.password = "' . self::SECRET . '"',
-            "pms.mediaRoots = main:{$this->base}/media",
-            'encryption.key = ' . self::SECRET,
-        ]) . "\n");
+        $this->database = $this->sqlite();
         file_put_contents("{$this->base}/app/writable/uploads/avatar.webp", 'avatar');
         file_put_contents("{$this->base}/media/Movies/film.mkv", 'film');
-
-        $this->stub('pg_dump', 'for a in "$@"; do case "$a" in --file=*) echo dump > "${a#--file=}";; esac; done');
-        $this->stub('pg_restore', 'exit 0');
-        $this->stub('psql', 'echo 18');
     }
 
     protected function tearDown(): void
@@ -66,7 +58,7 @@ final class BackupScriptTest extends CIUnitTestCase
         $backup = $this->backups()[0];
         $this->assertSame(0700, fileperms($backup) & 0777);
 
-        foreach (['database.dump', 'uploads.tar.gz', 'config.tar.gz', 'manifest.txt', 'SHA256SUMS'] as $file) {
+        foreach (['database.sqlite', 'uploads.tar.gz', 'config.tar.gz', 'manifest.txt', 'SHA256SUMS'] as $file) {
             $this->assertSame(0600, fileperms("{$backup}/{$file}") & 0777, $file);
         }
 
@@ -113,11 +105,9 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertSame([], $this->backups());
     }
 
-    public function testAFailedDumpLeavesNothingBehind(): void
+    public function testAFailedCopyLeavesNothingBehind(): void
     {
-        $this->stub('pg_dump', 'exit 1');
-
-        [$status, $output] = $this->script(['backup']);
+        [$status, $output] = $this->script(['backup'], ['PMS_PHP_BIN' => '/bin/false']);
 
         $this->assertNotSame(0, $status);
         $this->assertStringNotContainsString(self::SECRET, $output);
@@ -158,9 +148,9 @@ final class BackupScriptTest extends CIUnitTestCase
         [$status, $output] = $this->script(['restore', $backup, '--yes']);
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('refusing to write inside the media root', $output);
-        $this->assertSame(['.', '..', 'uploads'], scandir("{$this->base}/media/writable"));
+        $this->assertSame(['.', '..', 'pms.db', 'uploads'], scandir("{$this->base}/media/writable"));
 
-        file_put_contents("{$backup}/database.dump", 'x', FILE_APPEND);
+        file_put_contents("{$backup}/database.sqlite", 'x', FILE_APPEND);
         [$status, $output] = $this->script(['restore', $backup, '--yes']);
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('checksum mismatch', $output);
@@ -168,7 +158,7 @@ final class BackupScriptTest extends CIUnitTestCase
 
     public function testSqliteBackupIsAConsistentCopyWithoutSessions(): void
     {
-        $database = $this->sqlite();
+        $database = $this->database;
         // A second connection keeps writing into the log while the backup runs.
         $writer = new SQLite3($database);
         $writer->exec("INSERT INTO titles (name) VALUES ('Late')");
@@ -178,7 +168,6 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertSame(0, $status, $output);
         $backup = $this->backups()[0];
         $this->assertFileExists("{$backup}/database.sqlite");
-        $this->assertFileDoesNotExist("{$backup}/database.dump");
         $this->assertSame(0600, fileperms("{$backup}/database.sqlite") & 0777);
         $this->assertStringContainsString('sqlite=', (string) file_get_contents("{$backup}/manifest.txt"));
         $this->assertStringContainsString('migration=App 2026-01-01-000000', (string) file_get_contents("{$backup}/manifest.txt"));
@@ -195,7 +184,7 @@ final class BackupScriptTest extends CIUnitTestCase
 
     public function testSqliteRestoreReplacesTheFileAndKeepsTheOldOne(): void
     {
-        $database = $this->sqlite();
+        $database = $this->database;
         $this->assertSame(0, $this->script(['backup'], $this->sqliteEnvironment($database))[0]);
         $backup = $this->backups()[0];
 
@@ -224,7 +213,7 @@ final class BackupScriptTest extends CIUnitTestCase
 
     public function testSqliteRestoreIntoAMissingFileAndRefusesAStrayLog(): void
     {
-        $database = $this->sqlite();
+        $database = $this->database;
         $this->assertSame(0, $this->script(['backup'], $this->sqliteEnvironment($database))[0]);
         $backup = $this->backups()[0];
         foreach (glob("{$database}*") as $file) {
@@ -243,7 +232,7 @@ final class BackupScriptTest extends CIUnitTestCase
 
     public function testSqliteRestoreRefusesADamagedCopyAndAWriterInTheWay(): void
     {
-        $database = $this->sqlite();
+        $database = $this->database;
         $this->assertSame(0, $this->script(['backup'], $this->sqliteEnvironment($database))[0]);
         $backup = $this->backups()[0];
 
@@ -260,6 +249,19 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('checksum mismatch', $output);
         $this->assertSame(1, (new SQLite3($database))->querySingle('SELECT count(*) FROM titles') - 0);
+    }
+
+    public function testADatabaseThatIsNotSqliteIsRefused(): void
+    {
+        file_put_contents("{$this->base}/app/.env", "database.default.DBDriver = Postgre
+pms.mediaRoots = main:{$this->base}/media
+");
+
+        [$status, $output] = $this->script(['backup']);
+
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('only SQLite is supported', $output);
+        $this->assertSame([], $this->backups());
     }
 
     /** A database in WAL mode with one title, a session and a playback grant. */
@@ -281,6 +283,7 @@ final class BackupScriptTest extends CIUnitTestCase
         file_put_contents("{$this->base}/app/.env", implode("\n", [
             "database.default.DBDriver = 'App\\Database\\Sqlite'",
             "database.default.database = '{$path}'",
+            'database.default.password = "' . self::SECRET . '"',
             "pms.mediaRoots = main:{$this->base}/media",
             'encryption.key = ' . self::SECRET,
         ]) . "\n");
@@ -307,7 +310,8 @@ final class BackupScriptTest extends CIUnitTestCase
             'PATH'            => '/usr/local/bin:/usr/bin:/bin',
             'PMS_APP_ROOT'    => "{$this->base}/app",
             'PMS_BACKUP_PATH' => "{$this->base}/backups",
-            'PMS_PG_BIN'      => "{$this->base}/bin",
+            'PMS_PHP_BIN'     => PHP_BINARY,
+            'PMS_SQLITE_PATH' => $this->database,
         ]);
     }
 
@@ -331,12 +335,6 @@ final class BackupScriptTest extends CIUnitTestCase
     private function backups(): array
     {
         return glob("{$this->base}/backups/pms-*");
-    }
-
-    private function stub(string $name, string $body): void
-    {
-        file_put_contents("{$this->base}/bin/{$name}", "#!/bin/sh\n{$body}\n");
-        chmod("{$this->base}/bin/{$name}", 0700);
     }
 
     private function remove(string $path): void

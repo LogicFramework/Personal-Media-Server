@@ -45,7 +45,7 @@ Findings that existed when the checks were introduced are listed per file in `ph
 - PSR-12, `declare(strict_types=1)`, typed properties and returns. Thin controllers, logic in services.
 - Vanilla JavaScript ES modules, Bootstrap 5, no build step, no CDNs (the Google Cast SDK is the only remote script).
 - English code and documentation; all UI text goes through `lang()`.
-- Tests are required for behavior changes, and in particular for authorization, PIN, scanning safety, recognition mapping, playback decisions and progress rules. Database tests run on PostgreSQL.
+- Tests are required for behavior changes, and in particular for authorization, PIN, scanning safety, recognition mapping, playback decisions and progress rules. Database tests run on SQLite.
 - Work from [Tasks](TASKS.md). Update the affected document and add a `CHANGELOG.md` entry.
 
 ## Pull requests

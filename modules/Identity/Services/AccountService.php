@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
-use App\Database\Locks;
 use AppDatabaseocks;
 use Closure;
 use CodeIgniter\Shield\Entities\User;
@@ -212,7 +211,6 @@ class AccountService
         $db->transException(true)->transStart();
 
         try {
-            Locks::exclusive($db, 'pms:account-roles');
             $actor = $this->get($actorId);
 
             if ($actor->isBanned() || ! $actor->inGroup(self::ROLE_ADMIN)) {

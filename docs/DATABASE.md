@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL 18 (proposed). Schema changes only through CodeIgniter migrations, kept in the owning module.
+SQLite (ADR-18; PostgreSQL until T10.9). Schema changes only through CodeIgniter migrations, kept in the owning module. The definitions in this document are written in the PostgreSQL notation the schema was designed in; the table below maps them to what SQLite stores.
 
 ## Conventions
 
@@ -9,11 +9,11 @@ PostgreSQL 18 (proposed). Schema changes only through CodeIgniter migrations, ke
 - Durations and positions in integer milliseconds; sizes in bytes (`bigint`).
 - Enumerations as `text` with `CHECK` constraints.
 - Foreign keys always declared, with explicit `ON DELETE` behavior.
-- Extensions: `pg_trgm`, `unaccent` (the migration user needs permission to create them).
+- No extensions: folding and typo search are SQLite functions registered by the driver (`pms_fold`, `pms_word_similar`).
 
 ### SQLite schema (ADR-18)
 
-The target database is SQLite. Every module keeps its tables in `modules/<Module>/Database/Sqlite/schema.sql`, the final state of its migrations, and installs them with `App\Database\SqliteBaseline`. The mapping from the PostgreSQL definitions used in this document:
+Every module keeps its tables in `modules/<Module>/Database/Sqlite/schema.sql`, the final state of its migrations, and installs them with `App\Database\SqliteBaseline`. The mapping from the PostgreSQL definitions used in this document:
 
 | PostgreSQL | SQLite |
 |---|---|

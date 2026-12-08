@@ -24,7 +24,7 @@ final class DatabaseHostLedger extends Repository implements HostLedger
         $this->execute(
             'INSERT INTO ' . $this->table('source_hosts') . ' (host, last_request_at, day, day_requests) VALUES (?, ?, ?, 1)
              ON CONFLICT (host) DO UPDATE SET
-                 last_request_at = CASE WHEN ?::boolean THEN EXCLUDED.last_request_at ELSE ' . $this->table('source_hosts') . '.last_request_at END,
+                 last_request_at = CASE WHEN ? THEN EXCLUDED.last_request_at ELSE ' . $this->table('source_hosts') . '.last_request_at END,
                  day_requests = CASE WHEN ' . $this->table('source_hosts') . '.day = EXCLUDED.day THEN ' . $this->table('source_hosts') . '.day_requests + 1 ELSE 1 END,
                  day = EXCLUDED.day',
             [$host, $paced ? $now : 0, $day, $paced],
@@ -47,7 +47,7 @@ final class DatabaseHostLedger extends Repository implements HostLedger
     {
         $this->execute(
             'INSERT INTO ' . $this->table('source_hosts') . ' (host, not_before) VALUES (?, ?)
-             ON CONFLICT (host) DO UPDATE SET not_before = GREATEST(' . $this->table('source_hosts') . '.not_before, EXCLUDED.not_before)',
+             ON CONFLICT (host) DO UPDATE SET not_before = max(' . $this->table('source_hosts') . '.not_before, EXCLUDED.not_before)',
             [$host, $time],
         );
     }

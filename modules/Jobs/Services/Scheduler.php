@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Jobs\Services;
 
 use App\Database\Dialect;
-use App\Database\Locks;
 use CodeIgniter\Database\BaseConnection;
 use InvalidArgumentException;
 use Modules\Jobs\Config\Jobs;
@@ -38,9 +37,7 @@ final class Scheduler
 
         $this->db->transException(true)->transStart();
 
-        // Two schedulers started together must not both enqueue an entry.
-        Locks::exclusive($this->db, $this->db->prefixTable('jobs') . ':scheduler');
-
+        // Two schedulers started together must not both enqueue an entry: the transaction is exclusive.
         $enqueued = [];
 
         foreach ($this->config->schedule as $name => $entry) {

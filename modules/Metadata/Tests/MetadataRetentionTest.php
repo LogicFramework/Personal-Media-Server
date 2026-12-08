@@ -96,7 +96,7 @@ final class MetadataRetentionTest extends CatalogTestCase
 
         foreach (['titles' => 'metadata_fetched_at', 'images' => 'fetched_at', 'title_matches' => 'fetched_at', 'genres' => 'fetched_at', 'people' => 'fetched_at'] as $table => $column) {
             $old = $this->db->query(
-                'SELECT count(*) AS n FROM ' . $this->db->prefixTable($table) . " WHERE {$column} < now() - interval '1 day'",
+                'SELECT count(*) AS n FROM ' . $this->db->prefixTable($table) . " WHERE {$column} < datetime('now', '-1 days')",
             )->getRowArray();
             $this->assertSame(0, (int) $old['n'], $table);
         }
@@ -216,7 +216,7 @@ final class MetadataRetentionTest extends CatalogTestCase
         ];
 
         foreach ($columns as $table => $names) {
-            $set = implode(', ', array_map(static fn (string $c): string => "{$c} = {$c} - make_interval(days => {$days})", $names));
+            $set = implode(', ', array_map(static fn (string $c): string => "{$c} = datetime({$c}, '-{$days} days')", $names));
             $this->db->query('UPDATE ' . $this->db->prefixTable($table) . " SET {$set}");
         }
 

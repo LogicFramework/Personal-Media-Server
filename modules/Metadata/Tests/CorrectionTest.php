@@ -347,8 +347,8 @@ final class CorrectionTest extends IdentityTestCase
     private function refresh(): void
     {
         $table = $this->db->prefixTable('titles');
-        $this->db->query("UPDATE {$table} SET metadata_fetched_at = metadata_fetched_at - interval '160 days',
-                          metadata_attempted_at = metadata_attempted_at - interval '160 days'");
+        $this->db->query("UPDATE {$table} SET metadata_fetched_at = datetime(metadata_fetched_at, '-160 days'),
+                          metadata_attempted_at = datetime(metadata_attempted_at, '-160 days')");
         service('jobQueue')->push(ScheduleMetadataJob::TYPE);
         $this->work();
     }

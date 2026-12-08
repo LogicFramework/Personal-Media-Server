@@ -117,7 +117,7 @@ final class CollectionSyncTest extends CatalogTestCase
         $this->assertCount($asked, $this->tmdb->api->paths);
 
         $this->tmdb->api->routes['collection/' . self::GODFATHER] = ['id' => self::GODFATHER, 'name' => 'The Godfather Collection', 'overview' => 'Described now.'];
-        $this->db->query('UPDATE ' . $this->db->prefixTable('collections') . " SET details_attempted_at = now() - interval '2 days'");
+        $this->db->query('UPDATE ' . $this->db->prefixTable('collections') . " SET details_attempted_at = datetime('now', '-2 days')");
         $this->lookUp();
 
         $this->assertSame('Described now.', $this->db->table('collections')->get()->getRowArray()['overview']);
@@ -127,7 +127,7 @@ final class CollectionSyncTest extends CatalogTestCase
     {
         $this->godfather();
         // As the migration leaves a movie that was matched earlier.
-        $this->db->query('UPDATE ' . $this->db->prefixTable('titles') . " SET collection_id = NULL, collection_checked = false, metadata_attempted_at = now() - interval '2 days'");
+        $this->db->query('UPDATE ' . $this->db->prefixTable('titles') . " SET collection_id = NULL, collection_checked = false, metadata_attempted_at = datetime('now', '-2 days')");
         $this->db->query('DELETE FROM ' . $this->db->prefixTable('collections'));
         $asked = count(array_keys($this->tmdb->api->paths, 'movie/238', true));
 
@@ -189,9 +189,9 @@ final class CollectionSyncTest extends CatalogTestCase
         $this->tmdb->api->down      = true;
         $this->tmdb->pictures->down = true;
 
-        $this->db->query('UPDATE ' . $this->db->prefixTable('titles') . " SET metadata_fetched_at = metadata_fetched_at - interval '181 days', metadata_attempted_at = NULL");
-        $this->db->query('UPDATE ' . $this->db->prefixTable('collections') . " SET fetched_at = fetched_at - interval '181 days'");
-        $this->db->query('UPDATE ' . $this->db->prefixTable('images') . " SET fetched_at = fetched_at - interval '181 days', attempted_at = NULL");
+        $this->db->query('UPDATE ' . $this->db->prefixTable('titles') . " SET metadata_fetched_at = datetime(metadata_fetched_at, '-181 days'), metadata_attempted_at = NULL");
+        $this->db->query('UPDATE ' . $this->db->prefixTable('collections') . " SET fetched_at = datetime(fetched_at, '-181 days')");
+        $this->db->query('UPDATE ' . $this->db->prefixTable('images') . " SET fetched_at = datetime(fetched_at, '-181 days'), attempted_at = NULL");
         $this->db->query('UPDATE ' . $this->db->prefixTable('jobs') . " SET available_at = now() WHERE status = 'queued'");
 
         $this->schedule();

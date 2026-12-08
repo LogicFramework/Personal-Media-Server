@@ -13,23 +13,12 @@ services:
       CI_ENVIRONMENT: ${CI_ENVIRONMENT:-development}
       # Underscores, not dots: the shell entrypoint drops variables with dots in their names.
       app_baseURL: http://localhost:${PMS_HTTP_PORT:-8080}/
-      database_default_hostname: db
-      database_default_database: pms
-      database_default_username: pms
-      database_default_password: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env}
-      database_default_DBDriver: Postgre
-      database_default_port: 5432
-      # Separate database for the automated tests, which wipe it: a SQLite file (ADR-18). To run
-      # them on PostgreSQL (until T10.9), override database_tests_DBDriver=Postgre and
-      # database_tests_database=pms_test; host, user and password are below.
-      database_tests_DBDriver: App\Database\Sqlite
-      database_tests_database: ${PMS_TEST_DB:-/var/www/pms/writable/pms-test.db}
-      database_tests_DBPrefix: ""
-      database_tests_hostname: db
-      database_tests_username: pms
-      database_tests_password: ${PMS_DB_PASSWORD}
-      database_tests_port: 5432
-      database_tests_charset: utf8
+      # The database is one SQLite file, writable/pms.db in the shared `writable` volume (ADR-18);
+      # the tests use writable/pms-test.db. Only the PostgreSQL import rehearsal (profile
+      # `postgres`) and its test need a server.
+      database_import_hostname: db
+      database_import_username: pms
+      database_import_password: ${PMS_DB_PASSWORD:-pms}
       pms_mediaRoots: main:/media/main
       pms_cachePath: /var/cache/pms
       pms_uiPreview: ${PMS_UI_PREVIEW:-true}
@@ -39,9 +28,6 @@ services:
       - writable:/var/www/pms/writable
       - cache:/var/cache/pms
       - ${PMS_MEDIA_PATH:-media}:/media/main:ro
-    depends_on:
-      db:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
       interval: 5s
@@ -121,15 +107,17 @@ services:
       php:
         condition: service_healthy
 
+  # Only to rehearse the import of a PostgreSQL database (docs/DEPLOYMENT.md, "Moving from
+  # PostgreSQL") and to run its test: docker compose --profile postgres up -d --wait db
   db:
     image: postgres:18
+    profiles: [postgres]
     environment:
       POSTGRES_DB: pms
       POSTGRES_USER: pms
-      POSTGRES_PASSWORD: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${PMS_DB_PASSWORD:-pms}
     volumes:
       - db:/var/lib/postgresql
-      - ./docker/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "pms", "-d", "pms"]
       interval: 5s

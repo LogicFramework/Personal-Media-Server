@@ -34,7 +34,7 @@ final class PostgresImporterTest extends CIUnitTestCase
     {
         parent::setUp();
 
-        $host = (string) getenv('database_tests_hostname');
+        $host = (string) getenv('database_import_hostname');
 
         if ($host === '' || ! extension_loaded('pgsql')) {
             $this->markTestSkipped('No PostgreSQL server is configured for the tests.');
@@ -43,11 +43,11 @@ final class PostgresImporterTest extends CIUnitTestCase
         $this->settings = [
             'DSN'      => '',
             'hostname' => $host,
-            'username' => (string) getenv('database_tests_username'),
-            'password' => (string) getenv('database_tests_password'),
+            'username' => (string) getenv('database_import_username'),
+            'password' => (string) getenv('database_import_password'),
             'DBDriver' => 'Postgre',
             'DBPrefix' => '',
-            'port'     => (int) (getenv('database_tests_port') ?: 5432),
+            'port'     => (int) (getenv('database_import_port') ?: 5432),
             'charset'  => 'utf8',
             'DBDebug'  => true,
         ];
@@ -62,15 +62,9 @@ final class PostgresImporterTest extends CIUnitTestCase
         $this->admin->query('DROP DATABASE IF EXISTS ' . self::DATABASE);
         $this->admin->query('CREATE DATABASE ' . self::DATABASE);
         $this->file = sys_get_temp_dir() . '/pms-import-' . bin2hex(random_bytes(6)) . '.db';
-        $this->spark('migrate', [
-            'database_default_DBDriver' => 'Postgre',
-            'database_default_database' => self::DATABASE,
-            'database_default_hostname' => $this->settings['hostname'],
-            'database_default_username' => $this->settings['username'],
-            'database_default_password' => $this->settings['password'],
-            'database_default_port'     => (string) $this->settings['port'],
-        ]);
         $this->postgres = Database::connect($this->settings + ['database' => self::DATABASE], false);
+        // The schema of the live PostgreSQL database as of T10.9: its migrations no longer exist.
+        $this->postgres->simpleQuery((string) file_get_contents(ROOTPATH . 'tests/_support/postgres-schema.sql'));
         $this->postgres->query("SET TIME ZONE 'Europe/Bucharest'");
     }
 
@@ -156,7 +150,7 @@ final class PostgresImporterTest extends CIUnitTestCase
             'database_default_database' => $this->file,
         ]);
 
-        return Database::connect(['database' => $this->file] + config(Database::class)->sqlite, false);
+        return Database::connect(['database' => $this->file] + config(Database::class)->default, false);
     }
 
     private function normalize(string $json): string

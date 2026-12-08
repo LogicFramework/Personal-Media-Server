@@ -30,13 +30,9 @@ if ($mode === 'reserve') {
 
     echo "ready\n";
     // Waits until the test releases the barrier, so that all processes start together.
-    // PostgreSQL: an advisory lock key; SQLite: the path of a file that appears.
-    if (str_contains($db->DBDriver, 'Sqlite')) {
-        while (! is_file($argv[2])) {
-            usleep(5000);
-        }
-    } else {
-        $db->query('SELECT pg_advisory_lock_shared(?)', [(int) $argv[2]]);
+    // The path of a file that appears.
+    while (! is_file($argv[2])) {
+        usleep(5000);
     }
 
     while (($job = $queue->reserve(['default'])) !== null) {

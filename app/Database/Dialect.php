@@ -8,23 +8,14 @@ use CodeIgniter\Database\BaseConnection;
 use InvalidArgumentException;
 
 /**
- * The few SQL fragments that differ between SQLite (the target, ADR-18) and PostgreSQL
- * (kept until T10.9). Times are UTC text on SQLite, `YYYY-MM-DD HH:MM:SS`.
+ * The SQL fragments of the SQLite database (ADR-18) that are easier to read by name than to
+ * repeat: the clock, intervals, folding, typo search. Times are UTC text, `YYYY-MM-DD HH:MM:SS`.
  */
 final class Dialect
 {
-    public function __construct(private readonly bool $sqlite)
-    {
-    }
-
     public static function of(BaseConnection $db): self
     {
-        return new self(SqliteBaseline::isSqlite($db));
-    }
-
-    public function isSqlite(): bool
-    {
-        return $this->sqlite;
+        return new self();
     }
 
     /**
@@ -32,26 +23,24 @@ final class Dialect
      */
     public function fold(string $expression): string
     {
-        return $this->sqlite ? "pms_fold({$expression})" : "public.pms_fold({$expression})";
+        return "pms_fold({$expression})";
     }
 
     /**
-     * `$left LIKE $right`, with a backslash as the escape character on both databases.
+     * `$left LIKE $right`, with a backslash as the escape character.
      */
     public function like(string $left, string $right): string
     {
-        return $this->sqlite ? "{$left} LIKE {$right} ESCAPE '\'" : "{$left} LIKE {$right}";
+        return "{$left} LIKE {$right} ESCAPE '\\'";
     }
 
     /**
      * True when the text of `$needle` (folded here) is close to a stretch of `$haystack`
-     * (already folded): pg_trgm's `<%` with the threshold, or its PHP twin.
+     * (already folded): the PHP twin of pg_trgm's `<%` with the threshold.
      */
     public function typo(string $needle, string $haystack, string $threshold): string
     {
-        return $this->sqlite
-            ? "pms_word_similar({$this->fold($needle)}, {$haystack}, {$threshold}) = 1"
-            : "{$this->fold($needle)} OPERATOR(public.<%) {$haystack}";
+        return "pms_word_similar({$this->fold($needle)}, {$haystack}, {$threshold}) = 1";
     }
 
     /**
@@ -59,7 +48,7 @@ final class Dialect
      */
     public function closeness(string $needle, string $haystack): string
     {
-        return $this->sqlite ? "pms_word_similarity({$needle}, {$haystack})" : "public.word_similarity({$needle}, {$haystack})";
+        return "pms_word_similarity({$needle}, {$haystack})";
     }
 
     /**
@@ -72,7 +61,7 @@ final class Dialect
         $list = implode(', ', $expressions);
 
         // SQLite's max() with two or more arguments is the scalar one.
-        return $this->sqlite ? (count($expressions) === 1 ? $list : "max({$list})") : "GREATEST({$list})";
+        return count($expressions) === 1 ? $list : "max({$list})";
     }
 
     /**
@@ -80,19 +69,7 @@ final class Dialect
      */
     public function startOf(string $unit): string
     {
-        return $this->sqlite
-            ? "datetime('now', 'start of {$unit}')"
-            : "date_trunc('{$unit}', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
-    }
-
-    /**
-     * Sets the typo threshold of the session where the database has one (pg_trgm).
-     */
-    public function typoThreshold(BaseConnection $db, string $threshold): void
-    {
-        if (! $this->sqlite) {
-            $db->query("SELECT set_config('pg_trgm.word_similarity_threshold', ?, false)", [$threshold]);
-        }
+        return "datetime('now', 'start of {$unit}')";
     }
 
     /**
@@ -100,7 +77,7 @@ final class Dialect
      */
     public function now(): string
     {
-        return $this->sqlite ? "strftime('%Y-%m-%d %H:%M:%S', 'now')" : 'now()';
+        return "strftime('%Y-%m-%d %H:%M:%S', 'now')";
     }
 
     /**
@@ -108,22 +85,19 @@ final class Dialect
      */
     public function nowPlusSeconds(): string
     {
-        return $this->sqlite ? "datetime('now', '+' || ? || ' seconds')" : 'now() + make_interval(secs => ?)';
+        return "datetime('now', '+' || ? || ' seconds')";
     }
 
     /**
-     * The clock minus a bound number of $unit (seconds, minutes or days).
+     * The clock minus a bound number of $unit (seconds, minutes, hours or days).
      */
     public function nowMinus(string $unit): string
     {
-        $pg = match ($unit) {
-            'seconds' => 'secs',
-            'minutes' => 'mins',
-            'days'    => 'days',
-            default   => throw new InvalidArgumentException('Unknown time unit.'),
-        };
+        if (! in_array($unit, ['seconds', 'minutes', 'hours', 'days'], true)) {
+            throw new InvalidArgumentException('Unknown time unit.');
+        }
 
-        return $this->sqlite ? "datetime('now', '-' || ? || ' {$unit}')" : "now() - make_interval({$pg} => ?)";
+        return "datetime('now', '-' || ? || ' {$unit}')";
     }
 
     /**
@@ -131,7 +105,7 @@ final class Dialect
      */
     public function nowMinusMinutesOf(string $column): string
     {
-        return $this->sqlite ? "datetime('now', '-' || {$column} || ' minutes')" : "now() - make_interval(mins => {$column})";
+        return "datetime('now', '-' || {$column} || ' minutes')";
     }
 
     /**
@@ -140,9 +114,7 @@ final class Dialect
      */
     public function withinMinutes(string $column): string
     {
-        return $this->sqlite
-            ? "strftime('%Y-%m-%d %H:%M', {$column}) > strftime('%Y-%m-%d %H:%M', 'now', '-' || ? || ' minutes')"
-            : "date_trunc('minute', {$column}) > date_trunc('minute', now()) - make_interval(mins => ?)";
+        return "strftime('%Y-%m-%d %H:%M', {$column}) > strftime('%Y-%m-%d %H:%M', 'now', '-' || ? || ' minutes')";
     }
 
     /**
@@ -150,7 +122,7 @@ final class Dialect
      */
     public function yearOf(string $column): string
     {
-        return $this->sqlite ? "CAST(strftime('%Y', {$column}) AS INTEGER)" : "EXTRACT(YEAR FROM {$column})::int";
+        return "CAST(strftime('%Y', {$column}) AS INTEGER)";
     }
 
     /**
@@ -158,26 +130,6 @@ final class Dialect
      */
     public function epoch(string $column): string
     {
-        return $this->sqlite
-            ? "CAST(strftime('%s', {$column}) AS INTEGER)"
-            : "floor(extract(epoch FROM {$column}))::bigint";
-    }
-
-    /**
-     * Appended to a SELECT of rows that are changed next, inside a transaction. SQLite has no
-     * row locks: its transactions begin immediate, so the rows cannot change in between.
-     */
-    public function rowLock(): string
-    {
-        return $this->sqlite ? '' : ' FOR UPDATE';
-    }
-
-    /**
-     * Appended to a SELECT whose rows a worker is about to claim. SQLite has one writer at a
-     * time (transactions begin immediate), PostgreSQL needs row locks that skip taken rows.
-     */
-    public function claimLock(): string
-    {
-        return $this->sqlite ? '' : ' FOR UPDATE SKIP LOCKED';
+        return "CAST(strftime('%s', {$column}) AS INTEGER)";
     }
 }

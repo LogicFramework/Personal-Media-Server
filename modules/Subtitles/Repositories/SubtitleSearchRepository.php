@@ -11,13 +11,19 @@ use Modules\Library\Repositories\Repository;
  */
 class SubtitleSearchRepository extends Repository
 {
+    /** Whole seconds since the time in a column. */
+    private function ago(string $column): string
+    {
+        return "CAST(strftime('%s', 'now') AS INTEGER) - CAST(strftime('%s', {$column}) AS INTEGER)";
+    }
+
     /**
      * @return array<string, mixed>|null
      */
     public function search(int $fileId, string $provider, string $language): ?array
     {
         return $this->row(
-            'SELECT *, extract(epoch FROM now() - requested_at)::int AS requested_ago, extract(epoch FROM now() - fetched_at)::int AS fetched_ago FROM '
+            'SELECT *, ' . $this->ago('requested_at') . ' AS requested_ago, ' . $this->ago('fetched_at') . ' AS fetched_ago FROM '
             . $this->table('subtitle_searches') . ' WHERE media_file_id = ? AND provider = ? AND language = ?',
             [$fileId, $provider, $language],
         );
@@ -40,7 +46,7 @@ class SubtitleSearchRepository extends Repository
     {
         $this->execute(
             'INSERT INTO ' . $this->table('subtitle_searches') . " (media_file_id, provider, language, query, status)
-             VALUES (?, ?, ?, ?::jsonb, 'pending')
+             VALUES (?, ?, ?, ?, 'pending')
              ON CONFLICT (media_file_id, provider, language) DO UPDATE
              SET query = EXCLUDED.query, status = 'pending', error_code = NULL, results = '[]', requested_at = now(), fetched_at = NULL",
             [$fileId, $provider, $language, json_encode($query, JSON_THROW_ON_ERROR)],
@@ -59,7 +65,7 @@ class SubtitleSearchRepository extends Repository
     public function completeSearch(int $id, array $results): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('subtitle_searches') . " SET status = 'ready', error_code = NULL, results = ?::jsonb, fetched_at = now() WHERE id = ?",
+            'UPDATE ' . $this->table('subtitle_searches') . " SET status = 'ready', error_code = NULL, results = ?, fetched_at = now() WHERE id = ?",
             [json_encode($results, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE), $id],
         );
     }
@@ -80,7 +86,7 @@ class SubtitleSearchRepository extends Repository
     public function searchesSince(int $seconds): int
     {
         return (int) $this->row(
-            'SELECT count(*) AS n FROM ' . $this->table('subtitle_searches') . ' WHERE requested_at > now() - make_interval(secs => ?)',
+            'SELECT count(*) AS n FROM ' . $this->table('subtitle_searches') . ' WHERE requested_at > seconds_ago(?)',
             [$seconds],
         )['n'];
     }
@@ -88,7 +94,7 @@ class SubtitleSearchRepository extends Repository
     public function downloadsSince(int $seconds): int
     {
         return (int) $this->row(
-            'SELECT count(*) AS n FROM ' . $this->table('subtitle_downloads') . ' WHERE created_at > now() - make_interval(secs => ?)',
+            'SELECT count(*) AS n FROM ' . $this->table('subtitle_downloads') . ' WHERE created_at > seconds_ago(?)',
             [$seconds],
         )['n'];
     }
@@ -100,7 +106,7 @@ class SubtitleSearchRepository extends Repository
     {
         $row = $this->row(
             'INSERT INTO ' . $this->table('subtitle_downloads') . " (media_file_id, profile_id, provider, candidate_id, language, candidate, status)
-             VALUES (?, ?, ?, ?, ?, ?::jsonb, 'queued') RETURNING id",
+             VALUES (?, ?, ?, ?, ?, ?, 'queued') RETURNING id",
             [$fileId, $profileId, $provider, $candidateId, $language, json_encode($candidate, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)],
         );
 
@@ -163,7 +169,7 @@ class SubtitleSearchRepository extends Repository
     {
         $this->execute(
             'INSERT INTO ' . $this->table('subtitles') . " (media_file_id, source, relative_path, format, is_text, language, is_sdh)
-             VALUES (?, 'downloaded', ?, ?, true, ?, ?::boolean)
+             VALUES (?, 'downloaded', ?, ?, true, ?, ?)
              ON CONFLICT (media_file_id, relative_path) WHERE source = 'downloaded' DO UPDATE
              SET language = EXCLUDED.language, is_sdh = EXCLUDED.is_sdh, updated_at = now()",
             [$fileId, $relativePath, $format, $language, $sdh],

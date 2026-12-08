@@ -14,27 +14,11 @@ class CreateSessions extends Migration
 {
     public function up(): void
     {
-        if (SqliteBaseline::up($this->db, 'Identity', true)) {
-            return;
-        }
-
-        $this->forge->addField([
-            'id' => ['type' => 'VARCHAR', 'constraint' => 128, 'null' => false],
-            'ip_address inet NOT NULL',
-            'timestamp timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL',
-            "data bytea DEFAULT '' NOT NULL",
-        ]);
-        $this->forge->addKey('id', true);
-        $this->forge->addKey('timestamp');
-        $this->forge->createTable('ci_sessions');
+        SqliteBaseline::up($this->db, 'Identity', true);
     }
 
     public function down(): void
     {
-        if (SqliteBaseline::down($this->db, 'Identity', true)) {
-            return;
-        }
-
-        $this->forge->dropTable('ci_sessions');
+        SqliteBaseline::down($this->db, 'Identity', true);
     }
 }

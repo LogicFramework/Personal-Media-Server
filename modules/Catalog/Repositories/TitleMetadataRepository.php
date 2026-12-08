@@ -38,21 +38,21 @@ class TitleMetadataRepository
 
         if ($staleAfterDays !== null) {
             $stale = "OR (t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL
-                          AND t.metadata_fetched_at < now() - make_interval(days => ?)
-                          AND t.metadata_attempted_at < now() - make_interval(hours => ?))";
+                          AND t.metadata_fetched_at < days_ago(?)
+                          AND t.metadata_attempted_at < hours_ago(?))";
             array_push($binds, $staleAfterDays, $retryAfterHours);
         }
 
         // Movies matched before collections existed: asked once more for theirs.
         $stale .= " OR (t.kind = 'movie' AND t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND NOT t.collection_checked
-                        AND (t.metadata_attempted_at IS NULL OR t.metadata_attempted_at < now() - make_interval(hours => ?)))";
+                        AND (t.metadata_attempted_at IS NULL OR t.metadata_attempted_at < hours_ago(?)))";
         $binds[] = $retryAfterHours;
 
         $rows = $this->rows(
             "SELECT t.* FROM {$titles} AS t
              WHERE t.kind IN ('movie', 'show')
                AND (t.metadata_status = 'pending'
-                    OR (t.metadata_status = 'failed' AND t.metadata_attempted_at < now() - make_interval(hours => ?))
+                    OR (t.metadata_status = 'failed' AND t.metadata_attempted_at < hours_ago(?))
                     {$stale})
                AND (NOT t.match_locked OR t.tmdb_id IS NOT NULL)
                AND (EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = t.id)
@@ -90,9 +90,9 @@ class TitleMetadataRepository
         $stale  = '';
 
         if ($staleAfterDays !== null) {
-            $stale = 'OR ((s.metadata_fetched_at < now() - make_interval(days => ?)
-                          OR e.metadata_fetched_at < now() - make_interval(days => ?))
-                         AND (s.metadata_attempted_at IS NULL OR s.metadata_attempted_at < now() - make_interval(hours => ?)))';
+            $stale = 'OR ((s.metadata_fetched_at < days_ago(?)
+                          OR e.metadata_fetched_at < days_ago(?))
+                         AND (s.metadata_attempted_at IS NULL OR s.metadata_attempted_at < hours_ago(?)))';
             array_push($binds, $staleAfterDays, $staleAfterDays, $retryAfterHours);
         }
 
@@ -153,7 +153,7 @@ class TitleMetadataRepository
 
         return $this->rows(
             "SELECT p.id FROM {$titles} AS s JOIN {$titles} AS p ON p.id = s.parent_id
-             WHERE s.id = ? AND p.tmdb_id = ? AND p.metadata_status = 'matched' FOR UPDATE OF p",
+             WHERE s.id = ? AND p.tmdb_id = ? AND p.metadata_status = 'matched'",
             [$seasonId, $tmdbId],
         ) !== [];
     }
@@ -257,7 +257,7 @@ class TitleMetadataRepository
             'whole' => in_array($row['kind'], [TitleKind::Movie->value, TitleKind::Show->value], true),
         ], $this->rows(
             'SELECT id, kind FROM ' . $this->table('titles') . "
-             WHERE metadata_fetched_at < now() - make_interval(days => ?)
+             WHERE metadata_fetched_at < days_ago(?)
              ORDER BY (kind IN ('movie', 'show')) DESC, id",
             [$days],
         ));
@@ -269,7 +269,7 @@ class TitleMetadataRepository
         return $this->changed(
             'UPDATE ' . $this->table('titles') . " SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
              WHERE kind IN ('movie', 'show') AND metadata_status IN ('review', 'none') AND NOT match_locked
-               AND metadata_attempted_at < now() - make_interval(days => ?)",
+               AND metadata_attempted_at < days_ago(?)",
             [$days],
         );
     }
@@ -366,7 +366,7 @@ class TitleMetadataRepository
      */
     private function lockedFields(int $id): ?array
     {
-        $row = $this->rows('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ? FOR UPDATE', [$id])[0] ?? null;
+        $row = $this->rows('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ?', [$id])[0] ?? null;
 
         if ($row === null) {
             return null;

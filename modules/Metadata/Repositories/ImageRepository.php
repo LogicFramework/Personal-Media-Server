@@ -92,8 +92,8 @@ class ImageRepository
      */
     public function waiting(int $limit, ?int $staleAfterDays = null): array
     {
-        $stale = $staleAfterDays === null ? '' : "OR (source = 'tmdb' AND fetched_at < now() - make_interval(days => ?)
-                  AND attempted_at < now() - make_interval(days => 1))";
+        $stale = $staleAfterDays === null ? '' : "OR (source = 'tmdb' AND fetched_at < days_ago(?)
+                  AND attempted_at < days_ago(1))";
 
         return array_map(static fn (array $row): array => [
             'id'            => (int) $row['id'],
@@ -152,8 +152,8 @@ class ImageRepository
      */
     public function expireTmdb(int $days): array
     {
-        $old  = "source = 'tmdb' AND fetched_at < now() - make_interval(days => ?)";
-        $rows = $this->rows('SELECT local_name FROM ' . $this->table() . " WHERE {$old} FOR UPDATE", [$days]);
+        $old  = "source = 'tmdb' AND fetched_at < days_ago(?)";
+        $rows = $this->rows('SELECT local_name FROM ' . $this->table() . " WHERE {$old}", [$days]);
         $this->execute(
             'UPDATE ' . $this->table() . " SET local_name = NULL, width = NULL, height = NULL, fetched_at = NULL,
                  attempted_at = NULL WHERE {$old}",

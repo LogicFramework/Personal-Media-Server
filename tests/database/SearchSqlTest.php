@@ -12,7 +12,7 @@ use Config\Database;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * ADR-18: the name search gives the same answers on SQLite as on PostgreSQL (T10.4).
+ * ADR-18: the name search of SQLite, with the answers it gave on PostgreSQL (T10.4).
  *
  * @internal
  */
@@ -74,7 +74,7 @@ final class SearchSqlTest extends CIUnitTestCase
      * @param list<string> $expected
      */
     #[DataProvider('searches')]
-    public function testBothDatabasesFindTheSame(string $key, string $pattern, array $expected): void
+    public function testFindsWhatPostgresFound(string $key, string $pattern, array $expected): void
     {
         foreach ($this->connections() as $driver => $db) {
             $this->assertSame($expected, $this->search($db, $key, $pattern), $driver);
@@ -101,7 +101,6 @@ final class SearchSqlTest extends CIUnitTestCase
     private function search(BaseConnection $db, string $key, string $pattern): array
     {
         $sql = Dialect::of($db);
-        $sql->typoThreshold($db, '0.4');
         $name  = $sql->fold('name');
         $match = $sql->like($name, $sql->fold('?'));
         $binds = [$pattern];
@@ -123,14 +122,8 @@ final class SearchSqlTest extends CIUnitTestCase
      */
     private function connections(): array
     {
-        $sqlite = Database::connect([...(new Database())->sqlite, 'database' => $this->file], false);
+        $sqlite = Database::connect([...(new Database())->default, 'database' => $this->file], false);
         $all    = ['sqlite' => $sqlite];
-        $shared = Database::connect();
-
-        if (! Dialect::of($shared)->isSqlite()) {
-            $all['postgres'] = $shared;
-        }
-
         foreach ($all as $db) {
             $db->query('DROP TABLE IF EXISTS names');
             $db->query('CREATE TEMPORARY TABLE names (name text NOT NULL)');

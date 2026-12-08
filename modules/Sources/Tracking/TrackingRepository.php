@@ -32,7 +32,7 @@ final class TrackingRepository extends Repository
 
             // A show that was followed by name before the library had it becomes the library's show.
             $named = $this->row(
-                "SELECT id FROM {$series} WHERE title_id IS NULL AND search_name = public.pms_fold(?) AND NOT EXISTS (SELECT 1 FROM {$series} o WHERE o.title_id = ?) ORDER BY id LIMIT 1",
+                "SELECT id FROM {$series} WHERE title_id IS NULL AND search_name = pms_fold(?) AND NOT EXISTS (SELECT 1 FROM {$series} o WHERE o.title_id = ?) ORDER BY id LIMIT 1",
                 [(string) $show['name'], $showTitleId],
             );
 
@@ -43,7 +43,7 @@ final class TrackingRepository extends Repository
             }
 
             $this->execute(
-                "INSERT INTO {$series} (title_id, name, search_name) VALUES (?, ?, public.pms_fold(?))
+                "INSERT INTO {$series} (title_id, name, search_name) VALUES (?, ?, pms_fold(?))
                  ON CONFLICT (title_id) WHERE title_id IS NOT NULL DO UPDATE SET name = EXCLUDED.name",
                 [$showTitleId, (string) $show['name'], (string) $show['name']],
             );
@@ -57,13 +57,13 @@ final class TrackingRepository extends Repository
             throw new \InvalidArgumentException('A show needs a name of at most 200 characters.');
         }
 
-        $known = $this->row("SELECT id FROM {$series} WHERE search_name = public.pms_fold(?) ORDER BY (title_id IS NULL) DESC, id LIMIT 1", [$name]);
+        $known = $this->row("SELECT id FROM {$series} WHERE search_name = pms_fold(?) ORDER BY (title_id IS NULL) DESC, id LIMIT 1", [$name]);
 
         if ($known !== null) {
             return (int) $known['id'];
         }
 
-        return (int) $this->row("INSERT INTO {$series} (name, search_name) VALUES (?, public.pms_fold(?)) RETURNING id", [$name, $name])['id'];
+        return (int) $this->row("INSERT INTO {$series} (name, search_name) VALUES (?, pms_fold(?)) RETURNING id", [$name, $name])['id'];
     }
 
     public function follow(int $profileId, int $seriesId, bool $includeSpecials): void
@@ -134,7 +134,7 @@ final class TrackingRepository extends Repository
         $matched = $this->changed(
             "WITH hit AS (
                 SELECT i.id, min(s.id) AS series_id
-                FROM {$items} i JOIN {$series} s ON s.search_name = public.pms_fold(i.name)
+                FROM {$items} i JOIN {$series} s ON s.search_name = pms_fold(i.name)
                 WHERE i.match_status = 'pending' AND i.kind = 'episode' AND i.season_number IS NOT NULL AND i.episode_number IS NOT NULL
                 GROUP BY i.id HAVING count(*) = 1
             )
@@ -143,7 +143,7 @@ final class TrackingRepository extends Repository
 
         $review = $this->changed(
             "WITH hit AS (
-                SELECT i.id FROM {$items} i JOIN {$series} s ON s.search_name = public.pms_fold(i.name)
+                SELECT i.id FROM {$items} i JOIN {$series} s ON s.search_name = pms_fold(i.name)
                 WHERE i.match_status = 'pending' AND i.kind = 'episode'
             )
             UPDATE {$items} SET match_status = 'review' FROM hit WHERE {$items}.id = hit.id",
@@ -195,7 +195,7 @@ final class TrackingRepository extends Repository
              FROM ' . $this->table('external_items') . " WHERE series_id = ? AND kind = 'episode' AND match_status = 'matched' AND season_number IS NOT NULL AND episode_number IS NOT NULL
              GROUP BY series_id, season_number, episode_number
              ON CONFLICT (series_id, season_number, episode_number) DO UPDATE SET
-                 published_at = LEAST(COALESCE(" . $this->table('tracked_episodes') . '.published_at, EXCLUDED.published_at), EXCLUDED.published_at)',
+                 published_at = min(COALESCE(" . $this->table('tracked_episodes') . '.published_at, EXCLUDED.published_at), EXCLUDED.published_at)',
             [$seriesId],
         );
     }

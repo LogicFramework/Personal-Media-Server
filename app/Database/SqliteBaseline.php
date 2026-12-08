@@ -4,63 +4,42 @@ declare(strict_types=1);
 
 namespace App\Database;
 
-use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\ConnectionInterface;
 
 /**
- * Installs the SQLite schema of a module (ADR-18, T10.2).
+ * Installs the schema of a module (ADR-18, T10.2).
  *
- * The PostgreSQL migrations stay as they are and keep running on PostgreSQL. On
- * SQLite the first migration of each module creates the module's final schema
- * from `Database/Sqlite/schema.sql`; its later migrations have nothing to do,
- * because the file already is their end state.
+ * The first migration of each module creates the module's final schema from
+ * `Database/Sqlite/schema.sql`; its later migrations have nothing to do, because the file
+ * already is their end state. They stay, with their versions, so that the migration list of an
+ * installation that came from PostgreSQL matches. New schema changes are ordinary migrations.
  */
 final class SqliteBaseline
 {
-    public static function isSqlite(ConnectionInterface $db): bool
+    public static function up(ConnectionInterface $db, string $module, bool $baseline): void
     {
-        return $db instanceof BaseConnection
-            && ($db->DBDriver === 'SQLite3' || str_ends_with($db->DBDriver, '\Sqlite'));
+        if (! $baseline) {
+            return;
+        }
+
+        foreach (self::statements($module) as $statement) {
+            $db->query($statement);
+        }
     }
 
-    /**
-     * Returns true when the migration is handled for SQLite (nothing else to run).
-     */
-    public static function up(ConnectionInterface $db, string $module, bool $baseline): bool
+    public static function down(ConnectionInterface $db, string $module, bool $baseline): void
     {
-        if (! self::isSqlite($db)) {
-            return false;
+        if (! $baseline) {
+            return;
         }
 
-        if ($baseline) {
-            foreach (self::statements($module) as $statement) {
-                $db->query($statement);
-            }
+        $db->query('PRAGMA foreign_keys = OFF');
+
+        foreach (array_reverse(self::tables($module)) as $table) {
+            $db->query('DROP TABLE IF EXISTS "' . $table . '"');
         }
 
-        return true;
-    }
-
-    /**
-     * Returns true when the migration is handled for SQLite (nothing else to run).
-     */
-    public static function down(ConnectionInterface $db, string $module, bool $baseline): bool
-    {
-        if (! self::isSqlite($db)) {
-            return false;
-        }
-
-        if ($baseline) {
-            $db->query('PRAGMA foreign_keys = OFF');
-
-            foreach (array_reverse(self::tables($module)) as $table) {
-                $db->query('DROP TABLE IF EXISTS "' . $table . '"');
-            }
-
-            $db->query('PRAGMA foreign_keys = ON');
-        }
-
-        return true;
+        $db->query('PRAGMA foreign_keys = ON');
     }
 
     /**

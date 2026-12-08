@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Health\Checks;
 
-use App\Database\SqliteBaseline;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Admin\Health\CheckResult;
@@ -13,19 +12,15 @@ use Modules\Admin\Health\Text;
 use Throwable;
 
 /**
- * The database: reachable, version, migrated. SQLite adds its file, journal mode and free
- * space; PostgreSQL (until T10.9) the extensions of docs/DATABASE.md. Only reads.
+ * The SQLite database: reachable, version, migrated, its file, journal mode and the room it has
+ * to grow (ADR-18). Only reads.
  */
 final class DatabaseCheck implements HealthCheck
 {
-    public const EXPECTED_MAJOR = 18;
-
     /** Free bytes next to the database file below which writing may fail. */
-    public const SQLITE_LOW_SPACE = 1_073_741_824;
+    public const LOW_SPACE = 1_073_741_824;
 
     private const GIB = 1_073_741_824;
-
-    private const EXTENSIONS = ['pg_trgm', 'unaccent'];
 
     /**
      * @param Closure(): BaseConnection $connect
@@ -44,36 +39,22 @@ final class DatabaseCheck implements HealthCheck
         try {
             $db = ($this->connect)();
             $db->initialize();
-            $sqlite  = SqliteBaseline::isSqlite($db);
-            $version = $sqlite
-                ? (string) $db->query('SELECT sqlite_version() AS v')->getRow()->v
-                : (string) $db->query('SHOW server_version')->getRow()->server_version;
+            $version = (string) $db->query('SELECT sqlite_version() AS version')->getRow()->version;
         } catch (Throwable) {
-            // Driver messages can repeat the connection settings.
+            // Driver messages can repeat the path of the file.
             return [CheckResult::failed($this->label(), Text::of('Admin.doctor.database.unreachable'))];
         }
 
-        $name    = Text::of('Admin.doctor.database.version');
-        $schema  = Text::of('Admin.doctor.database.schema');
-        $results = [
+        $schema = Text::of('Admin.doctor.database.schema');
+
+        return [
             CheckResult::ok($this->label(), Text::of('Admin.doctor.database.connected')),
-            $sqlite || (int) $version >= self::EXPECTED_MAJOR
-                ? CheckResult::ok($name, ($sqlite ? 'SQLite ' : 'PostgreSQL ') . $version)
-                : CheckResult::warning($name, Text::of('Admin.doctor.database.oldVersion', [$version, (string) self::EXPECTED_MAJOR])),
+            CheckResult::ok(Text::of('Admin.doctor.database.version'), 'SQLite ' . $version),
             $db->tableExists('jobs', false)
                 ? CheckResult::ok($schema, Text::of('Admin.doctor.database.migrated'))
                 : CheckResult::failed($schema, Text::of('Admin.doctor.database.notMigrated')),
+            ...$this->file($db),
         ];
-
-        if ($sqlite) {
-            return [...$results, ...$this->file($db)];
-        }
-
-        foreach (self::EXTENSIONS as $extension) {
-            $results[] = $this->extension($db, $extension);
-        }
-
-        return $results;
     }
 
     /**
@@ -104,27 +85,10 @@ final class DatabaseCheck implements HealthCheck
         }
 
         $detail    = Text::of('Admin.doctor.database.spaceFree', [number_format($free / self::GIB, 1, '.', '')]);
-        $results[] = $free < max(self::SQLITE_LOW_SPACE, 2 * $size)
+        $results[] = $free < max(self::LOW_SPACE, 2 * $size)
             ? CheckResult::warning($name, $detail)
             : CheckResult::ok($name, $detail);
 
         return $results;
-    }
-
-    private function extension(BaseConnection $db, string $extension): CheckResult
-    {
-        $name = Text::of('Admin.doctor.database.extension', [$extension]);
-        $row  = $db->query(
-            'SELECT installed_version FROM pg_available_extensions WHERE name = ?',
-            [$extension],
-        )->getRowArray();
-
-        if ($row === null) {
-            return CheckResult::failed($name, Text::of('Admin.doctor.database.unavailable'));
-        }
-
-        return $row['installed_version'] === null
-            ? CheckResult::warning($name, Text::of('Admin.doctor.database.notCreated', [$extension]))
-            : CheckResult::ok($name, (string) $row['installed_version']);
     }
 }

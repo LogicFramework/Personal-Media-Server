@@ -42,7 +42,7 @@ final class RuleSetRepository extends Repository
             // A candidate that did not pass validation is kept for the record and cannot be approved.
             $row = $this->row(
                 'INSERT INTO ' . $this->table('extraction_rule_sets') . ' (source_id, page_type, version, schema_version, rules, origin, status, validation_report, structure_fingerprint, ai_request_id)
-                 VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?::jsonb, ?, ?) RETURNING id',
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
                 [
                     $sourceId, $type, $next, RuleSchema::VERSION, json_encode($rules, JSON_THROW_ON_ERROR), $origin,
                     $report->passed() ? 'candidate' : 'rejected', json_encode($report->toArray(), JSON_THROW_ON_ERROR), $fingerprint, $aiRequestId,

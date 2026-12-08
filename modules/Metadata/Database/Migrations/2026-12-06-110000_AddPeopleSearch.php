@@ -15,21 +15,11 @@ class AddPeopleSearch extends Migration
 {
     public function up(): void
     {
-        if (SqliteBaseline::up($this->db, 'Metadata', false)) {
-            return;
-        }
-
-        $people = $this->db->prefixTable('people');
-
-        $this->db->query("CREATE INDEX {$people}_search ON {$people} USING gin (public.pms_fold(name) public.gin_trgm_ops)");
+        SqliteBaseline::up($this->db, 'Metadata', false);
     }
 
     public function down(): void
     {
-        if (SqliteBaseline::down($this->db, 'Metadata', false)) {
-            return;
-        }
-
-        $this->db->query('DROP INDEX IF EXISTS ' . $this->db->prefixTable('people') . '_search');
+        SqliteBaseline::down($this->db, 'Metadata', false);
     }
 }

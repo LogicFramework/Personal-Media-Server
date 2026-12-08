@@ -98,12 +98,6 @@ final class DoctorCommandTest extends HealthTestCase
         foreach ($processes->calls as $call) {
             $this->assertSame('', $call['input']);
         }
-
-        $password = (string) config(Database::class)->tests['password'];
-
-        if ($password !== '') {
-            $this->assertStringNotContainsString($password, $this->text($results));
-        }
     }
 
     private function runWith(Doctor $doctor): int

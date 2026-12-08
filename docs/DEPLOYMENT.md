@@ -22,7 +22,8 @@ Production uses the names below in `.env`. When passing them as real environment
 | Variable | Meaning |
 |---|---|
 | `CI_ENVIRONMENT`, `app.baseURL`, `encryption.key` | CodeIgniter basics |
-| `database.default.*` | PostgreSQL |
+| `database.default.database` | The SQLite file: a bare name lives in `writable/` (default `pms.db`), an absolute path is used as it is. Keep it on a local disk, not a network share (SQLite needs working file locks) |
+| `database.import.*` | A PostgreSQL database to read once with `pms:import-postgres` ([Moving from PostgreSQL](#moving-from-postgresql)); nothing else uses it |
 | `pms.mediaRoots` | Allow-listed roots as `key:/absolute/path` pairs |
 | `pms.cachePath` | HLS, subtitle and artwork cache |
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
@@ -38,18 +39,33 @@ A production `.env` has at least the following. `pms.example.com` stands for you
 CI_ENVIRONMENT = production
 app.baseURL = 'https://pms.example.com/'
 
-database.default.hostname = 127.0.0.1
-database.default.database = pms
-database.default.username = pms
-database.default.password = ''
-database.default.DBDriver = Postgre
-database.default.port = 5432
+database.default.database = '/path/to/pms.db'
 
 pms.mediaRoots = 'main:/path/to/media'
 pms.cachePath = '/path/to/cache'
 ```
 
 `app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`.
+
+## Moving from PostgreSQL
+
+Releases up to T10.8 kept everything in PostgreSQL; this one keeps it in one SQLite file (ADR-18). An installation that has data copies it once with `php spark pms:import-postgres`. PostgreSQL is only read, so the old installation stays intact until you delete it.
+
+1. Take a [backup](#backups) with the **old** release and keep it.
+2. Prepare the new release in its own directory (with Deployer: the new release folder, before the site points at it). In its `.env`, remove `database.default.hostname`, `.username`, `.password`, `.port` and `database.default.DBDriver = Postgre`; set `database.default.database = '/path/to/pms.db'` (a new file on a local disk that the web and worker account can write); and put the old connection into `database.import.hostname`, `.database`, `.username`, `.password` (and `.port`). The PHP of the command line needs the `pgsql` extension for this step only.
+3. Stop the worker, the scheduler and the stream supervisor of the old release, so that nothing changes while the copy is made (the copy reads one consistent snapshot either way).
+4. Run it as the account that runs the worker, in the new release:
+
+```
+php spark pms:import-postgres /path/to/pms.db
+```
+
+The command creates the file with the migrations, copies every table, prints the row count of each (equal in both databases), runs `foreign_key_check` and `integrity_check`, and deletes the new file if anything differs. It refuses when the two databases have different migrations (run `php spark migrate --all` on the old installation with the old release first) and when the file already exists. Sign-ins and playback grants are not copied: everyone signs in again.
+
+5. Switch the site to the new release, start the worker, scheduler and supervisor, and check `php spark pms:doctor`.
+6. Keep PostgreSQL and its backup for a few days; remove the `database.import.*` lines once you are sure.
+
+To go back, point the site at the old release and start its processes: nothing in PostgreSQL changed. Rehearse first on a copy of the data (`docker compose --profile postgres up -d --wait db` in the development stack) and compare the row counts.
 
 ## Nginx (shared)
 
@@ -66,7 +82,7 @@ Static assets have no version in their addresses and there is no build step. Ins
 
 ## Docker (installation)
 
-One image holds everything: PostgreSQL 18, PHP-FPM, Nginx, FFmpeg, GuessIt and the three background processes (worker, streamer, scheduler), run by one supervisor (`docker/aio/`). It is built on the machine that runs it, from a checkout of this repository, and not published: it contains FFmpeg ([license table](ARCHITECTURE.md#5-technology-and-licensing)).
+One image holds everything: PHP-FPM, Nginx, FFmpeg, GuessIt and the three background processes (worker, streamer, scheduler), run by one supervisor (`docker/aio/`). It is built on the machine that runs it, from a checkout of this repository, and not published: it contains FFmpeg ([license table](ARCHITECTURE.md#5-technology-and-licensing)).
 
 ```
 git clone <repository> pms && cd pms
@@ -75,7 +91,7 @@ docker compose -f compose.prod.yaml up -d --build
 docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:user:create <name> --admin
 ```
 
-Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database, runs the migrations and generates the database password and the encryption key; they are kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
+Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
 
 | Setting (`.env`) | Meaning |
 |---|---|
@@ -83,16 +99,13 @@ Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The 
 | `PMS_BASE_URL` | The address devices use, with the trailing slash. Sign-in needs HTTPS (a browser also accepts `http://localhost`). |
 | `PMS_HTTP_PORT`, `PMS_BIND` | Port (default 8080) and address it listens on (default `127.0.0.1`). Put a reverse proxy with HTTPS in front, or use `PMS_BIND=0.0.0.0` on a trusted network only. |
 | `PMS_TMDB_TOKEN` | TMDB token for artwork and metadata. |
-| `PMS_DB_HOST` and `PMS_DB_PORT`, `PMS_DB_NAME`, `PMS_DB_USER`, `PMS_DB_PASSWORD` | Optional: use an external PostgreSQL instead of the one inside (the database user must be allowed to create `pg_trgm` and `unaccent`, or an administrator creates them first). |
 | `pms_*`, `metadata_*`, `activity_*` | Any other setting of this document, with underscores. |
 
 Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows every process. Check the installation with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor`.
 
-**The `data` volume is the whole state** (database, secrets, uploads, logs, cache). The backup script of the development stack does not cover this layout yet: until it does, stop the container (`docker compose -f compose.prod.yaml stop`, a clean shutdown of the database) and copy the volume, or run `pg_dump` from inside (`docker compose -f compose.prod.yaml exec -u postgres pms pg_dump -Fc pms`). **Keep `/data/config/secrets.env` with the dump**: without the encryption key, encrypted values cannot be read.
+**The `data` volume is the whole state** (database, secrets, uploads, logs, cache). The backup script of the development stack does not cover this layout yet: until it does, stop the container (`docker compose -f compose.prod.yaml stop`) and copy the volume. **Keep `/data/config/secrets.env` with the copy**: without the encryption key, encrypted values cannot be read.
 
 Update: `git pull`, then `docker compose -f compose.prod.yaml up -d --build`. The migrations run at every start. To roll back, restore the volume copy and the previous checkout.
-
-**Upgrading PostgreSQL** to another major version is not automatic: dump, remove the data volume, start the new image, restore.
 
 **Hardware acceleration** matters only when video transcoding is switched on. Intel and AMD: add `devices: ["/dev/dri:/dev/dri"]` to the service. NVIDIA: install the NVIDIA Container Toolkit and add the GPU reservation shown in the comment of `compose.prod.yaml`. Not tested **(validate)**.
 
@@ -111,11 +124,7 @@ Setup:
 
 Check the stack with `docker compose exec -u www-data php php spark pms:doctor` ([Health check](#health-check)).
 
-Run spark as `www-data` so that log files stay writable by PHP-FPM. The `pms_test` database used by the tests is created with a new database volume; on an older volume create it once:
-
-```
-docker compose exec db psql -U pms -d pms -c "CREATE DATABASE pms_test OWNER pms;"
-```
+Run spark as `www-data` so that log files stay writable by PHP-FPM. The database is the file `writable/pms.db` in the shared `writable` volume (SQLite needs the containers to see one local file system, so keep it in the named volume, not in a folder mounted from Windows or a network share).
 
 HLS trial: add `--mode remux` or `--mode audio` (and optionally `--audio <stream index>`) to `poc:grant`; `php spark poc:seek <id> [seconds]` shows the session state or restarts it elsewhere. After changing supervisor code run `docker compose restart streamer`.
 
@@ -127,7 +136,7 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 |---|---|
 | `nginx` | Shared includes; bound to `127.0.0.1` until authentication and TLS exist |
 | `php` | PHP 8.4 FPM (8.3 with `PMS_PHP_VERSION=8.3` in `.env`, then rebuild), Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
-| `db` | PostgreSQL 18, named volume |
+| `db` | PostgreSQL 18, only with `--profile postgres`: to rehearse the import of an old database and run its test |
 | `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
 | `worker` | Same image, runs `spark jobs:work` as `www-data` ([Background jobs](#background-jobs)) |
 | `scheduler` | Same image, runs `spark jobs:schedule` at the start of every minute as `www-data`; replaces cron |
@@ -139,7 +148,7 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 
 ### Test database
 
-Database tests run on SQLite (ADR-18) and wipe their file, `writable/pms-test.db` in the container; `compose.yaml` configures the connection. Until PostgreSQL leaves (T10.9) the same suite also runs on it: `docker compose run --rm -e database_tests_DBDriver=Postgre -e database_tests_database=pms_test php vendor/bin/phpunit` (the `pms_test` database is created with a new database volume; on an older volume create it as shown above). To run parts of the suite at the same time, give each its own file with `-e database_tests_database=/var/www/pms/writable/pms-shard-1.db`: two runs on one file wipe each other's tables.
+Database tests run on SQLite (ADR-18) and wipe their file, `writable/pms-test.db`. To run parts of the suite at the same time, give each its own file with `-e database_tests_database=/var/www/pms/writable/pms-shard-1.db`: two runs on one file wipe each other's tables. One test (`tests/database/PostgresImporterTest.php`) needs a PostgreSQL server and is skipped without one: `docker compose --profile postgres up -d --wait db` provides it.
 
 ```
 docker compose exec php vendor/bin/phpunit
@@ -198,10 +207,10 @@ The cache can be emptied: missing pictures are downloaded again within 15 minute
 
 ## aaPanel (production)
 
-1. Install Nginx, PHP 8.3 or 8.4 and PostgreSQL (confirm the offered version) from aaPanel.
-2. PHP extensions: intl, mbstring, iconv, pgsql, curl, fileinfo, gd, opcache; pcntl and posix for CLI.
+1. Install Nginx and PHP 8.3 or 8.4 from aaPanel. No database server is needed.
+2. PHP extensions: intl, mbstring, iconv, sqlite3, curl, fileinfo, gd, opcache; pcntl and posix for CLI. (`pgsql` only while you import an old PostgreSQL database.)
 3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
-4. Create the database and a dedicated user. The migrations create the extensions `pg_trgm` and `unaccent`; both are trusted since PostgreSQL 13, so the database owner may. Where the server refuses, create them as the PostgreSQL superuser first.
+4. Choose where the database file lives: a folder on a local disk that the web and worker account can write (for example `/www/wwwroot/pms/writable/` or `/www/pms-data/`), and set `database.default.database` to the file. The migrations create it.
 5. Create the site with document root `public/`; adapt it with the [Nginx templates](#aapanel-templates); set up TLS (DNS-01).
 6. Deploy code, `composer install --no-dev`, create `.env`, [allow the directories in `open_basedir`](#open_basedir), run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
 7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
@@ -252,8 +261,8 @@ open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
 - The web user, worker user and media permissions line up.
 - Panel updates or site regeneration do not overwrite the Nginx include.
 - The panel adds no HSTS or other security header of its own to the site (each must appear once), and its static-file blocks do not use `add_header`, which would drop ours **(validate)**.
-- PostgreSQL version and extension availability.
-- Do not expose the aaPanel interface or PostgreSQL to untrusted networks.
+- The `sqlite3` PHP extension and a database folder on a local disk.
+- Do not expose the aaPanel interface to untrusted networks.
 
 ## Optional external sources module (skeleton and fetcher only)
 
@@ -299,7 +308,7 @@ Back up → fetch release → `composer install --no-dev` → `php spark migrate
 
 | Saved | Contents |
 |---|---|
-| `database.sqlite` | A consistent copy of the SQLite file made with `VACUUM INTO` while the application runs (it reads one snapshot of the write-ahead log): accounts, profiles, PIN hashes, settings, jobs, audit events and every later table. One self-contained file, checked with `PRAGMA integrity_check` and `foreign_key_check`. PostgreSQL installations (until T10.9) get `database.dump` instead (`pg_dump`, custom format) |
+| `database.sqlite` | A consistent copy of the SQLite file made with `VACUUM INTO` while the application runs (it reads one snapshot of the write-ahead log): accounts, profiles, PIN hashes, settings, jobs, audit events and every later table. One self-contained file, checked with `PRAGMA integrity_check` and `foreign_key_check` |
 | `uploads.tar.gz` | `writable/uploads` (uploaded avatars and other files that cannot be rebuilt; anything new of that kind belongs there) |
 | `config.tar.gz` | `.env` (including `encryption.key`), `compose.override.yaml` if present, and the files in `PMS_BACKUP_EXTRA_FILES` |
 | `manifest.txt`, `SHA256SUMS` | Format, time, database engine and version, applied migrations, checksums |
@@ -311,18 +320,16 @@ Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, applicat
 - **A backup is as secret as the server.** It is not encrypted. Directories and files are created for their owner only; keep the folder away from web roots, shares and repositories, and encrypt copies that leave the machine. Without `.env` a restored installation cannot decrypt values encrypted with the old `encryption.key`.
 - Copy backups to another disk or machine; PMS does not do that.
 
-The script picks the database from `database.default.DBDriver` in `.env` (or `PMS_DB_DRIVER=sqlite|postgres`). For SQLite it needs only `sh`, GNU tools and the PHP of the application (`PMS_PHP_BIN`, default `php`), and finds the file in `database.default.database` (a bare name lives in `writable/`; `PMS_SQLITE_PATH` overrides). A restore replaces the file with one rename: the old file and its `-wal`/`-shm` stay beside it as `<file>.before-restore-<time>`, so that the old log never meets the new file. It refuses while another process is writing and without `--replace` when the file has content. Stop PHP-FPM, the worker, the scheduler and the streamer first, then check that the web and worker account can write the restored file and its folder. `ci_sessions` and `playback_sessions` are emptied in the copy.
+The script needs only `sh`, GNU tools and the PHP of the application (`PMS_PHP_BIN`, default `php`), and finds the file in `database.default.database` (a bare name lives in `writable/`; `PMS_SQLITE_PATH` overrides). A restore replaces the file with one rename: the old file and its `-wal`/`-shm` stay beside it as `<file>.before-restore-<time>`, so that the old log never meets the new file. It refuses a `.env` that still names another database driver, and refuses while another process is writing and without `--replace` when the file has content. Stop PHP-FPM, the worker, the scheduler and the streamer first, then check that the web and worker account can write the restored file and its folder. `ci_sessions` and `playback_sessions` are emptied in the copy.
 
 ### Docker
 
-Set `PMS_BACKUP_PATH` (in `.env` or the shell) to an existing folder outside the repository and the media folder. The extra Compose file adds one-off `backup` and `restore` services based on the database image. Use the same `-p` project name as for the stack, if any.
+Set `PMS_BACKUP_PATH` (in `.env` or the shell) to an existing folder outside the repository and the media folder. The extra Compose file adds one-off `backup` and `restore` services based on the application image. Use the same `-p` project name as for the stack, if any.
 
 ```
 docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup
 docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup verify /backup/pms-<time>
 ```
-
-For a SQLite installation use the services `backup-sqlite` and `restore-sqlite` instead of `backup` and `restore` (they need no database container; `PMS_SQLITE_PATH` defaults to `/pms/app/writable/pms.db` inside the container).
 
 Restore (first stop everything that uses the database):
 
@@ -333,14 +340,14 @@ docker compose up -d --wait
 docker compose exec -u www-data php php spark migrate --all
 ```
 
-- On a new machine, first take `.env` out of `config.tar.gz` (`tar -xzf config.tar.gz` in a private folder), place it in the repository root, then `docker compose up -d --wait db php` to create the database and volumes. `--replace` is not needed for an empty database.
+- On a new machine, first take `.env` out of `config.tar.gz` (`tar -xzf config.tar.gz` in a private folder), place it in the repository root, then `docker compose up -d --wait php` to create the volumes. `--replace` is not needed for a missing or empty database file.
 - Docker Desktop **creates** a missing `PMS_BACKUP_PATH` folder instead of failing, so check the spelling: a new path under the media folder would leave an empty directory there (the script still writes nothing into it). Linux Docker Engine should refuse a missing folder **(validate)**.
 - On Windows the owner-only file modes do not restrict other Windows users; restrict the folder itself.
 - The services protect the media root `main`. A media root added only in `compose.override.yaml` must also be added to `pms_mediaRoots` and mounted in `compose.backup.yaml`.
 
 ### Native (aaPanel)
 
-Not yet run on a server **(validate)**. Needs `sh`, GNU coreutils and tar, and `pg_dump`, `pg_restore` and `psql` at least as new as the server; if they are not on `PATH`, set `PMS_PG_BIN` (aaPanel probably uses `/www/server/pgsql/bin`). The database settings and media roots are read from `.env`.
+Not yet run on a server **(validate)**. Needs `sh`, GNU coreutils and tar, and the PHP of the application (`PMS_PHP_BIN`). The database settings and media roots are read from `.env`.
 
 Create the folder once, then add a nightly cron or aaPanel scheduled task for `root` (also in `deploy/aapanel/cron/pms-crontab`):
 
@@ -358,13 +365,13 @@ sh /www/wwwroot/pms/deploy/backup/pms-backup.sh restore /www/backup/pms/pms-<tim
 php spark migrate --all
 ```
 
-For a new server: install as in [aaPanel](#aapanel-production) up to the empty database and its extensions, deploy the code, take `.env` and the other files out of `config.tar.gz` and put them in place by hand (the script never overwrites configuration), restore, migrate, start. Run the restore as `root` or the web user, and check that the web user owns `writable/uploads`.
+For a new server: install as in [aaPanel](#aapanel-production) up to the empty data folder, deploy the code, take `.env` and the other files out of `config.tar.gz` and put them in place by hand (the script never overwrites configuration), restore, migrate, start. Run the restore as `root` or the web user, and check that the web user owns `writable/uploads`.
 
 ### What restore does
 
 1. Checks the files and checksums. Checksums detect damage, not deliberate changes: restore only backups you trust.
-2. Refuses without `--yes`, while other connections to the database exist, or on a non-empty database without `--replace`.
-3. Loads the database in one transaction; `--replace` first drops the application's objects in `public` (extensions stay). On any error nothing changes.
+2. Refuses without `--yes`, while another process is writing to the database, or on a database file with content without `--replace`.
+3. Copies the saved file next to the database, checks it, then replaces the database with one rename; the old file and its log stay as `<file>.before-restore-<time>`. On any error nothing changes.
 4. Puts the saved uploads in place and keeps the former ones as `writable/uploads.before-restore-<time>`; delete that directory after checking.
 
 To roll back a failed update, check out the code the backup was made with (see the migrations in `manifest.txt`), then restore with `--replace`.
@@ -373,19 +380,19 @@ To roll back a failed update, check out the code the backup was made with (see t
 
 | Date | Environment | Result |
 |---|---|---|
-| 2026-12-05 | Docker Desktop 29.10.1 on Windows, PostgreSQL 18.7 | Backup, `down -v`, restore into new volumes: all table contents equal except the omitted sessions; uploaded test file identical and writable by the web user; sign-in and PIN profile selection work. `--replace` over changed data: equal again. Unprivileged database owner: backup and restore work. Forced error after the drops: rolled back, data and uploads unchanged. Refused: running stack, missing `--replace` or `--yes`, damaged copy, folder under the media or repository folder (also with different letter case). Native-style run reading a quoted `.env`: backup works |
-| 2026-12-06 | Docker Desktop on Windows, PostgreSQL 18 | With the search extensions, `public.pms_fold` and its indexes, on the 20,000-file benchmark data: restore with `--replace`, into an empty database, and into an empty database of an unprivileged owner; search works afterwards |
+| 2026-12-05 | Docker Desktop 29.10.1 on Windows, PostgreSQL 18.7 (before T10.9) | Backup, `down -v`, restore into new volumes: all table contents equal except the omitted sessions; uploaded test file identical and writable by the web user; sign-in and PIN profile selection work. `--replace` over changed data: equal again. Unprivileged database owner: backup and restore work. Forced error after the drops: rolled back, data and uploads unchanged. Refused: running stack, missing `--replace` or `--yes`, damaged copy, folder under the media or repository folder (also with different letter case). Native-style run reading a quoted `.env`: backup works |
+| 2026-12-06 | Docker Desktop on Windows, PostgreSQL 18 (before T10.9; the script no longer handles PostgreSQL) | With the search extensions, `public.pms_fold` and its indexes, on the 20,000-file benchmark data: restore with `--replace`, into an empty database, and into an empty database of an unprivileged owner; search works afterwards |
 | — | aaPanel server | Open |
 
 The uploaded file was placed by hand: avatar upload does not exist yet. The data set was tiny, so timing says nothing about a real library.
 
 ## Capacity notes
 
-16 GB is ample for PMS; the limits are CPU and disk. Starting points (tune after the proof of concept): PHP-FPM `max_children` 20, PostgreSQL `shared_buffers` 1 GB, one job worker, stream limits from [STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode). Place the cache on a disk with enough free space for the configured cap.
+16 GB is ample for PMS; the limits are CPU and disk. Starting points (tune after the proof of concept): PHP-FPM `max_children` 20, one job worker, stream limits from [STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode). Place the cache on a disk with enough free space for the configured cap.
 
 ### Browsing speed (NFR-04)
 
-Measured 2026-12-06 with `tools/seed_benchmark.sql`: 20,000 files (8,000 movies, 400 shows with 12,000 episodes), genres, 75,600 credits, and one profile with progress on 5,000 titles, 20,000 history rows and 840 favorites and watchlist entries. Docker Desktop on a Windows development PC, PostgreSQL 18, `CI_ENVIRONMENT=production`, signed-in requests through Nginx on the same machine, median of 15:
+**Measured on PostgreSQL, before ADR-18; repeat on SQLite (T10.9 did not) (validate).** `tools/seed_benchmark.sql` is PostgreSQL SQL and does not load into SQLite. Measured 2026-12-06 with it: 20,000 files (8,000 movies, 400 shows with 12,000 episodes), genres, 75,600 credits, and one profile with progress on 5,000 titles, 20,000 history rows and 840 favorites and watchlist entries. Docker Desktop on a Windows development PC, PostgreSQL 18, `CI_ENVIRONMENT=production`, signed-in requests through Nginx on the same machine, median of 15:
 
 | Page | Median | Slowest seen |
 |---|---|---|
@@ -401,4 +408,4 @@ The code ran from a Linux volume. With the repository bind-mounted from Windows,
 
 ## Continuous integration
 
-Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), PostgreSQL, FFmpeg and Python: tests, static analysis, coding standard, dependency audit.
+Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), FFmpeg and Python, and a PostgreSQL service for the import test: tests, static analysis, coding standard, dependency audit.

@@ -50,7 +50,7 @@ final class SourceRepository extends Repository
         }
 
         $this->execute(
-            'UPDATE ' . $this->table('external_sources') . ' SET download_authorized = true, authorization_basis = ?, authorized_by = ?, authorized_at = now(), download_hosts = ?::jsonb WHERE id = ?',
+            'UPDATE ' . $this->table('external_sources') . ' SET download_authorized = true, authorization_basis = ?, authorized_by = ?, authorized_at = now(), download_hosts = ? WHERE id = ?',
             [$basis, $adminId, json_encode($clean, JSON_THROW_ON_ERROR), $sourceId],
         );
     }

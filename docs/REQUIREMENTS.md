@@ -123,7 +123,7 @@ Priority within this optional module; none of it is part of the MVP or 1.0. Desi
 | EXT-01 | M | The module is optional and disabled by default; disabled, it makes no requests and shows nothing. |
 | EXT-02 | M | Discovery is provider independent and tries, in order: official API, WordPress REST API, RSS/Atom, JSON-LD and structured metadata, existing extraction rules, AI analysis of public HTML. |
 | EXT-03 | M | AI produces declarative JSON extraction rules for movies, shows, seasons, episodes, publication dates, pagination and canonical URLs. AI output is never executed as code. |
-| EXT-04 | M | Validated rules are stored in PostgreSQL with version history and rollback, and reused without further AI requests. |
+| EXT-04 | M | Validated rules are stored in the database with version history and rollback, and reused without further AI requests. |
 | EXT-05 | S | Structural changes are detected and AI-assisted rule regeneration is requested when needed. |
 | EXT-06 | M | Configurable AI providers: OpenAI, Anthropic, Gemini, DeepSeek, Ollama and OpenAI-compatible APIs, with user-provided API keys. |
 | EXT-07 | M | AI usage limits and cost tracking. |
@@ -138,7 +138,7 @@ Priority within this optional module; none of it is part of the MVP or 1.0. Desi
 
 | ID | Requirement | Target (validate in the proof of concept) |
 |---|---|---|
-| NFR-01 | Runs on 16 GB RAM, low-powered CPU, no dedicated GPU. | Application idle footprint under 1 GB including PostgreSQL. |
+| NFR-01 | Runs on 16 GB RAM, low-powered CPU, no dedicated GPU. | Application idle footprint under 1 GB. |
 | NFR-02 | Direct Play costs close to nothing. | Nginx serves the bytes; PHP only authorizes. |
 | NFR-03 | Remux and audio transcode are viable. | Sustained speed at least 5× real time for 1080p. |
 | NFR-04 | Fast browsing. | List and search pages under 300 ms server time with 20,000 files. |
