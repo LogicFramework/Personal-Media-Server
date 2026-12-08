@@ -11,6 +11,23 @@ PostgreSQL 18 (proposed). Schema changes only through CodeIgniter migrations, ke
 - Foreign keys always declared, with explicit `ON DELETE` behavior.
 - Extensions: `pg_trgm`, `unaccent` (the migration user needs permission to create them).
 
+### SQLite schema (ADR-18)
+
+The target database is SQLite. Every module keeps its tables in `modules/<Module>/Database/Sqlite/schema.sql`, the final state of its migrations, and installs them with `App\Database\SqliteBaseline`. The mapping from the PostgreSQL definitions used in this document:
+
+| PostgreSQL | SQLite |
+|---|---|
+| `bigint GENERATED ALWAYS AS IDENTITY` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
+| `timestamptz`, `date` | `TEXT`, UTC, `YYYY-MM-DD HH:MM:SS`; default `CURRENT_TIMESTAMP` |
+| `boolean` | `INTEGER CHECK (x IN (0, 1))` |
+| `jsonb` | `TEXT CHECK (json_valid(x))` |
+| `inet`, `uuid`, `varchar` | `TEXT` |
+| `x = ANY (ARRAY[...])`, `num_nonnulls` | `x IN (...)`, a sum of `IS NOT NULL` |
+| `pg_trgm` and `unaccent` indexes | FTS5 tables (T10.4) |
+| `ci_sessions.data bytea` | `TEXT` |
+
+Column names, nullability, foreign keys, checks and indexes are the same as in the PostgreSQL schema; a script compared both after the conversion.
+
 ## Relationships
 
 ```mermaid

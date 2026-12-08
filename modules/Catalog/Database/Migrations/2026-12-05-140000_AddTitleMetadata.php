@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -19,6 +20,10 @@ class AddTitleMetadata extends Migration
 
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Catalog', false)) {
+            return;
+        }
+
         $titles = $this->db->prefixTable('titles');
 
         $this->db->query(<<<SQL
@@ -48,6 +53,10 @@ class AddTitleMetadata extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Catalog', false)) {
+            return;
+        }
+
         $titles = $this->db->prefixTable('titles');
         $this->db->query("DROP INDEX {$titles}_tmdb");
         $this->db->query("DROP INDEX {$titles}_metadata");

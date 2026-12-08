@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -16,6 +17,10 @@ class CreateProfileLists extends Migration
 
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Activity', false)) {
+            return;
+        }
+
         $profiles = $this->db->prefixTable('profiles');
         $titles   = $this->db->prefixTable('titles');
 
@@ -36,6 +41,10 @@ class CreateProfileLists extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Activity', false)) {
+            return;
+        }
+
         foreach (self::TABLES as $table) {
             $this->forge->dropTable($table);
         }

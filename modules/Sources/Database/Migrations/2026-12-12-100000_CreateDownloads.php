@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -15,6 +16,10 @@ class CreateDownloads extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Sources', false)) {
+            return;
+        }
+
         $tasks   = $this->db->prefixTable('download_tasks');
         $sources = $this->db->prefixTable('external_sources');
         $items   = $this->db->prefixTable('external_items');
@@ -47,6 +52,10 @@ class CreateDownloads extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Sources', false)) {
+            return;
+        }
+
         $this->db->query('DROP TABLE IF EXISTS ' . $this->db->prefixTable('download_tasks'));
         $this->db->query('ALTER TABLE ' . $this->db->prefixTable('external_items') . ' DROP COLUMN IF EXISTS found_by');
     }

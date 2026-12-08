@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -16,6 +17,10 @@ class AddTitleSearch extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Catalog', false)) {
+            return;
+        }
+
         $titles = $this->db->prefixTable('titles');
 
         $this->db->query('CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public');
@@ -36,6 +41,10 @@ class AddTitleSearch extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Catalog', false)) {
+            return;
+        }
+
         $titles = $this->db->prefixTable('titles');
 
         $this->db->query("DROP INDEX IF EXISTS {$titles}_search");

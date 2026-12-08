@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class AddLibraryOwnership extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Library', false)) {
+            return;
+        }
+
         $libraries = $this->db->prefixTable('libraries');
         $shares    = $this->db->prefixTable('library_shares');
         $grants    = $this->db->prefixTable('account_folders');
@@ -50,6 +55,10 @@ class AddLibraryOwnership extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Library', false)) {
+            return;
+        }
+
         $libraries = $this->db->prefixTable('libraries');
 
         // Two accounts may have used the same name; without owners it must be unique again.

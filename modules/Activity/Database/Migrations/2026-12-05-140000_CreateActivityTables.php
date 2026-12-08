@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -15,6 +16,10 @@ class CreateActivityTables extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Activity', true)) {
+            return;
+        }
+
         $progress = $this->db->prefixTable('playback_progress');
         $history  = $this->db->prefixTable('watch_history');
         $profiles = $this->db->prefixTable('profiles');
@@ -58,6 +63,10 @@ class CreateActivityTables extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Activity', true)) {
+            return;
+        }
+
         $this->forge->dropTable('watch_history');
         $this->forge->dropTable('playback_progress');
     }

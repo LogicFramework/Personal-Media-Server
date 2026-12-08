@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -15,6 +16,10 @@ class AddSourceScheduling extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Sources', false)) {
+            return;
+        }
+
         $sources   = $this->db->prefixTable('external_sources');
         $runs      = $this->db->prefixTable('source_scan_runs');
         $sets      = $this->db->prefixTable('extraction_rule_sets');
@@ -50,6 +55,10 @@ class AddSourceScheduling extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Sources', false)) {
+            return;
+        }
+
         $this->db->query('DROP TABLE IF EXISTS ' . $this->db->prefixTable('source_scan_runs'));
         $this->db->query(
             'ALTER TABLE ' . $this->db->prefixTable('external_sources')

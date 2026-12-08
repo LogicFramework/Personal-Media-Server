@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -17,6 +18,10 @@ class CreateCollections extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Catalog', false)) {
+            return;
+        }
+
         $titles      = $this->db->prefixTable('titles');
         $collections = $this->db->prefixTable('collections');
 
@@ -44,6 +49,10 @@ class CreateCollections extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Catalog', false)) {
+            return;
+        }
+
         $titles = $this->db->prefixTable('titles');
 
         $this->db->query("ALTER TABLE {$titles} DROP CONSTRAINT {$titles}_collection_movie");

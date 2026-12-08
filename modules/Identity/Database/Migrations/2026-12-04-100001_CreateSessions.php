@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -13,6 +14,10 @@ class CreateSessions extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Identity', true)) {
+            return;
+        }
+
         $this->forge->addField([
             'id' => ['type' => 'VARCHAR', 'constraint' => 128, 'null' => false],
             'ip_address inet NOT NULL',
@@ -26,6 +31,10 @@ class CreateSessions extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Identity', true)) {
+            return;
+        }
+
         $this->forge->dropTable('ci_sessions');
     }
 }

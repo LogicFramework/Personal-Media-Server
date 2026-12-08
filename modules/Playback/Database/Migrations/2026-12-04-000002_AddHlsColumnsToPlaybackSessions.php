@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -13,6 +14,10 @@ class AddHlsColumnsToPlaybackSessions extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Playback', false)) {
+            return;
+        }
+
         $this->db->query(<<<'SQL'
             ALTER TABLE playback_sessions
                 ADD COLUMN status             text    NOT NULL DEFAULT 'created'
@@ -28,6 +33,10 @@ class AddHlsColumnsToPlaybackSessions extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Playback', false)) {
+            return;
+        }
+
         $this->db->query(<<<'SQL'
             ALTER TABLE playback_sessions
                 DROP COLUMN status, DROP COLUMN generation, DROP COLUMN start_offset_ms,

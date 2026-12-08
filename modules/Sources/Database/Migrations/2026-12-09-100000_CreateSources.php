@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -15,6 +16,10 @@ class CreateSources extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Sources', true)) {
+            return;
+        }
+
         $sources = $this->db->prefixTable('external_sources');
         $items   = $this->db->prefixTable('external_items');
         $hosts   = $this->db->prefixTable('source_hosts');
@@ -82,6 +87,10 @@ class CreateSources extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Sources', true)) {
+            return;
+        }
+
         foreach (['source_hosts', 'external_items', 'external_sources'] as $table) {
             $this->db->query('DROP TABLE IF EXISTS ' . $this->db->prefixTable($table));
         }
