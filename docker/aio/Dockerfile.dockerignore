@@ -1,0 +1,11 @@
+*
+!app
+!modules
+!public
+!tools
+!spark
+!composer.json
+!composer.lock
+!deploy/nginx
+!docker/aio
+modules/**/Tests
