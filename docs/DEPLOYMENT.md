@@ -139,7 +139,7 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 
 ### Test database
 
-Database tests run on PostgreSQL and wipe their database, `pms_test` (see above for older volumes). `compose.yaml` configures the connection:
+Database tests run on SQLite (ADR-18) and wipe their file, `writable/pms-test.db` in the container; `compose.yaml` configures the connection. Until PostgreSQL leaves (T10.9) the same suite also runs on it: `docker compose run --rm -e database_tests_DBDriver=Postgre -e database_tests_database=pms_test php vendor/bin/phpunit` (the `pms_test` database is created with a new database volume; on an older volume create it as shown above). To run parts of the suite at the same time, give each its own file with `-e database_tests_database=/var/www/pms/writable/pms-shard-1.db`: two runs on one file wipe each other's tables.
 
 ```
 docker compose exec php vendor/bin/phpunit
@@ -277,7 +277,7 @@ docker compose exec -u www-data php php spark pms:doctor
 | Area | Fails | Warns |
 |---|---|---|
 | PHP | older than 8.3; a missing extension (list under [aaPanel](#aapanel-production)); `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
-| Database | no connection; tables missing; `pg_trgm` or `unaccent` not offered by the server | older than PostgreSQL 18; an extension not created yet (the migrations create both; search needs them) |
+| Database | no connection; tables missing; on PostgreSQL `pg_trgm` or `unaccent` not offered by the server | SQLite: journal mode other than WAL, less than 1 GiB (or less than twice the file) free next to the file; PostgreSQL: older than 18, an extension not created yet |
 | Binaries | FFmpeg, FFprobe or Python cannot run; Python older than 3.10 | FFmpeg or FFprobe older than 6.1 or of unknown version; `setpriv` unusable or switched off |
 | GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
 | Directories | `writable/{cache,logs,session,uploads}` or `pms.cachePath` missing, not writable or inside a media root | run as root |
@@ -285,9 +285,9 @@ docker compose exec -u www-data php php spark pms:doctor
 | Media roots | none or an invalid entry; a root missing or unreadable; the root or one of its first 200 entries writable (deeper levels are not inspected) | |
 | Disk space (`writable/` and `pms.cachePath`) | less than 1 GiB free | less than 5 GiB free, or the free space cannot be told |
 | TMDB (only with `pms.tmdbToken`) | token rejected | no usable answer |
-| Processes | no job worker connected to this database; stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
+| Processes | no job worker alive (it touches `writable/worker.alive`, and a running job's heartbeat counts too); stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
 
-Right after the first start, give the worker and scheduler about a minute. A worker is recognized by its database connection, so a connection pooler that drops the application name would hide it. The scheduler is recognized by the jobs it queued, so one that stopped moments ago still passes.
+Right after the first start, give the worker and scheduler about a minute. A worker is recognized by a file it touches every few seconds, so `writable/` has to be shared by every container or account that runs a worker and the web interface. The scheduler is recognized by the jobs it queued, so one that stopped moments ago still passes.
 
 ## Updates
 

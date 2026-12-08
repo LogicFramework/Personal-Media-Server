@@ -22,7 +22,7 @@ use Throwable;
  */
 final class Worker
 {
-    /** Application name of the worker's own database connection, by which it can be found. */
+    /** Name of the worker's own database connection (a PostgreSQL application name; it is gone with PostgreSQL). */
     public const CONNECTION_NAME = 'pms-jobs-worker';
 
     /**
@@ -32,6 +32,7 @@ final class Worker
         private readonly JobQueue $queue,
         private readonly Jobs $config,
         private readonly BaseConnection $handlerConnection,
+        private readonly ?WorkerPresence $presence = null,
     ) {
     }
 
@@ -59,6 +60,8 @@ final class Worker
         $nextRecovery   = 0.0;
 
         while (! $stopRequested()) {
+            $this->presence?->beat();
+
             if (microtime(true) >= $nextRecovery) {
                 $this->queue->recoverStale();
                 $nextRecovery = microtime(true) + $this->config->recoverInterval;
@@ -77,6 +80,7 @@ final class Worker
                 continue;
             }
 
+            $this->presence?->beat();
             $report($outcome);
 
             if (++$processed === $maxJobs) {

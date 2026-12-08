@@ -19,13 +19,15 @@ services:
       database_default_password: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env}
       database_default_DBDriver: Postgre
       database_default_port: 5432
-      # Separate database for the automated tests, which wipe it.
+      # Separate database for the automated tests, which wipe it: a SQLite file (ADR-18). To run
+      # them on PostgreSQL (until T10.9), override database_tests_DBDriver=Postgre and
+      # database_tests_database=pms_test; host, user and password are below.
+      database_tests_DBDriver: App\Database\Sqlite
+      database_tests_database: ${PMS_TEST_DB:-/var/www/pms/writable/pms-test.db}
+      database_tests_DBPrefix: ""
       database_tests_hostname: db
-      database_tests_database: pms_test
       database_tests_username: pms
       database_tests_password: ${PMS_DB_PASSWORD}
-      database_tests_DBDriver: Postgre
-      database_tests_DBPrefix: ""
       database_tests_port: 5432
       database_tests_charset: utf8
       pms_mediaRoots: main:/media/main

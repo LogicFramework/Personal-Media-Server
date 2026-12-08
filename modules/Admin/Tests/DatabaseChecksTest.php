@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Tests;
 
 use App\Database\Dialect;
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Modules\Admin\Health\CheckResult;
@@ -13,14 +14,13 @@ use Modules\Admin\Health\Checks\ProcessesCheck;
 use Modules\Admin\Health\Status;
 use Modules\Admin\Tests\Support\HealthTestCase;
 use Modules\Jobs\Config\Jobs;
-use Modules\Jobs\Services\DedicatedConnection;
 use Modules\Jobs\Services\JobQueue;
 use Modules\Jobs\Services\Scheduler;
-use Modules\Jobs\Services\Worker;
+use Modules\Jobs\Services\WorkerPresence;
 use Modules\Playback\Services\Hls\SupervisorLock;
 
 /**
- * The database and the background processes, against the PostgreSQL test database.
+ * The database and the background processes, against the test database.
  *
  * @internal
  */
@@ -41,8 +41,10 @@ final class DatabaseChecksTest extends HealthTestCase
 
     protected function tearDown(): void
     {
-        if (is_file($this->lockPath)) {
-            unlink($this->lockPath);
+        foreach ([$this->lockPath, $this->lockPath . '.worker'] as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
         }
 
         parent::tearDown();
@@ -55,8 +57,29 @@ final class DatabaseChecksTest extends HealthTestCase
         $statuses = $this->statuses($results);
         $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.connection')]);
         $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.schema')]);
+
+        if (SqliteBaseline::isSqlite($this->db)) {
+            $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.file')]);
+            $this->assertContains($statuses[lang('Admin.doctor.database.space')], [Status::Ok, Status::Warning]);
+            $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.version')]);
+
+            return;
+        }
+
         // Whether the extensions are created depends on the installation.
         $this->assertContains($statuses[lang('Admin.doctor.database.extension', ['pg_trgm'])], [Status::Ok, Status::Warning]);
+    }
+
+    public function testSqliteReportsItsFileAndJournalMode(): void
+    {
+        if (! SqliteBaseline::isSqlite($this->db)) {
+            $this->markTestSkipped('SQLite only.');
+        }
+
+        $statuses = $this->statuses((new DatabaseCheck(fn () => $this->db))->run());
+
+        $this->assertArrayHasKey(lang('Admin.doctor.database.journal'), $statuses);
+        $this->assertArrayNotHasKey(lang('Admin.doctor.database.extension', ['pg_trgm']), $statuses);
     }
 
     public function testAnUnreachableDatabaseFailsWithoutRepeatingTheError(): void
@@ -78,9 +101,8 @@ final class DatabaseChecksTest extends HealthTestCase
     public function testSeesAWorkerASupervisorAndARecentScheduledJob(): void
     {
         $config     = $this->schedule();
-        $worker     = DedicatedConnection::open(Worker::CONNECTION_NAME);
         $supervisor = new SupervisorLock($this->lockPath);
-        $worker->initialize();
+        (new WorkerPresence($config))->beat();
         $this->assertTrue($supervisor->acquire());
         (new Scheduler($this->db, new JobQueue($this->db, $config), $config))->enqueueDue();
 
@@ -90,8 +112,25 @@ final class DatabaseChecksTest extends HealthTestCase
             $this->assertSame([Status::Ok], array_values(array_unique($this->statuses($results), SORT_REGULAR)));
         } finally {
             $supervisor->release();
-            $worker->close();
         }
+    }
+
+    public function testARunningJobWithAHeartbeatShowsTheWorkerWithoutAFile(): void
+    {
+        $config = $this->schedule();
+        $queue  = new JobQueue($this->db, $config);
+        $queue->push('test');
+        $queue->reserve(['default']);
+
+        $this->assertSame(Status::Ok, $this->processes($config)->run()[0]->status);
+    }
+
+    public function testAStaleFileMeansNoWorker(): void
+    {
+        $config = $this->schedule();
+        touch($config->presenceFile, time() - 3600);
+
+        $this->assertSame(Status::Failed, $this->processes($config)->run()[0]->status);
     }
 
     public function testAReleasedLockMeansNoSupervisor(): void
@@ -141,7 +180,8 @@ final class DatabaseChecksTest extends HealthTestCase
 
     private function schedule(): Jobs
     {
-        $config           = new Jobs();
+        $config               = new Jobs();
+        $config->presenceFile = $this->lockPath . '.worker';
         $config->schedule = [
             'slow' => ['type' => 'test', 'everyMinutes' => 1440],
             'fast' => ['type' => 'test', 'everyMinutes' => 5],

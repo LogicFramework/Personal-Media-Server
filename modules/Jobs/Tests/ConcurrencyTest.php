@@ -103,11 +103,12 @@ final class ConcurrencyTest extends JobsTestCase
         $busiest = 0;
 
         foreach ($workers as $pipes) {
-            $lines = array_filter(explode("
-", (string) stream_get_contents($pipes[1])), static fn (string $line): bool => $line !== '');
+            $output = (string) stream_get_contents($pipes[1]);
+            $lines  = array_filter(explode("
+", $output), static fn (string $line): bool => $line !== '');
 
             foreach ($lines as $line) {
-                $this->assertMatchesRegularExpression('/^\d+$/', $line, 'A worker reported an error: ' . $line);
+                $this->assertMatchesRegularExpression('/^\d+$/', $line, 'A worker reported an error: ' . $output);
             }
 
             $own     = array_map(intval(...), $lines);
