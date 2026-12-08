@@ -171,7 +171,6 @@ final class SqliteConnectionTest extends CIUnitTestCase
         $this->assertSame(5000, $config->sqlite['busyTimeout']);
     }
 
-    /** @param array<string, mixed> $override */
     public function testATransactionBeginsAsTheOnlyWriter(): void
     {
         $first  = $this->connect();
@@ -207,6 +206,7 @@ final class SqliteConnectionTest extends CIUnitTestCase
         $this->assertSame(2, (int) $first->query('SELECT count(*) AS n FROM t')->getRow()->n);
     }
 
+    /** @param array<string, mixed> $override */
     private function connect(array $override = []): BaseConnection
     {
         $params = array_merge((new Database())->sqlite, ['database' => $this->file], $override);
