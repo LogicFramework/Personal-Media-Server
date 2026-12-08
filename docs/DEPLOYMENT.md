@@ -299,10 +299,10 @@ Back up → fetch release → `composer install --no-dev` → `php spark migrate
 
 | Saved | Contents |
 |---|---|
-| `database.dump` | `pg_dump` custom format: accounts, profiles, PIN hashes, settings, jobs, audit events and every later table |
+| `database.sqlite` | A consistent copy of the SQLite file made with `VACUUM INTO` while the application runs (it reads one snapshot of the write-ahead log): accounts, profiles, PIN hashes, settings, jobs, audit events and every later table. One self-contained file, checked with `PRAGMA integrity_check` and `foreign_key_check`. PostgreSQL installations (until T10.9) get `database.dump` instead (`pg_dump`, custom format) |
 | `uploads.tar.gz` | `writable/uploads` (uploaded avatars and other files that cannot be rebuilt; anything new of that kind belongs there) |
 | `config.tar.gz` | `.env` (including `encryption.key`), `compose.override.yaml` if present, and the files in `PMS_BACKUP_EXTRA_FILES` |
-| `manifest.txt`, `SHA256SUMS` | Format, time, PostgreSQL version, applied migrations, checksums |
+| `manifest.txt`, `SHA256SUMS` | Format, time, database engine and version, applied migrations, checksums |
 
 Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, application code (it comes from the release), and the rows of `ci_sessions` and `playback_sessions`, so a restore cannot revive a sign-in or playback grant that ended after the backup. Everyone signs in again. Other changes made after the backup are lost too, including password and PIN changes: the old ones apply again.
 
@@ -310,6 +310,8 @@ Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, applicat
 - The folder must exist. The script refuses one inside a media root (`pms.mediaRoots`, also through symlinks or another mount) or inside the application directory.
 - **A backup is as secret as the server.** It is not encrypted. Directories and files are created for their owner only; keep the folder away from web roots, shares and repositories, and encrypt copies that leave the machine. Without `.env` a restored installation cannot decrypt values encrypted with the old `encryption.key`.
 - Copy backups to another disk or machine; PMS does not do that.
+
+The script picks the database from `database.default.DBDriver` in `.env` (or `PMS_DB_DRIVER=sqlite|postgres`). For SQLite it needs only `sh`, GNU tools and the PHP of the application (`PMS_PHP_BIN`, default `php`), and finds the file in `database.default.database` (a bare name lives in `writable/`; `PMS_SQLITE_PATH` overrides). A restore replaces the file with one rename: the old file and its `-wal`/`-shm` stay beside it as `<file>.before-restore-<time>`, so that the old log never meets the new file. It refuses while another process is writing and without `--replace` when the file has content. Stop PHP-FPM, the worker, the scheduler and the streamer first, then check that the web and worker account can write the restored file and its folder. `ci_sessions` and `playback_sessions` are emptied in the copy.
 
 ### Docker
 
@@ -319,6 +321,8 @@ Set `PMS_BACKUP_PATH` (in `.env` or the shell) to an existing folder outside the
 docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup
 docker compose -f compose.yaml -f deploy/backup/compose.backup.yaml run --rm backup verify /backup/pms-<time>
 ```
+
+For a SQLite installation use the services `backup-sqlite` and `restore-sqlite` instead of `backup` and `restore` (they need no database container; `PMS_SQLITE_PATH` defaults to `/pms/app/writable/pms.db` inside the container).
 
 Restore (first stop everything that uses the database):
 
