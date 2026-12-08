@@ -8,6 +8,10 @@ A lightweight, self-hosted application for organizing and streaming a personal m
 
 > **Status:** proof of concept in progress. Libraries can be scanned, matched against TMDB (with your own token) and their movies and shows listed with posters; there is no player in the interface yet.
 
+## Install with Docker
+
+Requires Docker. Set `PMS_MEDIA_PATH` in `.env` (copy `.env.example`), run `docker compose -f compose.prod.yaml up -d --build`, create the first administrator with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:user:create <name> --admin`, and open `http://localhost:8080`. One image holds the database and every process. Details: [Deployment](docs/DEPLOYMENT.md#docker-installation).
+
 ## Development quick start
 
 Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).

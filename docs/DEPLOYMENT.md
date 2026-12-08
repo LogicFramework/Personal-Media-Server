@@ -64,6 +64,40 @@ Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstr
 
 Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`). A panel's own `expires` rule for `.js` and `.css` adds a second `Cache-Control` header beside ours; `no-cache` should still win, but remove such rules if the panel allows it **(validate under aaPanel)**.
 
+## Docker (installation)
+
+One image holds everything: PostgreSQL 18, PHP-FPM, Nginx, FFmpeg, GuessIt and the three background processes (worker, streamer, scheduler), run by one supervisor (`docker/aio/`). It is built on the machine that runs it, from a checkout of this repository, and not published: it contains FFmpeg ([license table](ARCHITECTURE.md#5-technology-and-licensing)).
+
+```
+git clone <repository> pms && cd pms
+cp .env.example .env     # set PMS_MEDIA_PATH, and PMS_BASE_URL if devices reach the server by another address
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:user:create <name> --admin
+```
+
+Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database, runs the migrations and generates the database password and the encryption key; they are kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
+
+| Setting (`.env`) | Meaning |
+|---|---|
+| `PMS_MEDIA_PATH` | **Required.** The folder with the movies and shows, mounted read-only at `/media/main` (add the library folder `/media/main` in the interface). |
+| `PMS_BASE_URL` | The address devices use, with the trailing slash. Sign-in needs HTTPS (a browser also accepts `http://localhost`). |
+| `PMS_HTTP_PORT`, `PMS_BIND` | Port (default 8080) and address it listens on (default `127.0.0.1`). Put a reverse proxy with HTTPS in front, or use `PMS_BIND=0.0.0.0` on a trusted network only. |
+| `PMS_TMDB_TOKEN` | TMDB token for artwork and metadata. |
+| `PMS_DB_HOST` and `PMS_DB_PORT`, `PMS_DB_NAME`, `PMS_DB_USER`, `PMS_DB_PASSWORD` | Optional: use an external PostgreSQL instead of the one inside (the database user must be allowed to create `pg_trgm` and `unaccent`, or an administrator creates them first). |
+| `pms_*`, `metadata_*`, `activity_*` | Any other setting of this document, with underscores. |
+
+Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows every process. Check the installation with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor`.
+
+**The `data` volume is the whole state** (database, secrets, uploads, logs, cache). The backup script of the development stack does not cover this layout yet: until it does, stop the container (`docker compose -f compose.prod.yaml stop`, a clean shutdown of the database) and copy the volume, or run `pg_dump` from inside (`docker compose -f compose.prod.yaml exec -u postgres pms pg_dump -Fc pms`). **Keep `/data/config/secrets.env` with the dump**: without the encryption key, encrypted values cannot be read.
+
+Update: `git pull`, then `docker compose -f compose.prod.yaml up -d --build`. The migrations run at every start. To roll back, restore the volume copy and the previous checkout.
+
+**Upgrading PostgreSQL** to another major version is not automatic: dump, remove the data volume, start the new image, restore.
+
+**Hardware acceleration** matters only when video transcoding is switched on. Intel and AMD: add `devices: ["/dev/dri:/dev/dri"]` to the service. NVIDIA: install the NVIDIA Container Toolkit and add the GPU reservation shown in the comment of `compose.prod.yaml`. Not tested **(validate)**.
+
+Not tested yet: a real library, real playback and TMDB from inside this image **(validate)**; the check above ran on an empty media folder.
+
 ## Docker Compose (development)
 
 Setup:
