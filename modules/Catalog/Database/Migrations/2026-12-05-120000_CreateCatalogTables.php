@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class CreateCatalogTables extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Catalog', true)) {
+            return;
+        }
+
         $titles     = $this->db->prefixTable('titles');
         $titleFiles = $this->db->prefixTable('title_files');
         $libraries  = $this->db->prefixTable('libraries');
@@ -72,6 +77,10 @@ class CreateCatalogTables extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Catalog', true)) {
+            return;
+        }
+
         $this->forge->dropTable('title_files');
         $this->forge->dropTable('titles');
     }

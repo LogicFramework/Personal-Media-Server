@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Subtitles\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class CreateSubtitleSearch extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Subtitles', true)) {
+            return;
+        }
+
         $subtitles = $this->db->prefixTable('subtitles');
         $files     = $this->db->prefixTable('media_files');
         $profiles  = $this->db->prefixTable('profiles');
@@ -69,6 +74,10 @@ class CreateSubtitleSearch extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Subtitles', true)) {
+            return;
+        }
+
         $subtitles = $this->db->prefixTable('subtitles');
 
         $this->db->query('DROP TABLE IF EXISTS ' . $this->db->prefixTable('subtitle_downloads'));

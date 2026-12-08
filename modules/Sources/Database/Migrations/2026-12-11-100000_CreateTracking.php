@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class CreateTracking extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Sources', false)) {
+            return;
+        }
+
         $series   = $this->db->prefixTable('tracked_series');
         $episodes = $this->db->prefixTable('tracked_episodes');
         $follows  = $this->db->prefixTable('series_follows');
@@ -63,6 +68,10 @@ class CreateTracking extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Sources', false)) {
+            return;
+        }
+
         $this->db->query('ALTER TABLE ' . $this->db->prefixTable('external_items') . ' DROP CONSTRAINT IF EXISTS ' . $this->db->prefixTable('external_items') . '_series');
 
         foreach (['series_follows', 'tracked_episodes', 'tracked_series'] as $table) {

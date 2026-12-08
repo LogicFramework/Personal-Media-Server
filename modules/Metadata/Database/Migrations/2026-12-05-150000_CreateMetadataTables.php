@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class CreateMetadataTables extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Metadata', true)) {
+            return;
+        }
+
         $table  = fn (string $name): string => $this->db->prefixTable($name);
         $titles = $table('titles');
 
@@ -82,6 +87,10 @@ class CreateMetadataTables extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Metadata', true)) {
+            return;
+        }
+
         foreach (['images', 'credits', 'people', 'title_genres', 'genres', 'title_matches'] as $table) {
             $this->forge->dropTable($table);
         }

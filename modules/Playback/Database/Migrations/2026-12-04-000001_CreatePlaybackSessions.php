@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class CreatePlaybackSessions extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Playback', true)) {
+            return;
+        }
+
         $this->db->query(<<<'SQL'
             CREATE TABLE playback_sessions (
                 id             uuid PRIMARY KEY,
@@ -32,6 +37,10 @@ class CreatePlaybackSessions extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Playback', true)) {
+            return;
+        }
+
         $this->db->query('DROP TABLE playback_sessions');
     }
 }

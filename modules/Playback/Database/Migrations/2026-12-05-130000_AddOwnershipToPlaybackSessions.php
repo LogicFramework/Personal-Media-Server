@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class AddOwnershipToPlaybackSessions extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Playback', false)) {
+            return;
+        }
+
         $sessions  = $this->db->prefixTable('playback_sessions');
         $users     = $this->db->prefixTable(config('Auth')->tables['users']);
         $profiles  = $this->db->prefixTable('profiles');
@@ -37,6 +42,10 @@ class AddOwnershipToPlaybackSessions extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Playback', false)) {
+            return;
+        }
+
         $sessions = $this->db->prefixTable('playback_sessions');
 
         // Without owners they would pass as command-line trial grants.

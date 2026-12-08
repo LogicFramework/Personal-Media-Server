@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class CreateExtractionRules extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Sources', false)) {
+            return;
+        }
+
         $sources = $this->db->prefixTable('external_sources');
         $sets    = $this->db->prefixTable('extraction_rule_sets');
         $samples = $this->db->prefixTable('page_samples');
@@ -55,6 +60,10 @@ class CreateExtractionRules extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Sources', false)) {
+            return;
+        }
+
         foreach (['page_samples', 'extraction_rule_sets'] as $table) {
             $this->db->query('DROP TABLE IF EXISTS ' . $this->db->prefixTable($table));
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -15,6 +16,10 @@ class CreateLibraryTables extends Migration
 
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Library', true)) {
+            return;
+        }
+
         $libraries = $this->db->prefixTable('libraries');
         $folders   = $this->db->prefixTable('library_folders');
         $files     = $this->db->prefixTable('media_files');
@@ -149,6 +154,10 @@ class CreateLibraryTables extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Library', true)) {
+            return;
+        }
+
         foreach (self::TABLES as $table) {
             $this->forge->dropTable($table);
         }

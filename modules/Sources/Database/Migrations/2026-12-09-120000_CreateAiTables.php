@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sources\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -15,6 +16,10 @@ class CreateAiTables extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Sources', false)) {
+            return;
+        }
+
         $providers = $this->db->prefixTable('ai_providers');
         $requests  = $this->db->prefixTable('ai_requests');
         $sources   = $this->db->prefixTable('external_sources');
@@ -57,6 +62,10 @@ class CreateAiTables extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Sources', false)) {
+            return;
+        }
+
         $sets = $this->db->prefixTable('extraction_rule_sets');
         $this->db->query("ALTER TABLE {$sets} DROP CONSTRAINT IF EXISTS {$sets}_ai_request");
 

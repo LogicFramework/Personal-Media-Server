@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Database\Migrations;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Migration;
 
 /**
@@ -14,6 +15,10 @@ class AddCollectionImages extends Migration
 {
     public function up(): void
     {
+        if (SqliteBaseline::up($this->db, 'Metadata', false)) {
+            return;
+        }
+
         $images      = $this->db->prefixTable('images');
         $collections = $this->db->prefixTable('collections');
 
@@ -29,6 +34,10 @@ class AddCollectionImages extends Migration
 
     public function down(): void
     {
+        if (SqliteBaseline::down($this->db, 'Metadata', false)) {
+            return;
+        }
+
         $images = $this->db->prefixTable('images');
 
         $this->db->query("DELETE FROM {$images} WHERE collection_id IS NOT NULL");
