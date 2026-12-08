@@ -190,8 +190,8 @@ final class SqliteConnectionTest extends CIUnitTestCase
     {
         $config = new Database();
 
-        $this->assertSame('App\Database\Sqlite', $config->sqlite['DBDriver']);
-        $this->assertSame(5000, $config->sqlite['busyTimeout']);
+        $this->assertSame('App\Database\Sqlite', $config->default['DBDriver']);
+        $this->assertSame(5000, $config->default['busyTimeout']);
     }
 
     public function testATransactionBeginsAsTheOnlyWriter(): void
@@ -232,7 +232,7 @@ final class SqliteConnectionTest extends CIUnitTestCase
     /** @param array<string, mixed> $override */
     private function connect(array $override = []): BaseConnection
     {
-        $params = array_merge((new Database())->sqlite, ['database' => $this->file], $override);
+        $params = array_merge((new Database())->default, ['database' => $this->file], $override);
 
         return Database::connect($params, false);
     }

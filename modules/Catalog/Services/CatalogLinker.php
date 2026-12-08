@@ -88,8 +88,6 @@ class CatalogLinker
         };
 
         return $this->titles->transaction(function () use ($file, $recognized, $state, $confidence): bool {
-            $this->titles->lockLibrary($file->libraryId);
-
             // First, so that a file which changed meanwhile creates nothing.
             if (! $this->files->resolve($file, $state, $confidence)) {
                 return false;

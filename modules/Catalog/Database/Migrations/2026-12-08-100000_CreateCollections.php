@@ -18,46 +18,11 @@ class CreateCollections extends Migration
 {
     public function up(): void
     {
-        if (SqliteBaseline::up($this->db, 'Catalog', false)) {
-            return;
-        }
-
-        $titles      = $this->db->prefixTable('titles');
-        $collections = $this->db->prefixTable('collections');
-
-        $this->db->query(<<<SQL
-            CREATE TABLE {$collections} (
-                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                tmdb_id integer NOT NULL UNIQUE,
-                name text NOT NULL CHECK (name <> ''),
-                sort_name text NOT NULL,
-                search_name text NOT NULL,
-                overview text,
-                fetched_at timestamptz NOT NULL,
-                details_fetched_at timestamptz,
-                details_attempted_at timestamptz
-            )
-            SQL);
-        $this->db->query(<<<SQL
-            ALTER TABLE {$titles}
-                ADD COLUMN collection_id bigint REFERENCES {$collections} (id) ON DELETE SET NULL,
-                ADD COLUMN collection_checked boolean NOT NULL DEFAULT false,
-                ADD CONSTRAINT {$titles}_collection_movie CHECK (collection_id IS NULL OR kind = 'movie')
-            SQL);
-        $this->db->query("CREATE INDEX {$titles}_collection ON {$titles} (collection_id) WHERE collection_id IS NOT NULL");
+        SqliteBaseline::up($this->db, 'Catalog', false);
     }
 
     public function down(): void
     {
-        if (SqliteBaseline::down($this->db, 'Catalog', false)) {
-            return;
-        }
-
-        $titles = $this->db->prefixTable('titles');
-
-        $this->db->query("ALTER TABLE {$titles} DROP CONSTRAINT {$titles}_collection_movie");
-        $this->db->query("DROP INDEX {$titles}_collection");
-        $this->forge->dropColumn('titles', ['collection_id', 'collection_checked']);
-        $this->forge->dropTable('collections');
+        SqliteBaseline::down($this->db, 'Catalog', false);
     }
 }

@@ -15,27 +15,11 @@ final class CreateHealthReports extends Migration
 {
     public function up(): void
     {
-        if (SqliteBaseline::up($this->db, 'Admin', true)) {
-            return;
-        }
-
-        $table = $this->db->prefixTable('health_reports');
-
-        $this->db->query(<<<SQL
-            CREATE TABLE {$table} (
-                id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-                results jsonb NOT NULL,
-                checked_at timestamptz NOT NULL DEFAULT now()
-            )
-            SQL);
+        SqliteBaseline::up($this->db, 'Admin', true);
     }
 
     public function down(): void
     {
-        if (SqliteBaseline::down($this->db, 'Admin', true)) {
-            return;
-        }
-
-        $this->forge->dropTable('health_reports');
+        SqliteBaseline::down($this->db, 'Admin', true);
     }
 }

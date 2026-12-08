@@ -69,12 +69,12 @@ class CollectionRepository
     public function pendingDetails(int $retryAfterHours, ?int $refreshAfterDays, int $limit): array
     {
         $titles = $this->table('titles');
-        $stale  = $refreshAfterDays === null ? '' : 'OR c.details_fetched_at < now() - make_interval(days => ?)';
+        $stale  = $refreshAfterDays === null ? '' : 'OR c.details_fetched_at < days_ago(?)';
         $rows   = $this->rows(
             'SELECT c.id, c.tmdb_id FROM ' . $this->table('collections') . " AS c
              WHERE EXISTS (SELECT 1 FROM {$titles} AS t WHERE t.collection_id = c.id)
                AND (c.details_fetched_at IS NULL {$stale})
-               AND (c.details_attempted_at IS NULL OR c.details_attempted_at < now() - make_interval(hours => ?))
+               AND (c.details_attempted_at IS NULL OR c.details_attempted_at < hours_ago(?))
              ORDER BY c.details_attempted_at NULLS FIRST, c.id LIMIT ?",
             $refreshAfterDays === null ? [$retryAfterHours, $limit] : [$refreshAfterDays, $retryAfterHours, $limit],
         );
@@ -115,7 +115,7 @@ class CollectionRepository
     {
         return array_map('intval', array_column($this->rows(
             'SELECT c.id FROM ' . $this->table('collections') . ' AS c
-             WHERE c.fetched_at < now() - make_interval(days => ?)
+             WHERE c.fetched_at < days_ago(?)
                 OR NOT EXISTS (SELECT 1 FROM ' . $this->table('titles') . ' AS t WHERE t.collection_id = c.id)',
             [$days],
         ), 'id'));
@@ -237,8 +237,8 @@ class CollectionRepository
 
         $rows = $this->rows(
             'SELECT t.* FROM ' . $this->table('titles') . " AS t
-             WHERE t.collection_id IN ? AND t.kind = 'movie' AND t.library_id IN ? AND " . $this->filed('t') . '
-             ORDER BY COALESCE(t.release_date, make_date(t.year::int, 1, 1)) NULLS LAST, t.sort_name, t.id',
+             WHERE t.collection_id IN ? AND t.kind = 'movie' AND t.library_id IN ? AND " . $this->filed('t') . "
+             ORDER BY COALESCE(t.release_date, printf('%04d-01-01', t.year)) NULLS LAST, t.sort_name, t.id",
             [$collectionIds, $libraryIds],
         );
         $found = [];
@@ -268,7 +268,6 @@ class CollectionRepository
 
         if ($key !== '') {
             $sql = Dialect::of($this->db);
-            $sql->typoThreshold($this->db, self::SIMILARITY);
             $name    = $sql->fold('c.search_name');
             $any     = [$sql->like($name, $sql->fold('?'))];
             $binds[] = (mb_strlen($key) < 2 ? '' : '%') . addcslashes($key, '\\%_') . '%';

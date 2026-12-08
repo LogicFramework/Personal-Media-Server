@@ -61,7 +61,7 @@ class ProfileModel extends Model
         $table = $this->db->protectIdentifiers($this->db->prefixTable($this->table));
 
         return $this->db
-            ->query("SELECT * FROM {$table} WHERE user_id = ? AND id = ?" . Dialect::of($this->db)->rowLock(), [$userId, $id])
+            ->query("SELECT * FROM {$table} WHERE user_id = ? AND id = ?", [$userId, $id])
             ->getRowArray();
     }
 

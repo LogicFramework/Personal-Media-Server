@@ -91,7 +91,6 @@ class FactsRepository
     public function actors(string $text, int $limit): array
     {
         $sql = Dialect::of($this->db);
-        $sql->typoThreshold($this->db, self::SIMILARITY);
 
         $part  = '%' . addcslashes($text, '\\%_') . '%';
         $name  = $sql->fold('p.name');
@@ -103,7 +102,7 @@ class FactsRepository
             $binds[] = $text;
         }
 
-        $titles = $sql->isSqlite() ? 'group_concat(DISTINCT c.title_id)' : "string_agg(DISTINCT c.title_id::text, ',')";
+        $titles = 'group_concat(DISTINCT c.title_id)';
         $rows   = $this->rows(
             "SELECT p.name, {$titles} AS titles
              FROM {$this->table('people')} AS p

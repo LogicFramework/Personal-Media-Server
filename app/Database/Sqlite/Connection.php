@@ -35,7 +35,15 @@ class Connection extends BaseConnection
         $this->connID->createFunction('pms_fold', Folding::fold(...), 1, SQLITE3_DETERMINISTIC);
         // The clock and epoch conversion under their PostgreSQL names, so that the same SQL runs on both.
         $this->connID->createFunction('now', static fn (): string => gmdate('Y-m-d H:i:s'), 0);
-        $this->connID->createFunction('clock_timestamp', static fn (): string => gmdate('Y-m-d H:i:s'), 0);
+        foreach (['days' => 86400, 'hours' => 3600, 'minutes' => 60, 'seconds' => 1] as $unit => $size) {
+            $this->connID->createFunction(
+                "{$unit}_ago",
+                static fn (int|float|string|null $count): ?string => $count === null ? null : gmdate('Y-m-d H:i:s', time() - (int) ($count * $size)),
+                1,
+            );
+        }
+
+        $this->connID->createFunction('seconds_from_now', static fn (int|float|string|null $count): ?string => $count === null ? null : gmdate('Y-m-d H:i:s', time() + (int) $count), 1);
         $this->connID->createFunction('to_timestamp', static fn (int|float|string|null $epoch): ?string => $epoch === null ? null : gmdate('Y-m-d H:i:s', (int) $epoch), 1, SQLITE3_DETERMINISTIC);
         $this->connID->createFunction('jsonb_exists', static function (?string $json, ?string $key): int {
             $list = $json === null ? null : json_decode($json, true);
@@ -64,8 +72,6 @@ class Connection extends BaseConnection
      */
     protected function execute(string $sql)
     {
-        $sql = PgSyntax::translate($sql);
-
         if (preg_match('/^\s*(WITH\s.+\s)?(INSERT|UPDATE|DELETE|REPLACE)\s.*\sRETURNING\s/is', $sql) !== 1) {
             return parent::execute($sql);
         }

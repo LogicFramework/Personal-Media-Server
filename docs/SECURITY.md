@@ -12,7 +12,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 
 - Accounts: Shield session authentication. Argon2id hashing, minimum 10 characters, no self-registration, no password reset by email in 1.0 (reset through CLI).
 - Login throttling per IP (20 attempts per 5 minutes) and per username (5 per 5 minutes; a correct password clears it). The same limits cover password re-entry. Counters live in the application cache.
-- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in PostgreSQL. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
+- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in the database. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
 - First administrator created by CLI (`pms:user:create <name> --admin`); the password is typed or piped, never an argument.
 
 ## Profiles and PIN

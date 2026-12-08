@@ -4,7 +4,7 @@ Status: **Approved on 2026-12-04** as the basis for the Phase 1 proof of concept
 
 ## 1. Overview
 
-A modular monolith on CodeIgniter 4. Nginx serves all bytes, PHP-FPM handles requests, PostgreSQL holds all state (including the job queue), and two small CLI processes do background work. No Redis, no message broker, no Node runtime, no file watcher daemon.
+A modular monolith on CodeIgniter 4. Nginx serves all bytes, PHP-FPM handles requests, one SQLite file holds all state (including the job queue), and two small CLI processes do background work. No Redis, no message broker, no Node runtime, no file watcher daemon.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
   C[Google TV / Cast receiver] -->|HTTPS + grant token| N
   N -->|FastCGI| P[PHP-FPM · CodeIgniter 4]
   P -->|X-Accel-Redirect| N
-  P --> DB[(PostgreSQL)]
+  P --> DB[(SQLite file)]
   W[jobs worker · spark] --> DB
   S[stream supervisor · spark] --> DB
   W --> T[TMDB API]
@@ -35,9 +35,9 @@ flowchart LR
 | `spark jobs:work` | Scanning, probing, recognition, metadata, subtitle conversion, cleanup | FFprobe, GuessIt, FFmpeg (subtitles) |
 | `spark stream:supervise` | Starts, monitors, throttles and stops FFmpeg streaming processes | FFmpeg |
 | cron: `spark jobs:schedule` | Enqueues periodic work once a minute | no |
-| PostgreSQL | All persistent state | no |
+| SQLite file | All persistent state | no |
 
-Keeping process execution out of PHP-FPM means the web tier never needs `proc_open`, and long FFmpeg runs never occupy FPM workers. PHP-FPM asks for a stream by writing a `playback_sessions` row and notifying the supervisor (PostgreSQL `LISTEN/NOTIFY`, with polling as fallback).
+Keeping process execution out of PHP-FPM means the web tier never needs `proc_open`, and long FFmpeg runs never occupy FPM workers. PHP-FPM asks for a stream by writing a `playback_sessions` row and notifying the supervisor (the supervisor polls the table).
 
 ## 3. Modules
 
@@ -98,11 +98,11 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 
 | Component | Version seen | License | Notes |
 |---|---|---|---|
-| PHP | 8.3 or 8.4 | PHP License | Required extensions: intl, mbstring, pgsql, curl, fileinfo, gd; pcntl and posix for CLI. |
+| PHP | 8.3 or 8.4 | PHP License | Required extensions: intl, mbstring, sqlite3, curl, fileinfo, gd; pcntl and posix for CLI. |
 | CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
 | CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
 | codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |
-| PostgreSQL | 18.x proposed (18.7) | PostgreSQL | 19.0 was released 2026-11-19; too new for a first deployment. Confirm aaPanel offers 18. |
+| SQLite | 3.46 (the PHP image's); 3.27 or newer for `VACUUM INTO` **(validate)** | Public domain | One file, WAL mode, `VACUUM INTO` for backups. The `pgsql` PHP extension and PostgreSQL stay only for the one-time import (T10.8). |
 | Bootstrap | 5.3.9 | MIT | Vendored in `public/assets/vendor/` with its license; no CDN. The bundle includes Popper (MIT) for dropdowns. |
 | hls.js | 1.7.4 | Apache-2.0 | Vendored in `public/assets/vendor/hls.js/` with its license. Loaded only for HLS playback where Media Source is available; native HLS in Chromium cannot seek a growing playlist (STREAMING §10). |
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
@@ -128,7 +128,7 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ID | Decision | Rationale | Alternative | Validate |
 |---|---|---|---|---|
 | ADR-01 | Modular monolith with CI4 modules | Simple deployment, clear boundaries | Flat `app/` | review |
-| ADR-02 | PostgreSQL-backed job queue (`FOR UPDATE SKIP LOCKED`) | No extra service; progress, de-duplication and cancellation under our control | `codeigniter4/queue`, Redis | review |
+| ADR-02 | Database-backed job queue (`BEGIN IMMEDIATE` on SQLite; first built on PostgreSQL `FOR UPDATE SKIP LOCKED`) | No extra service; progress, de-duplication and cancellation under our control | `codeigniter4/queue`, Redis | review |
 | ADR-03 | Shield for account authentication; custom profile/PIN layer | Do not hand-roll password auth | Fully custom | PoC |
 | ADR-04 | Opaque grant tokens in the URL path, stored hashed | Works for Cast (no cookies), revocable, relative HLS URLs inherit it | Signed stateless URLs, Nginx `secure_link` | **PoC** (works locally, T1.4) |
 | ADR-05 | PHP authorizes, Nginx delivers via `X-Accel-Redirect` | Revocation and per-profile checks; no bytes through PHP | `auth_request`, `secure_link` | **PoC** (works locally; cost per segment still open) |
@@ -211,7 +211,7 @@ Likelihood and impact: H/M/L.
 | R-08 | Image subtitles need video burn-in; HDR/Dolby Vision cannot be tone-mapped on this hardware. | H | M | Report as unsupported with reason; prefer text subtitles. |
 | R-09 | Software video transcoding may not reach real time on the target CPU; 4K is not realistic. | H | M | Off by default; benchmark before offering it. |
 | R-10 | Extracting embedded subtitles reads the whole file and can be slow. | M | M | Background extraction and cache; measure. |
-| R-11 | aaPanel defaults (`disable_functions`, `open_basedir`, permissions, missing extensions, PostgreSQL version) differ from Docker. | M | H | Process execution only in CLI; deployment check command; early dry run on the real server. |
+| R-11 | aaPanel defaults (`disable_functions`, `open_basedir`, permissions, missing extensions) differ from Docker. | M | H | Process execution only in CLI; deployment check command; early dry run on the real server. |
 | R-12 | Misrecognition by GuessIt/TMDB. | H | M | Confidence threshold, review queue, locked manual matches, fixture tests. |
 | R-13 | A disconnected disk is read as mass deletion. | M | H | LIB-05/06 guards. |
 | R-14 | Grant tokens leak through logs or shared URLs. | M | M | Short lifetime, revocation, log redaction. |
@@ -231,5 +231,5 @@ Likelihood and impact: H/M/L.
 - **Logging:** CI4 logger; no secrets, PINs or tokens.
 - **Errors:** external failures degrade a feature, never the catalog.
 - **i18n:** `lang()` for all strings, including those passed to JavaScript; UTC storage, localized display.
-- **Testing:** PHPUnit through CI4; PostgreSQL (not SQLite) for database tests; fixtures for GuessIt and TMDB; tiny generated media samples for FFmpeg integration tests.
+- **Testing:** PHPUnit through CI4; SQLite files for database tests (one per parallel run); fixtures for GuessIt and TMDB; tiny generated media samples for FFmpeg integration tests.
 - **Future Google TV app:** consumes `/api/v1`; token or device-pairing authentication is added then, not now.

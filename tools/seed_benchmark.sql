@@ -1,3 +1,5 @@
+-- PostgreSQL only: it seeded the 2026-12-06 benchmark, before SQLite replaced PostgreSQL (ADR-18).
+-- It does not load into SQLite; docs/DEPLOYMENT.md says the benchmark has to be repeated.
 -- Invented catalog and watch data to measure browsing (NFR-04): 20,000 files as
 -- 8,000 movies and 400 shows of 30 episodes, with genres, people, and a heavily
 -- used profile. Rows only; no media file exists. For a throwaway development

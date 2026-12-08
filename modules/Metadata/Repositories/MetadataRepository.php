@@ -173,7 +173,7 @@ class MetadataRepository
      */
     public function removeFetchedBefore(int $days): array
     {
-        $old    = 'fetched_at < now() - make_interval(days => ?)';
+        $old    = 'fetched_at < days_ago(?)';
         $titles = array_map(static fn (mixed $id): array => ['title_id' => $id], Writes::delete($this->db, $this->table('title_matches'), $old, [$days], 'title_id'));
 
         foreach (['genres', 'people'] as $table) {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Repositories;
 
-use App\Database\Locks;
 use AppDatabaseocks;
 use Closure;
 use DateTimeImmutable;
@@ -33,7 +32,6 @@ class ProgressRepository extends Repository
         $this->db->transException(true)->transBegin();
 
         try {
-            Locks::exclusive($this->db, $this->table('playback_progress') . ':' . $profileId);
             $result = $work();
             $this->db->transCommit();
 

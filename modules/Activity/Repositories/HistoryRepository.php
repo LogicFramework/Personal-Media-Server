@@ -17,7 +17,7 @@ class HistoryRepository extends Repository
     public function latest(int $profileId, int $titleId, string $target): ?array
     {
         $row = $this->rows(
-            'SELECT id, ended_at, completed::int AS completed FROM ' . $this->table('watch_history') . '
+            'SELECT id, ended_at, completed AS completed FROM ' . $this->table('watch_history') . '
              WHERE profile_id = ? AND title_id = ? AND target = ? ORDER BY ended_at DESC, id DESC LIMIT 1',
             [$profileId, $titleId, $target],
         )[0] ?? null;
@@ -39,7 +39,7 @@ class HistoryRepository extends Repository
     public function extend(int $id, DateTimeInterface $at, bool $completed): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('watch_history') . ' SET ended_at = ?, completed = completed OR ?::boolean WHERE id = ?',
+            'UPDATE ' . $this->table('watch_history') . ' SET ended_at = ?, completed = completed OR ? WHERE id = ?',
             [$this->timestamp($at), $completed, $id],
         );
     }
@@ -84,7 +84,7 @@ class HistoryRepository extends Repository
         }
 
         return $this->rows(
-            'SELECT id, title_id, started_at, ended_at, completed::int AS completed, target
+            'SELECT id, title_id, started_at, ended_at, completed AS completed, target
              FROM ' . $this->table('watch_history') . '
              WHERE profile_id = ? AND title_id IN ? ORDER BY ended_at DESC, id DESC LIMIT ? OFFSET ?',
             [$profileId, $titleIds, $limit, $offset],

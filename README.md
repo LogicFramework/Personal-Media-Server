@@ -30,7 +30,7 @@ Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `dock
 
 ## Stack
 
-PHP 8.3 or 8.4 · CodeIgniter 4 · PostgreSQL · Bootstrap 5 · vanilla JavaScript · Nginx · FFmpeg/FFprobe · GuessIt · TMDB API · Google Cast SDK. Docker Compose for development, aaPanel for production.
+PHP 8.3 or 8.4 · CodeIgniter 4 · SQLite · Bootstrap 5 · vanilla JavaScript · Nginx · FFmpeg/FFprobe · GuessIt · TMDB API · Google Cast SDK. Docker Compose for development, aaPanel for production.
 
 ## Documentation
 

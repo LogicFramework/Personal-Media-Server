@@ -73,7 +73,7 @@ final class SourceStateRepository extends Repository
     public function scheduleNext(int $sourceId, int $afterSeconds): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('external_sources') . ' SET next_scan_at = now() + make_interval(secs => ?), last_scan_at = now() WHERE id = ?',
+            'UPDATE ' . $this->table('external_sources') . ' SET next_scan_at = seconds_from_now(?), last_scan_at = now() WHERE id = ?',
             [max(0, $afterSeconds), $sourceId],
         );
     }
@@ -125,7 +125,7 @@ final class SourceStateRepository extends Repository
     {
         $this->execute(
             'UPDATE ' . $this->table('external_sources') . " SET regeneration_attempts = regeneration_attempts + 1,
-                regeneration_cooldown_until = now() + make_interval(secs => ?),
+                regeneration_cooldown_until = seconds_from_now(?),
                 status = CASE WHEN regeneration_attempts + 1 >= ? THEN 'needs_attention' ELSE status END
              WHERE id = ?",
             [$cooldownSeconds, $maxAttempts, $sourceId],

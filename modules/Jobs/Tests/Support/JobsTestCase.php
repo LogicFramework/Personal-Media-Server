@@ -51,11 +51,8 @@ abstract class JobsTestCase extends CIUnitTestCase
      */
     protected function age(int $id, int $seconds, string ...$columns): void
     {
-        $sqlite = Dialect::of($this->db)->isSqlite();
-        $set    = implode(', ', array_map(
-            static fn (string $column): string => $sqlite
-                ? "{$column} = datetime({$column}, '-{$seconds} seconds')"
-                : "{$column} = {$column} - make_interval(secs => {$seconds})",
+        $set = implode(', ', array_map(
+            static fn (string $column): string => "{$column} = datetime({$column}, '-{$seconds} seconds')",
             $columns,
         ));
 
@@ -64,9 +61,7 @@ abstract class JobsTestCase extends CIUnitTestCase
 
     protected function secondsUntilAvailable(int $id): int
     {
-        $wait = Dialect::of($this->db)->isSqlite()
-            ? "CAST(strftime('%s', available_at) AS INTEGER) - CAST(strftime('%s', 'now') AS INTEGER)"
-            : 'round(extract(epoch FROM available_at - now()))::int';
+        $wait = "CAST(strftime('%s', available_at) AS INTEGER) - CAST(strftime('%s', 'now') AS INTEGER)";
         $row = $this->db->query("SELECT {$wait} AS wait FROM " . $this->db->prefixTable('jobs') . ' WHERE id = ?', [$id])->getRowArray();
 
         return (int) $row['wait'];

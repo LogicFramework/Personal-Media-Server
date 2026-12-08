@@ -1,5 +1,5 @@
-# All-in-one image: PostgreSQL, PHP-FPM, Nginx and the three background processes
-# (worker, streamer, scheduler) under one supervisor. Meant to be built on the machine
+# All-in-one image: PHP-FPM, Nginx and the three background processes (worker, streamer,
+# scheduler) under one supervisor; the database is a SQLite file in the /data volume (ADR-18). Meant to be built on the machine
 # that runs it (`docker compose -f compose.prod.yaml up -d --build`). Do not publish it:
 # it contains FFmpeg (docs/ARCHITECTURE.md §5, license table).
 ARG PHP_VERSION=8.4
@@ -13,21 +13,7 @@ RUN composer dump-autoload --no-dev --optimize --no-scripts --ignore-platform-re
 
 FROM php:${PHP_VERSION}-fpm-trixie
 
-# No cluster is created by the package: the data directory lives in the /data volume.
-RUN mkdir -p /etc/postgresql-common \
-    && printf 'create_main_cluster = false\n' > /etc/postgresql-common/createcluster.conf \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
-    && install -d /usr/share/postgresql-common/pgdg \
-    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
-        postgresql-18 nginx supervisor ffmpeg python3 python3-venv util-linux \
-        libicu-dev libpq-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype-dev \
-    && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
-    && docker-php-ext-install -j"$(nproc)" intl pgsql gd pcntl \
-    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d/*
+RUN apt-get update     && apt-get install -y --no-install-recommends         nginx supervisor ffmpeg python3 python3-venv util-linux         libicu-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype-dev     && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype     && docker-php-ext-install -j"$(nproc)" intl gd pcntl     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d/*
 
 COPY tools/requirements.txt /tmp/requirements.txt
 RUN python3 -m venv /opt/pms-venv \

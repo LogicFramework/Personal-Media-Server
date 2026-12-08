@@ -22,9 +22,6 @@ use Throwable;
  */
 final class Worker
 {
-    /** Name of the worker's own database connection (a PostgreSQL application name; it is gone with PostgreSQL). */
-    public const CONNECTION_NAME = 'pms-jobs-worker';
-
     /**
      * @param BaseConnection $handlerConnection the connection handlers work on, cleaned up after each job
      */

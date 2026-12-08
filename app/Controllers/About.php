@@ -19,7 +19,7 @@ class About extends BaseController
         ['hls.js', 'Apache-2.0'],
         ['GuessIt', 'LGPL-3.0'],
         ['FFmpeg', 'LGPL-2.1+ / GPL'],
-        ['PostgreSQL', 'PostgreSQL License'],
+        ['SQLite', 'Public domain'],
     ];
 
     public function index(): string

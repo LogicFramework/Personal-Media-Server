@@ -15,19 +15,11 @@ final class AddJobNote extends Migration
 {
     public function up(): void
     {
-        if (SqliteBaseline::up($this->db, 'Jobs', false)) {
-            return;
-        }
-
-        $this->db->query('ALTER TABLE ' . $this->db->prefixTable('jobs') . ' ADD COLUMN note text NULL');
+        SqliteBaseline::up($this->db, 'Jobs', false);
     }
 
     public function down(): void
     {
-        if (SqliteBaseline::down($this->db, 'Jobs', false)) {
-            return;
-        }
-
-        $this->db->query('ALTER TABLE ' . $this->db->prefixTable('jobs') . ' DROP COLUMN note');
+        SqliteBaseline::down($this->db, 'Jobs', false);
     }
 }

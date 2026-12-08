@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Repositories;
 
-use App\Database\Locks;
 use AppDatabaseocks;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
@@ -51,14 +50,6 @@ class TitleRepository
         } finally {
             $this->db->transException(false);
         }
-    }
-
-    /**
-     * Serializes linking within one library. Only meaningful inside a transaction.
-     */
-    public function lockLibrary(int $libraryId): void
-    {
-        Locks::exclusive($this->db, $this->table('titles') . ':' . $libraryId);
     }
 
     public function find(int $id): ?Title
@@ -151,7 +142,7 @@ class TitleRepository
                  SELECT id FROM {$titles} WHERE id = ?
                  UNION ALL SELECT c.id FROM {$titles} AS c JOIN tree ON c.parent_id = tree.id
              )
-             UPDATE {$titles} SET locked_fields = '[]'::jsonb, updated_at = now() WHERE id IN (SELECT id FROM tree)",
+             UPDATE {$titles} SET locked_fields = '[]', updated_at = now() WHERE id IN (SELECT id FROM tree)",
             [$id],
         );
     }
@@ -165,7 +156,7 @@ class TitleRepository
     public function correct(int $id, array $values, array $fields): void
     {
         $set = implode(', ', array_map(static fn (string $column): string => "{$column} = ?", array_keys($values)));
-        $row = $this->row('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ? FOR UPDATE', [$id]);
+        $row = $this->row('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ?', [$id]);
 
         if ($row === null) {
             return;
@@ -174,7 +165,7 @@ class TitleRepository
         $locked = json_decode((string) $row['locked_fields'], true);
         $locked = array_values(array_unique([...(is_array($locked) ? $locked : []), ...$fields]));
         $this->execute(
-            'UPDATE ' . $this->table('titles') . " SET {$set}, locked_fields = ?::jsonb, updated_at = now() WHERE id = ?",
+            'UPDATE ' . $this->table('titles') . " SET {$set}, locked_fields = ?, updated_at = now() WHERE id = ?",
             [...array_values($values), json_encode($locked, JSON_THROW_ON_ERROR), $id],
         );
     }
@@ -437,7 +428,7 @@ class TitleRepository
             'filed'   => (int) $row['filed'] === 1,
         ], $this->rows(
             "SELECT e.id, s.parent_id AS show_id, e.season_number, e.episode_number,
-                    (EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = e.id))::int AS filed
+                    EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = e.id) AS filed
              FROM {$titles} AS s
              JOIN {$titles} AS e ON e.parent_id = s.id
              WHERE s.kind = 'season' AND s.parent_id IN ?",

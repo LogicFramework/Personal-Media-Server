@@ -225,7 +225,7 @@ final class SupervisorProcessTest extends PlaybackTestCase
         $tests     = config(Database::class)->tests;
         $variables = [];
 
-        foreach (['DSN', 'hostname', 'username', 'password', 'database', 'DBDriver', 'DBPrefix', 'port', 'charset'] as $key) {
+        foreach (['database', 'DBDriver', 'DBPrefix'] as $key) {
             $variables['database_default_' . $key] = (string) $tests[$key];
         }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Admin\Tests;
 
 use App\Database\Dialect;
-use App\Database\SqliteBaseline;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Modules\Admin\Health\CheckResult;
@@ -58,28 +57,10 @@ final class DatabaseChecksTest extends HealthTestCase
         $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.connection')]);
         $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.schema')]);
 
-        if (SqliteBaseline::isSqlite($this->db)) {
-            $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.file')]);
-            $this->assertContains($statuses[lang('Admin.doctor.database.space')], [Status::Ok, Status::Warning]);
-            $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.version')]);
-
-            return;
-        }
-
-        // Whether the extensions are created depends on the installation.
-        $this->assertContains($statuses[lang('Admin.doctor.database.extension', ['pg_trgm'])], [Status::Ok, Status::Warning]);
-    }
-
-    public function testSqliteReportsItsFileAndJournalMode(): void
-    {
-        if (! SqliteBaseline::isSqlite($this->db)) {
-            $this->markTestSkipped('SQLite only.');
-        }
-
-        $statuses = $this->statuses((new DatabaseCheck(fn () => $this->db))->run());
-
+        $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.version')]);
+        $this->assertSame(Status::Ok, $statuses[lang('Admin.doctor.database.file')]);
+        $this->assertContains($statuses[lang('Admin.doctor.database.space')], [Status::Ok, Status::Warning]);
         $this->assertArrayHasKey(lang('Admin.doctor.database.journal'), $statuses);
-        $this->assertArrayNotHasKey(lang('Admin.doctor.database.extension', ['pg_trgm']), $statuses);
     }
 
     public function testAnUnreachableDatabaseFailsWithoutRepeatingTheError(): void

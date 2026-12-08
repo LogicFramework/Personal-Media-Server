@@ -18,8 +18,6 @@ use Modules\Jobs\Tests\Support\JobsTestCase;
  */
 final class ConcurrencyTest extends JobsTestCase
 {
-    private const BARRIER = 726_001;
-
     /**
      * @var list<resource>
      */
@@ -40,43 +38,11 @@ final class ConcurrencyTest extends JobsTestCase
         parent::tearDown();
     }
 
-    public function testLockedJobIsSkippedWithoutWaiting(): void
-    {
-        $this->requirePostgres();
-        $first  = $this->queue->push('test')->id;
-        $second = $this->queue->push('test')->id;
-
-        $holderDb = DedicatedConnection::open('test-holder');
-        $holder   = new JobQueue($holderDb, $this->config);
-        $otherDb  = DedicatedConnection::open('test-other');
-        $other    = new JobQueue($otherDb, $this->config);
-        $this->assertNotSame($this->backend($holderDb), $this->backend($otherDb), 'Two server connections.');
-        $this->assertNotSame($this->backend($this->db), $this->backend($holderDb));
-        // Fails the test instead of hanging it, should a reservation ever block.
-        $otherDb->query("SET lock_timeout = '2s'");
-
-        $holderDb->transBegin();
-
-        try {
-            $this->assertSame($first, $holder->reserve()?->id);
-            $this->assertSame($second, $other->reserve()?->id);
-            $this->assertNull($other->reserve());
-        } finally {
-            $holderDb->transRollback();
-        }
-
-        $this->assertSame($first, $other->reserve()?->id, 'Rolled back: the job is free again.');
-    }
-
     /**
-     * SQLite: one writer at a time, claims wait for their turn instead of failing.
+     * One writer at a time: claims wait for their turn instead of failing.
      */
-    public function testParallelWorkersNeverShareAJobOnSqlite(): void
+    public function testParallelWorkersNeverShareAJob(): void
     {
-        if (! Dialect::of($this->db)->isSqlite()) {
-            $this->markTestSkipped('SQLite only.');
-        }
-
         $ids = [];
 
         for ($i = 0; $i < 200; $i++) {
@@ -119,50 +85,6 @@ final class ConcurrencyTest extends JobsTestCase
         unlink($barrier);
         sort($taken);
         $this->assertSame($ids, $taken, 'Every job exactly once, and no "database is locked".');
-        $this->assertLessThan(200, $busiest, 'The work must have been shared.');
-        $this->assertSame(200, $this->db->table('jobs')->where(['status' => 'done', 'attempts' => 1])->countAllResults());
-    }
-
-    public function testParallelWorkersNeverShareAJob(): void
-    {
-        $this->requirePostgres();
-        $ids = [];
-
-        for ($i = 0; $i < 200; $i++) {
-            $ids[] = $this->queue->push('test')->id;
-        }
-
-        $this->db->query('SELECT pg_advisory_lock(?)', [self::BARRIER]);
-        $workers = [];
-
-        try {
-            for ($i = 0; $i < 4; $i++) {
-                $workers[] = $this->start('reserve', (string) self::BARRIER);
-            }
-
-            foreach ($workers as $pipes) {
-                $this->assertSame("ready\n", fgets($pipes[1]));
-            }
-
-            $this->waitFor(fn (): bool => (int) $this->db->query(
-                "SELECT count(*) AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND objid = ?",
-                [self::BARRIER],
-            )->getRow()->n === 4);
-        } finally {
-            $this->db->query('SELECT pg_advisory_unlock(?)', [self::BARRIER]);
-        }
-
-        $taken   = [];
-        $busiest = 0;
-
-        foreach ($workers as $pipes) {
-            $own     = array_map(intval(...), array_filter(explode("\n", (string) stream_get_contents($pipes[1]))));
-            $busiest = max($busiest, count($own));
-            $taken   = [...$taken, ...$own];
-        }
-
-        sort($taken);
-        $this->assertSame($ids, $taken, 'Every job exactly once.');
         $this->assertLessThan(200, $busiest, 'The work must have been shared.');
         $this->assertSame(200, $this->db->table('jobs')->where(['status' => 'done', 'attempts' => 1])->countAllResults());
     }
@@ -273,18 +195,6 @@ final class ConcurrencyTest extends JobsTestCase
             }
 
             usleep(20_000);
-        }
-    }
-
-    private function backend(BaseConnection $db): int
-    {
-        return (int) $db->query('SELECT pg_backend_pid() AS pid')->getRow()->pid;
-    }
-
-    private function requirePostgres(): void
-    {
-        if (Dialect::of($this->db)->isSqlite()) {
-            $this->markTestSkipped('Row locks and advisory locks are PostgreSQL; SQLite has its own test.');
         }
     }
 

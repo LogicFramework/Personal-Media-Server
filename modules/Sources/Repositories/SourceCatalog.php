@@ -44,7 +44,7 @@ final class SourceCatalog extends Repository
         $all  = $this->hostList([$host, ...$hosts]);
 
         return (int) $this->row(
-            'INSERT INTO ' . $this->table('external_sources') . ' (name, base_url, allowed_hosts, scan_interval_minutes, terms_confirmed_by, terms_confirmed_at) VALUES (?, ?, ?::jsonb, ?, ?, now()) RETURNING id',
+            'INSERT INTO ' . $this->table('external_sources') . ' (name, base_url, allowed_hosts, scan_interval_minutes, terms_confirmed_by, terms_confirmed_at) VALUES (?, ?, ?, ?, ?, now()) RETURNING id',
             [$name, $baseUrl, json_encode($all, JSON_THROW_ON_ERROR), $this->interval($interval), $adminId],
         )['id'];
     }
@@ -77,7 +77,7 @@ final class SourceCatalog extends Repository
         $config['rule_pages'] = array_map(static fn (array $urls): array => array_values(array_unique($urls)), $pages);
 
         $this->execute(
-            'UPDATE ' . $this->table('external_sources') . ' SET name = ?, enabled = ?, scan_interval_minutes = ?, allowed_hosts = ?::jsonb, method_config = ?::jsonb, ai_allowed = ?, ai_provider_id = ?, auto_activate = ? WHERE id = ?',
+            'UPDATE ' . $this->table('external_sources') . ' SET name = ?, enabled = ?, scan_interval_minutes = ?, allowed_hosts = ?, method_config = ?, ai_allowed = ?, ai_provider_id = ?, auto_activate = ? WHERE id = ?',
             [$this->name($name), $enabled, $this->interval($interval), json_encode($allowed, JSON_THROW_ON_ERROR), json_encode((object) $config, JSON_THROW_ON_ERROR), $aiAllowed, $providerId, $autoActivate, $id],
         );
     }

@@ -234,7 +234,7 @@ class CatalogCorrection
             throw new CorrectionException('part');
         }
 
-        $movie = $this->locked($file->libraryId, function () use ($file, $name, $year, $part): int {
+        $movie = $this->locked(function () use ($file, $name, $year, $part): int {
             $movie   = $this->findOrCreate($file->libraryId, TitleKind::Movie, $name, $year);
             $earlier = $this->titles->titlesOfFile($file->id);
             $this->titles->linkFile($file->id, [$movie], $part, null);
@@ -269,7 +269,7 @@ class CatalogCorrection
             throw new CorrectionException('numbers');
         }
 
-        $show = $this->locked($file->libraryId, function () use ($file, $name, $year, $season, $episodes): int {
+        $show = $this->locked(function () use ($file, $name, $year, $season, $episodes): int {
             $show     = $this->findOrCreate($file->libraryId, TitleKind::Show, $name, $year);
             $seasonId = $this->titles->season($show, $season);
             $targets  = array_map(fn (int $number): int => $this->titles->episode($seasonId, $season, $number, '', ''), $episodes);
@@ -290,7 +290,7 @@ class CatalogCorrection
     {
         $file = $this->file($fileId);
 
-        $this->locked($file->libraryId, function () use ($file): void {
+        $this->locked(function () use ($file): void {
             $this->titles->unlinkFile($file->id);
             $this->files->decide($file->id, MatchState::Ignored);
         });
@@ -301,7 +301,7 @@ class CatalogCorrection
     {
         $file = $this->file($fileId);
 
-        $this->locked($file->libraryId, function () use ($file): void {
+        $this->locked(function () use ($file): void {
             $this->titles->unlinkFile($file->id);
             $this->files->decide($file->id, MatchState::Pending);
         });
@@ -393,13 +393,9 @@ class CatalogCorrection
      *
      * @return T
      */
-    private function locked(int $libraryId, callable $work): mixed
+    private function locked(callable $work): mixed
     {
-        return $this->titles->transaction(function () use ($libraryId, $work): mixed {
-            $this->titles->lockLibrary($libraryId);
-
-            return $work();
-        });
+        return $this->titles->transaction($work);
     }
 
     /**
@@ -411,10 +407,8 @@ class CatalogCorrection
      */
     private function inLibraryOf(int $titleId, callable $work): mixed
     {
-        $libraryId = (int) $this->title($titleId)->libraryId;
-
-        // Read again under the lock.
-        return $this->locked($libraryId, fn (): mixed => $work($this->title($titleId)));
+        // Read inside the transaction, which is exclusive.
+        return $this->locked(fn (): mixed => $work($this->title($titleId)));
     }
 
     /** Asks whoever looks things up to look. */

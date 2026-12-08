@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Library\Repositories;
 
 use App\Database\Dialect;
-use App\Database\Locks;
 use AppDatabaseocks;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Scan\ScanKind;
@@ -84,15 +83,6 @@ class LibraryRepository extends Repository
         return array_map(LibraryFolder::fromRow(...), $rows);
     }
 
-    /**
-     * Serializes folder changes, so that two requests cannot add overlapping folders.
-     * Only meaningful inside a transaction.
-     */
-    public function lockFolders(): void
-    {
-        Locks::exclusive($this->db, $this->table('library_folders'));
-    }
-
     public function insertFolder(int $libraryId, string $rootKey, string $relativePath): int
     {
         return (int) $this->row(
@@ -146,7 +136,7 @@ class LibraryRepository extends Repository
     public function finishRun(int $runId, int $libraryId, ScanSummary $summary): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('scan_runs') . ' SET status = ?, finished_at = clock_timestamp(),
+            'UPDATE ' . $this->table('scan_runs') . ' SET status = ?, finished_at = now(),
                  files_seen = ?, files_added = ?, files_changed = ?, files_moved = ?, files_missing = ?,
                  errors = ?, message = ?
              WHERE id = ?',

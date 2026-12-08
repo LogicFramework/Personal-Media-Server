@@ -108,8 +108,6 @@ class LibraryService
         }
 
         return $this->libraries->transaction(function () use ($libraryId, $folder): LibraryFolder {
-            $this->libraries->lockFolders();
-
             foreach ($this->libraries->folders() as $other) {
                 $path = $this->roots->resolveFolder($other->rootKey, $other->relativePath)?->path
                     ?? $this->roots->configuredPath($other->rootKey, $other->relativePath);

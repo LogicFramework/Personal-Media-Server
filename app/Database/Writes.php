@@ -10,9 +10,8 @@ use Throwable;
 /**
  * UPDATE and DELETE that answer with the values of the rows they changed (ADR-18).
  *
- * PHP's SQLite3 extension cannot run RETURNING once, so on SQLite the matching rows are read
- * first and then changed, in one transaction (which begins immediate: nobody changes them in
- * between). PostgreSQL (until T10.9) uses RETURNING.
+ * PHP's SQLite3 extension cannot run RETURNING once, so the matching rows are read first and
+ * then changed, in one transaction (which begins immediate: nobody changes them in between).
  */
 final class Writes
 {
@@ -29,10 +28,6 @@ final class Writes
      */
     public static function update(BaseConnection $db, string $table, string $set, array $setBinds, string $where, array $whereBinds, string $column = 'id'): array
     {
-        if (! SqliteBaseline::isSqlite($db)) {
-            return self::values($db, "UPDATE {$table} SET {$set} WHERE {$where} RETURNING {$column}", [...$setBinds, ...$whereBinds], $column);
-        }
-
         return self::inTransaction($db, static function () use ($db, $table, $set, $setBinds, $where, $whereBinds, $column): array {
             $found = self::values($db, "SELECT {$column} FROM {$table} WHERE {$where}", $whereBinds, $column);
 
@@ -53,10 +48,6 @@ final class Writes
      */
     public static function delete(BaseConnection $db, string $table, string $where, array $binds, string $column = 'id'): array
     {
-        if (! SqliteBaseline::isSqlite($db)) {
-            return self::values($db, "DELETE FROM {$table} WHERE {$where} RETURNING {$column}", $binds, $column);
-        }
-
         return self::inTransaction($db, static function () use ($db, $table, $where, $binds, $column): array {
             $found = self::values($db, "SELECT {$column} FROM {$table} WHERE {$where}", $binds, $column);
 

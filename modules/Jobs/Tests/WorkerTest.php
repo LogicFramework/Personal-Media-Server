@@ -31,7 +31,7 @@ final class WorkerTest extends JobsTestCase
         $this->stop = false;
         // As in jobs:work: the worker's own connection beside the handlers' one.
         $this->worker = new Worker(
-            new JobQueue(DedicatedConnection::open('test-worker'), $this->config),
+            new JobQueue(DedicatedConnection::open(), $this->config),
             $this->config,
             $this->db,
         );
@@ -87,27 +87,6 @@ final class WorkerTest extends JobsTestCase
         $this->assertSame(JobStatus::Cancelled, $this->runNext()?->status);
         $this->assertFalse($finished);
         $this->assertSame(10, $this->job($id)->progress);
-    }
-
-    public function testProgressIsVisibleWhileTheHandlerHoldsATransaction(): void
-    {
-        if (Dialect::of($this->db)->isSqlite()) {
-            $this->markTestSkipped('SQLite has one writer: a handler keeps its write transactions short instead (ADR-18).');
-        }
-
-        $this->queue->push('test');
-        $seen = null;
-
-        ScriptedHandler::$script = function (array $payload, JobContext $context) use (&$seen): void {
-            $this->db->transBegin();
-            $context->progress(55);
-            $seen = (new JobQueue(DedicatedConnection::open('test-observer'), $this->config))->find($context->job->id)?->progress;
-            $this->db->transCommit();
-        };
-
-        $this->runNext();
-
-        $this->assertSame(55, $seen);
     }
 
     public function testTransactionLeftOpenByAFailingHandlerIsRolledBack(): void
