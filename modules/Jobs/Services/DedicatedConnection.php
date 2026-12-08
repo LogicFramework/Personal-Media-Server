@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Services;
 
+use App\Database\SqliteBaseline;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
 /**
- * Opens a PostgreSQL connection separate from the shared one.
+ * Opens a database connection separate from the shared one.
  *
+ * SQLite: a new connection object is a new connection. PostgreSQL:
  * Database::connect(null, false) is not enough: it creates a new object, but
  * pg_connect() hands out the existing server connection again for an
  * identical connection string. The application name makes the string differ,
@@ -28,6 +30,10 @@ final class DedicatedConnection
 
         $config = config(Database::class);
         $params = $config->{ENVIRONMENT === 'testing' ? 'tests' : $config->defaultGroup};
+
+        if (SqliteBaseline::isSqlite($shared)) {
+            return Database::connect($params, false);
+        }
 
         $params['DSN'] = $shared->DSN . " application_name='" . preg_replace('/[^A-Za-z0-9-]/', '', $name) . "'";
 

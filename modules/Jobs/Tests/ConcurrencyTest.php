@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Tests;
 
+use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Jobs\Services\DedicatedConnection;
 use Modules\Jobs\Services\JobQueue;
@@ -41,6 +42,7 @@ final class ConcurrencyTest extends JobsTestCase
 
     public function testLockedJobIsSkippedWithoutWaiting(): void
     {
+        $this->requirePostgres();
         $first  = $this->queue->push('test')->id;
         $second = $this->queue->push('test')->id;
 
@@ -66,8 +68,63 @@ final class ConcurrencyTest extends JobsTestCase
         $this->assertSame($first, $other->reserve()?->id, 'Rolled back: the job is free again.');
     }
 
+    /**
+     * SQLite: one writer at a time, claims wait for their turn instead of failing.
+     */
+    public function testParallelWorkersNeverShareAJobOnSqlite(): void
+    {
+        if (! Dialect::of($this->db)->isSqlite()) {
+            $this->markTestSkipped('SQLite only.');
+        }
+
+        $ids = [];
+
+        for ($i = 0; $i < 200; $i++) {
+            $ids[] = $this->queue->push('test')->id;
+        }
+
+        $barrier = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pms-barrier-' . bin2hex(random_bytes(6));
+        $workers = [];
+
+        try {
+            for ($i = 0; $i < 4; $i++) {
+                $workers[] = $this->start('reserve', $barrier);
+            }
+
+            foreach ($workers as $pipes) {
+                $this->assertSame("ready
+", fgets($pipes[1]));
+            }
+        } finally {
+            touch($barrier);
+        }
+
+        $taken   = [];
+        $busiest = 0;
+
+        foreach ($workers as $pipes) {
+            $lines = array_filter(explode("
+", (string) stream_get_contents($pipes[1])), static fn (string $line): bool => $line !== '');
+
+            foreach ($lines as $line) {
+                $this->assertMatchesRegularExpression('/^\d+$/', $line, 'A worker reported an error: ' . $line);
+            }
+
+            $own     = array_map(intval(...), $lines);
+            $busiest = max($busiest, count($own));
+            $taken   = [...$taken, ...$own];
+        }
+
+        unlink($barrier);
+        sort($taken);
+        $this->assertSame($ids, $taken, 'Every job exactly once, and no "database is locked".');
+        $this->assertLessThan(200, $busiest, 'The work must have been shared.');
+        $this->assertSame(200, $this->db->table('jobs')->where(['status' => 'done', 'attempts' => 1])->countAllResults());
+    }
+
     public function testParallelWorkersNeverShareAJob(): void
     {
+        $this->requirePostgres();
         $ids = [];
 
         for ($i = 0; $i < 200; $i++) {
@@ -221,6 +278,13 @@ final class ConcurrencyTest extends JobsTestCase
     private function backend(BaseConnection $db): int
     {
         return (int) $db->query('SELECT pg_backend_pid() AS pid')->getRow()->pid;
+    }
+
+    private function requirePostgres(): void
+    {
+        if (Dialect::of($this->db)->isSqlite()) {
+            $this->markTestSkipped('Row locks and advisory locks are PostgreSQL; SQLite has its own test.');
+        }
     }
 
     private function requireSignals(): void

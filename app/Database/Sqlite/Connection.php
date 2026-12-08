@@ -58,4 +58,16 @@ class Connection extends BaseConnection
 
         return parent::execute($sql);
     }
+
+    /**
+     * Every transaction starts as a write transaction. A deferred one that reads first and writes
+     * later fails with "database is locked" at once when another writer committed in between, and
+     * waiting does not help; an immediate one waits for its turn (busy_timeout) at the start. This
+     * also replaces the advisory locks of PostgreSQL: code inside a transaction is exclusive.
+     */
+    // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore
+    protected function _transBegin(): bool
+    {
+        return $this->connID->exec('BEGIN IMMEDIATE');
+    }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Jobs\Services;
 
+use App\Database\Dialect;
+use App\Database\Locks;
 use CodeIgniter\Database\BaseConnection;
 use InvalidArgumentException;
 use Modules\Jobs\Config\Jobs;
@@ -37,7 +39,7 @@ final class Scheduler
         $this->db->transException(true)->transStart();
 
         // Two schedulers started together must not both enqueue an entry.
-        $this->db->query('SELECT pg_advisory_xact_lock(hashtext(?))', [$this->db->prefixTable('jobs') . ':scheduler']);
+        Locks::exclusive($this->db, $this->db->prefixTable('jobs') . ':scheduler');
 
         $enqueued = [];
 
@@ -70,11 +72,13 @@ final class Scheduler
      */
     private function ranRecently(string $key, int $everyMinutes): bool
     {
+        $recent = Dialect::of($this->db)->withinMinutes('created_at');
+
         return $this->db->query(
             'SELECT 1 FROM ' . $this->db->prefixTable('jobs') . "
              WHERE dedupe_key = ? AND (
                  status IN ('queued', 'running')
-                 OR date_trunc('minute', created_at) > date_trunc('minute', now()) - make_interval(mins => ?)
+                 OR {$recent}
              )
              LIMIT 1",
             [$key, $everyMinutes],
