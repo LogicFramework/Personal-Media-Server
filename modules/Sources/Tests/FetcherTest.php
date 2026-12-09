@@ -336,7 +336,7 @@ final class FetcherTest extends CIUnitTestCase
 
     public function testACaptchaWidgetOnAnOrdinaryPageIsNotAChallenge(): void
     {
-        $this->net->page('example.org/login', '<form><div class="g-recaptcha"></div></form>', ['content-type' => 'text/html']);
+        $this->net->page('example.org/login', '<form><div class="g-recaptcha"></div><div class="cf-turnstile"></div></form>', ['content-type' => 'text/html']);
 
         $this->assertSame(200, $this->fetcher()->get('https://example.org/login', $this->rules)->status);
         $this->assertNull($this->ledger->blockedReason('example.org'));

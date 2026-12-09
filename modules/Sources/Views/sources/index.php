@@ -56,11 +56,6 @@ $badge = ['ok' => 'success', 'degraded' => 'warning', 'blocked' => 'danger', 'ne
             <input class="form-control" id="base_url" name="base_url" type="url" maxlength="500" required dir="ltr" aria-describedby="base_url-help" value="<?= esc((string) ($typed['base_url'] ?? ''), 'attr') ?>">
             <div class="form-text" id="base_url-help"><?= esc(lang('Sources.web.addressHelp')) ?></div>
         </div>
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="terms" name="terms" value="1" required>
-            <label class="form-check-label" for="terms"><?= esc(lang('Sources.web.terms')) ?></label>
-        </div>
-        <?= $password('create') ?>
         <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.addButton')) ?></button>
     </form>
 </section>

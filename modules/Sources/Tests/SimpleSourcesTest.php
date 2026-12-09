@@ -77,6 +77,34 @@ final class SimpleSourcesTest extends SourcesDatabaseTestCase
         $this->assertArrayNotHasKey('episode_list', json_decode($this->row($id)['method_config'], true)['rule_pages'] ?? []);
     }
 
+    public function testASourceTakesTheTitleOfItsOnlyShowAndKeepsAChosenName(): void
+    {
+        $catalog = new SourceCatalog($this->db);
+        $state   = new SourceStateRepository($this->db);
+        $id      = $catalog->createFromAddress('https://www1.example.org/', [], $this->admin());
+        $page    = 'https://www1.example.org/anne/';
+        $catalog->addShowPage($id, $page);
+
+        $state->rememberShowTitles($id, [$page => 'Anne Yarisi – Cealaltă Mamă']);
+        $this->assertSame('Anne Yarisi – Cealaltă Mamă', $this->row($id)['name']);
+
+        // A name chosen by the administrator is not replaced.
+        $this->db->table('external_sources')->where('id', $id)->update(['name' => 'Mine']);
+        $state->rememberShowTitles($id, [$page => 'Other']);
+        $this->assertSame('Mine', $this->row($id)['name']);
+    }
+
+    public function testAShowPageAddressCanBeCorrected(): void
+    {
+        $catalog = new SourceCatalog($this->db);
+        $id      = $catalog->createFromAddress('https://example.org/', [], $this->admin());
+        $catalog->addShowPage($id, 'https://example.org/typo/');
+
+        $catalog->replaceShowPage($id, 'https://example.org/typo/', 'https://example.org/right/');
+
+        $this->assertSame(['https://example.org/right/'], json_decode($this->row($id)['method_config'], true)['rule_pages']['episode_list']);
+    }
+
     public function testASourceIsScannedOnceAndThenOnlyWhileAShowOfItIsFollowed(): void
     {
         $id    = $this->sourceId();

@@ -113,6 +113,15 @@ final class DiscoveryTest extends CIUnitTestCase
         $this->assertSame(['https://example.org/robots.txt', 'https://example.org/seriale/dragoste-de-tata/'], $this->net->urls());
     }
 
+    public function testTheShowTitleIsTheHeadingOrTheTitleWithoutTheSiteName(): void
+    {
+        $title = static fn (string $html): ?string => \Modules\Sources\Discovery\PageLinksAdapter::title($html);
+
+        $this->assertSame('Anne Yarisi – Cealaltă Mamă', $title('<html><head><title>X | Site</title></head><body><h1> Anne Yarisi &#8211; <b>Cealaltă</b> Mamă </h1></body></html>'));
+        $this->assertSame('Kuruluş Osman', $title('<html><head><title>Kuruluş Osman - Seriale Turcești Online</title></head></html>'));
+        $this->assertNull($title('<html><body>nothing</body></html>'));
+    }
+
     public function testOnlyEpisodeAddressesAreRead(): void
     {
         $this->assertNull(\Modules\Sources\Discovery\PageLinksAdapter::fromAddress('https://example.org/contact/'));

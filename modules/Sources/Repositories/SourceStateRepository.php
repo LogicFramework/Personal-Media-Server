@@ -107,6 +107,36 @@ final class SourceStateRepository extends Repository
         return (int) ($row['consecutive_bad_runs'] ?? 0);
     }
 
+    /**
+     * The titles the show pages give, kept with the source. A source that still has the name
+     * made from its host and has one show page takes that show's title as its name.
+     *
+     * @param array<string, string> $titles page address => title
+     */
+    public function rememberShowTitles(int $sourceId, array $titles): void
+    {
+        if ($titles === []) {
+            return;
+        }
+
+        $row = $this->row('SELECT name, base_url, method_config FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$sourceId]);
+
+        if ($row === null) {
+            return;
+        }
+
+        $config                = is_array($decoded = json_decode((string) $row['method_config'], true)) ? $decoded : [];
+        $config['show_titles'] = $titles;
+        $pages                 = (array) ($config['rule_pages']['episode_list'] ?? []);
+        $host                  = (string) preg_replace('/^www\d*\./', '', strtolower((string) parse_url((string) $row['base_url'], PHP_URL_HOST)));
+        $name                  = count($pages) === 1 && mb_strtolower((string) $row['name']) === $host ? (string) (reset($titles) ?: $row['name']) : (string) $row['name'];
+
+        $this->execute(
+            'UPDATE ' . $this->table('external_sources') . ' SET method_config = ?, name = ? WHERE id = ?',
+            [json_encode((object) $config, JSON_THROW_ON_ERROR), mb_substr($name, 0, 80), $sourceId],
+        );
+    }
+
     public function block(int $sourceId): void
     {
         $this->execute('UPDATE ' . $this->table('external_sources') . " SET status = 'blocked' WHERE id = ?", [$sourceId]);

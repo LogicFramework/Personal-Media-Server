@@ -18,6 +18,9 @@ use Modules\Sources\Fetch\Fetcher;
  */
 final class PageLinksAdapter extends FetchingAdapter
 {
+    /** @var array<string, string> page address => the show's title, from the pages read last */
+    private array $titles = [];
+
     private const MAX_PAGES = 20;
     private const MAX_LINKS = 2000;
 
@@ -49,10 +52,41 @@ final class PageLinksAdapter extends FetchingAdapter
 
             if ($result !== null && str_contains($result->contentType, 'html')) {
                 $items = [...$items, ...$this->episodes($result->body, $url)];
+
+                if (($title = self::title($result->body)) !== null) {
+                    $this->titles[$url] = $title;
+                }
             }
         }
 
         return $items === [] ? null : array_slice($items, 0, self::MAX_LINKS);
+    }
+
+    /** @return array<string, string> the title of each page read, by address */
+    public function titles(): array
+    {
+        return $this->titles;
+    }
+
+    /**
+     * The show's title as the page gives it: the first heading, else the title of the page
+     * without what follows a separator (the site's name usually does).
+     */
+    public static function title(string $html): ?string
+    {
+        $text = static fn (string $v): string => trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+
+        if (preg_match('#<h1[^>]*>(.*?)</h1>#is', $html, $m) === 1 && ($t = $text($m[1])) !== '') {
+            return mb_substr($t, 0, 80);
+        }
+
+        if (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $m) === 1) {
+            $t = trim((string) (preg_split('/\s+[|\x{2013}\x{2014}-]\s+/u', $text($m[1]))[0] ?? ''));
+
+            return $t === '' ? null : mb_substr($t, 0, 80);
+        }
+
+        return null;
     }
 
     /**

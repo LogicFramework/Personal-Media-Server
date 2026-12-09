@@ -191,7 +191,7 @@ Answers recorded on 2026-12-07 (the owner asked for the safest option; the code 
 
 | ID | Answer | Go / no-go |
 |---|---|---|
-| Q-15 | No source is listed in the repository. The administrator adds a source only after reading its terms and confirms this when adding it (recorded with the account and time). Without a source's permission for automated access, it is not added. | Go: the module ships switched off and reads nothing until a source is added. |
+| Q-15 | No source is listed in the repository. The administrator adds a source only after reading its terms and confirms this when adding it (recorded with the account and time). Without a source's permission for automated access, it is not added. | Go: the module ships switched off and reads nothing until a source is added. | **Changed 2026-12-09 (owner):** the confirmation checkbox is gone; adding a source records who and when, the administrator answers for its terms.
 | Q-16 | Yes: one separate import root, new files only. | Go. |
 | Q-17 | Local models first. A cloud provider is used only when the administrator added it and allowed AI for that source; no page content leaves the server otherwise. | Go for local models; cloud AI stays off until Q-19 is confirmed. |
 | Q-18 | Zero by default. The administrator sets a budget and limits on the AI tab. | Go. |

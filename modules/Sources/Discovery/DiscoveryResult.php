@@ -12,6 +12,8 @@ final class DiscoveryResult
     public function __construct(
         public readonly ?string $method,
         public readonly array $items,
+        /** @var array<string, string> show page => title, when the method read show pages */
+        public readonly array $titles = [],
     ) {
     }
 

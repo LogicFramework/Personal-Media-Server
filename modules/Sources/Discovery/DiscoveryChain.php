@@ -36,7 +36,7 @@ final class DiscoveryChain
             $valid = $items === null ? [] : $this->validator->valid($items, $source->rules);
 
             if ($valid !== []) {
-                return new DiscoveryResult($adapter->method(), $valid);
+                return new DiscoveryResult($adapter->method(), $valid, $adapter instanceof PageLinksAdapter ? $adapter->titles() : []);
             }
         }
 
