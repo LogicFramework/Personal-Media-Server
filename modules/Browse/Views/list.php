@@ -106,7 +106,7 @@ $query = $filters->query() + ($filters->view === null ? [] : ['view' => $filters
 
     <?php if ($listing->total === 0): ?>
         <?php if ($filters->isPlain()): ?>
-            <?= view('components/empty', ['symbol' => $symbol, 'heading' => $title, 'text' => lang('Catalog.empty'), 'level' => 'h2'], ['saveData' => false]) ?>
+            <?= view('components/empty', ['symbol' => $symbol, 'heading' => $title, 'text' => lang('Catalog.empty'), 'level' => 'h2', 'setup' => true], ['saveData' => false]) ?>
         <?php else: ?>
             <p class="pms-panel text-center"><?= esc(lang('Browse.list.noResults')) ?></p>
         <?php endif ?>

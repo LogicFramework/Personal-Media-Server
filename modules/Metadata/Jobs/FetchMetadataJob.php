@@ -30,7 +30,7 @@ final class FetchMetadataJob implements JobHandler
         /** @var Metadata $config */
         $config = config(Metadata::class);
 
-        if ($config->tmdbToken === '') {
+        if ($config->token() === '') {
             return;
         }
 

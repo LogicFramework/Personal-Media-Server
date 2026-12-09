@@ -36,6 +36,8 @@ services:
     volumes:
       # The database file, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
       - data:/data
+      # A backup is made every day. Set PMS_BACKUP_PATH to a folder on another disk to keep them there.
+      - ${PMS_BACKUP_PATH:-backups}:/backup
       # The media folder is mounted read-only: PMS never writes there.
       - ${PMS_MEDIA_PATH:?Set PMS_MEDIA_PATH in .env to the folder with your movies and shows}:/media/main:ro
     # Hardware acceleration (only when transcoding is switched on):
@@ -45,3 +47,4 @@ services:
 
 volumes:
   data:
+  backups:

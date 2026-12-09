@@ -29,7 +29,7 @@
                 <div class="mb-3">
                     <label class="form-label" for="interval"><?= esc(lang('Library.web.interval')) ?></label>
                     <input class="form-control" id="interval" name="interval" type="number" min="5" max="525600"
-                           inputmode="numeric" aria-describedby="interval-help">
+                           inputmode="numeric" aria-describedby="interval-help" value="1440">
                     <div class="form-text" id="interval-help"><?= esc(lang('Library.web.intervalHelp')) ?></div>
                 </div>
                 <button class="btn btn-primary" type="submit"><?= esc(lang('Library.web.createHere')) ?></button>

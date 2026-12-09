@@ -4,6 +4,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-09: `install.sh` and `install.ps1` install or update with one command: they ask for the media folder, pick free ports, start the image and print the address and setup code.
+- 2026-12-09: The TMDB token can be typed on *Admin → Setup*. It is checked with TMDB, stored encrypted, never shown again; `.env` still wins.
+- 2026-12-09: The all-in-one image makes a backup every day (`pms-backup`, volume `backups` or `PMS_BACKUP_PATH`) and restores one.
+
+### Changed
+
+- 2026-12-09: A new library is scanned right away and, by default, once a day. With a single media folder the picker opens it directly.
+- 2026-12-09: *Libraries* is in the main navigation for accounts that can set them up; the administration navigation is grouped; empty home and lists offer the next step.
+
 ### Removed
 
 - 2026-12-09: The external sources module (Phase 9) is removed with its code, documents, requirements EXT-01 to EXT-13, the second worker and the `browse.shows` hook, at the owner's decision. Migration `DropExternalSources` drops its tables (sources, items, rules, AI providers and requests, scan runs, followed shows, download tasks); this cannot be undone, and the data of the development database goes with it. The module is in the git history.

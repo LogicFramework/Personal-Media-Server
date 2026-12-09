@@ -1,29 +1,24 @@
 <?php
-$entries = [
-    'overview'  => '/admin',
-    'users'     => '/admin/users',
-    'review'    => '/admin/review',
-    'libraries' => '/libraries',
-    'folders'   => '/admin/folders',
-    'streams'   => '/admin/streams',
-    'jobs'      => '/admin/jobs',
-    'settings'  => '/admin/settings',
-    'health'    => '/admin/health',
-    'setup'     => '/admin/setup',
+$groups = [
+    'overview'  => ['overview' => '/admin'],
+    'accounts'  => ['users' => '/admin/users', 'folders' => '/admin/folders'],
+    'content'   => ['libraries' => '/libraries', 'review' => '/admin/review'],
+    'activity'  => ['jobs' => '/admin/jobs', 'streams' => '/admin/streams'],
+    'system'    => ['setup' => '/admin/setup', 'settings' => '/admin/settings', 'health' => '/admin/health'],
 ];
-$items = [];
-
-foreach ($entries as $key => $href) {
-    $items[$key] = ['href' => $href, 'label' => lang('Admin.web.sections.' . $key)];
-}
 ?>
-<nav class="mb-3" aria-label="<?= esc(lang('Admin.web.nav'), 'attr') ?>">
-    <ul class="nav nav-pills gap-1">
-        <?php foreach ($items as $key => $item): ?>
-            <li class="nav-item">
-                <a class="nav-link <?= $section === $key ? 'active' : '' ?>" href="<?= esc($item['href'], 'attr') ?>"
-                   <?= $section === $key ? 'aria-current="page"' : '' ?>><?= esc($item['label']) ?></a>
-            </li>
-        <?php endforeach ?>
-    </ul>
+<nav class="d-flex flex-wrap gap-3 mb-3" aria-label="<?= esc(lang('Admin.web.nav'), 'attr') ?>">
+    <?php foreach ($groups as $group => $entries): ?>
+        <div>
+            <div class="small text-body-secondary"><?= esc(lang('Admin.web.groups.' . $group)) ?></div>
+            <ul class="nav nav-pills gap-1">
+                <?php foreach ($entries as $key => $href): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $section === $key ? 'active' : '' ?>" href="<?= esc($href, 'attr') ?>"
+                           <?= $section === $key ? 'aria-current="page"' : '' ?>><?= esc(lang('Admin.web.sections.' . $key)) ?></a>
+                    </li>
+                <?php endforeach ?>
+            </ul>
+        </div>
+    <?php endforeach ?>
 </nav>

@@ -124,6 +124,13 @@ return [
     'web' => [
         'title' => 'Administration',
         'nav' => 'Administration sections',
+        'groups' => [
+            'overview' => 'General',
+            'accounts' => 'People',
+            'content' => 'Content',
+            'activity' => 'Activity',
+            'system' => 'System',
+        ],
         'sections' => [
             'overview' => 'Overview',
             'users' => 'Accounts',
@@ -145,27 +152,39 @@ return [
         'done'     => 'Done',
         'todo'     => 'To do',
         'optional' => 'Optional',
+        'tmdb'     => [
+            'label'       => 'TMDB API Read Access Token',
+            'help'        => 'Free: create an account, then copy the long token from Settings → API.',
+            'save'        => 'Check and save',
+            'remove'      => 'Remove the saved token',
+            'saved'       => 'The token works and is saved.',
+            'removed'     => 'The token was removed.',
+            'format'      => 'This does not look like a TMDB token. Copy the long "API Read Access Token", not the short API key.',
+            'rejected'    => 'TMDB did not accept this token.',
+            'unreachable' => 'TMDB cannot be reached, so the token was not saved. Check the connection and try again.',
+            'noKey'       => 'The server has no encryption key (encryption.key), so the token cannot be stored.',
+        ],
         'steps'    => [
             'roots' => [
                 'title'    => 'Media folders',
                 'doneText' => 'At least one media folder is configured.',
-                'todoText' => 'No media folder is configured. Set `pms.mediaRoots` in `.env` (for example `main:/media/main`), mount the folder read-only, and restart the services.',
+                'todoText' => 'No media folder is configured. Run the install script again and give it the folder with your movies and shows.',
             ],
             'library' => [
                 'title'    => 'A library',
                 'doneText' => 'A library exists.',
-                'todoText' => 'Create a library on one of the media folders; the first scan starts from its page.',
+                'todoText' => 'Create a library on your media folder. It is scanned right away.',
                 'link'     => 'Create a library',
             ],
             'worker' => [
                 'title'    => 'Background worker',
                 'doneText' => 'The worker is running.',
-                'todoText' => 'The worker is not running, so scans and metadata cannot run. Start it (Docker: `docker compose up -d worker`; native: `php spark jobs:work`).',
+                'todoText' => 'The worker is not running, so scans and metadata cannot run. Restart the server (Docker: `docker compose restart`).',
             ],
             'tmdb' => [
                 'title'    => 'TMDB token',
                 'doneText' => 'A TMDB token is configured, so posters and details are fetched.',
-                'todoText' => 'Without a token titles keep the names found in the file names. To fetch posters and details, add `pms.tmdbToken` to `.env` and restart the worker. The token is a secret and is never typed into a web page.',
+                'todoText' => 'Without a token titles keep the names found in the file names. Paste your free TMDB token to get posters and details.',
             ],
             'health' => [
                 'title'    => 'Health check',

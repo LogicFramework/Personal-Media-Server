@@ -13,6 +13,7 @@ return [
         'movies' => 'Movies',
         'shows'  => 'TV Shows',
         'collections' => 'Collections',
+        'libraries' => 'Libraries',
         'search' => 'Search',
         'theme'  => 'Switch light or dark theme',
         'short'  => [
@@ -20,6 +21,7 @@ return [
             'movies' => 'Movies',
             'shows'  => 'Shows',
             'collections' => 'Sets',
+            'libraries' => 'Folders',
             'search' => 'Search',
         ],
     ],

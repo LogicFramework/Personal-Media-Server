@@ -27,6 +27,7 @@ use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Admin\Services\SetupChecklist;
+use Modules\Admin\Services\TmdbSetup;
 use Modules\Jobs\Config\Jobs;
 use Modules\Library\Config\Library;
 use Modules\Library\Support\MediaRoots;
@@ -146,12 +147,28 @@ class Services extends BaseService
         return new ServerSettings(service('auditLog'));
     }
 
+    public static function tmdbSetup(bool $getShared = true): TmdbSetup
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tmdbSetup');
+        }
+
+        return new TmdbSetup(service('auditLog'), static function (string $token): void {
+            $config                 = clone config(Metadata::class);
+            $config->tmdbToken      = $token;
+            $config->maxAttempts    = 1;
+            $config->timeoutSeconds = 10.0;
+
+            (new TmdbClient(BoundedCurlRequest::create($config->maxResponseBytes), $config, new NullLogger()))->get('authentication');
+        });
+    }
+
     /** A TMDB client that gives up quickly, or null without a token. */
     private static function tmdbProbe(): ?TmdbClient
     {
         $config = clone config(Metadata::class);
 
-        if ($config->tmdbToken === '') {
+        if ($config->token() === '') {
             return null;
         }
 
@@ -170,7 +187,7 @@ class Services extends BaseService
         $database = config(Database::class);
 
         return [
-            config(Metadata::class)->tmdbToken,
+            config(Metadata::class)->token(),
             (string) ($database->{$database->defaultGroup}['password'] ?? ''),
             (string) config(Encryption::class)->key,
         ];

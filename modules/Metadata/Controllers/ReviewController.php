@@ -86,7 +86,7 @@ class ReviewController extends BaseController
         $year    = $this->query('year');
         $results = $problem = null;
 
-        if ($query !== '' && $config->tmdbToken !== '') {
+        if ($query !== '' && $config->token() !== '') {
             try {
                 $results = service('titleCorrections')->search($item, $query, preg_match('/^\d{4}$/D', $year) === 1 ? (int) $year : null);
             } catch (MetadataException) {
@@ -105,7 +105,7 @@ class ReviewController extends BaseController
             'year'      => $query === '' ? (string) $item->year : $year,
             'results'   => $results,
             'problem'   => $problem,
-            'hasToken'  => $config->tmdbToken !== '',
+            'hasToken'  => $config->token() !== '',
             'taken'     => ctype_digit($taken) ? $this->lookup($taken) : null,
         ]);
     }

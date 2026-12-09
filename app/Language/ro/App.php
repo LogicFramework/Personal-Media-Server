@@ -13,6 +13,7 @@ return [
         'movies' => 'Filme',
         'shows'  => 'Seriale',
         'collections' => 'Colecții',
+        'libraries' => 'Biblioteci',
         'search' => 'Căutare',
         'theme'  => 'Comută tema luminoasă sau întunecată',
         'short'  => [
@@ -20,6 +21,7 @@ return [
             'movies' => 'Filme',
             'shows'  => 'Seriale',
             'collections' => 'Colecții',
+            'libraries' => 'Foldere',
             'search' => 'Căutare',
         ],
     ],

@@ -3,7 +3,7 @@
 
 <?= $this->section('content') ?>
 <?php if ($featured === null): ?>
-    <?= view('components/empty', ['symbol' => 'movie', 'heading' => lang('App.home.title'), 'text' => lang('Browse.home.empty')], ['saveData' => false]) ?>
+    <?= view('components/empty', ['symbol' => 'movie', 'heading' => lang('App.home.title'), 'text' => lang('Browse.home.empty'), 'setup' => true], ['saveData' => false]) ?>
 <?php else: ?>
     <?php $card = $featured['card'] ?>
     <section class="pms-hero pms-art pms-art-<?= $card->id % 8 + 1 ?>" aria-labelledby="featured">

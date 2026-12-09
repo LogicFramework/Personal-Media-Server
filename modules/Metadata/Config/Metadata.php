@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Metadata\Config;
 
 use CodeIgniter\Config\BaseConfig;
+use Modules\Metadata\Services\TmdbTokenStore;
 
 /**
  * Settings of the Metadata module. Override in .env as `metadata.<property>`;
@@ -47,6 +48,9 @@ class Metadata extends BaseConfig
     /** What could not be refreshed by this age is deleted. At most 180: TMDB allows six months. */
     public int $expireAfterDays = 175;
 
+    /** Written only through TmdbTokenStore: the token typed in the browser, encrypted. */
+    public string $tmdbTokenSealed = '';
+
     /** Minimum score (0 to 1) for a match to be applied without review. */
     public float $autoMatchScore = 0.9;
 
@@ -66,6 +70,12 @@ class Metadata extends BaseConfig
         // A setting cannot allow more than TMDB does.
         $this->expireAfterDays  = max(2, min(180, $this->expireAfterDays));
         $this->refreshAfterDays = max(1, min($this->expireAfterDays - 1, $this->refreshAfterDays));
+    }
+
+    /** The token in use: from .env, otherwise the one saved on the setup page. Empty without one. */
+    public function token(): string
+    {
+        return $this->tmdbToken !== '' ? $this->tmdbToken : TmdbTokenStore::read();
     }
 
     /**

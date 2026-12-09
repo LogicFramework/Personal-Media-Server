@@ -18,7 +18,7 @@ final class CatalogTitlesLinked
         /** @var Metadata $config */
         $config = config(Metadata::class);
 
-        if ($config->tmdbToken !== '') {
+        if ($config->token() !== '') {
             FetchRequest::push();
         }
     }

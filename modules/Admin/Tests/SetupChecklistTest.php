@@ -30,7 +30,7 @@ final class SetupChecklistTest extends AdminTestCase
 
         $page = $this->body('admin/setup');
         $this->assertStringContainsString('Setup checklist', $page);
-        $this->assertStringContainsString('pms.tmdbToken', $page);
+        $this->assertStringContainsString('name="tmdb_token"', $page);
         $this->assertStringContainsString('Optional', $page);
     }
 
@@ -43,7 +43,7 @@ final class SetupChecklistTest extends AdminTestCase
         $this->assertFalse(Services::setupChecklist()->state()['roots']);
         $this->assertFalse(Services::setupChecklist()->isComplete());
         $this->assertStringContainsString('/admin/setup', $this->body('admin'));
-        $this->assertStringContainsString('pms.mediaRoots', $this->body('admin/setup'));
+        $this->assertStringContainsString(lang('Admin.setup.steps.roots.todoText'), $this->body('admin/setup'));
     }
 
     public function testATokenIsNeverShownOnThePage(): void

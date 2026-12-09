@@ -36,6 +36,8 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('settings/reset', 'SettingsController::reset');
 
     $routes->get('setup', 'SetupController::index');
+    $routes->post('setup/tmdb', 'SetupController::saveTmdb');
+    $routes->post('setup/tmdb/remove', 'SetupController::removeTmdb');
 
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');

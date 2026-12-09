@@ -33,6 +33,7 @@ class LibraryController extends WebController
 
         return view('Modules\Library\Views\libraries\index', [
             'title'     => lang('Library.web.title'),
+            'nav'       => 'libraries',
             'groups'    => $groups,
             'canCreate' => $access->canCreate($actor),
             'isAdmin'   => $actor->isAdmin,
@@ -50,6 +51,7 @@ class LibraryController extends WebController
 
         return $this->picker('Modules\Library\Views\libraries\new', '/libraries/new', $actor->isAdmin ? null : $actor->userId, [
             'title' => lang('Library.web.create'),
+            'nav'   => 'libraries',
             'kinds' => [LibraryKind::Mixed, LibraryKind::Movies, LibraryKind::Shows],
         ]);
     }
@@ -76,7 +78,14 @@ class LibraryController extends WebController
             return $this->failed($back, $e->getMessage())->with('old_name', mb_substr($this->field('name'), 0, 100))->withCookies();
         }
 
-        return $this->done('/libraries/' . $library->id, lang('Library.web.created'));
+        try {
+            service('libraryAccess')->scan($this->actor(), $library->id, false);
+        } catch (LibraryException $e) {
+            // The library exists; it can be scanned from its page.
+            return $this->done('/libraries/' . $library->id, lang('Library.web.created'));
+        }
+
+        return $this->done('/libraries/' . $library->id, lang('Library.web.createdScanning'));
     }
 
     public function show(int $id): ResponseInterface|string
@@ -91,6 +100,7 @@ class LibraryController extends WebController
 
             return view('Modules\Library\Views\libraries\show', [
                 'title'         => $library->name,
+                'nav'           => 'libraries',
                 'library'       => $library,
                 'overview'      => $overview,
                 'manages'       => $manages,
@@ -228,6 +238,12 @@ class LibraryController extends WebController
         $access = service('libraryAccess');
         $query  = $this->folderQuery();
         $folder = null;
+        $starts = $access->startingPoints($restrictedTo);
+
+        // With one place to start there is nothing to choose.
+        if ($query['root'] === '' && count($starts) === 1) {
+            $query = ['root' => $starts[0]['root'], 'path' => $starts[0]['path']];
+        }
 
         if ($query['root'] !== '') {
             try {
@@ -240,7 +256,7 @@ class LibraryController extends WebController
         return view($view, $data + [
             'address'  => $address,
             'folder'   => $folder,
-            'starts'   => $access->startingPoints($restrictedTo),
+            'starts'   => $starts,
             'hasRoots' => $access->hasMediaRoots(),
         ]);
     }

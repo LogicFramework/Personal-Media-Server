@@ -6,22 +6,42 @@
 
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
-> **Status:** proof of concept in progress. Libraries can be scanned, matched against TMDB (with your own token) and their movies and shows listed with posters; there is no player in the interface yet.
+> **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and casting are still being proven on real devices.
 
-## Install with Docker
+## Install
 
-Requires Docker. Set `PMS_MEDIA_PATH` in `.env` (copy `.env.example`), run `docker compose -f compose.prod.yaml up -d --build`, open `http://localhost:8080` (it leads to the setup page, which asks for the code printed by `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`), and follow the setup checklist in the administration. `pms:user:create <name> --admin` still works. One image holds the database and every process. Details: [Deployment](docs/DEPLOYMENT.md#docker-installation).
+You need [Docker](https://docs.docker.com/get-docker/) and a folder with your movies and shows (PMS only reads it).
+
+Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Linux or macOS:
+
+```bash
+./install.sh
+```
+
+The script asks for the media folder, picks free ports, starts the server and prints the address and a setup code. In the browser:
+
+1. Create the administrator with the setup code.
+2. Add a library: pick the folder, give it a name. It is scanned right away and then once a day.
+3. Optionally paste your free TMDB token for posters and details (*Admin → Setup*).
+
+Run the same script again to update after `git pull`. A backup is made every day. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
 
 ## Development quick start
 
-Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
+Requires Docker. Copy `.env.example` to `.env`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
 
 ## Planned features
 
 - Recursive, incremental scanning of multiple library folders
 - Movie, show, season and episode recognition (GuessIt) with manual correction
 - TMDB metadata and artwork
-- Profiles with avatars and PINs; per-profile progress, history, favorites and watchlists
+- Profiles with avatars and PINs; per-profile progress and history
 - Fast search, filtering, compact list and grid views
 - Web player with audio and subtitle selection; Google Cast to Google TV
 - Direct Play first; remux when needed; video transcoding off by default

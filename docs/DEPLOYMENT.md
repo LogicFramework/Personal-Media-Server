@@ -85,10 +85,11 @@ One image holds everything: PHP-FPM, Nginx, FFmpeg, GuessIt and the three backgr
 
 ```
 git clone <repository> pms && cd pms
-cp .env.example .env     # set PMS_MEDIA_PATH, and PMS_BASE_URL if devices reach the server by another address
-docker compose -f compose.prod.yaml up -d --build
-docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code
+./install.sh                                                  # Linux and macOS
+powershell -ExecutionPolicy Bypass -File .\install.ps1        # Windows
 ```
+
+The script asks for the media folder, writes it to `.env` with free ports (from 8080 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the address and the setup code. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
 
 Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
 
@@ -98,7 +99,8 @@ Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The 
 | `PMS_BASE_URL` | The address devices use, with the trailing slash. Sign-in needs HTTPS (a browser also accepts `http://localhost`). |
 | `PMS_HTTP_PORT`, `PMS_HTTPS_PORT`, `PMS_BIND` | Ports (default 8080 and 8443) and address they listen on (default `127.0.0.1`). For HTTPS see [HTTPS in the image](#https-in-the-image); otherwise put a reverse proxy with HTTPS in front, or use `PMS_BIND=0.0.0.0` on a trusted network only. |
 | `PMS_TLS_DOMAIN`, `PMS_TLS_EMAIL`, `PMS_TLS_CERT`, `PMS_TLS_KEY` | HTTPS from the image itself, below. |
-| `PMS_TMDB_TOKEN` | TMDB token for artwork and metadata. |
+| `PMS_TMDB_TOKEN` | TMDB token. Optional: it can be typed on *Admin → Setup*, which stores it encrypted; one set here wins. |
+| `PMS_BACKUP_PATH`, `PMS_BACKUP_KEEP` | Where the daily backups go (default: the `backups` volume) and how many are kept (14). |
 | `pms_*`, `metadata_*`, `activity_*` | Any other setting of this document, with underscores. |
 
 ### HTTPS in the image
@@ -117,9 +119,18 @@ Not rehearsed against the real Let's Encrypt **(validate)**: the HTTPS path was 
 
 Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows every process. Check the installation with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor`.
 
-**The `data` volume is the whole state** (database, secrets, uploads, logs, cache). The backup script of the development stack does not cover this layout yet: until it does, stop the container (`docker compose -f compose.prod.yaml stop`) and copy the volume. **Keep `/data/config/secrets.env` with the copy**: without the encryption key, encrypted values cannot be read.
+**Backups.** The `data` volume is the whole state (database, secrets, uploads, logs, cache). The container saves the database, the uploads and the encryption key once a day to `/backup`, in the format of [Backups](#backups), and keeps the newest 14. By default that is a second Docker volume on the same disk; set `PMS_BACKUP_PATH` to a folder on another disk. A backup holds the key and every account: keep it as safe as the server.
 
-Update: `git pull`, then `docker compose -f compose.prod.yaml up -d --build`. The migrations run at every start. To roll back, restore the volume copy and the previous checkout.
+```
+docker compose -f compose.prod.yaml exec pms pms-backup                    # one now
+docker compose -f compose.prod.yaml stop
+docker compose -f compose.prod.yaml run --rm pms pms-backup restore pms-<time> --yes --replace
+docker compose -f compose.prod.yaml up -d
+```
+
+`pms-backup restore` without a name lists what there is.
+
+Update: `git pull`, then the install script again (or `docker compose -f compose.prod.yaml up -d --build`). The migrations run at every start. To roll back, restore the volume copy and the previous checkout.
 
 **Hardware acceleration** matters only when video transcoding is switched on. Intel and AMD: add `devices: ["/dev/dri:/dev/dri"]` to the service. NVIDIA: install the NVIDIA Container Toolkit and add the GPU reservation shown in the comment of `compose.prod.yaml`. Not tested **(validate)**.
 
@@ -129,7 +140,7 @@ Not tested yet: a real library, real playback and TMDB from inside this image **
 
 Setup:
 
-1. Copy `.env.example` to `.env` and set `PMS_DB_PASSWORD`.
+1. Copy `.env.example` to `.env`.
 2. Optionally set `PMS_HTTP_PORT` (default 8080) and `PMS_MEDIA_PATH`.
 3. Run `docker compose up -d --build --wait`.
 4. Run `docker compose exec -u www-data php php spark migrate --all`.
@@ -248,7 +259,7 @@ Right after the first start, give the worker and scheduler about a minute. A wor
 
 ## Updates
 
-Back up → fetch release → `composer install --no-dev` → `php spark migrate --all` → restart PHP-FPM, worker and streamer → doctor. Roll back by restoring code and the database dump.
+`git pull`, then `./install.sh` or `install.ps1`: the image is rebuilt and the migrations run at start. Roll back by checking out the previous revision and restoring the backup made before.
 
 ## Backups
 

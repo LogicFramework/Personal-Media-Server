@@ -38,10 +38,12 @@ COPY docker/aio/pms-paths.conf /etc/nginx/pms-env/pms-paths.conf
 COPY docker/aio/supervisord.conf /etc/supervisor/conf.d/pms.conf
 COPY docker/aio/php-fpm.conf /usr/local/etc/php-fpm.d/zz-pms.conf
 COPY docker/aio/php.ini /usr/local/etc/php/conf.d/zz-pms.ini
-COPY docker/aio/entrypoint.sh docker/aio/bootstrap.sh docker/aio/run.sh docker/aio/healthcheck.sh docker/aio/spark.sh docker/aio/tls-config.sh docker/aio/caddy.sh /usr/local/bin/
+COPY docker/aio/entrypoint.sh docker/aio/bootstrap.sh docker/aio/run.sh docker/aio/healthcheck.sh docker/aio/spark.sh docker/aio/tls-config.sh docker/aio/caddy.sh docker/aio/backup.sh /usr/local/bin/
+COPY deploy/backup/pms-backup.sh /usr/local/lib/pms/pms-backup.sh
 
 # Writable state lives in the volume; the application finds it where it expects it.
-RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/bootstrap.sh /usr/local/bin/run.sh /usr/local/bin/healthcheck.sh /usr/local/bin/spark.sh /usr/local/bin/tls-config.sh /usr/local/bin/caddy.sh \
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/bootstrap.sh /usr/local/bin/run.sh /usr/local/bin/healthcheck.sh /usr/local/bin/spark.sh /usr/local/bin/tls-config.sh /usr/local/bin/caddy.sh /usr/local/bin/backup.sh \
+    && mv /usr/local/bin/backup.sh /usr/local/bin/pms-backup \
     && mv /usr/local/bin/entrypoint.sh /usr/local/bin/pms-entrypoint \
     && mv /usr/local/bin/bootstrap.sh /usr/local/bin/pms-bootstrap \
     && mv /usr/local/bin/run.sh /usr/local/bin/pms-run \
@@ -49,7 +51,8 @@ RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/bootstrap.sh /usr/local
     && mv /usr/local/bin/spark.sh /usr/local/bin/pms-spark \
     && mv /usr/local/bin/tls-config.sh /usr/local/bin/pms-tls-config \
     && mv /usr/local/bin/caddy.sh /usr/local/bin/pms-caddy \
-    && rm -rf writable && ln -s /data/writable writable
+    && rm -rf writable && ln -s /data/writable writable \
+    && mkdir -p /backup
 
 # Underscores: environment variables with dots in their names do not survive a shell.
 ENV pms_mediaRoots=main:/media/main \

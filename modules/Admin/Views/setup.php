@@ -27,6 +27,27 @@ $steps = [
                     </span>
                 </div>
                 <p class="mb-1 mt-1"><?= esc(lang('Admin.setup.steps.' . $key . ($step['done'] ? '.doneText' : '.todoText'))) ?></p>
+                <?php if ($key === 'tmdb' && ! $tokenInEnv): ?>
+                    <form method="post" action="/admin/setup/tmdb" class="mt-2" autocomplete="off">
+                        <?= csrf_field() ?>
+                        <label class="form-label" for="tmdb_token"><?= esc(lang('Admin.setup.tmdb.label')) ?></label>
+                        <input class="form-control mb-2" id="tmdb_token" name="tmdb_token" type="password" minlength="20" maxlength="1000"
+                               required autocomplete="off" spellcheck="false" aria-describedby="tmdb-help">
+                        <p class="form-text" id="tmdb-help">
+                            <?= esc(lang('Admin.setup.tmdb.help')) ?>
+                            <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer noopener">themoviedb.org</a>
+                        </p>
+                        <?= $needsPassword ? view('Modules\Library\Views\libraries\password', ['prefix' => 'tmdb'], ['saveData' => false]) : '' ?>
+                        <button class="btn btn-primary btn-sm" type="submit"><?= esc(lang('Admin.setup.tmdb.save')) ?></button>
+                    </form>
+                    <?php if ($tokenSaved): ?>
+                        <form method="post" action="/admin/setup/tmdb/remove" class="mt-2">
+                            <?= csrf_field() ?>
+                            <?= $needsPassword ? view('Modules\Library\Views\libraries\password', ['prefix' => 'tmdbRemove'], ['saveData' => false]) : '' ?>
+                            <button class="btn btn-outline-danger btn-sm" type="submit"><?= esc(lang('Admin.setup.tmdb.remove')) ?></button>
+                        </form>
+                    <?php endif ?>
+                <?php endif ?>
                 <?php if ($step['href'] !== null && ! ($step['done'] && $key === 'library')): ?>
                     <a href="<?= esc($step['href'], 'attr') ?>"><?= esc(lang('Admin.setup.steps.' . $key . '.link')) ?></a>
                 <?php endif ?>

@@ -20,6 +20,11 @@ $entries = [
     'collections' => ['/collections', 'collection'],
     'search' => ['/search', 'search'],
 ];
+
+// Only for accounts that can set up libraries; the others reach shared ones from the profile menu.
+if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services\Actor((int) auth()->user()->id, auth()->user()->inGroup('admin')))) {
+    $entries['libraries'] = ['/libraries', 'folder'];
+}
 ?>
 <!doctype html>
 <html lang="<?= esc($locale, 'attr') ?>" dir="<?= $direction ?>" data-bs-theme="<?= $theme ?>">

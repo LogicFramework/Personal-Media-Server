@@ -124,6 +124,13 @@ return [
     'web' => [
         'title' => 'Administrare',
         'nav' => 'Secțiuni de administrare',
+        'groups' => [
+            'overview' => 'General',
+            'accounts' => 'Persoane',
+            'content' => 'Conținut',
+            'activity' => 'Activitate',
+            'system' => 'Sistem',
+        ],
         'sections' => [
             'overview' => 'Sumar',
             'users' => 'Conturi',
@@ -145,27 +152,39 @@ return [
         'done'     => 'Făcut',
         'todo'     => 'De făcut',
         'optional' => 'Opțional',
+        'tmdb'     => [
+            'label'       => 'TMDB API Read Access Token',
+            'help'        => 'Gratuit: creează un cont, apoi copiază tokenul lung din Settings → API.',
+            'save'        => 'Verifică și salvează',
+            'remove'      => 'Șterge tokenul salvat',
+            'saved'       => 'Tokenul funcționează și a fost salvat.',
+            'removed'     => 'Tokenul a fost șters.',
+            'format'      => 'Nu pare un token TMDB. Copiază „API Read Access Token" (cel lung), nu cheia API scurtă.',
+            'rejected'    => 'TMDB nu a acceptat tokenul.',
+            'unreachable' => 'TMDB nu poate fi contactat, deci tokenul nu a fost salvat. Verifică conexiunea și încearcă din nou.',
+            'noKey'       => 'Serverul nu are cheie de criptare (encryption.key), deci tokenul nu poate fi păstrat.',
+        ],
         'steps'    => [
             'roots' => [
                 'title'    => 'Foldere de media',
                 'doneText' => 'Cel puțin un folder de media este configurat.',
-                'todoText' => 'Niciun folder de media nu este configurat. Setează `pms.mediaRoots` în `.env` (de exemplu `main:/media/main`), montează folderul doar pentru citire și repornește serviciile.',
+                'todoText' => 'Niciun folder de media nu este configurat. Rulează din nou scriptul de instalare și dă-i folderul cu filme și seriale.',
             ],
             'library' => [
                 'title'    => 'O bibliotecă',
                 'doneText' => 'Există o bibliotecă.',
-                'todoText' => 'Creează o bibliotecă pe unul dintre folderele de media; prima scanare pornește de pe pagina ei.',
+                'todoText' => 'Creează o bibliotecă pe folderul de media. Se scanează imediat.',
                 'link'     => 'Creează o bibliotecă',
             ],
             'worker' => [
                 'title'    => 'Procesul de lucru',
                 'doneText' => 'Procesul de lucru rulează.',
-                'todoText' => 'Procesul de lucru nu rulează, deci scanările și metadatele nu pot funcționa. Pornește-l (Docker: `docker compose up -d worker`; nativ: `php spark jobs:work`).',
+                'todoText' => 'Procesul de lucru nu rulează, deci scanările și metadatele nu pot funcționa. Repornește serverul (Docker: `docker compose restart`).',
             ],
             'tmdb' => [
                 'title'    => 'Token TMDB',
                 'doneText' => 'Un token TMDB este configurat, deci se aduc afișe și detalii.',
-                'todoText' => 'Fără token, titlurile păstrează numele găsite în numele fișierelor. Pentru afișe și detalii, adaugă `pms.tmdbToken` în `.env` și repornește procesul de lucru. Tokenul este un secret și nu se scrie niciodată într-o pagină web.',
+                'todoText' => 'Fără token, titlurile păstrează numele din numele fișierelor. Lipește tokenul TMDB gratuit pentru afișe și detalii.',
             ],
             'health' => [
                 'title'    => 'Verificarea de sănătate',

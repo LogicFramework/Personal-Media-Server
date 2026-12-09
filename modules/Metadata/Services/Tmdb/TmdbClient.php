@@ -56,7 +56,7 @@ class TmdbClient
      */
     public function get(string $path, array $query = []): array
     {
-        if ($this->config->tmdbToken === '') {
+        if ($this->config->token() === '') {
             throw new AuthenticationException('No TMDB token is configured (pms.tmdbToken).');
         }
 
@@ -110,7 +110,7 @@ class TmdbClient
     {
         return $this->http->request('GET', rtrim($this->config->apiBaseUrl, '/') . '/' . $path, [
             'headers' => [
-                'Authorization' => 'Bearer ' . $this->config->tmdbToken,
+                'Authorization' => 'Bearer ' . $this->config->token(),
                 'Accept'        => 'application/json',
             ],
             'query'           => $query,

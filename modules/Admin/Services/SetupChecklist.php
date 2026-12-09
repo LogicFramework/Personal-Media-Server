@@ -35,7 +35,7 @@ class SetupChecklist
             'roots'   => (new MediaRoots(config(Pms::class)->mediaRoots))->keys() !== [],
             'library' => $this->libraries->all() !== [],
             'worker'  => $this->health->isWorkerConnected(),
-            'tmdb'    => config(Metadata::class)->tmdbToken !== '',
+            'tmdb'    => config(Metadata::class)->token() !== '',
             'health'  => $report === null ? null : $this->noFailure($report['results']),
         ];
     }

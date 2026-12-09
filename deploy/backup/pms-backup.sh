@@ -230,7 +230,9 @@ backup() {
         '' | *[!0-9]*) die 'PMS_BACKUP_KEEP must be a number' ;;
     esac
 
-    [ -f "$APP_ROOT/.env" ] || die "no .env in $APP_ROOT: the configuration cannot be backed up"
+    # An installation configured by environment variables has no .env; it names its secrets instead.
+    [ -f "$APP_ROOT/.env" ] || [ -n "${PMS_BACKUP_EXTRA_FILES:-}" ] \
+        || die "no .env in $APP_ROOT: the configuration cannot be backed up"
     [ -d "$APP_ROOT/writable/uploads" ] || die "no writable/uploads in $APP_ROOT"
     [ -z "$(find "$APP_ROOT/writable/uploads/" -type l)" ] \
         || die 'writable/uploads contains symbolic links; PMS creates none, remove them first'
@@ -259,7 +261,7 @@ backup() {
     tar -C "$APP_ROOT/writable" -czf "$PARTIAL/uploads.tar.gz" uploads || die 'archiving writable/uploads failed'
 
     WORK=$(mktemp -d "$PARTIAL/config.XXXXXX")
-    cp -- "$APP_ROOT/.env" "$WORK/.env"
+    [ ! -f "$APP_ROOT/.env" ] || cp -- "$APP_ROOT/.env" "$WORK/.env"
     [ ! -f "$APP_ROOT/compose.override.yaml" ] || cp -- "$APP_ROOT/compose.override.yaml" "$WORK/"
     extra=${PMS_BACKUP_EXTRA_FILES:-}
     while [ -n "$extra" ]; do

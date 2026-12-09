@@ -22,7 +22,7 @@ class Fetch extends BaseCommand
         /** @var Metadata $config */
         $config = config(Metadata::class);
 
-        if ($config->tmdbToken === '') {
+        if ($config->token() === '') {
             CLI::error(lang('Metadata.cli.noToken'));
 
             return EXIT_ERROR;
