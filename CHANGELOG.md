@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-09: Sources: the show-page panel is one thing: *Show page* with its address to correct (Save); *Remove* only when there are several pages; adding another page is behind a link, and the add form is open only while there is no page yet. The title line above the address is gone.
 - 2026-12-09: Sources: no password is asked for adding or editing a source, a show page, rules or a resume, and the checkbox confirming the source's terms is gone (owner's decision; who added a source and when is still recorded and audited). The password is still asked for downloads (authorize, revoke, approve) and for AI providers, keys and limits. `robots.txt`, back-off and the allowed hosts still apply.
 
 ### Fixed
