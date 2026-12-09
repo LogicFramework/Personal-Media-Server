@@ -32,7 +32,8 @@ final class SourceStateRepository extends Repository
     }
 
     /**
-     * @return list<int> enabled sources that are due, oldest due first; blocked sources wait for an administrator
+     * @return list<int> enabled sources that are due, oldest due first; blocked sources wait for an administrator.
+     *                   A source is scanned once to learn its shows and after that only while somebody follows one of them.
      */
     public function due(int $limit = 50): array
     {
@@ -41,6 +42,11 @@ final class SourceStateRepository extends Repository
             $this->rows(
                 'SELECT id FROM ' . $this->table('external_sources') . "
                  WHERE enabled AND status <> 'blocked' AND (next_scan_at IS NULL OR next_scan_at <= now())
+                   AND (last_scan_at IS NULL OR EXISTS (
+                       SELECT 1 FROM " . $this->table('external_items') . ' i
+                       JOIN ' . $this->table('tracked_series') . ' t ON t.search_name = pms_fold(i.name)
+                       JOIN ' . $this->table('series_follows') . ' f ON f.series_id = t.id
+                       WHERE i.source_id = ' . $this->table('external_sources') . ".id))
                  ORDER BY next_scan_at NULLS FIRST, id LIMIT ?",
                 [$limit],
             ),
@@ -106,11 +112,11 @@ final class SourceStateRepository extends Repository
         $this->execute('UPDATE ' . $this->table('external_sources') . " SET status = 'blocked' WHERE id = ?", [$sourceId]);
     }
 
-    /** An administrator looked at a blocked or stuck source and wants it scanned again. */
+    /** An administrator looked at a blocked or stuck source and wants it scanned again, once, whoever follows what. */
     public function resume(int $sourceId): void
     {
         $this->execute(
-            'UPDATE ' . $this->table('external_sources') . " SET status = 'ok', consecutive_bad_runs = 0, regeneration_attempts = 0, regeneration_cooldown_until = NULL, next_scan_at = now() WHERE id = ?",
+            'UPDATE ' . $this->table('external_sources') . " SET status = 'ok', consecutive_bad_runs = 0, regeneration_attempts = 0, regeneration_cooldown_until = NULL, next_scan_at = now(), last_scan_at = NULL WHERE id = ?",
             [$sourceId],
         );
     }

@@ -36,6 +36,10 @@ final class AdapterRegistry
     {
         $api = $source->apiAdapter !== null && isset($this->official[$source->apiAdapter]) ? [$this->official[$source->apiAdapter]] : [];
 
-        return [...$api, ...$this->generic];
+        // Pages listed for a show are what the administrator wants read: they come before the
+        // site-wide methods, which would bring in every other show too.
+        $links = $source->rulePages !== [] ? [new PageLinksAdapter()] : [];
+
+        return [...$api, ...$links, ...$this->generic];
     }
 }

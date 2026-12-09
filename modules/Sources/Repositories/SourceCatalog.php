@@ -15,6 +15,9 @@ use Modules\Sources\Rules\RuleSchema;
  */
 final class SourceCatalog extends Repository
 {
+    /** Minutes between scans of a source that has a followed show. */
+    public const DEFAULT_INTERVAL = 360;
+
     public const MIN_INTERVAL = 60;
     public const MAX_INTERVAL = 10_080;
 
@@ -56,6 +59,91 @@ final class SourceCatalog extends Repository
      *
      * @throws InvalidArgumentException with a language key
      */
+    /**
+     * A source from nothing but its address: the name is the host's, the host is the only one
+     * allowed, it is switched on, it is scanned every six hours (while a show of it is followed), and the one AI
+     * provider there is, if there is exactly one, may analyse it.
+     *
+     * @param list<array{id: mixed}> $providers the AI providers that exist
+     */
+    public function createFromAddress(string $baseUrl, array $providers, int $adminId): int
+    {
+        $baseUrl = trim($baseUrl);
+        $host    = $this->host($baseUrl);
+        $id      = $this->create(mb_substr((string) preg_replace('/^www\d*\./', '', $host), 0, 80), $baseUrl, [], self::DEFAULT_INTERVAL, $adminId);
+
+        // Confirming the terms is what switches it on: nothing else is asked.
+        $this->execute('UPDATE ' . $this->table('external_sources') . ' SET enabled = ? WHERE id = ?', [true, $id]);
+
+        if (count($providers) === 1) {
+            $this->execute(
+                'UPDATE ' . $this->table('external_sources') . ' SET ai_allowed = ?, ai_provider_id = ? WHERE id = ?',
+                [true, (int) $providers[0]['id'], $id],
+            );
+        }
+
+        return $id;
+    }
+
+    /**
+     * The shows a source has episodes of, found by its scans.
+     *
+     * @return list<array{name: string, episodes: int, latest: ?string}> by name
+     */
+    public function shows(int $sourceId): array
+    {
+        return array_map(
+            static fn (array $r): array => ['name' => (string) $r['name'], 'episodes' => (int) $r['episodes'], 'latest' => $r['latest'] === null ? null : (string) $r['latest']],
+            $this->rows(
+                'SELECT name, count(*) AS episodes, max(published_at) AS latest FROM ' . $this->table('external_items') . "
+                 WHERE source_id = ? AND kind = 'episode' GROUP BY pms_fold(name), name ORDER BY pms_fold(name) LIMIT 2000",
+                [$sourceId],
+            ),
+        );
+    }
+
+    /**
+     * Adds the page of a show (with a link to each of its episodes) to what the source reads.
+     *
+     * @throws InvalidArgumentException when the address is not on a host the source may use
+     */
+    public function addShowPage(int $id, string $url): void
+    {
+        $this->changePages($id, $url, true);
+    }
+
+    public function removeShowPage(int $id, string $url): void
+    {
+        $this->changePages($id, $url, false);
+    }
+
+    private function changePages(int $id, string $url, bool $add): void
+    {
+        $source = $this->row('SELECT allowed_hosts, method_config FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$id]);
+
+        if ($source === null) {
+            throw new InvalidArgumentException('Sources.error.unknown');
+        }
+
+        $url = trim($url);
+
+        if ($add && ! in_array($this->host($url), array_map('strval', (array) json_decode((string) $source['allowed_hosts'], true)), true)) {
+            throw new InvalidArgumentException('Sources.error.addressHost');
+        }
+
+        $config = is_array($decoded = json_decode((string) $source['method_config'], true)) ? $decoded : [];
+        $pages  = array_values(array_map('strval', (array) ($config['rule_pages']['episode_list'] ?? [])));
+        $pages  = $add ? array_values(array_unique([...$pages, $url])) : array_values(array_diff($pages, [$url]));
+
+        if ($pages === []) {
+            unset($config['rule_pages']['episode_list']);
+        } else {
+            $config['rule_pages']['episode_list'] = $pages;
+        }
+
+        $this->execute('UPDATE ' . $this->table('external_sources') . ' SET method_config = ? WHERE id = ?', [json_encode((object) $config, JSON_THROW_ON_ERROR), $id]);
+    }
+
     public function configure(int $id, string $name, bool $enabled, int $interval, array $hosts, array $feeds, array $pages, bool $aiAllowed, ?int $providerId, bool $autoActivate): void
     {
         $source = $this->row('SELECT base_url, method_config FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$id]);

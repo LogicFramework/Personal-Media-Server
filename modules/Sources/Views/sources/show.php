@@ -40,8 +40,50 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
 <div class="row g-3 align-items-start">
 <div class="col-lg-7">
     <section class="pms-panel mb-3">
-        <h2 class="h5"><?= esc(lang('Sources.web.settings')) ?></h2>
-        <form method="post" action="<?= $base ?>">
+        <h2 class="h5"><?= esc(lang('Sources.web.shows')) ?></h2>
+        <p class="small text-body-secondary"><?= esc(lang('Sources.web.showsHelp')) ?></p>
+        <form method="post" action="<?= $base ?>/shows" class="mb-3">
+            <?= csrf_field() ?>
+            <label class="form-label" for="show_url"><?= esc(lang('Sources.web.showUrl')) ?></label>
+            <div class="input-group">
+                <input class="form-control" id="show_url" name="url" type="url" maxlength="500" required dir="ltr" placeholder="<?= esc($source['base_url'], 'attr') ?>…">
+                <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.showAdd')) ?></button>
+            </div>
+            <?= $password('show') ?>
+        </form>
+        <?php foreach ($showPages as $pageUrl): ?>
+            <form method="post" action="<?= $base ?>/shows/remove" class="d-flex flex-wrap align-items-center justify-content-between gap-2 small mb-1">
+                <?= csrf_field() ?>
+                <input type="hidden" name="url" value="<?= esc($pageUrl, 'attr') ?>">
+                <span class="text-break" dir="ltr"><?= esc($pageUrl) ?></span>
+                <button class="btn btn-sm btn-outline-secondary" type="submit"><?= esc(lang('Sources.web.showRemove')) ?></button>
+            </form>
+        <?php endforeach ?>
+        <?php if ($shows !== []): ?>
+            <h3 class="h6 mt-3"><?= esc(lang('Sources.web.showsFound')) ?></h3>
+            <ul class="list-group list-group-flush">
+                <?php foreach ($shows as $show): ?>
+                    <li class="list-group-item bg-transparent px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span dir="auto"><strong><?= esc($show['name']) ?></strong>
+                            <span class="small text-body-secondary"><?= esc(lang('Sources.web.showEpisodes', [$show['episodes']])) ?></span></span>
+                        <?php if (in_array(mb_strtolower($show['name']), $following, true)): ?>
+                            <a class="btn btn-sm btn-outline-secondary" href="/following"><?= esc(lang('Sources.web.followingNow')) ?></a>
+                        <?php else: ?>
+                            <form method="post" action="/following" class="d-inline">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="name" value="<?= esc($show['name'], 'attr') ?>">
+                                <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Sources.web.follow')) ?></button>
+                            </form>
+                        <?php endif ?>
+                    </li>
+                <?php endforeach ?>
+            </ul>
+        <?php endif ?>
+    </section>
+
+    <details class="pms-panel mb-3">
+        <summary class="h5 mb-0"><?= esc(lang('Sources.web.settings')) ?></summary>
+        <form method="post" action="<?= $base ?>" class="mt-3">
             <?= csrf_field() ?>
             <div class="mb-3">
                 <label class="form-label" for="name"><?= esc(lang('Sources.web.name')) ?></label>
@@ -93,7 +135,7 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
             <?= $password('settings') ?>
             <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.save')) ?></button>
         </form>
-    </section>
+    </details>
 
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Sources.web.rules')) ?></h2>

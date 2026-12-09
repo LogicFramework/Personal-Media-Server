@@ -29,6 +29,10 @@ Methods are tried in this order. The first that yields valid items is pinned to 
 | 5 | Existing extraction rules | Active rule set for the source | No AI request |
 | 6 | AI structure analysis | Only if 1–5 fail and AI is allowed for the source | Produces a *candidate* rule set |
 
+**Show pages.** The administrator can give the address of a show's page (the one with a link to each episode). When a source has such pages, only they are read, before methods 2 to 4, so the rest of a large site is never fetched: every link on the page, on the same host, whose last path segment names a show and an episode (`show-episodul-12`, `show-s02e05`) is an episode. It is recorded as *structured*, so a download from it still needs approval (§10). Without a show page a source is read as in the table.
+
+**Simple add.** A source is added from its address alone: the name is the host's, the host is the only one allowed, the interval is six hours, the terms confirmation switches it on, and the one AI provider there is (if exactly one) is used for it. A source is scanned once to learn its shows and after that only while a profile follows one of its shows.
+
 A pinned method is re-probed periodically and when it stops working, so a source that later offers a feed or API moves up the chain. If an active rule set exists and passes health checks, it is used without probing for AI.
 
 ## 3. Access policy

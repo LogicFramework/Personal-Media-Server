@@ -31,6 +31,8 @@ $routes->group('admin/sources', ['namespace' => 'Modules\Sources\Controllers\Web
     $routes->post('(:segment)', 'SourcesController::update/$1');
     $routes->post('(:segment)/resume', 'SourcesController::resume/$1');
     $routes->post('(:segment)/scan', 'SourcesController::scan/$1');
+    $routes->post('(:segment)/shows', 'SourcesController::addShow/$1');
+    $routes->post('(:segment)/shows/remove', 'SourcesController::removeShow/$1');
     $routes->post('(:segment)/rules/rollback', 'SourcesController::rollback/$1');
     $routes->post('(:segment)/rules/(:segment)/activate', 'SourcesController::activate/$1/$2');
     $routes->post('(:segment)/rules/(:segment)/reject', 'SourcesController::reject/$1/$2');

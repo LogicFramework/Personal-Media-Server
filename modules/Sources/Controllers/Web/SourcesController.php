@@ -17,6 +17,7 @@ use Modules\Sources\Repositories\RuleSetRepository;
 use Modules\Sources\Repositories\SourceCatalog;
 use Modules\Sources\Repositories\SourceRepository;
 use Modules\Sources\Repositories\SourceStateRepository;
+use Modules\Sources\Tracking\TrackingRepository;
 use RuntimeException;
 
 /**
@@ -38,7 +39,7 @@ class SourcesController extends AdminController
 
     public function create(): RedirectResponse
     {
-        $typed = ['name' => $this->field('name'), 'base_url' => $this->field('base_url'), 'hosts' => $this->field('hosts'), 'interval' => $this->field('interval')];
+        $typed = ['base_url' => $this->field('base_url')];
 
         if ($this->field('terms') !== '1') {
             return $this->failed(self::HOME, lang('Sources.error.terms'))->with('old_source', $typed);
@@ -49,12 +50,16 @@ class SourcesController extends AdminController
         }
 
         try {
-            $id = (new SourceCatalog(Database::connect()))->create($typed['name'], $typed['base_url'], SourceCatalog::lines($typed['hosts']), (int) ($typed['interval'] === '' ? 720 : $typed['interval']), $this->actorId());
+            $db = Database::connect();
+            $id = (new SourceCatalog($db))->createFromAddress($typed['base_url'], (new AiProviderRepository($db, service('sourceKeyVault')))->all(), $this->actorId());
         } catch (InvalidArgumentException $e) {
             return $this->failed(self::HOME, lang($e->getMessage()))->with('old_source', $typed);
         }
 
         $this->audit('sources.created', ['source' => $id]);
+
+        // Learn what the site has right away, so that its shows can be picked.
+        service('jobQueue')->push(ScanSourceJob::TYPE, ['source_id' => $id], ScanSourceJob::QUEUE, 0, 1, 0, ScanSourceJob::TYPE . ':' . $id);
 
         return $this->done(self::HOME . '/' . $id, lang('Sources.web.created'));
     }
@@ -79,9 +84,16 @@ class SourcesController extends AdminController
             $versions[$type] = $sets->versions((int) $source['id'], (string) $type);
         }
 
-        $db = Database::connect();
+        $db        = Database::connect();
+        $following = array_map(
+            static fn (array $f): string => mb_strtolower((string) $f['name']),
+            (new TrackingRepository($db))->follows(service('activeProfile')->current($this->account())->id),
+        );
 
         return $this->screen('show', [
+            'shows'     => (new SourceCatalog($db))->shows((int) $source['id']),
+            'showPages' => array_values(array_map('strval', (array) ($config['rule_pages']['episode_list'] ?? []))),
+            'following' => $following,
             'source'    => $source,
             'feeds'     => implode("\n", array_map('strval', (array) ($config['feed_urls'] ?? []))),
             'pages'     => implode("\n", $pages),
@@ -145,6 +157,43 @@ class SourcesController extends AdminController
         $this->audit('sources.resumed', ['source' => (int) $source['id']]);
 
         return $this->done($back, lang('Sources.web.resumed'));
+    }
+
+    /** The page of a show, with a link to each episode, is what the source reads from now on. */
+    public function addShow(string $id): RedirectResponse
+    {
+        $source = $this->source($id);
+        $back   = self::HOME . '/' . $source['id'];
+
+        if (($refusal = $this->unconfirmed()) !== null) {
+            return $this->failed($back, $refusal);
+        }
+
+        try {
+            (new SourceCatalog(Database::connect()))->addShowPage((int) $source['id'], $this->field('url'));
+        } catch (InvalidArgumentException $e) {
+            return $this->failed($back, lang($e->getMessage()));
+        }
+
+        $this->audit('sources.show_added', ['source' => (int) $source['id']]);
+        service('jobQueue')->push(ScanSourceJob::TYPE, ['source_id' => (int) $source['id']], ScanSourceJob::QUEUE, 0, 1, 0, ScanSourceJob::TYPE . ':' . $source['id']);
+
+        return $this->done($back, lang('Sources.web.showAdded'));
+    }
+
+    public function removeShow(string $id): RedirectResponse
+    {
+        $source = $this->source($id);
+        $back   = self::HOME . '/' . $source['id'];
+
+        if (($refusal = $this->unconfirmed()) !== null) {
+            return $this->failed($back, $refusal);
+        }
+
+        (new SourceCatalog(Database::connect()))->removeShowPage((int) $source['id'], $this->field('url'));
+        $this->audit('sources.show_removed', ['source' => (int) $source['id']]);
+
+        return $this->done($back, lang('Sources.web.showRemoved'));
     }
 
     public function scan(string $id): RedirectResponse
