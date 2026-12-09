@@ -49,20 +49,28 @@ NGINX
 printf '%s\n' "$INNER" > "$DIR/nginx.port"
 
 {
+    # Tabs, as `caddy fmt` writes them.
     echo '{'
-    echo '    admin off'
+    printf '	admin off
+'
     # Plain HTTP stays available on every address; Caddy only answers the certificate challenge there.
-    echo '    auto_https disable_redirects'
-    [ -z "$EMAIL" ] || echo "    email $EMAIL"
+    printf '	auto_https disable_redirects
+'
+    [ -z "$EMAIL" ] || printf '	email %s
+' "$EMAIL"
     echo '}'
     echo
     echo ':80 {'
-    echo "    reverse_proxy 127.0.0.1:$INNER"
+    printf '	reverse_proxy 127.0.0.1:%s
+' "$INNER"
     echo '}'
     echo
     echo "$DOMAIN {"
-    [ -z "$CERT" ] || echo "    tls $CERT $KEY"
-    echo '    header Strict-Transport-Security "max-age=31536000"'
-    echo "    reverse_proxy 127.0.0.1:$INNER"
+    [ -z "$CERT" ] || printf '	tls %s %s
+' "$CERT" "$KEY"
+    printf '	header Strict-Transport-Security "max-age=31536000"
+'
+    printf '	reverse_proxy 127.0.0.1:%s
+' "$INNER"
     echo '}'
 } > "$DIR/Caddyfile"

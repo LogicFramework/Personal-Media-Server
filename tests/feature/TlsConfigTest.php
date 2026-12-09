@@ -57,10 +57,10 @@ final class TlsConfigTest extends CIUnitTestCase
         $this->assertSame(0, $status, $output);
         $caddy = (string) file_get_contents("{$this->dir}/Caddyfile");
         $this->assertStringContainsString("pms.example.com {\n", $caddy);
-        $this->assertStringContainsString('email admin@example.com', $caddy);
-        $this->assertStringContainsString('admin off', $caddy);
+        $this->assertStringContainsString("\temail admin@example.com", $caddy);
+        $this->assertStringContainsString("\tadmin off", $caddy);
         $this->assertStringContainsString('auto_https disable_redirects', $caddy);
-        $this->assertStringContainsString(":80 {\n    reverse_proxy 127.0.0.1:8081", $caddy);
+        $this->assertStringContainsString(":80 {\n\treverse_proxy 127.0.0.1:8081", $caddy);
         $this->assertStringNotContainsString('tls ', $caddy);
         $listen = (string) file_get_contents("{$this->dir}/nginx-listen.conf");
         $this->assertStringContainsString('listen 127.0.0.1:8081 default_server;', $listen);
