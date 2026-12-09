@@ -51,14 +51,6 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
                     'label'  => lang('Browse.title.markUnwatched'), 'symbol' => 'close',
                 ], ['saveData' => false]) ?>
             <?php endif ?>
-            <?= view('Modules\Browse\Views\mark', $mark + [
-                'action' => 'favorite', 'value' => $favorite ? '0' : '1', 'pressed' => $favorite,
-                'label'  => lang('Browse.title.favorite'), 'symbol' => 'heart',
-            ], ['saveData' => false]) ?>
-            <?= view('Modules\Browse\Views\mark', $mark + [
-                'action' => 'watchlist', 'value' => $listed ? '0' : '1', 'pressed' => $listed,
-                'label'  => lang('Browse.title.watchlist'), 'symbol' => 'bookmark',
-            ], ['saveData' => false]) ?>
         </div>
     </div>
 

@@ -14,7 +14,6 @@ return [
         'shows'  => 'Seriale',
         'collections' => 'Colecții',
         'search' => 'Căutare',
-        'mylist' => 'Lista mea',
         'theme'  => 'Comută tema luminoasă sau întunecată',
         'short'  => [
             'home'   => 'Acasă',
@@ -22,7 +21,6 @@ return [
             'shows'  => 'Seriale',
             'collections' => 'Colecții',
             'search' => 'Căutare',
-            'mylist' => 'Lista mea',
         ],
     ],
     'about' => [

@@ -4,6 +4,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Removed
+
+- 2026-12-09: The external sources module (Phase 9) is removed with its code, documents, requirements EXT-01 to EXT-13, the second worker and the `browse.shows` hook, at the owner's decision. Migration `DropExternalSources` drops its tables (sources, items, rules, AI providers and requests, scan runs, followed shows, download tasks); this cannot be undone, and the data of the development database goes with it. The module is in the git history.
+- 2026-12-09: *My List* is gone, with the favorite and watchlist buttons on the title pages and their web routes. The viewing history moved to `/history`. Requirement ACT-02 is dropped. The API endpoints, the `Activity` list services and the tables of the two lists stay until the owner asks to purge them.
+
 ### Changed
 
 - 2026-12-09: Sources: a show followed from a source is looked up on TMDB (the name is shortened from the end until TMDB knows it, since sites add words of their own) and listed in *TV Shows* with its poster, year and summary like the other shows. The poster is cached in its own folder (`source-posters/`, outside the library artwork the clean-up sweeps) and served only to a profile that follows the show. A show TMDB does not know keeps the plain card. Migration `AddSeriesArtwork` (SQLite only, on the importer's list of later migrations); job `lookup_shows` on the `sources` queue, every 30 minutes and after a follow.

@@ -36,7 +36,6 @@ Findings that existed when the checks were introduced are listed per file in `ph
 6. Schema changes only through migrations.
 7. A missing or empty media folder must never delete catalog or watch data.
 8. PMS is installed with Docker only (`compose.prod.yaml`); there is no native installation target. Keep the development stack and the all-in-one image behaving the same.
-9. External pages and AI output are untrusted data: never execute it, never circumvent a source's access restrictions. The only possible write of media is a new file in the dedicated import root of the optional `Sources` module.
 
 ## Conventions
 

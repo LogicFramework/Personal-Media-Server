@@ -44,8 +44,8 @@ Web pages (profile), limited to the visible libraries:
 | GET | `/collections/{id}` | The movies of one collection in release order, or `404` for a collection none of whose movies the account may see. There is no JSON endpoint for collections |
 | GET | `/titles/{id}` | A movie or show (`?season=`); a season or episode redirects to its place on the show page; anything else answers `404` |
 | GET | `/search?q=` | Collections, movies, shows, episodes and people; from 2 characters |
-| GET | `/my-list?tab=` | `watchlist`, `favorites`, `history`; `page` |
-| POST | `/titles/{id}/watched`, `/favorite`, `/watchlist` | Form posts with `value` = `1` or `0`; they answer with a redirect back. `/watched` takes a movie, show, season or episode, the others a movie or show |
+| GET | `/history` | `page` |
+| POST | `/titles/{id}/watched` | Form posts with `value` = `1` or `0`; it answers with a redirect back. It takes a movie, show, season or episode |
 
 `/about` (account) shows the license, the components and the TMDB attribution.
 
@@ -297,27 +297,6 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | GET | `/health` | Dependency and storage checks |
 
 An unauthenticated `GET /ping` returns only `204` for container health checks.
-
-## External sources (optional module, not implemented)
-
-All return `404` while the module is disabled. Long operations queue a job and return `202`.
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| CRUD | `/api/v1/admin/sources` | admin | Sources and their access settings |
-| POST | `/api/v1/admin/sources/{id}/probe` | admin | Run the discovery chain without saving items |
-| POST | `/api/v1/admin/sources/{id}/scan` | admin | Scan now |
-| POST | `/api/v1/admin/sources/{id}/analyze` | admin | Request AI rules; `?estimate=1` returns cost estimate only |
-| GET | `/api/v1/admin/sources/{id}/rules` | admin | Versions and reports |
-| POST | `/api/v1/admin/rules/{id}/approve`, `/reject`, `/activate` | admin | Rule lifecycle and rollback |
-| PUT / DELETE | `/api/v1/admin/sources/{id}/download-authorization` | admin, password confirmed | Grant or withdraw, with basis |
-| CRUD | `/api/v1/admin/ai-providers` | admin | Keys are write-only |
-| GET / PATCH | `/api/v1/admin/ai-usage`, `/ai-limits` | admin | Usage, cost, limits |
-| GET, POST | `/api/v1/admin/downloads`, `/downloads/{id}/approve`, `/cancel` | admin | Download queue |
-| PUT / DELETE | `/api/v1/series/{id}/follow` | profile | Follow |
-| GET | `/api/v1/following` | profile | Followed shows with next unwatched and new counts |
-| GET | `/api/v1/series/{id}/episodes` | profile | Tracked episodes with status and watch state |
-| GET | `/api/v1/upcoming` | profile | Upcoming and newly published |
 
 ## Versioning
 

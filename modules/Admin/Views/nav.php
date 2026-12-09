@@ -16,14 +16,6 @@ $items = [];
 foreach ($entries as $key => $href) {
     $items[$key] = ['href' => $href, 'label' => lang('Admin.web.sections.' . $key)];
 }
-
-// Optional modules add their own entries (only while they are switched on).
-$extra = new \ArrayObject();
-\CodeIgniter\Events\Events::trigger('admin.navigation', $extra);
-
-foreach ($extra as $key => $item) {
-    $items[(string) $key] = $item;
-}
 ?>
 <nav class="mb-3" aria-label="<?= esc(lang('Admin.web.nav'), 'attr') ?>">
     <ul class="nav nav-pills gap-1">

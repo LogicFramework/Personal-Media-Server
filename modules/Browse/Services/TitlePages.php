@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Services;
 
-use Modules\Activity\Services\ListService;
-use Modules\Activity\Services\ProfileList;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\Catalog;
@@ -30,7 +28,6 @@ class TitlePages
         private readonly Artwork $artwork,
         private readonly TitleFacts $facts,
         private readonly ViewingService $viewing,
-        private readonly ListService $lists,
         private readonly FileMatching $files,
         private readonly CatalogCollections $collections,
     ) {
@@ -132,8 +129,6 @@ class TitlePages
             'genres'    => $this->facts->genresOf($title->id),
             'actors'    => array_slice($credits['actors'], 0, self::CAST),
             'directors' => array_values(array_unique($credits['directors'])),
-            'favorite'  => $this->lists->has($profileId, ProfileList::Favorites, $title->id),
-            'listed'    => $this->lists->has($profileId, ProfileList::Watchlist, $title->id),
             'isMovie'   => $title->kind === TitleKind::Movie,
         ];
     }

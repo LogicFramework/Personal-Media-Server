@@ -17,13 +17,13 @@ final class TitlePagesTest extends BrowseTestCase
     {
         $movie = $this->movie('Amber');
 
-        foreach (['/', 'movies', 'shows', 'search', 'my-list', "titles/{$movie['id']}"] as $path) {
+        foreach (['/', 'movies', 'shows', 'search', 'history', "titles/{$movie['id']}"] as $path) {
             $this->visit($path)->assertRedirectTo(site_url('login'));
         }
 
         $this->actingAs($this->ana);
 
-        foreach (['/', 'search', 'my-list', "titles/{$movie['id']}"] as $path) {
+        foreach (['/', 'search', 'history', "titles/{$movie['id']}"] as $path) {
             $this->visit($path)->assertRedirectTo(site_url('profiles'));
         }
     }

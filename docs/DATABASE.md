@@ -301,29 +301,6 @@ Sessions use CI4's database handler (`ci_sessions`).
 
 Backups contain every table, but no rows of `ci_sessions` and `playback_sessions` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. Restore replaces objects in schema `public` only.
 
-## External sources (optional module, partly implemented)
-
-Created only by the `Sources` module's migrations. Design: [EXTERNAL-SOURCES](EXTERNAL-SOURCES.md).
-
-| Table | Main columns and constraints |
-|---|---|
-| `extraction_rule_sets`, `page_samples` | Created (T9.5) as described below; one active or degraded rule set per source and page type |
-| `ai_providers`, `ai_requests` | Created (T9.6) as described below; `ai_requests.estimated_cost` is numeric(14,6) and `input_price`/`output_price` numeric(12,4) per million tokens |
-| `source_hosts` | Created (T9.4): per host `last_request_at`, `day` and `day_requests` (cap), `not_before` (back-off), `blocked_reason`, `robots_text` and `robots_fetched_at`; the fetcher's memory |
-| `external_sources` | `name`, `base_url`, `allowed_hosts` jsonb, `download_hosts` jsonb, `enabled`, `method`, `method_config` jsonb, `scan_interval_minutes` (≥ 60), `next_scan_at`, `status` (`ok`, `degraded`, `blocked`, `needs_attention`), `terms_confirmed_by`, `terms_confirmed_at`, `ai_allowed` default false, `download_authorized` default false, `authorization_basis`, `authorized_by`, `authorized_at`, `credentials_encrypted` null, `consecutive_bad_runs`, `regeneration_attempts`, `regeneration_cooldown_until`, `auto_activate` default false, `last_item_count`, `last_scan_at`, `ai_provider_id` null |
-| `extraction_rule_sets` | `source_id`, `page_type`, `version`, `schema_version`, `rules` jsonb, `origin` (`ai`, `manual`), `status` (`candidate`, `active`, `degraded`, `retired`, `rejected`), `validation_report` jsonb, `structure_fingerprint`, `ai_request_id` null, `approved_by`, `activated_at`. Unique (`source_id`, `page_type`, `version`); one active per source and page type (partial unique index) |
-| `page_samples` | `source_id`, `page_type`, `url`, `content_reduced`, `fetched_at`; few per source, for validation |
-| `source_scan_runs` | `source_id`, `rule_set_id` null, `status` (`running`, `ok`, `bad`, `error`, `blocked`), `method`, `items_found`, `items_added`, `message`, `started_at`, `finished_at` |
-| `external_items` | `source_id`, `kind` (`movie`, `show`, `season`, `episode`), `external_key`, `name`, `season_number`, `episode_number`, `published_at`, `canonical_url`, `enclosure_url` null, `series_id` null, `match_status`, `first_seen_at`, `last_seen_at`. Unique (`source_id`, `external_key`) |
-| `tracked_series` | `title_id` null (library show; unique when set; set null when the show goes), `name`, `search_name` (folded as for titles), `tmdb_id` null, `created_at` |
-| `tracked_episodes` | `series_id`, `season_number`, `episode_number`, `air_date`, `published_at`, `title_id` null. Primary key (`series_id`, `season_number`, `episode_number`); rows are only added or completed. Status is derived, not stored. `external_items.series_id` points to the followed show an item was matched to |
-| `series_follows` | primary key (`profile_id`, `series_id`), `include_specials`, `created_at`; cascades from profile |
-| `ai_providers` | `kind`, `label`, `base_url`, `model`, `api_key_encrypted` null, `enabled`, `input_price`, `output_price` (per million tokens), `currency` |
-| `ai_requests` | `provider_id`, `source_id`, `purpose`, `status`, `input_tokens`, `output_tokens`, `estimated_cost`, `error`, `created_at`. No prompts or keys |
-| `download_tasks` | `source_id`, `external_item_id` (unique: one task per item), `url`, `status` (`awaiting_approval`, `queued`, `running`, `completed`, `failed`, `refused`), `requires_approval`, `approved_by`, `approved_at`, `expected_sha256` null, `size_bytes`, `sha256`, `destination_path` (relative to the import root), `error` (a code, never a page), `created_at`, `started_at`, `finished_at`. `external_items.found_by` records the method that found an item |
-
-AI limits live in `settings`. Watch state is read from `playback_progress`; nothing is duplicated.
-
 ## Open points
 
 - Multilingual metadata would add a `title_translations` table; not created until needed.

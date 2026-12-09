@@ -14,7 +14,6 @@ return [
         'shows'  => 'TV Shows',
         'collections' => 'Collections',
         'search' => 'Search',
-        'mylist' => 'My List',
         'theme'  => 'Switch light or dark theme',
         'short'  => [
             'home'   => 'Home',
@@ -22,7 +21,6 @@ return [
             'shows'  => 'Shows',
             'collections' => 'Sets',
             'search' => 'Search',
-            'mylist' => 'My List',
         ],
     ],
     'about' => [

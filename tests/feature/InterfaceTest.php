@@ -21,7 +21,7 @@ final class InterfaceTest extends IdentityTestCase
     {
         config(Pms::class)->uiPreview = true;
 
-        foreach (['movies', 'shows', 'search', 'my-list', 'preview', 'preview/movies', 'preview/titles/meridian'] as $path) {
+        foreach (['movies', 'shows', 'search', 'history', 'preview', 'preview/movies', 'preview/titles/meridian'] as $path) {
             $this->visit($path)->assertRedirectTo(site_url('login'));
         }
     }
@@ -30,7 +30,7 @@ final class InterfaceTest extends IdentityTestCase
     {
         $this->signInWithProfile();
 
-        foreach (['/', 'movies', 'shows', 'search', 'my-list'] as $path) {
+        foreach (['/', 'movies', 'shows', 'search', 'history'] as $path) {
             $this->visit($path)->assertStatus(200);
         }
     }

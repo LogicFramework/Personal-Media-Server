@@ -59,8 +59,6 @@ return [
         'markShowUnwatched'    => 'Marcați serialul ca nevăzut',
         'episodeWatched' => 'Văzut: episodul {0, number, integer}',
         'markEpisodeUnwatched' => 'Marcați ca nevăzut: episodul {0, number, integer}',
-        'favorite'             => 'Favorit',
-        'watchlist'            => 'De văzut',
         'rating'               => 'Nota {0, number, #0.0} din 10',
         'genres'               => 'Genuri',
         'versions'             => 'Fișiere',
@@ -106,20 +104,10 @@ return [
         'people'   => 'Persoane',
         'nothing'  => 'Nu s-a găsit nimic pentru „{0}”.',
     ],
-    'mylist' => [
-        'tabs' => [
-            'watchlist' => 'De văzut',
-            'favorites' => 'Favorite',
-            'history'   => 'Istoric',
-        ],
-        'empty' => [
-            'watchlist' => 'Lista „De văzut” este goală. Adăugați un film sau un serial din pagina lui.',
-            'favorites' => 'Încă nu aveți favorite. Marcați un film sau un serial din pagina lui.',
-            'history'   => 'Încă nu s-a redat nimic.',
-        ],
-        'remove'      => 'Eliminați',
-        'removeTitle' => 'Eliminați {0}',
-        'completed'   => 'Văzut până la capăt',
-        'stopped'     => 'Oprit înainte de final',
+    'history' => [
+        'title'     => 'Istoric',
+        'empty'     => 'Încă nu s-a redat nimic.',
+        'completed' => 'Văzut până la capăt',
+        'stopped'   => 'Oprit înainte de final',
     ],
 ];

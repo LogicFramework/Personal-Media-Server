@@ -13,12 +13,11 @@ Risk first: nothing large is built until playback and Cast are proven on the rea
 | 6 — Playback | Production player, modes, tracks, subtitles, progress, next episode | **MVP**: daily use in the browser |
 | 7 — Google Cast | Sender, receiver, tracks, progress | Reliable on the household Google TV |
 | 8 — Hardening and 1.0 | Admin polish, health, backups, accessibility, i18n check, security review | Restore tested; 1.0 tagged |
-| 9 — External sources (optional) | Validation X1–X6, discovery without AI, AI rules and self-healing, episode tracking, authorized downloads | Q-15 to Q-20 answered; X6 go; module off by default |
 | Later | Optional video transcoding, parental controls, second language, alternate audio renditions, native Google TV app | By demand |
 
-## Phase 9 order
+## Phase 9
 
-9a fetcher and non-AI discovery → 9b episode tracking → 9c AI rules, validation and self-healing → 9d authorized downloads. Each is useful without the next. It starts after 1.0 and needs the job queue, library and catalog.
+The external sources module was built in Phase 9 and **removed on 2026-12-09 at the owner's decision** (code, tables, documents and requirements EXT-01 to EXT-13). It is in the git history if it is wanted again.
 
 ## Building ahead of the gates
 

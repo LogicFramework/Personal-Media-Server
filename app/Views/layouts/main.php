@@ -19,7 +19,6 @@ $entries = [
     'shows'  => ['/shows', 'tv'],
     'collections' => ['/collections', 'collection'],
     'search' => ['/search', 'search'],
-    'mylist' => ['/my-list', 'bookmark'],
 ];
 ?>
 <!doctype html>

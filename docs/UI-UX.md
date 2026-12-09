@@ -21,8 +21,8 @@
 
 ## Navigation
 
-Desktop: top bar — Home · Movies · TV Shows · Collections · My List · search · profile menu (switch profile, preferences, Admin, sign out).
-Mobile: bottom bar — Home · Movies · Shows · Sets (collections) · Search · My List. The label is short to fit six entries.
+Desktop: top bar — Home · Movies · TV Shows · Collections · search · profile menu (switch profile, preferences, Admin, sign out).
+Mobile: bottom bar — Home · Movies · Shows · Sets (collections) · Search.
 
 ```
 Sign in → Profile picker (PIN) → Home
@@ -41,11 +41,11 @@ Show → season → episode → player
 | Movies / Shows | A *Recently added* row, then the whole collection: toolbar (search, *Unwatched*, *Surprise me*, filter sheet with genre, year and sort, grid/list toggle, count) and a grid with numbered pagination. |
 | List view | Dense rows: small poster, title, year, duration, resolution, watch state, quick play. |
 | Grid view | Posters with title, year, state badge and progress bar. |
-| Movie detail | Wide art, title and facts, large *Play on TV* button, play here, watched, favorite, watchlist, version/audio/subtitle choice, overview, cast. |
+| Movie detail | Wide art, title and facts, large *Play on TV* button, play here, watched, version/audio/subtitle choice, overview, cast. |
 | Show detail | Header, season selector, episode list with state and progress, *Play next*. |
 | Collections | A grid of poster cards, one per collection, with the number of movies the libraries hold and, once something was watched, how many are left (a check badge when all are watched), a name filter and numbered pages. A collection page has its poster and backdrop, the description, *Play next* or *Resume* for the first movie not watched to the end, and the movies in release order as quick-play cards. Only movies with a file in a library the account may see are listed; nothing marks the missing parts. A movie page links to its collection (*Part of: …*). |
 | Search | Results as you type (debounced), grouped by Collections, Movies, Shows, Episodes, People. |
-| My List | Tabs: Watchlist, Favorites, History. |
+| History | What the profile watched, newest first (`/history`, from the home page). My List was dropped on 2026-12-09. |
 | Player | See below. |
 | Libraries | From the account menu: own, shared and (administrators) server libraries. A library page shows file counts, the last scan, up to 100 files, folders, settings, sharing and deletion; people it is only shared with see files and status. Folders are chosen in a picker, never typed. |
 | Admin | Libraries, folder access per account, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
@@ -112,19 +112,6 @@ Built (T6.4), reached with *Play* on the home, list and title pages and beside e
 File name and parsed guess side by side with TMDB candidates; one click to accept; search with another title or year; edit season/episode; apply to all files of the same folder or show; ignore.
 
 Built so far (T4.5), administrators only, linked from the account menu and from each title page: a list of titles to decide, a name search that finds any movie or show (matched or not, in any library) and a *Correct* button on every entry, and a list of files to look at or ignored; per title the stored candidates, a TMDB search, a record number, merging two titles, name and description, "no record" and "withdraw all corrections"; per file the movie or episodes it holds, ignore and recognize again. Candidates have no pictures (the browser never asks TMDB). Not built: parsed guess beside the candidates, and applying one correction to a whole folder.
-
-## External sources (optional module, not implemented)
-
-Nothing appears while the module is disabled.
-
-| Screen | Content |
-|---|---|
-| Following (profile) | Followed shows: next unwatched, new, upcoming, missing; compact list, no recommendations |
-| Show detail | *Follow* action and episode status badges (upcoming, new, missing, available) beside watch state |
-| Admin → Sources | List with method used, health, last and next scan; add source with terms confirmation and AI switch |
-| Admin → Rules | Candidate preview of extracted items, validation report, approve, reject, version history, rollback |
-| Admin → AI | Providers, write-only keys, limits, usage and estimated cost |
-| Admin → Downloads | Authorization per source, queue, items awaiting approval |
 
 ## Responsive behavior
 

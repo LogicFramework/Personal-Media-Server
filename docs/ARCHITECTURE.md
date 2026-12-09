@@ -51,11 +51,10 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Library, Catalog |
-| `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, collections, title pages, search, My List, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
+| `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, collections, title pages, search, viewing history, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
 | `Subtitles` | Subtitle search and download from the internet: provider adapters (`SubtitleProvider`), the `search_subtitles` and `download_subtitle` jobs, cached results, storage of downloaded files, the "Find subtitles" panel. The player and the title pages include its view `finder`; no PHP class of it is used outside the module | Identity, Jobs, Library, Catalog, Playback |
 | `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
-| `Sources` (optional) | External source discovery, extraction rules, AI providers, episode tracking, authorized downloads ([design](EXTERNAL-SOURCES.md)) | Identity, Jobs, Library, Catalog, Activity |
 
 Rules:
 
@@ -65,7 +64,6 @@ Rules:
 - Lists combine what several modules know: `Activity` (watch state, favorites) and `Metadata` (genres, people) hand `Catalog`'s list query sets of title ids, and `Browse` puts the answers together. Visibility is decided by `Catalog` and `Library` alone.
 - Where a module shows something from one that depends on it, it declares the interface and the other registers an implementation through its `Config/Registrar.php`: `Catalog` declares `Artwork`, `Metadata` provides it.
 - Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
-- `Sources` is optional: no core module depends on it, and `Admin` shows its pages only when it is enabled. Its seams are `SourceAdapter`, `AiProvider` and `Fetcher`.
 
 ## 4. Key flows
 
@@ -119,7 +117,6 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
 | Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |
 
-The optional `Sources` module adds no service or runtime. AI providers are external services under their own terms, used with the user's own keys; Ollama and its models have their own licenses. Libraries for feed or selector handling, if needed, are checked when proposed.
 
 New dependencies require: a stated need, a license check, maintenance check, and an entry in this table.
 
@@ -139,10 +136,6 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-10 | Server-rendered views plus vanilla JS modules and a JSON API; no build step | Low complexity; the API also serves a future TV app | SPA framework | review |
 | ADR-11 | Media paths live under allow-listed roots, each with a matching Nginx internal location | Keeps `X-Accel-Redirect` from exposing the filesystem | Alias to `/` | PoC |
 | ADR-12 | Audio-only transcoding enabled by default, video transcoding disabled | Low cost, large compatibility gain (see Q-07) | Both disabled | accepted (Q-07) |
-| ADR-13 | External sources as an optional module, disabled by default | Core stays private and simple | Part of the core | accepted |
-| ADR-14 | AI only writes declarative extraction rules, interpreted by PMS | Reusable, auditable, no code execution, few AI calls | AI extracting every page; generated scraper code | X3, X4 |
-| ADR-15 | One guarded fetcher for all source traffic | Single place for SSRF and access policy | Per-adapter HTTP clients | X1 |
-| ADR-16 | Downloads go only to a dedicated import root | Keeps original media read-only | Writing into library folders | accepted (Q-16) |
 | ADR-17 | Subtitles from the internet come from SubDL's official API, behind a `SubtitleProvider` interface; OpenSubtitles is not used for now | See [ADR-17](#adr-17-subtitle-providers) | OpenSubtitles.com, Podnapisi, Addic7ed, scraping | **validate** with a real key |
 | ADR-18 | SQLite replaces PostgreSQL as the only database (decided 2026-12-08) | See [ADR-18](#adr-18-sqlite-as-the-only-database) | Keeping PostgreSQL; both side by side | accepted (owner) |
 | ADR-19 | Docker is the only installation target; aaPanel and native installs are dropped (decided 2026-12-09) | The owner runs production in Docker; templates nobody ran were a maintenance cost | Keeping the aaPanel templates "validate" | accepted (owner) |
@@ -223,11 +216,8 @@ Likelihood and impact: H/M/L.
 | R-15 | TMDB six-month cache limit conflicts with long offline operation. | M | M | Scheduled refresh well before expiry; purge when expired. |
 | R-16 | Remux and transcode caches fill the disk or wear an SSD. | M | M | Size cap, read-rate throttle, eager cleanup. |
 | R-17 | Development on Windows/Docker differs from Linux production (case sensitivity, bind-mount speed, LAN access for Cast). | M | M | CI on Linux; test Cast against a Linux host. |
-| R-18 | TMDB terms prohibit using its content in connection with AI/ML applications; an AI feature may raise the question even if no TMDB data reaches a model. | M | H | Strict separation; Q-19 before release. |
 | R-19 | Sources forbid automated access or AI processing, or block it. | H | M | Per-source confirmation, access policy, no circumvention. |
-| R-20 | SSRF or prompt injection through external pages. | M | H | Guarded fetcher, no model tools, schema-only output, X1 and X4. |
 | R-21 | AI-generated rules extract plausible but wrong data, or self-healing loops and spends money. | M | M | Validation, approval, cool-down, hard budgets. |
-| R-22 | Local models are too slow or weak on this hardware; JavaScript-rendered sites are unsupported. | H | M | Measure in X3; state limits. |
 | R-23 | Downloading content without permission. | M | H | Off by default, recorded authorization, no discovery of sources, restricted URL origins. |
 
 ## 8. Cross-cutting

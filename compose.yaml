@@ -67,23 +67,6 @@ services:
       php:
         condition: service_healthy
 
-  # Reads external sources on their own queue, so a slow site never delays library scans (needs `sources_enabled`).
-  worker-sources:
-    <<: *php
-    entrypoint: ["docker-php-entrypoint"]
-    command: ["php", "spark", "jobs:work", "--queue", "sources"]
-    user: www-data
-    init: true
-    stop_signal: SIGTERM
-    # Time to finish or hand back the job in hand.
-    stop_grace_period: 60s
-    restart: unless-stopped
-    healthcheck:
-      disable: true
-    depends_on:
-      php:
-        condition: service_healthy
-
   # Stands in for the per-minute cron entry of a native installation.
   scheduler:
     <<: *php

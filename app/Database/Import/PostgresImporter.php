@@ -19,7 +19,14 @@ use RuntimeException;
 final class PostgresImporter
 {
     /** Migrations written after the PostgreSQL schema was frozen; they exist only on SQLite. */
-    private const LATER_MIGRATIONS = ['2026-12-09-130000', '2026-12-13-100000'];
+    private const LATER_MIGRATIONS = ['2026-12-09-130000', '2026-12-14-100000'];
+
+    /** Tables of the removed external sources module: they stay behind in PostgreSQL, with their migrations. */
+    private const REMOVED_TABLES = [
+        'series_follows', 'tracked_episodes', 'tracked_series', 'download_tasks', 'source_scan_runs',
+        'ai_requests', 'page_samples', 'extraction_rule_sets', 'external_items', 'external_sources',
+        'ai_providers', 'source_hosts',
+    ];
 
     /** Tables whose rows are not copied (the migrations are compared instead). */
     public const SKIPPED = ['ci_sessions', 'playback_sessions', 'migrations'];
@@ -89,7 +96,7 @@ final class PostgresImporter
         }
 
         $this->checkMigrations($postgres, $sqlite);
-        $missing = array_diff(array_keys($source), $tables);
+        $missing = array_diff(array_keys($source), $tables, self::REMOVED_TABLES);
 
         if ($missing !== []) {
             throw new RuntimeException('PostgreSQL has tables the SQLite database does not: ' . implode(', ', $missing));
@@ -115,7 +122,7 @@ final class PostgresImporter
             static fn (array $row): string => $row['namespace'] . ' ' . $row['version'],
             $db->query('SELECT namespace, version FROM migrations ORDER BY namespace, version')->getResultArray(),
         );
-        $source = $list($postgres);
+        $source = array_values(array_filter($list($postgres), static fn (string $entry): bool => ! str_starts_with($entry, 'Modules\Sources ')));
         $target = $list($sqlite);
 
         // The PostgreSQL schema was frozen at T10.9. Later migrations only change SQLite, and the

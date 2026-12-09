@@ -182,7 +182,6 @@ The `worker` and `scheduler` services run the queue. The image holds the tools j
 
 How the commands behave in Docker:
 
-- External sources (`sources_enabled`) are read by a second worker on the queue `sources` (`worker-sources` in `compose.yaml`, `worker-sources` in the image), so a slow site never delays library scans. Without it a source is never scanned.
 - `jobs:work` serves the queue `default`; `--queue a,b` selects others. `--stop-when-empty`, `--max-jobs` and `--sleep` are optional.
 - On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it (Compose allows 60 s); a killed job is recovered after 300 s.
 - A worker exits with an error when the database goes away. The process manager must restart it.
@@ -219,13 +218,6 @@ php spark metadata:review [--page N] # titles whose match waits for a decision
 TMDB allows keeping its data for six months at most. The scheduled job refreshes it after `metadata.refreshAfterDays` (150) and deletes what it could not refresh after `metadata.expireAfterDays` (175, capped at 180); both need the worker and cron to run. Database backups contain TMDB data too: do not keep them, or restore them without starting the worker, longer than that **(validate)**.
 
 The cache can be emptied: missing pictures are downloaded again within 15 minutes. The web server user needs read access to the files the worker writes there.
-
-## Optional external sources module (skeleton and fetcher only)
-
-- Switched on only by `sources.enabled=true` in `.env` (in Docker `sources_enabled`); without it the module has no routes, jobs or requests. No extra service is required. It adds a second `jobs:work` process for its own queue: `php spark jobs:work --queue sources` (run it only while the module is on).
-- Needs outbound HTTPS to the configured sources and AI provider.
-- Downloads need a separate writable import root with its own Nginx internal location and a quota. Existing media roots stay read-only. Set `sources.downloadsEnabled=true` (Docker `sources_downloads_enabled`), `sources.importRoot` (an absolute path writable by the worker; add the same folder as a media root and to a library so the normal scan finds the files) and optionally `sources.stagingPath` (default `writable/sources/staging`, must be outside every media root), `maxDownloadBytes` (4 GiB), `downloadQuotaBytes` (50 GiB) and `minFreeBytes` (5 GiB). The import root must not lie inside or around another media root.
-- A local Ollama instance, if used, is installed and run separately.
 
 ## Health check
 

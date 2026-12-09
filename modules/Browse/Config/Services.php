@@ -71,7 +71,6 @@ class Services extends BaseService
             service('titleArtwork'),
             service('titleFacts'),
             service('viewing'),
-            service('profileLists'),
             service('fileMatching'),
             service('catalogCollections'),
         );

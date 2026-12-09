@@ -55,10 +55,14 @@ final class SqliteSchemaTest extends CIUnitTestCase
 
         foreach (
             ['jobs', 'libraries', 'media_files', 'titles', 'playback_progress', 'playback_sessions',
-            'ci_sessions', 'external_sources', 'download_tasks', 'collections', 'users'] as $table
+            'ci_sessions', 'collections', 'users'] as $table
         ) {
             $this->assertContains($table, $tables, $table);
         }
+
+        // The external sources module was removed; its tables are dropped.
+        $this->assertNotContains('external_sources', $tables);
+        $this->assertNotContains('ai_providers', $tables);
 
         $this->assertSame([], $this->conn->query('PRAGMA foreign_key_check')->getResultArray());
         $this->assertSame('ok', $this->conn->query('PRAGMA integrity_check')->getRow()->integrity_check);

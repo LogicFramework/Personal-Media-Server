@@ -26,7 +26,6 @@ Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `dock
 - Web player with audio and subtitle selection; Google Cast to Google TV
 - Direct Play first; remux when needed; video transcoding off by default
 - Original media files are never modified
-- Optional, disabled by default (planned after 1.0): external source discovery, followed shows and downloads from authorized sources
 
 ## Stack
 
@@ -44,7 +43,6 @@ PHP 8.3 or 8.4 · CodeIgniter 4 · SQLite · Bootstrap 5 · vanilla JavaScript �
 | [UI/UX](docs/UI-UX.md) | Screens and navigation |
 | [Security](docs/SECURITY.md) | Authentication, authorization, privacy |
 | [Deployment](docs/DEPLOYMENT.md) | Docker |
-| [External sources](docs/EXTERNAL-SOURCES.md) | Optional discovery and tracking module (designed, not built) |
 | [Roadmap](ROADMAP.md) · [Tasks](TASKS.md) · [Changelog](CHANGELOG.md) | Planning and history |
 
 ## Third-party notices

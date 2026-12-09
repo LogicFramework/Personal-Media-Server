@@ -39,7 +39,7 @@
             'heading' => lang('Browse.home.continue'),
             'cards'   => $continue,
             'quick'   => true,
-            'links'   => ['/my-list?tab=history' => lang('Browse.home.history')],
+            'links'   => ['/history' => lang('Browse.home.history')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
     <?php if ($recent !== []): ?>

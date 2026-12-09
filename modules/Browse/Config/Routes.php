@@ -15,8 +15,6 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('collections/(:num)', 'CollectionController::show/$1');
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('search', 'SearchController::index');
-    $routes->get('my-list', 'MyListController::index');
+    $routes->get('history', 'HistoryController::index');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');
-    $routes->post('titles/(:num)/favorite', 'MarkController::favorite/$1');
-    $routes->post('titles/(:num)/watchlist', 'MarkController::watchlist/$1');
 });

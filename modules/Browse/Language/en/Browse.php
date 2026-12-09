@@ -59,8 +59,6 @@ return [
         'markShowUnwatched'   => 'Mark show as unwatched',
         'episodeWatched' => 'Watched: episode {0, number, integer}',
         'markEpisodeUnwatched' => 'Mark as unwatched: episode {0, number, integer}',
-        'favorite'            => 'Favorite',
-        'watchlist'           => 'Watchlist',
         'rating'              => 'Rating {0, number, #0.0} of 10',
         'genres'              => 'Genres',
         'versions'            => 'Files',
@@ -106,20 +104,10 @@ return [
         'people'   => 'People',
         'nothing'  => 'Nothing found for “{0}”.',
     ],
-    'mylist' => [
-        'tabs'      => [
-            'watchlist' => 'Watchlist',
-            'favorites' => 'Favorites',
-            'history'   => 'History',
-        ],
-        'empty' => [
-            'watchlist' => 'Your watchlist is empty. Add a movie or show from its page.',
-            'favorites' => 'No favorites yet. Mark a movie or show from its page.',
-            'history'   => 'Nothing has been played yet.',
-        ],
-        'remove'      => 'Remove',
-        'removeTitle' => 'Remove {0}',
-        'completed'   => 'Watched to the end',
-        'stopped'     => 'Stopped before the end',
+    'history' => [
+        'title'     => 'History',
+        'empty'     => 'Nothing has been played yet.',
+        'completed' => 'Watched to the end',
+        'stopped'   => 'Stopped before the end',
     ],
 ];

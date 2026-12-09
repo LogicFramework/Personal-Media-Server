@@ -10,8 +10,6 @@
     </button>
     <div class="pms-actions mt-2 mb-3">
         <button type="button" class="btn btn-quiet"><?= icon('play') ?><?= esc(lang('Preview.playHere')) ?></button>
-        <button type="button" class="btn btn-quiet" data-bs-toggle="button" aria-pressed="false"><?= icon('bookmark') ?><?= esc(lang('App.nav.mylist')) ?></button>
-        <button type="button" class="btn btn-quiet" data-bs-toggle="button" aria-pressed="false"><?= icon('heart') ?><?= esc(lang('Preview.favorite')) ?></button>
         <button type="button" class="btn btn-quiet<?= $item->watched ? ' active' : '' ?>" data-bs-toggle="button" aria-pressed="<?= $item->watched ? 'true' : 'false' ?>"><?= icon('check') ?><?= esc(lang('Preview.watched')) ?></button>
     </div>
     <p><?= esc(lang('Preview.overview')) ?></p>
