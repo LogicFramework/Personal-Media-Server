@@ -104,6 +104,23 @@ final class TrackingRepository extends Repository
     /**
      * @return array<string, mixed>|null
      */
+    /** @return list<int> the followed series nobody has looked up on TMDB yet */
+    public function unlookedSeries(): array
+    {
+        return array_map(
+            static fn (array $r): int => (int) $r['id'],
+            $this->rows('SELECT DISTINCT ts.id FROM ' . $this->table('tracked_series') . ' ts JOIN ' . $this->table('series_follows') . ' sf ON sf.series_id = ts.id WHERE ts.tmdb_checked_at IS NULL ORDER BY ts.id'),
+        );
+    }
+
+    public function saveLookup(int $seriesId, ?int $tmdbId, ?string $poster, ?string $overview, ?int $year): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('tracked_series') . ' SET tmdb_id = ?, poster_name = ?, overview = ?, year = ?, tmdb_checked_at = CURRENT_TIMESTAMP WHERE id = ?',
+            [$tmdbId, $poster, $overview === null ? null : mb_substr($overview, 0, 2000), $year, $seriesId],
+        );
+    }
+
     public function find(int $seriesId): ?array
     {
         return $this->row('SELECT * FROM ' . $this->table('tracked_series') . ' WHERE id = ?', [$seriesId]);

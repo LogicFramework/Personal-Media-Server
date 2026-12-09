@@ -19,7 +19,12 @@ Events::on('browse.shows', static function (ArrayObject $items, int $profileId =
     }
 
     foreach (service('sourceTracking')->listed($profileId) as $show) {
-        $items[] = ['name' => $show['name'], 'url' => '/following/' . $show['id'], 'note' => lang('Sources.following.fromSource')];
+        $items[] = [
+            'name'   => $show['name'],
+            'url'    => '/following/' . $show['id'],
+            'note'   => implode(' · ', array_filter([$show['year'] === null ? null : (string) $show['year'], lang('Sources.following.fromSource')])),
+            'poster' => $show['poster'] ? '/following/' . $show['id'] . '/poster' : null,
+        ];
     }
 });
 

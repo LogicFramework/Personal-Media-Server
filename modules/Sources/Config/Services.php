@@ -32,7 +32,9 @@ use Modules\Sources\Downloads\DownloadRepository;
 use Modules\Sources\Downloads\DownloadWorker;
 use Modules\Sources\Downloads\ImportRoot;
 use Modules\Sources\Scanning\SourceScanner;
+use Modules\Sources\Artwork\PosterStore;
 use Modules\Sources\Tracking\SeriesTracking;
+use Modules\Sources\Tracking\ShowLookup;
 use Modules\Sources\Tracking\TrackingRepository;
 
 class Services extends BaseService
@@ -100,6 +102,41 @@ class Services extends BaseService
         }
 
         return new SeriesTracking(new TrackingRepository(Database::connect()));
+    }
+
+    /** Looks followed shows up on TMDB for their picture and summary. */
+    public static function sourceShowLookup(bool $getShared = true): ShowLookup
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sourceShowLookup');
+        }
+
+        $cache = config(\Config\Pms::class)->cachePath;
+
+        return new ShowLookup(
+            new TrackingRepository(Database::connect()),
+            static function (string $name): ?array {
+                $provider = service('metadataProvider');
+                $words    = preg_split('/\s+/', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $first    = null;
+
+                // A site adds words of its own to the title ("... Cealalta Mama"): shorten the
+                // name from the end until TMDB knows it.
+                for ($n = count($words); $n >= 1 && $first === null; $n--) {
+                    $first = $provider->searchShows(implode(' ', array_slice($words, 0, $n)))[0] ?? null;
+                }
+
+                return $first === null ? null : [
+                    'id'         => $first->id,
+                    'name'       => $first->name,
+                    'year'       => $first->year,
+                    'overview'   => $first->overview,
+                    'poster_url' => $first->posterPath === null ? null : $provider->imageUrl($first->posterPath, \Modules\Metadata\Data\ImageKind::Poster),
+                ];
+            },
+            static fn (string $url): string => service('artworkDownloader')->download($url),
+            $cache === '' ? null : new PosterStore($cache),
+        );
     }
 
     /** One download into the import root (T9.10). */

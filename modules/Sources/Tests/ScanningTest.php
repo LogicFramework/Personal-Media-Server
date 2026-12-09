@@ -418,7 +418,7 @@ final class ScanningTest extends SourcesDatabaseTestCase
         /** @var array<string, array<string, array<string, mixed>>> $jobs */
         $jobs = (new \ReflectionMethod(Registrar::class, 'Jobs'))->invoke(null);
 
-        $this->assertSame(['scan_source', 'schedule_sources'], array_keys($jobs['handlers']));
+        $this->assertSame(['scan_source', 'schedule_sources', 'lookup_shows'], array_keys($jobs['handlers']));
         $this->assertSame('schedule_sources', $jobs['schedule']['sources']['type']);
         $this->assertArrayNotHasKey('download_file', $jobs['handlers'], 'downloads have their own switch');
 

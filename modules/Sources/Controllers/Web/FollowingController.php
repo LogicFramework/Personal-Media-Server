@@ -8,6 +8,8 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use InvalidArgumentException;
 use Modules\Browse\Controllers\BrowseController;
+use Modules\Sources\Jobs\LookupShowsJob;
+use Modules\Sources\Jobs\ScanSourceJob;
 
 /**
  * The shows a profile follows and what is new, missing or next to watch (EXT-11, EXT-12).
@@ -33,6 +35,8 @@ class FollowingController extends BrowseController
             return redirect()->to($this->back())->with('error', lang('Sources.following.badName'));
         }
 
+        service('jobQueue')->push(LookupShowsJob::TYPE, [], ScanSourceJob::QUEUE, 0, 1, 0, LookupShowsJob::TYPE);
+
         return redirect()->to($this->back())->with('message', lang('Sources.following.followed'));
     }
 
@@ -45,6 +49,26 @@ class FollowingController extends BrowseController
         }
 
         return view('Modules\Sources\Views\following\show', ['title' => $view->name, 'view' => $view]);
+    }
+
+    /** The picture of a followed show; only a profile that follows it may see it. */
+    public function poster(string $id): \CodeIgniter\HTTP\ResponseInterface
+    {
+        $series = (new \Modules\Sources\Tracking\TrackingRepository(\Config\Database::connect()));
+        $row    = $series->find($this->id($id));
+        $cache  = config(\Config\Pms::class)->cachePath;
+        $store  = $cache === '' ? null : new \Modules\Sources\Artwork\PosterStore($cache);
+        $name   = $row === null ? null : (string) ($row['poster_name'] ?? '');
+
+        if ($store === null || $name === null || $name === '' || $series->followOf($this->profile()->id, (int) $row['id']) === null || ! $store->exists($name)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->response
+            ->removeHeader('Cache-Control')
+            ->setHeader('Cache-Control', 'private, max-age=86400')
+            ->setHeader('Content-Type', $store->type($name))
+            ->setHeader('X-Accel-Redirect', $store->accelUri($name));
     }
 
     public function unfollow(string $id): RedirectResponse
