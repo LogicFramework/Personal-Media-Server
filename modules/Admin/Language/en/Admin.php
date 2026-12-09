@@ -154,7 +154,7 @@ return [
         'optional' => 'Optional',
         'tmdb'     => [
             'label'       => 'TMDB API Read Access Token',
-            'help'        => 'Free: create an account, then copy the long token from Settings → API.',
+            'help'        => 'Free: create an account, then copy the long token from themoviedb.org, Settings → API.',
             'save'        => 'Check and save',
             'remove'      => 'Remove the saved token',
             'saved'       => 'The token works and is saved.',

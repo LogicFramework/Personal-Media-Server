@@ -35,7 +35,6 @@ $steps = [
                                required autocomplete="off" spellcheck="false" aria-describedby="tmdb-help">
                         <p class="form-text" id="tmdb-help">
                             <?= esc(lang('Admin.setup.tmdb.help')) ?>
-                            <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer noopener">themoviedb.org</a>
                         </p>
                         <?= $needsPassword ? view('Modules\Library\Views\libraries\password', ['prefix' => 'tmdb'], ['saveData' => false]) : '' ?>
                         <button class="btn btn-primary btn-sm" type="submit"><?= esc(lang('Admin.setup.tmdb.save')) ?></button>

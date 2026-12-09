@@ -130,7 +130,7 @@ final class PostgresImporterTest extends CIUnitTestCase
 
     public function testRefusesAnOutOfDateSchemaAndLeavesPostgresAlone(): void
     {
-        $this->postgres->query("DELETE FROM migrations WHERE version = (SELECT max(version) FROM migrations)");
+        $this->postgres->query("DELETE FROM migrations WHERE version = (SELECT max(version) FROM migrations WHERE namespace <> 'Modules\\Sources')");
         $before = (int) $this->postgres->query('SELECT count(*) AS n FROM migrations')->getRow()->n;
 
         $this->expectException(RuntimeException::class);

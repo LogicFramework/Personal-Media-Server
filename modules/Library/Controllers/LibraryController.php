@@ -240,8 +240,11 @@ class LibraryController extends WebController
         $folder = null;
         $starts = $access->startingPoints($restrictedTo);
 
-        // With one place to start there is nothing to choose.
-        if ($query['root'] === '' && count($starts) === 1) {
+        // With one place to start there is nothing to choose. If it cannot be opened, the page
+        // stays as it is: sending the browser back to itself would loop.
+        $opened = $query['root'] === '' && count($starts) === 1;
+
+        if ($opened) {
             $query = ['root' => $starts[0]['root'], 'path' => $starts[0]['path']];
         }
 
@@ -249,7 +252,9 @@ class LibraryController extends WebController
             try {
                 $folder = $access->browse($restrictedTo, $query['root'], $query['path']);
             } catch (LibraryException $e) {
-                return $this->failed($address, $e->getMessage());
+                if (! $opened) {
+                    return $this->failed($address, $e->getMessage());
+                }
             }
         }
 

@@ -154,7 +154,7 @@ return [
         'optional' => 'Opțional',
         'tmdb'     => [
             'label'       => 'TMDB API Read Access Token',
-            'help'        => 'Gratuit: creează un cont, apoi copiază tokenul lung din Settings → API.',
+            'help'        => 'Gratuit: creează un cont, apoi copiază tokenul lung de pe themoviedb.org, Settings → API.',
             'save'        => 'Verifică și salvează',
             'remove'      => 'Șterge tokenul salvat',
             'saved'       => 'Tokenul funcționează și a fost salvat.',

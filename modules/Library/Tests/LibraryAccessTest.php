@@ -246,6 +246,9 @@ final class LibraryAccessTest extends IdentityTestCase
         $library = $this->anasLibrary();
         $url     = "/libraries/{$library->id}";
         $grant   = (int) $this->db->table('account_folders')->get()->getRow()->id;
+        // Creating the library queued its first scan; only what comes after counts here.
+        $this->assertSame(1, $this->db->table('jobs')->where('type', ScanLibraryJob::TYPE)->countAllResults());
+        $this->db->table('jobs')->truncate();
         $this->signIn($this->admin);
 
         $this->submit("/admin/folders/{$grant}/delete", ['password' => self::PASSWORD]);
