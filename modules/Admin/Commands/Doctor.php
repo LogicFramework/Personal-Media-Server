@@ -19,11 +19,31 @@ final class Doctor extends BaseCommand
 
     protected $group       = 'PMS';
     protected $name        = 'pms:doctor';
-    protected $description = 'Checks that this installation can run. Changes nothing; exits with an error on any failure.';
-    protected $usage       = 'pms:doctor';
+    protected $description = 'Checks that this installation can run. Changes nothing unless --fix; exits with an error on any failure.';
+    protected $usage       = 'pms:doctor [--fix]';
+    protected $options     = ['--fix' => 'Create the missing directories PMS writes to (never inside a media root) before checking'];
+
+    private function fix(): void
+    {
+        $done = service('directoryFixer')->fix();
+
+        foreach ($done as $item) {
+            CLI::write(lang($item['created'] ? 'Admin.doctor.fix.created' : 'Admin.doctor.fix.refused', [$item['path']]), $item['created'] ? 'green' : 'yellow');
+        }
+
+        if ($done === []) {
+            CLI::write(lang('Admin.doctor.fix.nothing'));
+        }
+
+        CLI::newLine();
+    }
 
     public function run(array $params): int
     {
+        if (array_key_exists('fix', $params) || CLI::getOption('fix') !== null) {
+            $this->fix();
+        }
+
         $count = array_fill_keys(array_keys(self::COLORS), 0);
 
         foreach (service('doctor')->examine() as $result) {

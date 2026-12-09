@@ -9,6 +9,11 @@ return [
             'skipped' => 'SKIP',
         ],
         'summary'     => '{0} passed, {1} warnings, {2} failed, {3} skipped.',
+        'fix' => [
+            'created' => 'Created {0}',
+            'refused' => 'Not created: {0} (it lies inside a media root, or cannot be made by this account)',
+            'nothing' => 'Nothing to fix: every directory exists.',
+        ],
         'checkBroke'  => 'The check could not be completed ({0}).',
         'available'   => 'available',
         'tooOld'      => '{0}; version {1} or newer is needed',

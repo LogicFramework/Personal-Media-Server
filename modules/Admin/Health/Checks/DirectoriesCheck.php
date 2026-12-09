@@ -17,7 +17,7 @@ use Modules\Library\Support\MediaRoots;
  */
 final class DirectoriesCheck implements HealthCheck
 {
-    private const WRITABLE_SUBDIRECTORIES = ['cache', 'logs', 'session', 'uploads'];
+    public const WRITABLE_SUBDIRECTORIES = ['cache', 'logs', 'session', 'uploads'];
 
     /**
      * @param list<string> $mediaPaths configured media root paths

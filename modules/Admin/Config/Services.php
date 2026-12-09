@@ -20,6 +20,7 @@ use Modules\Admin\Health\Checks\PhpCheck;
 use Modules\Admin\Health\Checks\ProcessesCheck;
 use Modules\Admin\Health\Checks\TmdbCheck;
 use Modules\Admin\Health\Doctor;
+use Modules\Admin\Health\DirectoryFixer;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
 use Modules\Admin\Services\Activity;
@@ -83,6 +84,23 @@ class Services extends BaseService
                 new ProcessesCheck($connect, PlaybackServices::supervisorLock(), config(Jobs::class)),
             ],
             self::secrets(),
+        );
+    }
+
+    /** What `pms:doctor --fix` may change: missing directories only. */
+    public static function directoryFixer(bool $getShared = true): DirectoryFixer
+    {
+        if ($getShared) {
+            return static::getSharedInstance('directoryFixer');
+        }
+
+        $pms   = config(Pms::class);
+        $roots = new MediaRoots($pms->mediaRoots);
+
+        return new DirectoryFixer(
+            WRITEPATH,
+            $pms->cachePath,
+            array_map(static fn (int|string $key): string => (string) $roots->configuredPath((string) $key, ''), $roots->keys()),
         );
     }
 
