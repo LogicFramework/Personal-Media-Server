@@ -2,9 +2,9 @@
 
 namespace Config;
 
+use App\Session\SqliteHandler;
 use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Session\Handlers\BaseHandler;
-use CodeIgniter\Session\Handlers\DatabaseHandler;
 
 class Session extends BaseConfig
 {
@@ -22,7 +22,7 @@ class Session extends BaseConfig
      *
      * @var class-string<BaseHandler>
      */
-    public string $driver = DatabaseHandler::class;
+    public string $driver = SqliteHandler::class;
 
     /**
      * --------------------------------------------------------------------------
