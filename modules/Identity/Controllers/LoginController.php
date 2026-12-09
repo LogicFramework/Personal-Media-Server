@@ -18,6 +18,11 @@ class LoginController extends BaseController
             return redirect()->to('/profiles');
         }
 
+        // A new installation has nobody to sign in: send the visitor to the setup.
+        if (service('firstSetup')->isOpen()) {
+            return redirect()->to('/setup');
+        }
+
         return view('Modules\Identity\Views\login', ['title' => lang('Identity.login.title')]);
     }
 

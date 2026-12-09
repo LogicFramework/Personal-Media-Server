@@ -9,6 +9,7 @@ $entries = [
     'jobs'      => '/admin/jobs',
     'settings'  => '/admin/settings',
     'health'    => '/admin/health',
+    'setup'     => '/admin/setup',
 ];
 $items = [];
 

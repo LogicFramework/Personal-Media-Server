@@ -30,7 +30,7 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 - Sign-in takes `{ "username", "password" }`; it and `/me` answer `{ "account": { "id", "username", "role" }, "profile", "csrf_token" }`. The CSRF header is `X-CSRF-TOKEN`; before sign-in the token comes from the sign-in page. Take the new `csrf_token` after signing in.
 - Profile bodies: `name`, `avatar`, `locale` (`en` or `ro`, optional), `pin` (`null` removes it). For a protected profile add `current_pin` or the account `password`, also on delete.
 - Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`, `pin_required`, `invalid_pin`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts`, `pin_locked` (429 with `Retry-After`).
-- Web pages use their own form routes (`/login`, `/logout`, `/profiles…`).
+- Web pages use their own form routes (`/login`, `/logout`, `/setup` while no account exists, `/profiles…`).
 
 ## Catalog
 

@@ -35,6 +35,8 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('settings', 'SettingsController::save');
     $routes->post('settings/reset', 'SettingsController::reset');
 
+    $routes->get('setup', 'SetupController::index');
+
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
 });

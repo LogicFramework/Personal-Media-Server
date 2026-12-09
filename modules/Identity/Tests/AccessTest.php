@@ -15,7 +15,7 @@ use Modules\Identity\Tests\Support\IdentityTestCase;
  */
 final class AccessTest extends IdentityTestCase
 {
-    private const PUBLIC_ROUTES = ['GET ping', 'GET login', 'POST login', 'POST api/v1/auth/login'];
+    private const PUBLIC_ROUTES = ['GET ping', 'GET login', 'POST login', 'GET setup', 'POST setup', 'POST api/v1/auth/login'];
 
     public function testEveryRegisteredRouteRefusesAnonymousVisitors(): void
     {

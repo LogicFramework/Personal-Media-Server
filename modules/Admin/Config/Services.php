@@ -25,6 +25,7 @@ use Modules\Admin\Health\PhpRuntime;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\ServerSettings;
+use Modules\Admin\Services\SetupChecklist;
 use Modules\Jobs\Config\Jobs;
 use Modules\Library\Config\Library;
 use Modules\Library\Support\MediaRoots;
@@ -100,6 +101,15 @@ class Services extends BaseService
     }
 
     /** The health result recorded by the worker; safe for PHP-FPM. */
+    public static function setupChecklist(bool $getShared = true): SetupChecklist
+    {
+        if ($getShared) {
+            return static::getSharedInstance('setupChecklist');
+        }
+
+        return new SetupChecklist(service('libraries'), static::healthReports());
+    }
+
     public static function healthReports(bool $getShared = true): HealthReports
     {
         if ($getShared) {
