@@ -85,7 +85,7 @@ The `Identity` module also owns `ci_sessions` and `audit_events`; other modules 
 
 ## Library
 
-**libraries**: `owner_user_id` (FK users, restrict; null for a server library), `shared_all` (default false), `name` (unique per owner, ignoring case), `kind` (`movies`, `shows`), `enabled`, `scan_interval_minutes` null (at least 5), `last_scanned_at`. An account with libraries cannot be removed until they are dealt with.
+**libraries**: `owner_user_id` (FK users, restrict; null for a server library), `shared_all` (default false), `name` (unique per owner, ignoring case), `kind` (`mixed`, `movies`, `shows`), `enabled`, `scan_interval_minutes` null (at least 5), `last_scanned_at`. An account with libraries cannot be removed until they are dealt with.
 
 **library_shares**: `library_id`, `user_id` (both cascade; together the primary key). Accounts a library is shared with one by one.
 

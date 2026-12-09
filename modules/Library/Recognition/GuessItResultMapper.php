@@ -25,9 +25,33 @@ final class GuessItResultMapper
         $dot  = strrpos($name, '.');
         $stem = $dot === false ? $name : substr($name, 0, $dot);
 
-        return $request->libraryKind === LibraryKind::Movies
-            ? $this->movie($result, $stem)
-            : $this->episode($result, $request->relativePath, $stem);
+        $episode = match ($request->libraryKind) {
+            LibraryKind::Movies => false,
+            LibraryKind::Shows  => true,
+            LibraryKind::Mixed  => $this->looksLikeEpisode($result, $request->relativePath),
+        };
+
+        return $episode
+            ? $this->episode($result, $request->relativePath, $stem)
+            : $this->movie($result, $stem);
+    }
+
+    /**
+     * Mixed libraries: a file is an episode when GuessIt reads it as one and finds
+     * an episode number or a date, or when it sits in a season folder with a number.
+     * Everything else is a movie.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function looksLikeEpisode(array $result, string $path): bool
+    {
+        $numbered = $this->integers($result['episode'] ?? null) !== [] || isset($result['date']);
+
+        if (($result['type'] ?? null) === 'episode' && $numbered) {
+            return true;
+        }
+
+        return $numbered && FolderContext::fromPath($path)->season !== null;
     }
 
     /**

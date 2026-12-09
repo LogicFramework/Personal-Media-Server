@@ -39,7 +39,11 @@ final class GuessItFilenameParser implements FilenameParser
             $input .= json_encode([
                 'id'   => $id,
                 'path' => $request->relativePath,
-                'type' => $request->libraryKind === LibraryKind::Movies ? 'movie' : 'episode',
+                'type' => match ($request->libraryKind) {
+                    LibraryKind::Movies => 'movie',
+                    LibraryKind::Shows  => 'episode',
+                    LibraryKind::Mixed  => null,
+                },
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
         }
 

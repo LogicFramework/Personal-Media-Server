@@ -1,8 +1,13 @@
 <?php
 /** One file and what it is. Variables: $file (FileDetail), $played. */
 $parsed = $file->parsed;
-$shows  = $file->libraryKind->value === 'shows';
 $first  = $played[0] ?? null;
+// A mixed library has no kind of its own: the file is what it was read as, or what it is linked to.
+$shows  = match ($file->libraryKind->value) {
+    'shows' => true,
+    'mixed' => ($first['show'] ?? null) !== null || $parsed?->kind === \Modules\Library\Recognition\ParsedKind::Episode,
+    default => false,
+};
 $owner  = $first === null ? null : ($first['show'] ?? $first['title']);
 $typed  = static fn (string $field, int|string|null $value): string => esc((string) (old($field, null, false) ?? $value ?? ''), 'attr');
 ?>

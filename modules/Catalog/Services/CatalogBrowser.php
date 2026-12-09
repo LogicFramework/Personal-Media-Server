@@ -82,7 +82,10 @@ class CatalogBrowser
     {
         $holds = $kind === TitleKind::Movie ? LibraryKind::Movies : LibraryKind::Shows;
 
-        return array_values(array_filter($this->access->visible($actor), static fn (Library $l): bool => $l->kind === $holds));
+        return array_values(array_filter(
+            $this->access->visible($actor),
+            static fn (Library $l): bool => $l->kind === $holds || $l->kind === LibraryKind::Mixed,
+        ));
     }
 
     /**

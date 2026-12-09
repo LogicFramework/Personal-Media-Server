@@ -46,6 +46,36 @@ final class GuessItFilenameParserTest extends CIUnitTestCase
         $this->assertSame([ParseIssue::ParserError], $results['b']->issues);
     }
 
+    public function testAMixedLibraryLetsGuessItDecideTheType(): void
+    {
+        $runner = FakeProcessRunner::returning(new ProcessResult(0, '{"id": 0, "ok": true, "result": {"type": "movie", "title": "A"}}' . "\n" . '{"id": 1, "ok": true, "result": {"type": "movie", "title": "B"}}' . "\n"));
+        $this->parser($runner)->parseBatch([
+            new ParseRequest('A.mkv', LibraryKind::Mixed),
+            new ParseRequest('B.mkv', LibraryKind::Movies),
+        ]);
+
+        $sent = array_map(static fn (string $l): mixed => json_decode($l, true)['type'], explode("\n", trim($runner->calls[0]['input'])));
+        $this->assertSame([null, 'movie'], $sent);
+    }
+
+    public function testRealGuessItTellsShowsFromMoviesInAMixedLibrary(): void
+    {
+        $config   = config(Library::class);
+        $parser   = new GuessItFilenameParser(service('processRunner', false), new GuessItResultMapper(), $config->pythonPath, $config->guessitScript);
+        $paths    = [
+            'Shows/LasFierbinti/Las.Fierbinti.S30E01.1080p.VOYO.WEB-DL.AAC2.0.H.264-SPWEB/Las.Fierbinti.S30E01.1080p.VOYO.WEB-DL.AAC2.0.H.264-SPWEB.mkv',
+            'Turkish/Kurulus.Osman/Season.02/Kurulus.Osman - S02E11.mkv',
+            'Movies/The.Godfather.Collection.1972-1990/The.Godfather.Part.II.1974.1080p.BluRay.x264.mkv',
+            'Las.Fierbinti.S05E10.720p.WEB.mkv',
+        ];
+        $parsed = $parser->parseBatch(array_map(static fn (string $p): ParseRequest => new ParseRequest($p, LibraryKind::Mixed), $paths));
+
+        $this->assertSame([ParsedKind::Episode, 'Las Fierbinti', 30], [$parsed[0]->kind, $parsed[0]->title, $parsed[0]->season]);
+        $this->assertSame([ParsedKind::Episode, 2, [11]], [$parsed[1]->kind, $parsed[1]->season, $parsed[1]->episodes]);
+        $this->assertSame([ParsedKind::Movie, 1974], [$parsed[2]->kind, $parsed[2]->year]);
+        $this->assertSame([ParsedKind::Episode, 'Las Fierbinti', 5, [10]], [$parsed[3]->kind, $parsed[3]->title, $parsed[3]->season, $parsed[3]->episodes]);
+    }
+
     public function testEmptyBatchStartsNothing(): void
     {
         $runner = FakeProcessRunner::returning(new ProcessResult(0, ''));

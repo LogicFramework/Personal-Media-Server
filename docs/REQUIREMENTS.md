@@ -21,7 +21,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 
 | ID | Pri | Requirement |
 |---|---|---|
-| LIB-01 | M | Libraries are of type *movies* or *TV shows*, each with one or more folders. Administrators can define and manage every library; other accounts manage their own (LIB-11). |
+| LIB-01 | M | Libraries are of type *mixed* (movies and TV shows told apart automatically, the default), *movies* or *TV shows*, each with one or more folders. Administrators can define and manage every library; other accounts manage their own (LIB-11). |
 | LIB-02 | M | Folders must be located under an allow-listed media root configured on the server. |
 | LIB-03 | M | Scanning is recursive and ignores hidden files, sample files and configurable patterns. |
 | LIB-04 | M | Incremental scans process only new, changed and removed files (path, size, modification time). |

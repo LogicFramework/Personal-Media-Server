@@ -7,7 +7,7 @@ return [
         'id'               => 'Indică id-ul numeric afișat de library:list.',
         'name'             => 'Numele trebuie să aibă între 1 și 100 de caractere.',
         'nameTaken'        => 'Există deja o bibliotecă cu acest nume.',
-        'kind'             => 'Tipul trebuie să fie "movies" sau "shows".',
+        'kind'             => 'Tipul trebuie să fie "mixed", "movies" sau "shows".',
         'interval'         => 'Intervalul de scanare trebuie să fie de cel puțin 5 minute.',
         'unknownLibrary'   => 'Biblioteca nu există.',
         'unknownFolder'    => 'Folderul de bibliotecă nu există.',
@@ -104,6 +104,7 @@ return [
         'kinds' => [
             'movies' => 'Filme',
             'shows'  => 'Seriale',
+            'mixed'  => 'Filme și seriale (recunoscute automat)',
         ],
         'statuses' => [
             'present' => 'Prezente',
