@@ -17,11 +17,21 @@ services:
     # Time to finish the job in hand.
     stop_grace_period: 90s
     ports:
-      # Local only: put a reverse proxy with HTTPS in front, or set PMS_BIND=0.0.0.0 on a trusted network.
+      # Local only by default. For HTTPS from the image itself set PMS_TLS_DOMAIN, PMS_BIND=0.0.0.0,
+      # PMS_HTTP_PORT=80 and PMS_HTTPS_PORT=443 (docs/DEPLOYMENT.md, "HTTPS").
       - "${PMS_BIND:-127.0.0.1}:${PMS_HTTP_PORT:-8080}:80"
+      - "${PMS_BIND:-127.0.0.1}:${PMS_HTTPS_PORT:-8443}:443"
     environment:
-      # The address devices use, with the trailing slash. Sign-in needs HTTPS (or localhost).
-      PMS_BASE_URL: ${PMS_BASE_URL:-http://localhost:${PMS_HTTP_PORT:-8080}/}
+      # The address devices use, with the trailing slash. Sign-in needs HTTPS (or localhost). Left
+      # empty it is https://<PMS_TLS_DOMAIN>/ or http://localhost:<PMS_HTTP_PORT>/.
+      PMS_BASE_URL: ${PMS_BASE_URL:-}
+      PMS_HTTP_PORT: ${PMS_HTTP_PORT:-8080}
+      # HTTPS from the image (Caddy, Let's Encrypt): the public host name, optionally an e-mail for
+      # expiry notices, or your own certificate files inside the container instead.
+      PMS_TLS_DOMAIN: ${PMS_TLS_DOMAIN:-}
+      PMS_TLS_EMAIL: ${PMS_TLS_EMAIL:-}
+      PMS_TLS_CERT: ${PMS_TLS_CERT:-}
+      PMS_TLS_KEY: ${PMS_TLS_KEY:-}
       PMS_TMDB_TOKEN: ${PMS_TMDB_TOKEN:-}
     volumes:
       # The database file, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").

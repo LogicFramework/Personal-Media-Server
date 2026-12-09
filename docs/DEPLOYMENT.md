@@ -97,9 +97,24 @@ Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The 
 |---|---|
 | `PMS_MEDIA_PATH` | **Required.** The folder with the movies and shows, mounted read-only at `/media/main` (add the library folder `/media/main` in the interface). |
 | `PMS_BASE_URL` | The address devices use, with the trailing slash. Sign-in needs HTTPS (a browser also accepts `http://localhost`). |
-| `PMS_HTTP_PORT`, `PMS_BIND` | Port (default 8080) and address it listens on (default `127.0.0.1`). Put a reverse proxy with HTTPS in front, or use `PMS_BIND=0.0.0.0` on a trusted network only. |
+| `PMS_HTTP_PORT`, `PMS_HTTPS_PORT`, `PMS_BIND` | Ports (default 8080 and 8443) and address they listen on (default `127.0.0.1`). For HTTPS see [HTTPS in the image](#https-in-the-image); otherwise put a reverse proxy with HTTPS in front, or use `PMS_BIND=0.0.0.0` on a trusted network only. |
+| `PMS_TLS_DOMAIN`, `PMS_TLS_EMAIL`, `PMS_TLS_CERT`, `PMS_TLS_KEY` | HTTPS from the image itself, below. |
 | `PMS_TMDB_TOKEN` | TMDB token for artwork and metadata. |
 | `pms_*`, `metadata_*`, `activity_*` | Any other setting of this document, with underscores. |
+
+### HTTPS in the image
+
+Sign-in cookies are `Secure`, and Cast needs a publicly trusted certificate on a real host name, so a server other people or devices reach needs HTTPS. The image can do it itself with [Caddy](https://caddyserver.com/), which gets and renews a Let's Encrypt certificate:
+
+1. Make a public DNS name (`pms.example.com`) resolve to the server and forward **ports 80 and 443** from the internet to it. Let's Encrypt proves you own the name by connecting to those ports; a server that is not reachable from the internet cannot get a certificate this way.
+2. In `.env`: `PMS_TLS_DOMAIN=pms.example.com`, `PMS_BIND=0.0.0.0`, `PMS_HTTP_PORT=80`, `PMS_HTTPS_PORT=443` (or other host ports, with the router forwarding 80 and 443 to them). `PMS_TLS_EMAIL` is optional (expiry notices). `PMS_BASE_URL` defaults to `https://<domain>/`.
+3. `docker compose -f compose.prod.yaml up -d --build`. The first request can take a few seconds while the certificate is issued; `docker compose logs pms` shows Caddy's progress.
+
+What changes inside: Caddy listens on 80 and 443 (it may bind them without being root) and passes everything to Nginx, which then listens on the loopback only and trusts the client address Caddy reports. Plain HTTP stays available on the same host and every other address; Caddy only answers the certificate challenge there. HTTPS answers add `Strict-Transport-Security`. Certificates and the account key live in `/data/caddy` (inside the volume; they are reissued if lost, so a backup does not need them).
+
+**No internet-facing server (a LAN-only name with a DNS-01 certificate):** the stock Caddy cannot do DNS-01. Get the certificate elsewhere (acme.sh, certbot, your router or NAS), put the two files in the data volume, for example `/data/config/tls/fullchain.pem` and `privkey.pem`, and set `PMS_TLS_DOMAIN` with `PMS_TLS_CERT` and `PMS_TLS_KEY` to those paths. Caddy then serves them and does not contact Let's Encrypt; renewing and replacing the files is yours (restart the container to load new ones). Plain paths only: letters, digits, `.`, `_`, `-`, `/`.
+
+Not rehearsed against the real Let's Encrypt **(validate)**: the HTTPS path was tested with a self-signed certificate and `--resolve`; the ACME issuance is Caddy's own, standard configuration.
 
 Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows every process. Check the installation with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor`.
 

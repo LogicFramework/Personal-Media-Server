@@ -111,6 +111,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check in CI (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
 | Node.js | 24 in CI | MIT | Tests only: unit tests of the player scripts with the built-in runner (`node --test`), no packages and no build step. Added 2026-12-06. |
 | Nginx | stable | BSD-2-Clause | |
+| Caddy | 2.x (the `caddy:2` image's binary, copied into the all-in-one image) | Apache-2.0 | Only runs when `PMS_TLS_DOMAIN` is set: gets and renews the Let's Encrypt certificate and fronts Nginx. Its Go dependencies are Apache-2.0, MIT and BSD; the binary is copied from the official image, not rebuilt. |
 | Supervisor | distro build (4.x) | BSD-style (Repoze/ZPL) | Runs the processes inside the all-in-one image (`docker/aio/`); installed from the distribution, not modified. The image is built on the user's machine and not published. |
 | util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. Terms read 2026-12-05 (§4). |

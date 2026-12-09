@@ -4,9 +4,9 @@ set -euo pipefail
 
 DATA=/data
 
-mkdir -p "$DATA/db" "$DATA/config" "$DATA/cache" /run/pms
+mkdir -p "$DATA/db" "$DATA/config" "$DATA/cache" "$DATA/caddy" /run/pms
 mkdir -p "$DATA"/writable/{cache,logs,session,uploads,subtitles,debugbar}
-chown -R www-data:www-data "$DATA/db" "$DATA/writable" "$DATA/cache"
+chown -R www-data:www-data "$DATA/db" "$DATA/writable" "$DATA/cache" "$DATA/caddy"
 chmod 700 "$DATA/db"
 
 # Secrets are created once, on the first start, and stay in the volume (never in the image,
@@ -21,7 +21,16 @@ chmod 600 "$SECRETS"
 # shellcheck disable=SC1090
 . "$SECRETS"
 
-BASE_URL="${PMS_BASE_URL:-http://localhost:8080/}"
+# HTTPS (optional): where Nginx listens and, with PMS_TLS_DOMAIN, the Caddy configuration.
+pms-tls-config
+
+if [ -n "${PMS_BASE_URL:-}" ]; then
+    BASE_URL="$PMS_BASE_URL"
+elif [ -n "${PMS_TLS_DOMAIN:-}" ]; then
+    BASE_URL="https://$PMS_TLS_DOMAIN/"
+else
+    BASE_URL="http://localhost:${PMS_HTTP_PORT:-8080}/"
+fi
 case "$BASE_URL" in */) ;; *) BASE_URL="$BASE_URL/" ;; esac
 
 # The environment of the PHP processes, in one file the wrappers read (see pms-run). Variables with
