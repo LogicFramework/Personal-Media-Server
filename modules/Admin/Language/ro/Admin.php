@@ -9,6 +9,11 @@ return [
             'skipped' => 'SKIP',
         ],
         'summary' => '{0} reușite, {1} avertismente, {2} eșuate, {3} omise.',
+        'fix' => [
+            'created' => 'Creat: {0}',
+            'refused' => 'Necreat: {0} (este într-un folder de media sau acest cont nu îl poate crea)',
+            'nothing' => 'Nimic de reparat: toate directoarele există.',
+        ],
         'checkBroke' => 'Verificarea nu a putut fi încheiată ({0}).',
         'available' => 'disponibil',
         'tooOld' => '{0}; este necesară versiunea {1} sau mai nouă',

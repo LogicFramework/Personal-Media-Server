@@ -275,7 +275,7 @@ open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
 
 `php spark pms:doctor` verifies PHP version and extensions, database and extensions, binaries and versions, GuessIt import, writable directories, media roots readable and not writable, free disk space, TMDB reachability, and running workers. The admin Health page shows the same results as last recorded by the job worker, which runs the check every hour and when an administrator asks (job `health_check`); PHP-FPM runs no program for it. Recorded results describe the worker's account and environment.
 
-Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anything failed; warnings do not change the exit code. It changes nothing: permissions are asked, never tried, external programs run without a shell, and no token, password or key is printed.
+Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anything failed; warnings do not change the exit code. It changes nothing by default: permissions are asked, never tried, external programs run without a shell, and no token, password or key is printed. `php spark pms:doctor --fix` first creates the writable subdirectories and the cache directory when they are missing, as the account that runs it, and then checks; it never creates anything inside a media root, never changes permissions or ownership, never touches a file, and does not migrate the database or start processes (those lines in the results say what to run). Run it as the web or worker account, so that the new directories belong to it.
 
 ```
 docker compose exec -u www-data php php spark pms:doctor

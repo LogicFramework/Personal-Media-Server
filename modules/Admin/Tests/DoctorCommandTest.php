@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace Modules\Admin\Tests;
 
 use CodeIgniter\Test\StreamFilterTrait;
-use Config\Database;
 use Config\Services as AppServices;
 use Modules\Admin\Commands\Doctor as DoctorCommand;
 use Modules\Admin\Config\Services;
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\Doctor;
+use Modules\Admin\Health\DirectoryFixer;
 use Modules\Admin\Tests\Support\FakeCheck;
 use Modules\Admin\Tests\Support\HealthTestCase;
 use Modules\Library\Process\ProcessResult;
 use Modules\Library\Tests\Support\FakeProcessRunner;
+use Modules\Library\Tests\Support\TemporaryDirectory;
 use RuntimeException;
 
 /**
@@ -100,10 +101,31 @@ final class DoctorCommandTest extends HealthTestCase
         }
     }
 
-    private function runWith(Doctor $doctor): int
+    public function testFixCreatesMissingDirectoriesBeforeCheckingAndPlainRunDoesNot(): void
+    {
+        $temporary = new TemporaryDirectory();
+        mkdir($temporary->path . '/writable');
+        AppServices::injectMock('directoryFixer', new DirectoryFixer($temporary->path . '/writable', '', []));
+        $doctor = new Doctor([new FakeCheck([CheckResult::ok('First', 'fine')])]);
+
+        $this->runWith($doctor);
+        $this->assertDirectoryDoesNotExist($temporary->path . '/writable/cache');
+
+        $this->runWith($doctor, ['fix' => null]);
+        $this->assertDirectoryExists($temporary->path . '/writable/cache');
+        $this->assertStringContainsString(lang('Admin.doctor.fix.created', [$temporary->path . '/writable/cache']), $this->getStreamFilterBuffer());
+
+        $this->runWith($doctor, ['fix' => null]);
+        $this->assertStringContainsString(lang('Admin.doctor.fix.nothing'), $this->getStreamFilterBuffer());
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function runWith(Doctor $doctor, array $params = []): int
     {
         AppServices::injectMock('doctor', $doctor);
 
-        return (new DoctorCommand(service('logger'), service('commands')))->run([]);
+        return (new DoctorCommand(service('logger'), service('commands')))->run($params);
     }
 }
