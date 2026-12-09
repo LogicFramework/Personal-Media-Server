@@ -17,6 +17,7 @@ class DashboardController extends AdminController
         $jobs   = service('jobMonitor')->counts();
 
         return $this->page('dashboard', 'overview', lang('Admin.web.title'), [
+            'setupOpen' => ! Services::setupChecklist()->isComplete(),
             'accounts' => count(service('accounts')->all()),
             'streams'  => count(array_filter(PlaybackServices::streamMonitor()->active(), static fn (array $s): bool => $s['inUse'])),
             'waiting'  => $jobs['queued'] + $jobs['running'],

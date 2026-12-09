@@ -129,6 +129,45 @@ return [
             'jobs' => 'Sarcini și scanări',
             'settings' => 'Setări',
             'health' => 'Stare sistem',
+            'setup' => 'Configurare',
+        ],
+    ],
+    'setup' => [
+        'title'    => 'Listă de configurare',
+        'help'     => 'Ce are nevoie o instalare nouă. Fiecare pas se face pe pagina la care trimite; aici nu se schimbă nimic.',
+        'banner'   => 'Instalarea nu este încă configurată complet.',
+        'open'     => 'Deschide lista',
+        'done'     => 'Făcut',
+        'todo'     => 'De făcut',
+        'optional' => 'Opțional',
+        'steps'    => [
+            'roots' => [
+                'title'    => 'Foldere de media',
+                'doneText' => 'Cel puțin un folder de media este configurat.',
+                'todoText' => 'Niciun folder de media nu este configurat. Setează `pms.mediaRoots` în `.env` (de exemplu `main:/media/main`), montează folderul doar pentru citire și repornește serviciile.',
+            ],
+            'library' => [
+                'title'    => 'O bibliotecă',
+                'doneText' => 'Există o bibliotecă.',
+                'todoText' => 'Creează o bibliotecă pe unul dintre folderele de media; prima scanare pornește de pe pagina ei.',
+                'link'     => 'Creează o bibliotecă',
+            ],
+            'worker' => [
+                'title'    => 'Procesul de lucru',
+                'doneText' => 'Procesul de lucru rulează.',
+                'todoText' => 'Procesul de lucru nu rulează, deci scanările și metadatele nu pot funcționa. Pornește-l (Docker: `docker compose up -d worker`; nativ: `php spark jobs:work`).',
+            ],
+            'tmdb' => [
+                'title'    => 'Token TMDB',
+                'doneText' => 'Un token TMDB este configurat, deci se aduc afișe și detalii.',
+                'todoText' => 'Fără token, titlurile păstrează numele găsite în numele fișierelor. Pentru afișe și detalii, adaugă `pms.tmdbToken` în `.env` și repornește procesul de lucru. Tokenul este un secret și nu se scrie niciodată într-o pagină web.',
+            ],
+            'health' => [
+                'title'    => 'Verificarea de sănătate',
+                'doneText' => 'Ultima verificare nu a găsit nicio eroare.',
+                'todoText' => 'Nu există nicio verificare înregistrată sau ultima a găsit o eroare. Rulează-o și citește rezultatele.',
+                'link'     => 'Deschide verificarea de sănătate',
+            ],
         ],
     ],
     'overview' => [

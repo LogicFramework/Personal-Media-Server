@@ -129,6 +129,45 @@ return [
             'jobs' => 'Jobs and scans',
             'settings' => 'Settings',
             'health' => 'Health',
+            'setup' => 'Setup',
+        ],
+    ],
+    'setup' => [
+        'title'    => 'Setup checklist',
+        'help'     => 'What a new installation needs. Each step is done on the page it links to; nothing changes here.',
+        'banner'   => 'This installation is not fully set up yet.',
+        'open'     => 'Open the checklist',
+        'done'     => 'Done',
+        'todo'     => 'To do',
+        'optional' => 'Optional',
+        'steps'    => [
+            'roots' => [
+                'title'    => 'Media folders',
+                'doneText' => 'At least one media folder is configured.',
+                'todoText' => 'No media folder is configured. Set `pms.mediaRoots` in `.env` (for example `main:/media/main`), mount the folder read-only, and restart the services.',
+            ],
+            'library' => [
+                'title'    => 'A library',
+                'doneText' => 'A library exists.',
+                'todoText' => 'Create a library on one of the media folders; the first scan starts from its page.',
+                'link'     => 'Create a library',
+            ],
+            'worker' => [
+                'title'    => 'Background worker',
+                'doneText' => 'The worker is running.',
+                'todoText' => 'The worker is not running, so scans and metadata cannot run. Start it (Docker: `docker compose up -d worker`; native: `php spark jobs:work`).',
+            ],
+            'tmdb' => [
+                'title'    => 'TMDB token',
+                'doneText' => 'A TMDB token is configured, so posters and details are fetched.',
+                'todoText' => 'Without a token titles keep the names found in the file names. To fetch posters and details, add `pms.tmdbToken` to `.env` and restart the worker. The token is a secret and is never typed into a web page.',
+            ],
+            'health' => [
+                'title'    => 'Health check',
+                'doneText' => 'The last check found no failure.',
+                'todoText' => 'No check has been recorded, or the last one found a failure. Run it and read the results.',
+                'link'     => 'Open the health check',
+            ],
         ],
     ],
     'overview' => [

@@ -52,6 +52,16 @@ final class IdentityException extends RuntimeException
         );
     }
 
+    public static function setupClosed(): self
+    {
+        return new self('setup_closed', 404, lang('Identity.setup.closed'));
+    }
+
+    public static function invalidSetupCode(): self
+    {
+        return new self('invalid_setup_code', 403, lang('Identity.setup.badCode'));
+    }
+
     public static function accountNotFound(): self
     {
         return new self('not_found', 404, lang('Identity.error.accountNotFound'));

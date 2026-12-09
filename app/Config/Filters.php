@@ -84,14 +84,14 @@ class Filters extends BaseFilters
             'locale' => ['except' => ['ping', 'stream/*']],
             // Deny by default: every route needs a signed-in account unless listed here.
             // Static files are served by Nginx and never reach PHP.
-            'account' => ['except' => ['ping', 'stream/*', 'login', 'api/v1/auth/login']],
+            'account' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'api/v1/auth/login']],
             // Streaming requests carry a grant token instead of cookies.
             'csrf' => ['except' => ['ping', 'stream/*']],
             // 'invalidchars',
         ],
         'after' => [
             // The toolbar stores request data: never let it see playback tokens, passwords or PINs.
-            'toolbar' => ['except' => ['ping', 'stream/*', 'login', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
+            'toolbar' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
             // 'honeypot',
             // 'secureheaders',
         ],

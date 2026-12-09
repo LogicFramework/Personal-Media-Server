@@ -10,7 +10,7 @@ A lightweight, self-hosted application for organizing and streaming a personal m
 
 ## Install with Docker
 
-Requires Docker. Set `PMS_MEDIA_PATH` in `.env` (copy `.env.example`), run `docker compose -f compose.prod.yaml up -d --build`, create the first administrator with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:user:create <name> --admin`, and open `http://localhost:8080`. One image holds the database and every process. Details: [Deployment](docs/DEPLOYMENT.md#docker-installation).
+Requires Docker. Set `PMS_MEDIA_PATH` in `.env` (copy `.env.example`), run `docker compose -f compose.prod.yaml up -d --build`, open `http://localhost:8080` (it leads to the setup page, which asks for the code printed by `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`), and follow the setup checklist in the administration. `pms:user:create <name> --admin` still works. One image holds the database and every process. Details: [Deployment](docs/DEPLOYMENT.md#docker-installation).
 
 ## Development quick start
 

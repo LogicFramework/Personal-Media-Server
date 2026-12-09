@@ -3,6 +3,9 @@
 <?= $this->section('content') ?>
 <?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
 <h1 class="h3"><?= esc(lang('Admin.web.title')) ?></h1>
+<?php if ($setupOpen): ?>
+    <p class="alert alert-info" role="status"><?= esc(lang('Admin.setup.banner')) ?> <a href="/admin/setup"><?= esc(lang('Admin.setup.open')) ?></a></p>
+<?php endif ?>
 <section class="pms-panel">
     <dl class="pms-stats">
         <div><dt><a href="/admin/users"><?= esc(lang('Admin.overview.accounts')) ?></a></dt><dd><?= (int) $accounts ?></dd></div>

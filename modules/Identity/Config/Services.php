@@ -10,6 +10,7 @@ use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\ActiveProfile;
 use Modules\Identity\Services\AttemptThrottle;
 use Modules\Identity\Services\AuditLog;
+use Modules\Identity\Services\FirstSetup;
 use Modules\Identity\Services\ProfileService;
 use Modules\Identity\Services\SignInService;
 
@@ -33,6 +34,21 @@ class Services extends BaseService
         return new SignInService(
             new AttemptThrottle(service('throttler'), config(Identity::class)),
             config(Identity::class),
+        );
+    }
+
+    public static function firstSetup(bool $getShared = true): FirstSetup
+    {
+        if ($getShared) {
+            return static::getSharedInstance('firstSetup');
+        }
+
+        return new FirstSetup(
+            WRITEPATH . 'setup.code',
+            static::accounts(),
+            static::signIn(),
+            new AttemptThrottle(service('throttler'), config(Identity::class)),
+            static::auditLog(),
         );
     }
 

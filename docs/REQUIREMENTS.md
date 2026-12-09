@@ -58,7 +58,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | ID | Pri | Requirement |
 |---|---|---|
 | ACC-01 | M | Accounts sign in with username and password. There is no public self-registration. |
-| ACC-02 | M | The first administrator is created from the command line. |
+| ACC-02 | M | The first administrator is created from the command line, or in the browser at `/setup` with a one-time setup code that only the server operator can read (decided 2026-12-09). |
 | PRO-01 | M | Multiple profiles with a name, avatar and optional PIN. |
 | PRO-02 | M | PIN entry is rate limited with temporary lockout. |
 | PRO-03 | S | Per-profile preferences: interface language, audio language, subtitle language and mode, list/grid view. |

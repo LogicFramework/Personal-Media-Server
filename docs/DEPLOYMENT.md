@@ -88,7 +88,7 @@ One image holds everything: PHP-FPM, Nginx, FFmpeg, GuessIt and the three backgr
 git clone <repository> pms && cd pms
 cp .env.example .env     # set PMS_MEDIA_PATH, and PMS_BASE_URL if devices reach the server by another address
 docker compose -f compose.prod.yaml up -d --build
-docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:user:create <name> --admin
+docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code
 ```
 
 Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
@@ -119,7 +119,7 @@ Setup:
 2. Optionally set `PMS_HTTP_PORT` (default 8080) and `PMS_MEDIA_PATH`.
 3. Run `docker compose up -d --build --wait`.
 4. Run `docker compose exec -u www-data php php spark migrate --all`.
-5. Create the first administrator: `docker compose exec -u www-data php php spark pms:user:create <name> --admin` (add `--password-stdin` and `-T` to pipe the password; without `--admin` the account is a member). Reset a password with `spark shield:user password -n <name>`, which shows the typed text.
+5. Create the first administrator: open the site (it sends you to `/setup`) and type the code that `docker compose exec -u www-data php php spark pms:setup:code` prints, or use the command line: `docker compose exec -u www-data php php spark pms:user:create <name> --admin` (add `--password-stdin` and `-T` to pipe the password; without `--admin` the account is a member). Reset a password with `spark shield:user password -n <name>`, which shows the typed text.
 6. Open `http://localhost:8080` and sign in.
 
 Check the stack with `docker compose exec -u www-data php php spark pms:doctor` ([Health check](#health-check)).

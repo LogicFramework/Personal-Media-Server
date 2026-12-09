@@ -14,6 +14,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 - Login throttling per IP (20 attempts per 5 minutes) and per username (5 per 5 minutes; a correct password clears it). The same limits cover password re-entry. Counters live in the application cache.
 - Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in the database. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
 - First administrator created by CLI (`pms:user:create <name> --admin`); the password is typed or piped, never an argument.
+- Or in the browser at `/setup`, the one public page that creates an account. It exists only while the installation has no account at all (removed ones count), and needs the setup code: 64 random bits in `writable/setup.code` (mode 0600, created on first use), shown only by `php spark pms:setup:code` on the server, never on a page or in a log. Wrong codes count against the sign-in attempt limit per address; the account is created inside one transaction that re-checks that none exists; the file is deleted and the page answers 404 as soon as an account exists. Whoever reaches the URL first cannot take the installation over.
 
 ## Profiles and PIN
 
@@ -25,7 +26,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 
 ## Authorization
 
-- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
+- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
