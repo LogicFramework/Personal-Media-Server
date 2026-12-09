@@ -37,6 +37,33 @@ final class DownloadRepository extends Repository
     }
 
     /**
+     * A download of a file address an administrator pasted for an episode: the address is theirs,
+     * so there is nothing to approve. An earlier task that did not finish is replaced.
+     *
+     * @return int|null the task id, null when the episode was downloaded already or is being downloaded
+     */
+    public function requestLink(int $sourceId, int $itemId, string $url, int $adminId): ?int
+    {
+        $this->execute('DELETE FROM ' . $this->table('download_tasks') . " WHERE external_item_id = ? AND status IN ('failed', 'refused', 'awaiting_approval', 'queued')", [$itemId]);
+
+        $row = $this->row(
+            'INSERT INTO ' . $this->table('download_tasks') . ' (source_id, external_item_id, url, status, requires_approval, approved_by, approved_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT (external_item_id) DO NOTHING RETURNING id',
+            [$sourceId, $itemId, $url, 'queued', false, $adminId],
+        );
+
+        return $row === null ? null : (int) $row['id'];
+    }
+
+    /** @return array{status: string, error: ?string}|null the latest task of an episode's item */
+    public function ofItem(int $itemId): ?array
+    {
+        $row = $this->row('SELECT status, error FROM ' . $this->table('download_tasks') . ' WHERE external_item_id = ?', [$itemId]);
+
+        return $row === null ? null : ['status' => (string) $row['status'], 'error' => $row['error'] === null ? null : (string) $row['error']];
+    }
+
+    /**
      * Tasks for the episodes people follow that are not in the library, from sources an
      * administrator authorized, with a file address.
      *

@@ -126,6 +126,25 @@ final class TrackingRepository extends Repository
         return $this->row('SELECT * FROM ' . $this->table('tracked_series') . ' WHERE id = ?', [$seriesId]);
     }
 
+    /** The page of an episode on a source, for the series it belongs to. */
+    public function pageUrl(int $seriesId, int $season, int $episode): ?string
+    {
+        return ($this->pageItem($seriesId, $season, $episode))['url'] ?? null;
+    }
+
+    /** @return array{id: int, source_id: int, url: string}|null */
+    public function pageItem(int $seriesId, int $season, int $episode): ?array
+    {
+        $row = $this->row(
+            'SELECT ei.id, ei.source_id, ei.canonical_url FROM ' . $this->table('external_items') . ' ei JOIN ' . $this->table('tracked_series') . " ts ON ts.search_name = pms_fold(ei.name)
+              WHERE ts.id = ? AND ei.kind = 'episode' AND ei.season_number = ? AND ei.episode_number = ?
+              ORDER BY ei.published_at DESC, ei.id DESC LIMIT 1",
+            [$seriesId, $season, $episode],
+        );
+
+        return $row === null ? null : ['id' => (int) $row['id'], 'source_id' => (int) $row['source_id'], 'url' => (string) $row['canonical_url']];
+    }
+
     /**
      * @return array{include_specials: bool}|null null when the profile does not follow the series
      */

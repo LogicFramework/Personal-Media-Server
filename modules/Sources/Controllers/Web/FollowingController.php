@@ -51,6 +51,101 @@ class FollowingController extends BrowseController
         return view('Modules\Sources\Views\following\show', ['title' => $view->name, 'view' => $view]);
     }
 
+    /**
+     * The player of the source, shown in a frame with the rights of a stranger: it may run its
+     * own scripts but not open windows, navigate this page or reach its data. Only the host
+     * of the episode's page is allowed to be framed, and only here.
+     */
+    public function watch(string $id, string $season, string $episode): string
+    {
+        $seriesId = $this->id($id);
+        $tracking = new \Modules\Sources\Tracking\TrackingRepository(\Config\Database::connect());
+        $series   = $tracking->followOf($this->profile()->id, $seriesId) === null ? null : $tracking->find($seriesId);
+        $url      = $series === null ? null : $tracking->pageUrl($seriesId, $this->id($season), $this->id($episode));
+        $parts    = $url === null ? false : parse_url($url);
+
+        if ($series === null || $parts === false || ($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '') {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        service('csp')->addFrameSrc('https://' . $parts['host']);
+
+        $item = $tracking->pageItem($seriesId, $this->id($season), $this->id($episode));
+
+        return view('Modules\Sources\Views\following\watch', [
+            'title'    => (string) $series['name'],
+            'seriesId' => $seriesId,
+            'name'     => (string) $series['name'],
+            'code'     => sprintf('S%02dE%02d', $this->id($season), $this->id($episode)),
+            'season'   => $this->id($season),
+            'episode'  => $this->id($episode),
+            'url'      => $url,
+            'canGet'   => $this->mayDownload() && $item !== null,
+            'task'     => $item === null ? null : (new \Modules\Sources\Downloads\DownloadRepository(\Config\Database::connect()))->ofItem($item['id']),
+        ]);
+    }
+
+    /**
+     * The file address of an episode, pasted by an administrator who found it in their own
+     * browser. The server downloads it into the import root with the usual checks (real video
+     * only, size, quota, free space, never over an existing file). The host of the address is
+     * the only one allowed for this source.
+     */
+    public function download(string $id, string $season, string $episode): RedirectResponse
+    {
+        $seriesId = $this->id($id);
+        $back     = "/following/{$seriesId}/watch/" . $this->id($season) . '/' . $this->id($episode);
+        $tracking = new \Modules\Sources\Tracking\TrackingRepository(\Config\Database::connect());
+        $item     = $tracking->followOf($this->profile()->id, $seriesId) === null ? null : $tracking->pageItem($seriesId, $this->id($season), $this->id($episode));
+
+        if ($item === null || ! $this->mayDownload()) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $url   = $this->post('url');
+        $parts = parse_url($url);
+        $host  = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
+
+        try {
+            if (($parts['scheme'] ?? '') !== 'https' || $host === '' || isset($parts['user'])) {
+                throw new InvalidArgumentException('address');
+            }
+
+            $sources = new \Modules\Sources\Repositories\SourceRepository(\Config\Database::connect());
+            $hosts   = \Modules\Sources\Repositories\SourceRepository::hosts([...($sources->downloadTerms($item['source_id'])['hosts'] ?? []), $host]);
+            $sources->authorizeDownload($item['source_id'], $this->me()->id, 'own_server', $hosts);
+        } catch (InvalidArgumentException) {
+            return redirect()->to($back)->with('error', lang('Sources.following.badLink'));
+        }
+
+        $task = (new \Modules\Sources\Downloads\DownloadRepository(\Config\Database::connect()))->requestLink($item['source_id'], $item['id'], mb_substr($url, 0, 2000), (int) $this->me()->id);
+
+        if ($task === null) {
+            return redirect()->to($back)->with('error', lang('Sources.following.alreadyDownloaded'));
+        }
+
+        service('jobQueue')->push(\Modules\Sources\Jobs\DownloadFileJob::TYPE, ['task_id' => $task], ScanSourceJob::QUEUE, 0, 1, 0, \Modules\Sources\Jobs\DownloadFileJob::TYPE . ':' . $task);
+        service('auditLog')->record('sources.download_link', (int) $this->me()->id, context: ['source' => $item['source_id'], 'host' => $host]);
+
+        return redirect()->to($back)->with('message', lang('Sources.following.downloadQueued'));
+    }
+
+    /** The signed-in account; the global filter guarantees one. */
+    private function me(): \CodeIgniter\Shield\Entities\User
+    {
+        /** @var \CodeIgniter\Shield\Entities\User $account */
+        $account = auth()->user();
+
+        return $account;
+    }
+
+    /** Only an administrator writes into the import root, and only while the operator allows downloads. */
+    private function mayDownload(): bool
+    {
+        return config(\Modules\Sources\Config\Sources::class)->downloadsEnabled
+            && $this->me()->inGroup(\Modules\Identity\Services\AccountService::ROLE_ADMIN);
+    }
+
     /** The picture of a followed show; only a profile that follows it may see it. */
     public function poster(string $id): \CodeIgniter\HTTP\ResponseInterface
     {

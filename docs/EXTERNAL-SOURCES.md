@@ -172,6 +172,8 @@ Watch state comes from the profile's existing progress and is never copied: the 
 
 A followed show is looked up on TMDB by its name, shortened from the end until TMDB knows it (job `lookup_shows`, tried again only when TMDB was unreachable); the first result gives its picture, summary and year, **(validate: the first result can be a different show with a similar name)**. A followed show that has no show in the library is listed in *TV Shows* with the others (the module answers the core's `browse.shows` event; the core does not know it). Its page lists the episodes; an episode that is not in the library links to its page on the source, opened in a new tab. The module does not fetch or embed the video of such a page: the player is loaded by the site's scripts, and external scripts are never run (rule 9). Playing it on the server is possible only for a file the page itself links to, through the authorized, approved download of section 10 **(validate)**.
 
+The player of an episode that is not in the library is shown on a page of its own, in a frame with `sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"` (no pop-ups, no top navigation), `referrerpolicy="no-referrer"` and a `frame-src` that names only that episode's host, set for that page only. The site's scripts run in the visitor's browser, never on the server. On that page an administrator may paste the file address obtained in their own browser; it is downloaded as in section 10 and its host becomes the source's only download host.
+
 ## 10. Downloads and imports
 
 Off by default, globally and per source.

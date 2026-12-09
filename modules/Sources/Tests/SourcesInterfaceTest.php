@@ -205,6 +205,54 @@ final class SourcesInterfaceTest extends AdminTestCase
         $this->assertStringNotContainsString('Night Shift', $this->body('shows'));
     }
 
+    public function testAnEpisodeIsPlayedInASandboxedFrameOnlyForWhoFollowsTheShow(): void
+    {
+        $this->enable();
+        $this->watchAs($this->ana);
+        $this->submit('following', ['name' => 'Night Shift']);
+        $id = (int) $this->db->table('tracked_series')->get()->getRowArray()['id'];
+        $this->db->table('external_sources')->insert(['name' => 'Example', 'base_url' => 'https://example.org/']);
+        $this->db->table('external_items')->insert([
+            'source_id' => (int) $this->db->insertID(), 'kind' => 'episode', 'external_key' => 'k', 'name' => 'Night Shift',
+            'season_number' => 1, 'episode_number' => 2, 'canonical_url' => 'https://player.example.org/night-shift-2/',
+        ]);
+        service('sourceTracking')->refreshAll();
+
+        $page = html_entity_decode($this->body("following/{$id}/watch/1/2"));
+        $this->assertStringContainsString('<iframe src="https://player.example.org/night-shift-2/"', $page);
+        $this->assertStringContainsString('sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"', $page);
+        $this->assertStringNotContainsString('allow-popups', $page);
+
+        $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
+        $this->body("following/{$id}/watch/1/9");
+    }
+
+    public function testAnAdministratorQueuesAPastedFileAddressForAnEpisode(): void
+    {
+        $this->enable();
+        config(Sources::class)->downloadsEnabled = true;
+        $this->watchAs($this->admin);
+        $this->submit('following', ['name' => 'Night Shift']);
+        $id = (int) $this->db->table('tracked_series')->get()->getRowArray()['id'];
+        $this->db->table('external_sources')->insert(['name' => 'Example', 'base_url' => 'https://example.org/']);
+        $source = (int) $this->db->insertID();
+        $this->db->table('external_items')->insert(['source_id' => $source, 'kind' => 'episode', 'external_key' => 'k', 'name' => 'Night Shift', 'season_number' => 1, 'episode_number' => 2, 'canonical_url' => 'https://player.example.org/ns2/']);
+        service('sourceTracking')->refreshAll();
+
+        $this->submit("following/{$id}/download/1/2", ['url' => 'http://files.example.org/a.mp4']);
+        $this->assertSame(0, $this->db->table('download_tasks')->countAllResults(), 'https only');
+
+        $this->submit("following/{$id}/download/1/2", ['url' => 'https://files.example.org/a.mp4']);
+        $task = $this->db->table('download_tasks')->get()->getRowArray();
+        $this->assertSame('queued', $task['status']);
+        $this->assertSame('https://files.example.org/a.mp4', $task['url']);
+        $terms = (new \Modules\Sources\Repositories\SourceRepository($this->db))->downloadTerms($source);
+        $this->assertSame(['files.example.org'], $terms['hosts']);
+        $this->assertCount(1, $this->audited('sources.download_link'));
+
+        config(Sources::class)->downloadsEnabled = false;
+    }
+
     public function testTheTextsExistInBothLanguages(): void
     {
         $en = require __DIR__ . '/../Language/en/Sources.php';

@@ -19,7 +19,9 @@ services:
       database_import_hostname: db
       database_import_username: pms
       database_import_password: ${PMS_DB_PASSWORD:-pms}
-      pms_mediaRoots: main:/media/main
+      pms_mediaRoots: main:/media/main,import:/media/import
+      # Where files of external sources are downloaded (only with sources_downloads_enabled).
+      sources_import_root: /media/import
       pms_cachePath: /var/cache/pms
       pms_uiPreview: ${PMS_UI_PREVIEW:-true}
     volumes:
@@ -28,6 +30,7 @@ services:
       - writable:/var/www/pms/writable
       - cache:/var/cache/pms
       - ${PMS_MEDIA_PATH:-media}:/media/main:ro
+      - import:/media/import
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
       interval: 5s
@@ -120,6 +123,7 @@ services:
       - ./docker/nginx/pms-paths.conf:/etc/nginx/pms-env/pms-paths.conf:ro
       - cache:/var/cache/pms:ro
       - ${PMS_MEDIA_PATH:-media}:/media/main:ro
+      - import:/media/import:ro
     depends_on:
       php:
         condition: service_healthy
@@ -147,3 +151,4 @@ volumes:
   writable:
   cache:
   media:
+  import:
