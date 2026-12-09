@@ -190,6 +190,21 @@ final class SourcesInterfaceTest extends AdminTestCase
         $this->assertStringNotContainsString('Night Shift', $this->body('following'));
     }
 
+    public function testAFollowedShowIsListedWithTheShowsUntilItIsUnfollowed(): void
+    {
+        $this->enable();
+        $this->watchAs($this->ana);
+
+        $this->submit('following', ['name' => 'Night Shift', 'return' => '/shows']);
+        $page = $this->body('shows');
+        $this->assertStringContainsString('Night Shift', $page);
+        $this->assertStringContainsString('From a source', $page);
+
+        $id = (int) $this->db->table('tracked_series')->get()->getRowArray()['id'];
+        $this->submit("following/{$id}/unfollow", ['return' => '/shows']);
+        $this->assertStringNotContainsString('Night Shift', $this->body('shows'));
+    }
+
     public function testTheTextsExistInBothLanguages(): void
     {
         $en = require __DIR__ . '/../Language/en/Sources.php';

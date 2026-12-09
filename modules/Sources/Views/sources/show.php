@@ -76,15 +76,16 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
                     <li class="list-group-item bg-transparent px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <span dir="auto"><strong><?= esc($show['name']) ?></strong>
                             <span class="small text-body-secondary"><?= esc(lang('Sources.web.showEpisodes', [$show['episodes']])) ?></span></span>
-                        <?php if (in_array(mb_strtolower($show['name']), $following, true)): ?>
-                            <a class="btn btn-sm btn-outline-secondary" href="/following"><?= esc(lang('Sources.web.followingNow')) ?></a>
-                        <?php else: ?>
-                            <form method="post" action="/following" class="d-inline">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="name" value="<?= esc($show['name'], 'attr') ?>">
+                        <form method="post" action="<?= isset($following[mb_strtolower($show['name'])]) ? '/following/' . $following[mb_strtolower($show['name'])] . '/unfollow' : '/following' ?>" class="d-inline">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="name" value="<?= esc($show['name'], 'attr') ?>">
+                            <input type="hidden" name="return" value="<?= $base ?>">
+                            <?php if (isset($following[mb_strtolower($show['name'])])): ?>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"><?= esc(lang('Sources.following.unfollow')) ?></button>
+                            <?php else: ?>
                                 <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Sources.web.follow')) ?></button>
-                            </form>
-                        <?php endif ?>
+                            <?php endif ?>
+                        </form>
                     </li>
                 <?php endforeach ?>
             </ul>

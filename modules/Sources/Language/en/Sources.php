@@ -234,6 +234,8 @@ return [
         'gapTitle'    => 'Missing from the library',
         'episodes'    => 'Episodes',
         'noEpisodes'  => 'No episodes known yet.',
+        'fromSource'  => 'From a source',
+        'watchOnSite' => 'Watch on the site',
         'unfollow'    => 'Unfollow',
         'save'        => 'Save',
         'badName'     => 'Enter the name of a show.',

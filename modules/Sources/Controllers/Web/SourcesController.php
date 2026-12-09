@@ -78,10 +78,11 @@ class SourcesController extends AdminController
         }
 
         $db        = Database::connect();
-        $following = array_map(
-            static fn (array $f): string => mb_strtolower((string) $f['name']),
-            (new TrackingRepository($db))->follows(service('activeProfile')->current($this->account())->id),
-        );
+        $following = [];
+
+        foreach ((new TrackingRepository($db))->follows(service('activeProfile')->current($this->account())->id) as $f) {
+            $following[mb_strtolower((string) $f['name'])] = (int) $f['series_id'];
+        }
 
         return $this->screen('show', [
             'shows'     => (new SourceCatalog($db))->shows((int) $source['id']),

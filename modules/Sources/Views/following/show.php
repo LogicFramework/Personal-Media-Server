@@ -33,6 +33,9 @@ $badge = ['available' => 'success', 'newly_published' => 'info', 'missing' => 'w
                 <li class="list-group-item bg-transparent px-0 d-flex flex-wrap align-items-center gap-2">
                     <?php if ($line->titleId !== null && $line->status === 'available'): ?>
                         <a href="/titles/<?= $line->titleId ?>"><?= esc($line->code()) ?></a>
+                    <?php elseif ($line->pageUrl !== null): ?>
+                        <a href="<?= esc($line->pageUrl, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc($line->code()) ?></a>
+                        <span class="small text-body-secondary"><?= esc(lang('Sources.following.watchOnSite')) ?></span>
                     <?php else: ?>
                         <span><?= esc($line->code()) ?></span>
                     <?php endif ?>
