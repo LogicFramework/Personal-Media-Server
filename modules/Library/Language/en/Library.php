@@ -7,7 +7,7 @@ return [
         'id'               => 'Give the numeric id shown by library:list.',
         'name'             => 'The name must have 1 to 100 characters.',
         'nameTaken'        => 'A library with this name exists.',
-        'kind'             => 'The kind must be "movies" or "shows".',
+        'kind'             => 'The kind must be "mixed", "movies" or "shows".',
         'interval'         => 'The scan interval must be at least 5 minutes.',
         'unknownLibrary'   => 'There is no such library.',
         'unknownFolder'    => 'There is no such library folder.',
@@ -104,6 +104,7 @@ return [
         'kinds' => [
             'movies' => 'Movies',
             'shows'  => 'TV shows',
+            'mixed'  => 'Movies and TV shows (detected automatically)',
         ],
         'statuses' => [
             'present' => 'Present',

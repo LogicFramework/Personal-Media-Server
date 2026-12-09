@@ -11,4 +11,7 @@ enum LibraryKind: string
 {
     case Movies = 'movies';
     case Shows  = 'shows';
+
+    /** Movies and shows together: every file is told apart by its name and folders. */
+    case Mixed  = 'mixed';
 }

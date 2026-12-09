@@ -364,7 +364,7 @@ class CatalogCorrection
     {
         $file = $this->file($fileId);
 
-        return $file->libraryKind === $kind ? $file : throw new CorrectionException('kind');
+        return $file->libraryKind === $kind || $file->libraryKind === LibraryKind::Mixed ? $file : throw new CorrectionException('kind');
     }
 
     private function checkName(string $name, ?int $year): void

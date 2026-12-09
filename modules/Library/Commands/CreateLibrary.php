@@ -11,9 +11,9 @@ use Modules\Library\Services\LibraryException;
 final class CreateLibrary extends LibraryCommand
 {
     protected $name        = 'library:create';
-    protected $description = 'Creates a movie or TV show library.';
-    protected $usage       = 'library:create <name> <movies|shows> [--every <minutes>]';
-    protected $arguments   = ['name' => 'Library name', 'kind' => 'movies or shows'];
+    protected $description = 'Creates a library: mixed (movies and shows told apart automatically), movies or shows.';
+    protected $usage       = 'library:create <name> <mixed|movies|shows> [--every <minutes>]';
+    protected $arguments   = ['name' => 'Library name', 'kind' => 'mixed, movies or shows'];
     protected $options     = ['--every' => 'Scan automatically at this interval in minutes (at least 5)'];
 
     protected function perform(array $params): int

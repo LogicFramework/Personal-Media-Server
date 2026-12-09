@@ -49,6 +49,11 @@ class LibraryRepository extends Repository
         );
     }
 
+    public function updateKind(int $id, LibraryKind $kind): void
+    {
+        $this->execute('UPDATE ' . $this->table('libraries') . ' SET kind = ?, updated_at = now() WHERE id = ?', [$kind->value, $id]);
+    }
+
     public function insert(string $name, LibraryKind $kind, ?int $scanIntervalMinutes, ?int $ownerUserId = null): int
     {
         return (int) $this->row(

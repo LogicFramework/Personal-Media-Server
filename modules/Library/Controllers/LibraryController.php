@@ -50,7 +50,7 @@ class LibraryController extends WebController
 
         return $this->picker('Modules\Library\Views\libraries\new', '/libraries/new', $actor->isAdmin ? null : $actor->userId, [
             'title' => lang('Library.web.create'),
-            'kinds' => LibraryKind::cases(),
+            'kinds' => [LibraryKind::Mixed, LibraryKind::Movies, LibraryKind::Shows],
         ]);
     }
 

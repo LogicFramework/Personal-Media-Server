@@ -12,7 +12,7 @@ CREATE TABLE libraries (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     owner_user_id INTEGER,
     shared_all INTEGER NOT NULL DEFAULT 0 CHECK (shared_all IN (0, 1)),
-    CONSTRAINT libraries_kind_check CHECK ((kind IN ('movies', 'shows'))),
+    CONSTRAINT libraries_kind_check CHECK ((kind IN ('movies', 'shows', 'mixed'))),
     CONSTRAINT libraries_name_check CHECK (((length(name) >= 1) AND (length(name) <= 100))),
     CONSTRAINT libraries_scan_interval_minutes_check CHECK ((scan_interval_minutes >= 5)),
     CONSTRAINT libraries_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE RESTRICT

@@ -117,6 +117,30 @@ final class GuessItResultMapperTest extends CIUnitTestCase
         $this->assertSame([ParseIssue::MissingTitle], $parsed->issues);
     }
 
+    public function testAMixedLibraryTellsEpisodesFromMovies(): void
+    {
+        $mixed = static fn (string $path, array $result): ParsedName => (new GuessItResultMapper())->map($result, new ParseRequest($path, LibraryKind::Mixed));
+
+        $episode = $mixed('Turkish/Show/Show.S02E11.mkv', ['type' => 'episode', 'title' => 'Show', 'season' => 2, 'episode' => 11]);
+        $this->assertSame([ParsedKind::Episode, 'Show', 2, [11]], [$episode->kind, $episode->title, $episode->season, $episode->episodes]);
+
+        $movie = $mixed('Movies/The Godfather Part II (1974).mkv', ['type' => 'movie', 'title' => 'The Godfather Part II', 'year' => 1974]);
+        $this->assertSame([ParsedKind::Movie, 'The Godfather Part II', 1974], [$movie->kind, $movie->title, $movie->year]);
+
+        // GuessIt calls it an episode but found no number: a movie, not a broken episode.
+        $this->assertSame(ParsedKind::Movie, $mixed('Odd Name.mkv', ['type' => 'episode', 'title' => 'Odd Name'])->kind);
+
+        // A numbered file in a season folder is an episode even if GuessIt said movie.
+        $this->assertSame(ParsedKind::Episode, $mixed('Show/Season 2/Show - 11.mkv', ['type' => 'movie', 'title' => 'Show', 'episode' => 11])->kind);
+
+        // The show's name comes from the start of the file name, not from a tag later on.
+        $tagged = $mixed(
+            'Shows/LasFierbinti/Las.Fierbinti.S30E01.1080p.VOYO.WEB-DL.H.264-SPWEB/Las.Fierbinti.S30E01.1080p.VOYO.WEB-DL.H.264-SPWEB.mkv',
+            ['type' => 'episode', 'title' => 'VOYO', 'file_title' => 'Las Fierbinti', 'season' => 30, 'episode' => 1],
+        );
+        $this->assertSame('Las Fierbinti', $tagged->title);
+    }
+
     /**
      * @param array<string, mixed> $result
      */

@@ -161,6 +161,23 @@ final class LibraryManagementTest extends LibraryTestCase
         $this->assertFileExists($this->root . '/movies/film.mkv');
     }
 
+    public function testAMixedLibraryCanBeCreatedAndALibraryCanBeSwitchedToIt(): void
+    {
+        mkdir($this->root . '/all');
+        mkdir($this->root . '/films');
+        $library = $this->libraries->create('Everything', LibraryKind::Mixed);
+        $this->libraries->addFolder($library->id, 'main', 'all');
+        $this->assertSame(LibraryKind::Mixed, $this->libraries->get($library->id)->kind);
+
+        $movies = $this->libraries->create('Films', LibraryKind::Movies);
+        $this->libraries->addFolder($movies->id, 'main', 'films');
+        $result = $this->libraries->changeKind($movies->id, LibraryKind::Mixed);
+
+        $this->assertTrue($result->created);
+        $this->assertSame(LibraryKind::Mixed, $this->libraries->get($movies->id)->kind);
+        $this->assertCount(1, $this->libraries->folders($movies->id));
+    }
+
     private function assertRefused(string $code, callable $action): void
     {
         try {

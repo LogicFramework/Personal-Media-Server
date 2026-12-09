@@ -18,6 +18,9 @@ use RuntimeException;
  */
 final class PostgresImporter
 {
+    /** Migrations written after the PostgreSQL schema was frozen; they exist only on SQLite. */
+    private const LATER_MIGRATIONS = ['Modules\Library 2026-12-09-130000'];
+
     /** Tables whose rows are not copied (the migrations are compared instead). */
     public const SKIPPED = ['ci_sessions', 'playback_sessions', 'migrations'];
 
@@ -115,10 +118,15 @@ final class PostgresImporter
         $source = $list($postgres);
         $target = $list($sqlite);
 
-        if ($source !== $target) {
+        // The PostgreSQL schema was frozen at T10.9. Later migrations only change SQLite, and the
+        // column check below still catches anything that would be lost. Any other difference
+        // means PostgreSQL is out of date.
+        $later = self::LATER_MIGRATIONS;
+
+        if ($source !== array_values(array_diff($target, $later))) {
             throw new RuntimeException(
                 'The migrations differ. Only in PostgreSQL: ' . (implode(', ', array_diff($source, $target)) ?: 'none')
-                . '. Only in SQLite: ' . (implode(', ', array_diff($target, $source)) ?: 'none') . '.',
+                . '. Only in SQLite: ' . (implode(', ', array_diff($target, $source, $later)) ?: 'none') . '.',
             );
         }
     }

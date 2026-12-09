@@ -82,6 +82,20 @@ class LibraryService
     }
 
     /**
+     * Changes what a library holds and reads every file again, since the kind decides
+     * how a name is read.
+     *
+     * @throws LibraryException
+     */
+    public function changeKind(int $libraryId, LibraryKind $kind): PushResult
+    {
+        $this->get($libraryId);
+        $this->libraries->updateKind($libraryId, $kind);
+
+        return $this->requestScan($libraryId, ScanKind::Full);
+    }
+
+    /**
      * Adds a folder below an allow-listed media root. It is stored with all
      * symbolic links resolved, and may not overlap any other library folder.
      *
