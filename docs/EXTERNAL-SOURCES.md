@@ -170,6 +170,8 @@ One interface, `AiProvider`: send reduced input and a JSON schema, receive JSON 
 
 Watch state comes from the profile's existing progress and is never copied: the follow view shows next unwatched, new since last watched, and gaps. Marking watched elsewhere updates it automatically. Specials are excluded unless the profile includes them.
 
+A followed show that has no show in the library is listed in *TV Shows* with the others (the module answers the core's `browse.shows` event; the core does not know it). Its page lists the episodes; an episode that is not in the library links to its page on the source, opened in a new tab. The module does not fetch or embed the video of such a page: the player is loaded by the site's scripts, and external scripts are never run (rule 9). Playing it on the server is possible only for a file the page itself links to, through the authorized, approved download of section 10 **(validate)**.
+
 ## 10. Downloads and imports
 
 Off by default, globally and per source.

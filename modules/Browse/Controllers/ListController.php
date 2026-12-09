@@ -44,6 +44,13 @@ class ListController extends BrowseController
             $none = true;
         }
 
+        // Shows that other modules bring into this list (the first page of the plain list only).
+        $extra = new \ArrayObject();
+
+        if ($kind === TitleKind::Show && $filters->isPlain() && $filters->page === 1) {
+            \CodeIgniter\Events\Events::trigger('browse.shows', $extra, $profile->id);
+        }
+
         $view    = $filters->view ?? ($profile->viewMode === 'list' ? 'list' : 'grid');
         $listing = $list->page($actor, $profile->id, $kind, $filters);
         $cards   = service('titleCards');
@@ -69,6 +76,7 @@ class ListController extends BrowseController
             'cards'   => $cards->of($actor, $profile->id, $listing->titles, $view === 'list'),
             'recent'  => $recent,
             'none'    => $none,
+            'extra'   => $extra->getArrayCopy(),
         ]);
     }
 }

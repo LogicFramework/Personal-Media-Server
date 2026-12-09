@@ -12,6 +12,17 @@ Events::on('admin.navigation', static function (ArrayObject $items): void {
     }
 });
 
+// The shows a profile follows from a source are listed with the others.
+Events::on('browse.shows', static function (ArrayObject $items, int $profileId = 0): void {
+    if (! config(Sources::class)->enabled) {
+        return;
+    }
+
+    foreach (service('sourceTracking')->listed($profileId) as $show) {
+        $items[] = ['name' => $show['name'], 'url' => '/following/' . $show['id'], 'note' => lang('Sources.following.fromSource')];
+    }
+});
+
 Events::on('profile.menu', static function (ArrayObject $items): void {
     if (config(Sources::class)->enabled) {
         $items['following'] = ['href' => '/following', 'label' => lang('Sources.following.title')];

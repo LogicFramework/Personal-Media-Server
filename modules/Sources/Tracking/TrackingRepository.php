@@ -208,8 +208,13 @@ final class TrackingRepository extends Repository
         return $this->rows(
             'SELECT te.season_number, te.episode_number, te.air_date, te.published_at, te.title_id,
                     EXISTS (SELECT 1 FROM ' . $this->table('title_files') . ' tf JOIN ' . $this->table('media_files') . " mf ON mf.id = tf.media_file_id
-                            WHERE tf.title_id = te.title_id AND mf.status = 'present') AS in_library
-             FROM " . $this->table('tracked_episodes') . ' te WHERE te.series_id = ? ORDER BY te.season_number, te.episode_number',
+                            WHERE tf.title_id = te.title_id AND mf.status = 'present') AS in_library,
+                    (SELECT ei.canonical_url FROM " . $this->table('external_items') . " ei
+                      WHERE ei.kind = 'episode' AND pms_fold(ei.name) = ts.search_name
+                        AND ei.season_number = te.season_number AND ei.episode_number = te.episode_number
+                      ORDER BY ei.published_at DESC, ei.id DESC LIMIT 1) AS page_url
+             FROM " . $this->table('tracked_episodes') . ' te JOIN ' . $this->table('tracked_series') . ' ts ON ts.id = te.series_id
+             WHERE te.series_id = ? ORDER BY te.season_number, te.episode_number',
             [$seriesId],
         );
     }

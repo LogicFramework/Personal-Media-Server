@@ -159,6 +159,22 @@ final class TrackingTest extends ActivityTestCase
         $this->assertSame('pending', $states['Somebody Else'], 'nobody follows it');
     }
 
+    public function testAnEpisodeNotInTheLibraryKnowsItsPageOnTheSource(): void
+    {
+        $show = $this->show('Ember', ['1x1']);
+        $id   = $this->tracking->follow($this->anaProfile, $show['id']);
+        $this->published([$this->item('Ember', 1, 3, '2026-12-08 18:00:00')]);
+        $this->tracking->refreshAll();
+
+        $pages = [];
+        foreach ($this->viewOf($this->anaProfile, $id)->episodes as $line) {
+            $pages[$line->code()] = $line->pageUrl;
+        }
+
+        $this->assertNotNull($pages['S01E03']);
+        $this->assertNull($pages['S01E01']);
+    }
+
     public function testUpcomingEpisodesComeFromLibraryMetadata(): void
     {
         $show    = $this->show('Ember', ['1x1']);

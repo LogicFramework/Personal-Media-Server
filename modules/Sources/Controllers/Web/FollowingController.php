@@ -30,10 +30,10 @@ class FollowingController extends BrowseController
         try {
             service('sourceTracking')->follow($this->profile()->id, null, $name, $this->post('specials') === '1');
         } catch (InvalidArgumentException) {
-            return redirect()->to('/following')->with('error', lang('Sources.following.badName'));
+            return redirect()->to($this->back())->with('error', lang('Sources.following.badName'));
         }
 
-        return redirect()->to('/following')->with('message', lang('Sources.following.followed'));
+        return redirect()->to($this->back())->with('message', lang('Sources.following.followed'));
     }
 
     public function show(string $id): string
@@ -51,7 +51,7 @@ class FollowingController extends BrowseController
     {
         service('sourceTracking')->unfollow($this->profile()->id, $this->id($id));
 
-        return redirect()->to('/following')->with('message', lang('Sources.following.unfollowed'));
+        return redirect()->to($this->back())->with('message', lang('Sources.following.unfollowed'));
     }
 
     public function specials(string $id): RedirectResponse
@@ -59,6 +59,14 @@ class FollowingController extends BrowseController
         service('sourceTracking')->includeSpecials($this->profile()->id, $this->id($id), $this->post('specials') === '1');
 
         return redirect()->to('/following/' . $this->id($id))->with('message', lang('Sources.following.saved'));
+    }
+
+    /** Where to go after: a page of this server named by the form, else the list. */
+    private function back(): string
+    {
+        $to = $this->post('return');
+
+        return preg_match('#^/[A-Za-z0-9/_-]*$#', $to) === 1 ? $to : '/following';
     }
 
     private function post(string $name): string

@@ -29,6 +29,8 @@ final class EpisodeLine
         /** When the episode aired or was published: the source's date when it has one, else the library's. */
         public readonly ?DateTimeImmutable $date,
         public readonly ?int $titleId,
+        /** The episode's page on the source: where it is watched when it is not in the library. */
+        public readonly ?string $pageUrl = null,
     ) {
     }
 

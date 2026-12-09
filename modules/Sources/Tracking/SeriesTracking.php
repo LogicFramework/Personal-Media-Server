@@ -84,6 +84,26 @@ final class SeriesTracking
         return $views;
     }
 
+    /**
+     * The followed shows that have no show of the library (those are listed there already).
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function listed(int $profileId): array
+    {
+        $out = [];
+
+        foreach ($this->repository->follows($profileId) as $follow) {
+            $series = $this->repository->find((int) $follow['series_id']);
+
+            if ($series !== null && $series['title_id'] === null) {
+                $out[] = ['id' => (int) $follow['series_id'], 'name' => (string) $series['name']];
+            }
+        }
+
+        return $out;
+    }
+
     public function view(int $profileId, int $seriesId): ?FollowView
     {
         $follow = $this->repository->followOf($profileId, $seriesId);
@@ -138,6 +158,7 @@ final class SeriesTracking
                 $watch,
                 $published ?? $air,
                 $titleId,
+                $row['page_url'] === null ? null : (string) $row['page_url'],
             );
         }
 

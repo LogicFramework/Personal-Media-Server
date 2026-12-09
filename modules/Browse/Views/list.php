@@ -1,5 +1,5 @@
 <?php
-/** Movies or shows. Variables: $title, $nav, $symbol, $filters, $choices, $view, $listing, $cards, $recent, $none. */
+/** Movies or shows. Variables: $title, $nav, $symbol, $filters, $choices, $view, $listing, $cards, $recent, $none, $extra. */
 
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\BrowseSort;
@@ -104,16 +104,26 @@ $query = $filters->query() + ($filters->view === null ? [] : ['view' => $filters
         </nav>
     </div>
 
-    <?php if ($listing->total === 0): ?>
+    <?php if ($listing->total === 0 && $extra === []): ?>
         <?php if ($filters->isPlain()): ?>
             <?= view('components/empty', ['symbol' => $symbol, 'heading' => $title, 'text' => lang('Catalog.empty'), 'level' => 'h2'], ['saveData' => false]) ?>
         <?php else: ?>
             <p class="pms-panel text-center"><?= esc(lang('Browse.list.noResults')) ?></p>
         <?php endif ?>
     <?php elseif ($view === 'list'): ?>
+        <?php if ($extra !== []): ?>
+            <div class="pms-grid mb-3">
+                <?php foreach ($extra as $item): ?>
+                    <?= view('Modules\Browse\Views\extra-card', ['item' => $item], ['saveData' => false]) ?>
+                <?php endforeach ?>
+            </div>
+        <?php endif ?>
         <?= view('Modules\Browse\Views\rows', ['cards' => $cards], ['saveData' => false]) ?>
     <?php else: ?>
         <div class="pms-grid">
+            <?php foreach ($extra as $item): ?>
+                <?= view('Modules\Browse\Views\extra-card', ['item' => $item], ['saveData' => false]) ?>
+            <?php endforeach ?>
             <?php foreach ($cards as $card): ?>
                 <?= view('Modules\Browse\Views\card', ['card' => $card, 'quick' => false], ['saveData' => false]) ?>
             <?php endforeach ?>

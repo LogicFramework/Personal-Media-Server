@@ -234,6 +234,8 @@ return [
         'gapTitle'    => 'Lipsesc din bibliotecă',
         'episodes'    => 'Episoade',
         'noEpisodes'  => 'Niciun episod cunoscut încă.',
+        'fromSource'  => 'Dintr-o sursă',
+        'watchOnSite' => 'Vezi pe site',
         'unfollow'    => 'Nu mai urmări',
         'save'        => 'Salvează',
         'badName'     => 'Introdu numele unui serial.',
