@@ -75,6 +75,11 @@ final class SourceCatalog extends Repository
         // Adding it switches it on: nothing else is asked. Who added it and when is recorded.
         $this->execute('UPDATE ' . $this->table('external_sources') . ' SET enabled = ? WHERE id = ?', [true, $id]);
 
+        // An address with a path is the page of a show: that page is read, not the whole site.
+        if (trim((string) parse_url($baseUrl, PHP_URL_PATH), '/') !== '') {
+            $this->addShowPage($id, $baseUrl);
+        }
+
         if (count($providers) === 1) {
             $this->execute(
                 'UPDATE ' . $this->table('external_sources') . ' SET ai_allowed = ?, ai_provider_id = ? WHERE id = ?',

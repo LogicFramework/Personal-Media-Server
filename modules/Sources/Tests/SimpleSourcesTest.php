@@ -94,6 +94,14 @@ final class SimpleSourcesTest extends SourcesDatabaseTestCase
         $this->assertSame('Mine', $this->row($id)['name']);
     }
 
+    public function testAnAddressWithAPathIsTakenAsAShowPage(): void
+    {
+        $catalog = new SourceCatalog($this->db);
+        $id      = $catalog->createFromAddress('https://example.org/anne/', [], $this->admin());
+
+        $this->assertSame(['https://example.org/anne/'], json_decode($this->row($id)['method_config'], true)['rule_pages']['episode_list']);
+    }
+
     public function testAShowPageAddressCanBeCorrected(): void
     {
         $catalog = new SourceCatalog($this->db);
