@@ -146,7 +146,7 @@ Priority within this optional module; none of it is part of the MVP or 1.0. Desi
 | NFR-06 | Privacy. | No telemetry or analytics. Outbound traffic limited to TMDB and, only when casting is enabled, Google's Cast SDK; the optional external sources module, when enabled, adds the configured sources and AI provider. |
 | NFR-07 | No search engine indexing, no anonymous content. | Sign-in required for everything except the sign-in page and static assets. |
 | NFR-08 | Internationalization ready. | All UI strings in language files; layout works right-to-left. |
-| NFR-09 | Portability. | Same code and Nginx include under Docker Compose and aaPanel. |
+| NFR-09 | Portability. | Same code and Nginx include in the development stack and the all-in-one image. |
 | NFR-10 | Quality. | Automated tests for authorization, PIN, scanning safety, recognition mapping, playback decision and progress rules. |
 
 ## 5. Out of scope (for 1.0)

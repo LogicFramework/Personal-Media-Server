@@ -1,6 +1,6 @@
 # Deployment
 
-Docker Compose is for development. Production is a native aaPanel installation. The same code, migrations, environment variable names and Nginx include serve both. The development stack exists (TASKS T1.1), including the streamer, job worker and scheduler, and so do the [health check](#health-check) command and the [aaPanel templates](#aapanel-templates), which no real panel has run yet.
+Production runs in Docker: one all-in-one image started with `compose.prod.yaml` ([Docker (installation)](#docker-installation)). `compose.yaml` is the development stack. Both use the same code, migrations, environment variable names and Nginx includes. aaPanel and other native installations were dropped on 2026-12-09 (the owner moved production to Docker); the project no longer ships or tests templates for them.
 
 ## Layout
 
@@ -12,7 +12,6 @@ docker/nginx/                        # development server block and paths
 deploy/nginx/                        # shared includes
 deploy/backup/                       # backup and restore script, Compose services
 tools/                               # requirements.txt, guessit_batch.py
-deploy/aapanel/                      # Nginx, Supervisor and cron templates
 ```
 
 ## Configuration
@@ -78,7 +77,7 @@ To go back, point the site at the old release and start its processes: nothing i
 
 Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
 
-Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`). A panel's own `expires` rule for `.js` and `.css` adds a second `Cache-Control` header beside ours; `no-cache` should still win, but remove such rules if the panel allows it **(validate under aaPanel)**.
+Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`). A panel's own `expires` rule for `.js` and `.css` adds a second `Cache-Control` header beside ours; `no-cache` should still win, but remove such rules if the panel allows it.
 
 ## Docker (installation)
 
@@ -181,7 +180,7 @@ The `worker` and `scheduler` services run the queue. The image holds the tools j
 - One worker runs by default. More are safe (`docker compose up -d --scale worker=2 --wait`).
 - To serve another queue or drain it once, run a second worker by hand: `docker compose exec -u www-data php php spark jobs:work --queue <name> --stop-when-empty`.
 
-How the commands behave, in Docker and natively:
+How the commands behave in Docker:
 
 - `jobs:work` serves the queue `default`; `--queue a,b` selects others. `--stop-when-empty`, `--max-jobs` and `--sleep` are optional.
 - On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it (Compose allows 60 s); a killed job is recovered after 300 s.
@@ -191,7 +190,7 @@ How the commands behave, in Docker and natively:
 
 ### Libraries
 
-Accounts manage their libraries in the browser (account menu → *Libraries*). Put your media folder in `PMS_MEDIA_PATH` (Docker) or `pms.mediaRoots` (native); it appears in the folder picker as the root `main`. Administrators can use all of it and give other accounts parts of it under *Folder access*. After updating, run `php spark migrate --all`.
+Accounts manage their libraries in the browser (account menu → *Libraries*). Put your media folder in `PMS_MEDIA_PATH`; it appears in the folder picker as the root `main`. Administrators can use all of it and give other accounts parts of it under *Folder access*. After updating, run `php spark migrate --all`.
 
 Libraries can also be managed with spark (as `www-data`). Those created this way belong to the server and only administrators see them:
 
@@ -218,66 +217,7 @@ php spark metadata:review [--page N] # titles whose match waits for a decision
 
 TMDB allows keeping its data for six months at most. The scheduled job refreshes it after `metadata.refreshAfterDays` (150) and deletes what it could not refresh after `metadata.expireAfterDays` (175, capped at 180); both need the worker and cron to run. Database backups contain TMDB data too: do not keep them, or restore them without starting the worker, longer than that **(validate)**.
 
-The cache can be emptied: missing pictures are downloaded again within 15 minutes. The web server user needs read access to the files the worker writes there **(validate under aaPanel)**.
-
-## aaPanel (production)
-
-1. Install Nginx and PHP 8.3 or 8.4 from aaPanel. No database server is needed.
-2. PHP extensions: intl, mbstring, iconv, sqlite3, curl, fileinfo, gd, opcache; pcntl and posix for CLI. (`pgsql` only while you import an old PostgreSQL database.)
-3. Install FFmpeg (≥ 6.1 proposed) and Python ≥ 3.10; create a virtualenv and install `tools/requirements.txt`.
-4. Choose where the database file lives: a folder on a local disk that the web and worker account can write (for example `/www/wwwroot/pms/writable/` or `/www/pms-data/`), and set `database.default.database` to the file. The migrations create it.
-5. Create the site with document root `public/`; adapt it with the [Nginx templates](#aapanel-templates); set up TLS (DNS-01).
-6. Deploy code, `composer install --no-dev`, create `.env`, [allow the directories in `open_basedir`](#open_basedir), run `php spark migrate --all`, create the administrator (`php spark pms:user:create <name> --admin`). PHP needs Argon2 support.
-7. Permissions: web user writes only `writable/` and the cache; **read-only** on media.
-8. Run the two long-running commands, `stream:supervise` and `jobs:work`, under aaPanel's Supervisor (or systemd units) and add the per-minute cron entry for `jobs:schedule` ([Worker, streamer and scheduler](#worker-streamer-and-scheduler)).
-9. Run `php spark pms:doctor` as the web user ([Health check](#health-check)).
-
-### aaPanel templates
-
-Files in `deploy/aapanel/`. **None has been used on a real panel (validate)**: how aaPanel lays out and rewrites its configuration, its paths, the socket and the user name `www` are assumptions. The Nginx files passed `nginx -t` (2026-12-05, `nginx:stable-alpine`) inside a hand-written imitation of a panel site, which proves their syntax and that they combine with such a block, not that a panel generates one.
-
-| Template | Goes to |
-|---|---|
-| `nginx/pms-http.conf` | a file the panel includes in `http {}`: shared log format and the `pms_php` upstream |
-| `nginx/pms-site.conf` | lines for the site's `server {}` block; its comments list the generated lines to remove |
-| `nginx/pms-paths.conf` | `/etc/nginx/pms-env/pms-paths.conf`: your media roots and cache |
-| `supervisor/pms-worker.ini`, `supervisor/pms-streamer.ini` | Supervisor programs |
-| `cron/pms-crontab` | scheduler and nightly backup lines |
-
-Link `/etc/nginx/pms` to the application's `deploy/nginx/` ([Nginx](#nginx-shared)). Copy the other files and change the copies: files inside the application are replaced by an update. Run `nginx -t` before reloading.
-
-### Worker, streamer and scheduler
-
-The native equivalent of the `worker`, `streamer` and `scheduler` services, in the templates above. The examples use PHP 8.4; with PHP 8.3 the aaPanel path is `/www/server/php/83/bin/php` **(validate)**.
-
-- The scheduler's cron entry must run as the same user as the worker, so that log files stay writable.
-- The PATH of the worker and streamer must find `ffmpeg`, `ffprobe` and `setpriv`, or set `pms.ffmpegPath`, `pms.ffprobePath` and `pms.setprivPath`; set `pms.pythonPath` to the virtualenv's Python.
-- Run exactly one streamer. Restart both programs after every update.
-
-### open_basedir
-
-aaPanel is expected to restrict PHP-FPM to the site's own directories, probably through a `.user.ini` that its "anti cross-site attack" site option writes **(validate)**. PMS needs the web PHP to reach the application, the cache and every media root:
-
-```ini
-open_basedir=/www/wwwroot/pms/:/path/to/cache/:/path/to/media/:/tmp/
-```
-
-- PHP reads `public/.user.ini` for the site and caches it for five minutes (`user_ini.cache_ttl`); restart PHP-FPM to apply a change at once. The panel may protect the file against editing, and may set the restriction in its Nginx FastCGI settings or the PHP-FPM pool instead **(validate)**.
-- A path outside the restriction is reported on the library pages ("PHP is not allowed to open this media root").
-- `pms:doctor` checks the restriction of the command line PHP and of `public/.user.ini` (failure), and of a `.user.ini` in the application directory (warning, since PHP does not read it when the document root is `public/`). It cannot see PHP-FPM pool or Nginx settings.
-- Symbolic links count where they lead: list the real directory.
-
-### aaPanel points to verify on the real server
-
-- `disable_functions` in the **CLI** configuration must allow `proc_open`, pcntl functions and `posix_kill`; FPM may keep them disabled.
-- The stream supervisor expects util-linux `setpriv` with `--pdeathsig` ([STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode)); a log warning at the first stream means it is not usable.
-- `zend.exception_ignore_args = On` in the PHP configuration.
-- [`open_basedir`](#open_basedir) allows the application, cache and media roots.
-- The web user, worker user and media permissions line up.
-- Panel updates or site regeneration do not overwrite the Nginx include.
-- The panel adds no HSTS or other security header of its own to the site (each must appear once), and its static-file blocks do not use `add_header`, which would drop ours **(validate)**.
-- The `sqlite3` PHP extension and a database folder on a local disk.
-- Do not expose the aaPanel interface to untrusted networks.
+The cache can be emptied: missing pictures are downloaded again within 15 minutes. The web server user needs read access to the files the worker writes there.
 
 ## Optional external sources module (skeleton and fetcher only)
 
@@ -296,11 +236,11 @@ Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anyth
 docker compose exec -u www-data php php spark pms:doctor
 ```
 
-**Run it as the account of PHP-FPM and the workers** (`www-data` in Docker; natively the web user): permissions are reported for the account that runs it, and as root they mean little. It sees the command line PHP and the site's `.user.ini` files, not the PHP-FPM or Nginx configuration, and runs with the environment of that shell, which can differ from the environment of the workers (`PATH` for example).
+**Run it as the account of PHP-FPM and the workers** (`www-data`): permissions are reported for the account that runs it, and as root they mean little. It sees the command line PHP and the site's `.user.ini` files, not the PHP-FPM or Nginx configuration, and runs with the environment of that shell, which can differ from the environment of the workers (`PATH` for example).
 
 | Area | Fails | Warns |
 |---|---|---|
-| PHP | older than 8.3; a missing extension (list under [aaPanel](#aapanel-production)); `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
+| PHP | older than 8.3; a missing extension; `proc_open`, pcntl or `posix_kill` unavailable; no Argon2id | `zend.exception_ignore_args` off (as in the development image) |
 | Database | no connection; tables missing; on PostgreSQL `pg_trgm` or `unaccent` not offered by the server | SQLite: journal mode other than WAL, less than 1 GiB (or less than twice the file) free next to the file; PostgreSQL: older than 18, an extension not created yet |
 | Binaries | FFmpeg, FFprobe or Python cannot run; Python older than 3.10 | FFmpeg or FFprobe older than 6.1 or of unknown version; `setpriv` unusable or switched off |
 | GuessIt | cannot be imported by `pms.pythonPath`; batch script missing | |
@@ -319,7 +259,7 @@ Back up → fetch release → `composer install --no-dev` → `php spark migrate
 
 ## Backups
 
-`deploy/backup/pms-backup.sh` does backup, verification and restore, in Docker and natively. PMS never backs up or touches media.
+`deploy/backup/pms-backup.sh` does backup, verification and restore (the Docker services below run it). PMS never backs up or touches media.
 
 | Saved | Contents |
 |---|---|
@@ -360,28 +300,6 @@ docker compose exec -u www-data php php spark migrate --all
 - On Windows the owner-only file modes do not restrict other Windows users; restrict the folder itself.
 - The services protect the media root `main`. A media root added only in `compose.override.yaml` must also be added to `pms_mediaRoots` and mounted in `compose.backup.yaml`.
 
-### Native (aaPanel)
-
-Not yet run on a server **(validate)**. Needs `sh`, GNU coreutils and tar, and the PHP of the application (`PMS_PHP_BIN`). The database settings and media roots are read from `.env`.
-
-Create the folder once, then add a nightly cron or aaPanel scheduled task for `root` (also in `deploy/aapanel/cron/pms-crontab`):
-
-```
-install -d -m 700 /www/backup/pms
-PMS_BACKUP_PATH=/www/backup/pms PMS_BACKUP_EXTRA_FILES=/path/to/pms-paths.conf sh /www/wwwroot/pms/deploy/backup/pms-backup.sh backup
-```
-
-List in `PMS_BACKUP_EXTRA_FILES` (colon separated) the hand-written files outside the application: the Nginx site configuration and media paths file, supervisor or systemd units. Make sure a failed run is noticed; the script exits non-zero.
-
-Restore: stop the site (PHP-FPM), worker, scheduler and streamer, then
-
-```
-sh /www/wwwroot/pms/deploy/backup/pms-backup.sh restore /www/backup/pms/pms-<time> --yes --replace
-php spark migrate --all
-```
-
-For a new server: install as in [aaPanel](#aapanel-production) up to the empty data folder, deploy the code, take `.env` and the other files out of `config.tar.gz` and put them in place by hand (the script never overwrites configuration), restore, migrate, start. Run the restore as `root` or the web user, and check that the web user owns `writable/uploads`.
-
 ### What restore does
 
 1. Checks the files and checksums. Checksums detect damage, not deliberate changes: restore only backups you trust.
@@ -397,7 +315,6 @@ To roll back a failed update, check out the code the backup was made with (see t
 |---|---|---|
 | 2026-12-05 | Docker Desktop 29.10.1 on Windows, PostgreSQL 18.7 (before T10.9) | Backup, `down -v`, restore into new volumes: all table contents equal except the omitted sessions; uploaded test file identical and writable by the web user; sign-in and PIN profile selection work. `--replace` over changed data: equal again. Unprivileged database owner: backup and restore work. Forced error after the drops: rolled back, data and uploads unchanged. Refused: running stack, missing `--replace` or `--yes`, damaged copy, folder under the media or repository folder (also with different letter case). Native-style run reading a quoted `.env`: backup works |
 | 2026-12-06 | Docker Desktop on Windows, PostgreSQL 18 (before T10.9; the script no longer handles PostgreSQL) | With the search extensions, `public.pms_fold` and its indexes, on the 20,000-file benchmark data: restore with `--replace`, into an empty database, and into an empty database of an unprivileged owner; search works afterwards |
-| — | aaPanel server | Open |
 
 The uploaded file was placed by hand: avatar upload does not exist yet. The data set was tiny, so timing says nothing about a real library.
 

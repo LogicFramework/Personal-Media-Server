@@ -95,6 +95,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-09: Docker is the only installation target (ADR-19). Removed `deploy/aapanel/` (Nginx, Supervisor and cron templates), `AapanelTemplatesTest` and the aaPanel and native-install sections of `docs/DEPLOYMENT.md`; the backup documentation covers the Docker services only. Rule 8 of the contributing guide now says Docker only.
 - 2026-12-05: Owner's design decision: the interface is streaming-style, with a featured title and short rows, instead of excluding them (UI-UX); Q-10 changed to English and Romanian; added BRW-07.
 - 2026-12-05: AI assistant instruction files are no longer tracked in the repository; the project rules and conventions are in the contributing guide.
 - 2026-12-04: Architecture, roadmap and the proposed defaults for Q-01 to Q-14 approved as the basis for the Phase 1 proof of concept.

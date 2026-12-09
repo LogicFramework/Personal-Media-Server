@@ -124,14 +124,15 @@ final class TlsConfigTest extends CIUnitTestCase
     {
         $process = proc_open(
             ['bash', ROOTPATH . 'docker/aio/tls-config.sh'],
-            [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             null,
             $environment + ['PATH' => '/usr/local/bin:/usr/bin:/bin', 'PMS_RUN_DIR' => $this->dir],
         );
         $this->assertIsResource($process);
-        $output = (string) stream_get_contents($pipes[1]);
+        $output = (string) stream_get_contents($pipes[1]) . (string) stream_get_contents($pipes[2]);
         fclose($pipes[1]);
+        fclose($pipes[2]);
 
         return [proc_close($process), $output];
     }

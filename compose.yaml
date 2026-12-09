@@ -1,4 +1,4 @@
-# Development stack. Production runs natively under aaPanel (docs/DEPLOYMENT.md).
+# Development stack. Production runs the all-in-one image of compose.prod.yaml (docs/DEPLOYMENT.md).
 name: pms
 
 services:

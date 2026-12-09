@@ -19,7 +19,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Commit, Docker or aaPanel, browser or cast device, media container and codecs.
+      description: Commit, Docker image or development stack, browser or cast device, media container and codecs.
     validations:
       required: true
   - type: textarea
