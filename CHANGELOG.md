@@ -86,6 +86,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Fixed
 
+- 2026-12-09: Every page answered 500 on a server running on SQLite: CodeIgniter's database session handler supports only MySQL and PostgreSQL, and the tests use an array handler, so nothing noticed. Sessions now use `App\Session\SqliteHandler` (base64 data, a lock file per session group, old rows removed with `seconds_ago()`); `SessionHandlerTest` runs the real store. Found by starting the built image and signing in, which the T10 work had not done.
 - 2026-12-05: A media root that `open_basedir` forbids made the folder picker answer with a generic error 500, reproduced in tests and locally. The library pages now say whether a root is forbidden to PHP, missing or unreadable, an unreadable folder is no longer shown as empty, and a server without media roots says so. Playback requests no longer fail with a 500 for such a root either.
 - 2026-12-05: Interface after a 360 px, keyboard and light theme check (T2.8): visible focus on buttons and fields, stronger form control borders and checkbox marks, larger links on the profile pages, focus kept clear of the bottom bar, and a title on the refusal page.
 - 2026-12-05: Retrying a job whose de-duplication key was taken at the same moment threw a database error instead of refusing the retry.

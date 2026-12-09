@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Session;
+
+use CodeIgniter\Session\Handlers\DatabaseHandler;
+
+/**
+ * Sessions in the `ci_sessions` table of the SQLite file (ADR-18). CodeIgniter's own database handler
+ * knows only MySQL and PostgreSQL. Differences:
+ *
+ * - the session data is stored as base64, so that bytes PHP puts in it (NUL, for example) survive a text column;
+ * - old rows are removed with the `seconds_ago()` function of the SQLite driver;
+ * - there is no database lock to hold, so a lock file serializes the requests of one session on this
+ *   machine, as PHP's file handler does (SQLite never has a second machine).
+ */
+final class SqliteHandler extends DatabaseHandler
+{
+    /** Sessions share this many lock files, chosen by the session id. */
+    private const LOCK_FILES = 64;
+
+    /** @var resource|null */
+    private $lockHandle;
+
+    /**
+     * @param mixed $data
+     */
+    protected function decodeData($data): string
+    {
+        $decoded = base64_decode((string) $data, true);
+
+        return $decoded === false ? '' : $decoded;
+    }
+
+    protected function prepareData(string $data): string
+    {
+        return base64_encode($data);
+    }
+
+    public function gc($max_lifetime): false|int
+    {
+        $seconds = max(0, (int) $max_lifetime);
+
+        return $this->db->table($this->table)->where('timestamp <', "seconds_ago({$seconds})", false)->delete() ? 1 : $this->fail();
+    }
+
+    protected function lockSession(string $sessionID): bool
+    {
+        $file   = sprintf('%slock-%02d', WRITEPATH . 'session/', hexdec(substr(hash('sha256', $sessionID), 0, 4)) % self::LOCK_FILES);
+        $handle = @fopen($file, 'cb');
+
+        if ($handle === false || ! flock($handle, LOCK_EX)) {
+            return $this->fail();
+        }
+
+        $this->lockHandle = $handle;
+        $this->lock       = $file;
+
+        return true;
+    }
+
+    protected function releaseLock(): bool
+    {
+        if ($this->lockHandle !== null) {
+            flock($this->lockHandle, LOCK_UN);
+            fclose($this->lockHandle);
+            $this->lockHandle = null;
+        }
+
+        $this->lock = false;
+
+        return true;
+    }
+}
