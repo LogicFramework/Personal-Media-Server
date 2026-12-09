@@ -39,30 +39,36 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
 <div class="row g-3 align-items-start">
 <div class="col-lg-7">
     <section class="pms-panel mb-3">
-        <h2 class="h5"><?= esc(lang('Sources.web.shows')) ?></h2>
-        <p class="small text-body-secondary"><?= esc(lang('Sources.web.showsHelp')) ?></p>
-        <form method="post" action="<?= $base ?>/shows" class="mb-3">
-            <?= csrf_field() ?>
-            <label class="form-label" for="show_url"><?= esc(lang('Sources.web.showUrl')) ?></label>
-            <div class="input-group">
-                <input class="form-control" id="show_url" name="url" type="url" maxlength="500" required dir="ltr" placeholder="<?= esc($source['base_url'], 'attr') ?>…">
-                <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.showAdd')) ?></button>
-            </div>
-        </form>
+        <h2 class="h5"><?= esc(lang('Sources.web.showPage')) ?></h2>
+        <?php if ($showPages === []): ?>
+            <p class="small text-body-secondary"><?= esc(lang('Sources.web.showsHelp')) ?></p>
+        <?php endif ?>
         <?php foreach ($showPages as $pageUrl): ?>
             <form method="post" action="<?= $base ?>/shows/update" class="mb-2">
                 <?= csrf_field() ?>
                 <input type="hidden" name="old" value="<?= esc($pageUrl, 'attr') ?>">
-                <?php if (isset($showTitles[$pageUrl])): ?>
-                    <div class="fw-semibold" dir="auto"><?= esc($showTitles[$pageUrl]) ?></div>
-                <?php endif ?>
-                <div class="input-group input-group-sm">
-                    <input class="form-control" name="url" type="url" maxlength="500" required dir="ltr" value="<?= esc($pageUrl, 'attr') ?>" aria-label="<?= esc(lang('Sources.web.showUrl'), 'attr') ?>">
+                <label class="form-label small text-body-secondary" for="page_<?= md5($pageUrl) ?>"><?= esc(lang('Sources.web.showUrl')) ?></label>
+                <div class="input-group">
+                    <input class="form-control" id="page_<?= md5($pageUrl) ?>" name="url" type="url" maxlength="500" required dir="ltr" value="<?= esc($pageUrl, 'attr') ?>">
                     <button class="btn btn-outline-primary" type="submit"><?= esc(lang('Sources.web.showSave')) ?></button>
-                    <button class="btn btn-outline-secondary" type="submit" formaction="<?= $base ?>/shows/remove" formnovalidate><?= esc(lang('Sources.web.showRemove')) ?></button>
+                    <?php if (count($showPages) > 1): ?>
+                        <button class="btn btn-outline-secondary" type="submit" formaction="<?= $base ?>/shows/remove" formnovalidate><?= esc(lang('Sources.web.showRemove')) ?></button>
+                    <?php endif ?>
                 </div>
             </form>
         <?php endforeach ?>
+        <details class="mb-3" <?= $showPages === [] ? 'open' : '' ?>>
+            <?php if ($showPages !== []): ?>
+                <summary class="small"><?= esc(lang('Sources.web.showAddAnother')) ?></summary>
+            <?php endif ?>
+            <form method="post" action="<?= $base ?>/shows" class="mt-2">
+                <?= csrf_field() ?>
+                <div class="input-group">
+                    <input class="form-control" name="url" type="url" maxlength="500" required dir="ltr" placeholder="<?= esc($source['base_url'], 'attr') ?>" aria-label="<?= esc(lang('Sources.web.showUrl'), 'attr') ?>">
+                    <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.showAdd')) ?></button>
+                </div>
+            </form>
+        </details>
         <?php if ($shows !== []): ?>
             <h3 class="h6 mt-3"><?= esc(lang('Sources.web.showsFound')) ?></h3>
             <ul class="list-group list-group-flush">
