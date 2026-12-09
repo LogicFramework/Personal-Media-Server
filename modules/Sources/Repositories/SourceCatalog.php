@@ -72,8 +72,13 @@ final class SourceCatalog extends Repository
         $host    = $this->host($baseUrl);
         $id      = $this->create(mb_substr((string) preg_replace('/^www\d*\./', '', $host), 0, 80), $baseUrl, [], self::DEFAULT_INTERVAL, $adminId);
 
-        // Confirming the terms is what switches it on: nothing else is asked.
+        // Adding it switches it on: nothing else is asked. Who added it and when is recorded.
         $this->execute('UPDATE ' . $this->table('external_sources') . ' SET enabled = ? WHERE id = ?', [true, $id]);
+
+        // An address with a path is the page of a show: that page is read, not the whole site.
+        if (trim((string) parse_url($baseUrl, PHP_URL_PATH), '/') !== '') {
+            $this->addShowPage($id, $baseUrl);
+        }
 
         if (count($providers) === 1) {
             $this->execute(
@@ -103,6 +108,15 @@ final class SourceCatalog extends Repository
     }
 
     /**
+     * Deletes a source; its items, rule sets, samples, scan runs and download tasks go with it.
+     * Files already imported stay where they are: nothing here touches a media folder.
+     */
+    public function delete(int $id): void
+    {
+        $this->execute('DELETE FROM ' . $this->table('external_sources') . ' WHERE id = ?', [$id]);
+    }
+
+    /**
      * Adds the page of a show (with a link to each of its episodes) to what the source reads.
      *
      * @throws InvalidArgumentException when the address is not on a host the source may use
@@ -110,6 +124,24 @@ final class SourceCatalog extends Repository
     public function addShowPage(int $id, string $url): void
     {
         $this->changePages($id, $url, true);
+    }
+
+    /** Corrects the address of a show page. */
+    public function replaceShowPage(int $id, string $old, string $new): void
+    {
+        $this->changePages($id, $new, true);
+
+        if (trim($old) !== trim($new)) {
+            $this->changePages($id, $old, false);
+        }
+    }
+
+    public function setAi(int $id, ?int $providerId): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('external_sources') . ' SET ai_allowed = ?, ai_provider_id = ? WHERE id = ?',
+            [$providerId !== null, $providerId, $id],
+        );
     }
 
     public function removeShowPage(int $id, string $url): void

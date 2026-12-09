@@ -26,10 +26,10 @@ final class Fetcher
     private const REDIRECTS = [301, 302, 303, 307, 308];
 
     /** Interstitial pages of bot protection, recognised in any answer. */
-    private const CHALLENGES = ['cf-chl-', 'challenge-platform', 'cf-turnstile', 'Attention Required! | Cloudflare', '<title>Just a moment...</title>'];
+    private const CHALLENGES = ['cf-chl-', 'challenge-platform', 'Attention Required! | Cloudflare', '<title>Just a moment...</title>'];
 
     /** Also a challenge when the answer is a refusal; a CAPTCHA widget on a normal page is not. */
-    private const CAPTCHAS = ['g-recaptcha', 'h-captcha'];
+    private const CAPTCHAS = ['g-recaptcha', 'h-captcha', 'cf-turnstile'];
 
     private const ROBOTS_FRESH = 86_400;
 

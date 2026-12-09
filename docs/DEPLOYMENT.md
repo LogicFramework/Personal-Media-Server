@@ -182,6 +182,7 @@ The `worker` and `scheduler` services run the queue. The image holds the tools j
 
 How the commands behave in Docker:
 
+- External sources (`sources_enabled`) are read by a second worker on the queue `sources` (`worker-sources` in `compose.yaml`, `worker-sources` in the image), so a slow site never delays library scans. Without it a source is never scanned.
 - `jobs:work` serves the queue `default`; `--queue a,b` selects others. `--stop-when-empty`, `--max-jobs` and `--sleep` are optional.
 - On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it (Compose allows 60 s); a killed job is recovered after 300 s.
 - A worker exits with an error when the database goes away. The process manager must restart it.

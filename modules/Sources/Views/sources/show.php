@@ -31,7 +31,6 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
         <p><?= esc(lang('Sources.web.attention.help')) ?></p>
         <form method="post" action="<?= $base ?>/resume">
             <?= csrf_field() ?>
-            <?= $password('resume') ?>
             <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.resume')) ?></button>
         </form>
     </section>
@@ -49,14 +48,19 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
                 <input class="form-control" id="show_url" name="url" type="url" maxlength="500" required dir="ltr" placeholder="<?= esc($source['base_url'], 'attr') ?>…">
                 <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.showAdd')) ?></button>
             </div>
-            <?= $password('show') ?>
         </form>
         <?php foreach ($showPages as $pageUrl): ?>
-            <form method="post" action="<?= $base ?>/shows/remove" class="d-flex flex-wrap align-items-center justify-content-between gap-2 small mb-1">
+            <form method="post" action="<?= $base ?>/shows/update" class="mb-2">
                 <?= csrf_field() ?>
-                <input type="hidden" name="url" value="<?= esc($pageUrl, 'attr') ?>">
-                <span class="text-break" dir="ltr"><?= esc($pageUrl) ?></span>
-                <button class="btn btn-sm btn-outline-secondary" type="submit"><?= esc(lang('Sources.web.showRemove')) ?></button>
+                <input type="hidden" name="old" value="<?= esc($pageUrl, 'attr') ?>">
+                <?php if (isset($showTitles[$pageUrl])): ?>
+                    <div class="fw-semibold" dir="auto"><?= esc($showTitles[$pageUrl]) ?></div>
+                <?php endif ?>
+                <div class="input-group input-group-sm">
+                    <input class="form-control" name="url" type="url" maxlength="500" required dir="ltr" value="<?= esc($pageUrl, 'attr') ?>" aria-label="<?= esc(lang('Sources.web.showUrl'), 'attr') ?>">
+                    <button class="btn btn-outline-primary" type="submit"><?= esc(lang('Sources.web.showSave')) ?></button>
+                    <button class="btn btn-outline-secondary" type="submit" formaction="<?= $base ?>/shows/remove" formnovalidate><?= esc(lang('Sources.web.showRemove')) ?></button>
+                </div>
             </form>
         <?php endforeach ?>
         <?php if ($shows !== []): ?>
@@ -81,61 +85,21 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
         <?php endif ?>
     </section>
 
-    <details class="pms-panel mb-3">
-        <summary class="h5 mb-0"><?= esc(lang('Sources.web.settings')) ?></summary>
-        <form method="post" action="<?= $base ?>" class="mt-3">
-            <?= csrf_field() ?>
-            <div class="mb-3">
-                <label class="form-label" for="name"><?= esc(lang('Sources.web.name')) ?></label>
-                <input class="form-control" id="name" name="name" maxlength="80" required value="<?= esc($source['name'], 'attr') ?>">
-            </div>
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" <?= $flag($source['enabled']) ? 'checked' : '' ?>>
-                <label class="form-check-label" for="enabled"><?= esc(lang('Sources.web.enabled')) ?></label>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="interval"><?= esc(lang('Sources.web.interval')) ?></label>
-                <input class="form-control" id="interval" name="interval" type="number" inputmode="numeric" min="60" max="10080" required value="<?= (int) $source['scan_interval_minutes'] ?>">
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="hosts"><?= esc(lang('Sources.web.hosts')) ?></label>
-                <textarea class="form-control" id="hosts" name="hosts" rows="2" dir="ltr"><?= esc($hosts) ?></textarea>
-                <div class="form-text"><?= esc(lang('Sources.web.hostsHelp')) ?></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="feeds"><?= esc(lang('Sources.web.feeds')) ?></label>
-                <textarea class="form-control" id="feeds" name="feeds" rows="2" dir="ltr"><?= esc($feeds) ?></textarea>
-                <div class="form-text"><?= esc(lang('Sources.web.feedsHelp')) ?></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="pages"><?= esc(lang('Sources.web.pages')) ?></label>
-                <textarea class="form-control" id="pages" name="pages" rows="3" dir="ltr"><?= esc($pages) ?></textarea>
-                <div class="form-text"><?= esc(lang('Sources.web.pagesHelp')) ?></div>
-            </div>
-            <h3 class="h6"><?= esc(lang('Sources.web.aiTitle')) ?></h3>
-            <p class="small text-body-secondary"><?= esc(lang('Sources.web.aiHelp')) ?></p>
-            <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" id="ai_allowed" name="ai_allowed" value="1" <?= $flag($source['ai_allowed']) ? 'checked' : '' ?>>
-                <label class="form-check-label" for="ai_allowed"><?= esc(lang('Sources.web.aiAllowed')) ?></label>
-            </div>
-            <div class="mb-2">
-                <label class="form-label" for="ai_provider_id"><?= esc(lang('Sources.web.aiProvider')) ?></label>
-                <select class="form-select" id="ai_provider_id" name="ai_provider_id">
+    <?php if (count($providers) > 1): ?>
+        <section class="pms-panel mb-3">
+            <h2 class="h5"><?= esc(lang('Sources.web.aiTitle')) ?></h2>
+            <form method="post" action="<?= $base ?>/ai" class="d-flex flex-wrap gap-2 align-items-center">
+                <?= csrf_field() ?>
+                <select class="form-select w-auto" name="ai_provider_id" aria-label="<?= esc(lang('Sources.web.aiProvider'), 'attr') ?>">
                     <option value=""><?= esc(lang('Sources.web.noProvider')) ?></option>
                     <?php foreach ($providers as $provider): ?>
                         <option value="<?= (int) $provider['id'] ?>" <?= (int) $source['ai_provider_id'] === (int) $provider['id'] ? 'selected' : '' ?>><?= esc($provider['label'] . ' · ' . $provider['model']) ?></option>
                     <?php endforeach ?>
                 </select>
-            </div>
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" id="auto_activate" name="auto_activate" value="1" <?= $flag($source['auto_activate']) ? 'checked' : '' ?>>
-                <label class="form-check-label" for="auto_activate"><?= esc(lang('Sources.web.autoActivate')) ?></label>
-                <div class="form-text"><?= esc(lang('Sources.web.autoActivateHelp')) ?></div>
-            </div>
-            <?= $password('settings') ?>
-            <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.web.save')) ?></button>
-        </form>
-    </details>
+                <button class="btn btn-primary btn-sm" type="submit"><?= esc(lang('Sources.web.save')) ?></button>
+            </form>
+        </section>
+    <?php endif ?>
 
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Sources.web.rules')) ?></h2>
@@ -173,7 +137,6 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
                         <?php endif ?>
                         <?php if (in_array($set['status'], ['candidate', 'retired'], true)): ?>
                             <form method="post" action="<?= $base ?>/rules/<?= (int) $set['id'] ?>/activate" class="d-inline"><?= csrf_field() ?>
-                                <?= $password('activate-' . (int) $set['id']) ?>
                                 <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Sources.web.activate')) ?></button>
                             </form>
                             <?php if ($set['status'] === 'candidate'): ?>
@@ -207,56 +170,6 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
 </div>
 
 <div class="col-lg-5">
-    <section class="pms-panel mb-3">
-        <h2 class="h5"><?= esc(lang('Sources.web.downloads')) ?></h2>
-        <p class="small text-body-secondary"><?= esc(lang('Sources.web.downloadsHelp')) ?></p>
-        <?php if (! $downloads): ?>
-            <p class="small text-warning-emphasis"><?= esc(lang('Sources.web.downloadsSwitchedOff')) ?></p>
-        <?php endif ?>
-        <?php if ($terms !== null && $terms['authorized']): ?>
-            <p><?= esc(lang('Sources.web.authorizedFor', [lang('Sources.basis.' . $terms['basis'])])) ?><br>
-                <span class="small text-break" dir="ltr"><?= esc(implode(', ', $terms['hosts'])) ?></span></p>
-            <form method="post" action="<?= $base ?>/downloads/revoke"><?= csrf_field() ?>
-                <?= $password('revoke') ?>
-                <button class="btn btn-outline-danger btn-sm" type="submit"><?= esc(lang('Sources.web.revokeDownload')) ?></button>
-            </form>
-        <?php else: ?>
-            <form method="post" action="<?= $base ?>/downloads/authorize"><?= csrf_field() ?>
-                <div class="mb-2">
-                    <label class="form-label" for="basis"><?= esc(lang('Sources.web.basis')) ?></label>
-                    <select class="form-select" id="basis" name="basis" required>
-                        <?php foreach ($bases as $basis): ?>
-                            <option value="<?= $basis ?>"><?= esc(lang('Sources.basis.' . $basis)) ?></option>
-                        <?php endforeach ?>
-                    </select>
-                </div>
-                <div class="mb-2">
-                    <label class="form-label" for="download_hosts"><?= esc(lang('Sources.web.downloadHosts')) ?></label>
-                    <textarea class="form-control" id="download_hosts" name="download_hosts" rows="2" dir="ltr" required></textarea>
-                </div>
-                <?= $password('authorize') ?>
-                <button class="btn btn-primary btn-sm" type="submit"><?= esc(lang('Sources.web.authorize')) ?></button>
-            </form>
-        <?php endif ?>
-        <?php if ($tasks !== []): ?>
-            <h3 class="h6 mt-3"><?= esc(lang('Sources.web.tasks')) ?></h3>
-            <ul class="list-unstyled small mb-0">
-                <?php foreach ($tasks as $task): ?>
-                    <li class="mb-1">
-                        <span dir="auto"><?= esc($task['name'] . ($task['season_number'] === null ? '' : sprintf(' S%02dE%02d', (int) $task['season_number'], (int) $task['episode_number']))) ?></span>
-                        · <?= esc(lang('Sources.taskStatus.' . $task['status'])) ?><?= $task['error'] === null ? '' : ' (' . esc((string) $task['error']) . ')' ?>
-                        <?php if ($task['status'] === 'awaiting_approval'): ?>
-                            <form method="post" action="<?= $base ?>/tasks/<?= (int) $task['id'] ?>/approve" class="d-inline"><?= csrf_field() ?>
-                                <?= $password('task-' . (int) $task['id']) ?>
-                                <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Sources.web.approve')) ?></button>
-                            </form>
-                        <?php endif ?>
-                    </li>
-                <?php endforeach ?>
-            </ul>
-        <?php endif ?>
-    </section>
-
     <section class="pms-panel">
         <h2 class="h5"><?= esc(lang('Sources.web.latestItems')) ?></h2>
         <?php if ($items === []): ?>
@@ -272,4 +185,16 @@ $post  = static fn (string $to, string $label, string $class = 'btn-outline-seco
     </section>
 </div>
 </div>
+<details class="pms-panel mt-3 border-danger">
+    <summary class="h5 mb-0"><?= esc(lang('Sources.web.delete')) ?></summary>
+    <form method="post" action="<?= $base ?>/delete" class="mt-3">
+        <?= csrf_field() ?>
+        <p class="small text-body-secondary"><?= esc(lang('Sources.web.deleteHelp')) ?></p>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="confirm_delete" name="confirm" value="1" required>
+            <label class="form-check-label" for="confirm_delete"><?= esc(lang('Sources.web.deleteConfirm')) ?></label>
+        </div>
+        <button class="btn btn-danger" type="submit"><?= esc(lang('Sources.web.delete')) ?></button>
+    </form>
+</details>
 <?= $this->endSection() ?>

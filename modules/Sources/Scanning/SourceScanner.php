@@ -99,6 +99,7 @@ final class SourceScanner
         if ($result->found() && ! $collapsed) {
             $recorded = $this->items->record($sourceId, $result->items, $result->method);
             $this->state->healthy($sourceId, $count, $result->method);
+            $this->state->rememberShowTitles($sourceId, $result->titles);
             $this->state->finishRun($run, ScanOutcome::OK, $result->method, $count, $recorded['added'], 'ok');
             $this->state->scheduleNext($sourceId, $this->next($interval));
 

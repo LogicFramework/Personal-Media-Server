@@ -41,13 +41,6 @@ class SourcesController extends AdminController
     {
         $typed = ['base_url' => $this->field('base_url')];
 
-        if ($this->field('terms') !== '1') {
-            return $this->failed(self::HOME, lang('Sources.error.terms'))->with('old_source', $typed);
-        }
-
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed(self::HOME, $refusal)->with('old_source', $typed);
-        }
 
         try {
             $db = Database::connect();
@@ -92,6 +85,7 @@ class SourcesController extends AdminController
 
         return $this->screen('show', [
             'shows'     => (new SourceCatalog($db))->shows((int) $source['id']),
+            'showTitles' => is_array($config['show_titles'] ?? null) ? array_map('strval', $config['show_titles']) : [],
             'showPages' => array_values(array_map('strval', (array) ($config['rule_pages']['episode_list'] ?? []))),
             'following' => $following,
             'source'    => $source,
@@ -114,9 +108,6 @@ class SourcesController extends AdminController
         $source = $this->source($id);
         $back   = self::HOME . '/' . $source['id'];
 
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed($back, $refusal);
-        }
 
         $provider = $this->field('ai_provider_id');
 
@@ -149,9 +140,6 @@ class SourcesController extends AdminController
         $source = $this->source($id);
         $back   = self::HOME . '/' . $source['id'];
 
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed($back, $refusal);
-        }
 
         (new SourceStateRepository(Database::connect()))->resume((int) $source['id']);
         $this->audit('sources.resumed', ['source' => (int) $source['id']]);
@@ -165,9 +153,6 @@ class SourcesController extends AdminController
         $source = $this->source($id);
         $back   = self::HOME . '/' . $source['id'];
 
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed($back, $refusal);
-        }
 
         try {
             (new SourceCatalog(Database::connect()))->addShowPage((int) $source['id'], $this->field('url'));
@@ -181,19 +166,59 @@ class SourcesController extends AdminController
         return $this->done($back, lang('Sources.web.showAdded'));
     }
 
+    public function updateShow(string $id): RedirectResponse
+    {
+        $source = $this->source($id);
+        $back   = self::HOME . '/' . $source['id'];
+
+        try {
+            (new SourceCatalog(Database::connect()))->replaceShowPage((int) $source['id'], $this->field('old'), $this->field('url'));
+        } catch (InvalidArgumentException $e) {
+            return $this->failed($back, lang($e->getMessage()));
+        }
+
+        $this->audit('sources.show_updated', ['source' => (int) $source['id']]);
+        service('jobQueue')->push(ScanSourceJob::TYPE, ['source_id' => (int) $source['id']], ScanSourceJob::QUEUE, 0, 1, 0, ScanSourceJob::TYPE . ':' . $source['id']);
+
+        return $this->done($back, lang('Sources.web.showSaved'));
+    }
+
+    public function setAi(string $id): RedirectResponse
+    {
+        $source   = $this->source($id);
+        $provider = $this->field('ai_provider_id');
+
+        (new SourceCatalog(Database::connect()))->setAi((int) $source['id'], ctype_digit($provider) ? (int) $provider : null);
+        $this->audit('sources.ai_set', ['source' => (int) $source['id']]);
+
+        return $this->done(self::HOME . '/' . $source['id'], lang('Sources.web.saved'));
+    }
+
     public function removeShow(string $id): RedirectResponse
     {
         $source = $this->source($id);
         $back   = self::HOME . '/' . $source['id'];
 
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed($back, $refusal);
-        }
 
         (new SourceCatalog(Database::connect()))->removeShowPage((int) $source['id'], $this->field('url'));
         $this->audit('sources.show_removed', ['source' => (int) $source['id']]);
 
         return $this->done($back, lang('Sources.web.showRemoved'));
+    }
+
+    /** Removes the source with everything read from it (items, rules, scans, download tasks). */
+    public function delete(string $id): RedirectResponse
+    {
+        $source = $this->source($id);
+
+        if ($this->field('confirm') !== '1') {
+            return $this->failed(self::HOME . '/' . $source['id'], lang('Sources.error.confirmDelete'));
+        }
+
+        (new SourceCatalog(Database::connect()))->delete((int) $source['id']);
+        $this->audit('sources.deleted', ['source' => (int) $source['id']]);
+
+        return $this->done(self::HOME, lang('Sources.web.deleted'));
     }
 
     public function scan(string $id): RedirectResponse
@@ -221,9 +246,6 @@ class SourcesController extends AdminController
         $source = $this->source($id);
         $back   = self::HOME . '/' . $source['id'];
 
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed($back, $refusal);
-        }
 
         $type = $this->field('page_type');
         $to   = (new RuleSetRepository(Database::connect()))->rollback((int) $source['id'], $type, $this->actorId());
@@ -304,9 +326,6 @@ class SourcesController extends AdminController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed($back, $refusal);
-        }
 
         try {
             if ($action === 'activate') {

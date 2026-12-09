@@ -14,7 +14,7 @@ use Modules\Sources\Repositories\SourceCatalog;
 
 /**
  * T9.11: the administration and profile pages of the module. Nothing is visible
- * while it is off; every change needs the password and leaves an audit entry.
+ * while it is off; every change leaves an audit entry, and the ones about downloads and AI keys need the password.
  *
  * @internal
  */
@@ -73,7 +73,7 @@ final class SourcesInterfaceTest extends AdminTestCase
         foreach (['admin/sources', 'admin/sources/ai'] as $path) {
             $this->assertSame(403, $this->visit($path)->response()->getStatusCode(), $path);
         }
-        $this->assertSame(403, $this->confirmed('admin/sources', ['name' => 'X', 'base_url' => 'https://x.example', 'terms' => '1'])->response()->getStatusCode());
+        $this->assertSame(403, $this->confirmed('admin/sources', ['base_url' => 'https://x.example'])->response()->getStatusCode());
         $this->assertSame(0, $this->db->table('external_sources')->countAllResults());
 
         $this->watchAs($this->admin);
@@ -82,21 +82,17 @@ final class SourcesInterfaceTest extends AdminTestCase
         $this->body('admin/sources/ai');
     }
 
-    public function testASourceNeedsTheTermsAndThePasswordAndIsAudited(): void
+    public function testASourceIsAddedFromItsAddressAndIsAudited(): void
     {
         $this->enable();
         $this->watchAs($this->admin);
-        $fields = ['base_url' => 'https://feeds.example.org', 'terms' => '1'];
+        $fields = ['base_url' => 'https://feeds.example.org'];
 
-        $this->confirmed('admin/sources', ['terms' => '0'] + $fields);
+        // Adding a source asks for no password and no confirmation.
         $this->submit('admin/sources', $fields);
-        $this->confirmed('admin/sources', ['password' => 'wrong'] + $fields);
-        $this->assertSame(0, $this->db->table('external_sources')->countAllResults());
-
-        $this->confirmed('admin/sources', $fields);
         $row = $this->db->table('external_sources')->get()->getRowArray();
         $this->assertNotNull($row);
-        // The name is the host's, and confirming the terms is what switches it on.
+        // The name is the host's, and adding it switches it on.
         $this->assertSame('feeds.example.org', $row['name']);
         $this->assertTrue(in_array($row['enabled'], [true, 't', '1', 1], true));
         $this->assertSame(360, (int) $row['scan_interval_minutes']);
@@ -105,11 +101,28 @@ final class SourcesInterfaceTest extends AdminTestCase
         $this->body('admin/sources/' . $row['id']);
     }
 
+    public function testASourceIsDeletedOnlyWhenConfirmedAndWithItsItems(): void
+    {
+        $this->enable();
+        $this->watchAs($this->admin);
+        $this->submit('admin/sources', ['base_url' => 'https://gone.example.org']);
+        $id = (int) $this->db->table('external_sources')->get()->getRowArray()['id'];
+        $this->db->table('external_items')->insert(['source_id' => $id, 'kind' => 'episode', 'external_key' => 'k', 'name' => 'Ember', 'season_number' => 1, 'episode_number' => 1, 'canonical_url' => 'https://gone.example.org/ember-episodul-1/']);
+
+        $this->submit("admin/sources/{$id}/delete", []);
+        $this->assertSame(1, $this->db->table('external_sources')->countAllResults(), 'not without the confirmation');
+
+        $this->submit("admin/sources/{$id}/delete", ['confirm' => '1']);
+        $this->assertSame(0, $this->db->table('external_sources')->countAllResults());
+        $this->assertSame(0, $this->db->table('external_items')->countAllResults());
+        $this->assertCount(1, $this->audited('sources.deleted'));
+    }
+
     public function testASourceAddressOffTheAllowedHostsIsRefused(): void
     {
         $this->enable();
         $this->watchAs($this->admin);
-        $this->confirmed('admin/sources', ['name' => 'Example', 'base_url' => 'https://feeds.example.org', 'terms' => '1']);
+        $this->confirmed('admin/sources', ['base_url' => 'https://feeds.example.org']);
         $id = (int) $this->db->table('external_sources')->get()->getRowArray()['id'];
 
         $this->confirmed('admin/sources/' . $id, ['name' => 'Example', 'interval' => '720', 'feeds' => 'https://elsewhere.example.net/feed']);

@@ -4,8 +4,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-09: Sources: no password is asked for adding or editing a source, a show page, rules or a resume, and the checkbox confirming the source's terms is gone (owner's decision; who added a source and when is still recorded and audited). The password is still asked for downloads (authorize, revoke, approve) and for AI providers, keys and limits. `robots.txt`, back-off and the allowed hosts still apply.
+
+### Fixed
+
+- 2026-12-09: Sources: a Cloudflare Turnstile widget (a comment form) on an ordinary page no longer counts as a challenge and blocks the host; it does only on a refusal, like the other CAPTCHA widgets.
+- 2026-12-09: Sources were never scanned: no worker served their queue (`sources`). The development stack has a `worker-sources` service and the image a `worker-sources` supervisor program.
+
 ### Added
 
+- 2026-12-09: Sources: the source takes the title of its show page as its name (while it still has the name made from its host and one show page), the address of a show page can be corrected in place, the *Downloads* section and the *Advanced settings* are gone from the page (the AI choice shows only when there are several providers), and the checkbox/password are gone as described above. The download backend stays, with no page to authorize it.
+- 2026-12-09: A source can be deleted from its page (*Delete this source*, behind a tick box): its items, rules, scans and download tasks go with it; imported files and followed shows stay.
 - 2026-12-09: Simpler external sources. A source is added from its address alone (name from the host, only that host allowed, every six hours, the terms confirmation switches it on, the single AI provider is used when there is exactly one). On its page you give the address of a show's page on the site; only those pages are read, never the whole site, and the episode links on them become the show's episodes (`PageLinksAdapter`, no AI). A source is scanned only while a profile follows one of its shows, plus once to learn its shows and once after an administrator resumes it. The advanced settings moved into a collapsed section. Tests in `SimpleSourcesTest` and `DiscoveryTest`. Not tried on a real show page yet **(validate)**; downloads are unchanged (approval per download for anything found in a page).
 - 2026-12-09: Mixed libraries (LIB-01): give a folder with movies, shows and anything else and the system tells them apart by itself. A new library kind *mixed* is the default when creating one; GuessIt is no longer told whether to expect a movie or an episode, and a file is an episode when it has an episode number or date (or sits in a season folder with a number), otherwise a movie. The show name still comes from the start of the file name, not from a later tag like "VOYO". Libraries of kind movies or shows work as before. `php spark library:kind <id> <mixed|movies|shows>` switches an existing library and queues a full scan to read its files again. Migration `AllowMixedLibraries` rebuilds the `libraries` table with foreign keys off (it keeps folders, files and the catalog). Corrections accept either kind in a mixed library. Checked on a real library of 1,049 files: 9 shows with covers instead of 9 "movies" without. Titles that no longer have a file stay in the catalog, hidden from browsing, so watch data is kept.
 - 2026-12-09: HTTPS from the all-in-one image. With `PMS_TLS_DOMAIN` set, Caddy (copied from the official image, Apache-2.0) gets and renews a Let's Encrypt certificate, or serves your own files (`PMS_TLS_CERT`, `PMS_TLS_KEY`), on ports 80 and 443; Nginx moves behind it on the loopback and plain HTTP stays available. See `docs/DEPLOYMENT.md`, "HTTPS in the image". Smoke-tested on the built image with a self-signed certificate; Let's Encrypt issuance itself is not rehearsed.
