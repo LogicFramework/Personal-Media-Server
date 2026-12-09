@@ -141,6 +141,19 @@ class Services extends BaseService
         return $pms->cachePath === '' ? null : new ArtworkStore($pms->cachePath);
     }
 
+    /** Fetches one picture from the TMDB image server; for modules that show TMDB pictures of their own. */
+    public static function artworkDownloader(bool $getShared = true): ImageDownloader
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkDownloader');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new ImageDownloader(BoundedCurlRequest::create($config->maxImageBytes), $config);
+    }
+
     public static function artworkSync(bool $getShared = true): ?ArtworkSync
     {
         if ($getShared) {

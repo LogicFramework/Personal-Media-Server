@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Sources\Config;
 
 use Modules\Sources\Jobs\DownloadFileJob;
+use Modules\Sources\Jobs\LookupShowsJob;
 use Modules\Sources\Jobs\ScanSourceJob;
 use Modules\Sources\Jobs\ScheduleDownloadsJob;
 use Modules\Sources\Jobs\ScheduleSourcesJob;
@@ -28,9 +29,11 @@ class Registrar
             'handlers' => [
                 ScanSourceJob::TYPE      => ScanSourceJob::class,
                 ScheduleSourcesJob::TYPE => ScheduleSourcesJob::class,
+                LookupShowsJob::TYPE     => LookupShowsJob::class,
             ],
             'schedule' => [
-                'sources' => ['type' => ScheduleSourcesJob::TYPE, 'everyMinutes' => 5],
+                'sources'      => ['type' => ScheduleSourcesJob::TYPE, 'everyMinutes' => 5],
+                'source-shows' => ['type' => LookupShowsJob::TYPE, 'everyMinutes' => 30, 'queue' => ScanSourceJob::QUEUE],
             ],
         ];
 

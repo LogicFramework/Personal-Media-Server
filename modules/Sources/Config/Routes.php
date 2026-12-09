@@ -48,6 +48,7 @@ $routes->group('admin/sources', ['namespace' => 'Modules\Sources\Controllers\Web
 $routes->group('following', ['namespace' => 'Modules\Sources\Controllers\Web', 'filter' => 'profile'], static function (RouteCollection $routes): void {
     $routes->get('/', 'FollowingController::index');
     $routes->post('/', 'FollowingController::follow');
+    $routes->get('(:segment)/poster', 'FollowingController::poster/$1');
     $routes->get('(:segment)', 'FollowingController::show/$1');
     $routes->post('(:segment)/unfollow', 'FollowingController::unfollow/$1');
     $routes->post('(:segment)/specials', 'FollowingController::specials/$1');

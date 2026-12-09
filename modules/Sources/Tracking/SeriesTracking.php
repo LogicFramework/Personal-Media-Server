@@ -87,7 +87,7 @@ final class SeriesTracking
     /**
      * The followed shows that have no show of the library (those are listed there already).
      *
-     * @return list<array{id: int, name: string}>
+     * @return list<array{id: int, name: string, poster: bool, year: ?int, overview: ?string}>
      */
     public function listed(int $profileId): array
     {
@@ -97,7 +97,13 @@ final class SeriesTracking
             $series = $this->repository->find((int) $follow['series_id']);
 
             if ($series !== null && $series['title_id'] === null) {
-                $out[] = ['id' => (int) $follow['series_id'], 'name' => (string) $series['name']];
+                $out[] = [
+                    'id'       => (int) $follow['series_id'],
+                    'name'     => (string) $series['name'],
+                    'poster'   => ($series['poster_name'] ?? null) !== null,
+                    'year'     => ($series['year'] ?? null) === null ? null : (int) $series['year'],
+                    'overview' => ($series['overview'] ?? null) === null ? null : (string) $series['overview'],
+                ];
             }
         }
 
