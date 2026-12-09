@@ -24,7 +24,7 @@
         <?php if ($task === null || $task['status'] !== 'completed'): ?>
             <form method="post" action="/following/<?= (int) $seriesId ?>/download/<?= (int) $season ?>/<?= (int) $episode ?>" class="input-group">
                 <?= csrf_field() ?>
-                <input class="form-control" name="url" type="url" maxlength="2000" required dir="ltr" placeholder="https://" aria-label="<?= esc(lang('Sources.following.downloadTitle'), 'attr') ?>">
+                <input class="form-control" name="url" type="url" maxlength="2000" required dir="ltr" aria-label="<?= esc(lang('Sources.following.downloadTitle'), 'attr') ?>">
                 <button class="btn btn-primary" type="submit"><?= esc(lang('Sources.following.downloadButton')) ?></button>
             </form>
         <?php endif ?>
