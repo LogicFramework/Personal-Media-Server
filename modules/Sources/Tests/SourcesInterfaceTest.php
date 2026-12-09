@@ -86,7 +86,7 @@ final class SourcesInterfaceTest extends AdminTestCase
     {
         $this->enable();
         $this->watchAs($this->admin);
-        $fields = ['name' => 'Example', 'base_url' => 'https://feeds.example.org', 'hosts' => '', 'interval' => '720', 'terms' => '1'];
+        $fields = ['base_url' => 'https://feeds.example.org', 'terms' => '1'];
 
         $this->confirmed('admin/sources', ['terms' => '0'] + $fields);
         $this->submit('admin/sources', $fields);
@@ -96,8 +96,10 @@ final class SourcesInterfaceTest extends AdminTestCase
         $this->confirmed('admin/sources', $fields);
         $row = $this->db->table('external_sources')->get()->getRowArray();
         $this->assertNotNull($row);
-        $this->assertSame('Example', $row['name']);
-        $this->assertFalse(in_array($row['enabled'], [true, 't', '1', 1], true));
+        // The name is the host's, and confirming the terms is what switches it on.
+        $this->assertSame('feeds.example.org', $row['name']);
+        $this->assertTrue(in_array($row['enabled'], [true, 't', '1', 1], true));
+        $this->assertSame(360, (int) $row['scan_interval_minutes']);
         $this->assertCount(1, $this->audited('sources.created'));
 
         $this->body('admin/sources/' . $row['id']);

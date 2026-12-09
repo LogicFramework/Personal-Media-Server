@@ -95,6 +95,32 @@ final class DiscoveryTest extends CIUnitTestCase
         );
     }
 
+    public function testAListedShowPageGivesItsEpisodeLinksAndNothingElse(): void
+    {
+        $this->net->page('example.org/seriale/dragoste-de-tata/', '<html><body><a href="/dragoste-de-tata-episodul-62/">Ep 62</a>'
+            . '<a href="https://example.org/dragoste-de-tata-episodul-61/#comments">Ep 61</a><a href="/dragoste-de-tata-episodul-62/">again</a>'
+            . '<a href="https://other.example/x-episodul-1/">elsewhere</a><a href="/despre-noi/">About</a></body></html>', ['content-type' => 'text/html']);
+        $source = new SourceEndpoint('https://example.org/', $this->rules, rulePages: ['episode_list' => ['https://example.org/seriale/dragoste-de-tata/']]);
+
+        $result = $this->discover($source);
+
+        $this->assertSame('structured', $result->method);
+        $this->assertSame(
+            [['Dragoste De Tata', 1, 62], ['Dragoste De Tata', 1, 61]],
+            array_map(static fn (ExternalItem $i): array => [$i->name, $i->seasonNumber, $i->episodeNumber], $result->items),
+        );
+        // Neither WordPress nor the front page was asked: only the listed page.
+        $this->assertSame(['https://example.org/robots.txt', 'https://example.org/seriale/dragoste-de-tata/'], $this->net->urls());
+    }
+
+    public function testOnlyEpisodeAddressesAreRead(): void
+    {
+        $this->assertNull(\Modules\Sources\Discovery\PageLinksAdapter::fromAddress('https://example.org/contact/'));
+        $this->assertNull(\Modules\Sources\Discovery\PageLinksAdapter::fromAddress('https://example.org/'));
+        $this->assertSame(['name' => 'Kurulus Osman', 'season' => 5, 'episode' => 150], \Modules\Sources\Discovery\PageLinksAdapter::fromAddress('https://example.org/kurulus-osman-s05e150-subtitrat/'));
+        $this->assertSame(['name' => 'Mireasa Din Istanbul', 'season' => 2, 'episode' => 7], \Modules\Sources\Discovery\PageLinksAdapter::fromAddress('https://example.org/mireasa-din-istanbul-sezonul-2-episodul-7/'));
+    }
+
     public function testTheChainStopsAtTheFirstMethodThatYieldsItems(): void
     {
         $this->wordpress();

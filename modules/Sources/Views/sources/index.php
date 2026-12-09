@@ -52,23 +52,9 @@ $badge = ['ok' => 'success', 'degraded' => 'warning', 'blocked' => 'danger', 'ne
     <form method="post" action="/admin/sources">
         <?= csrf_field() ?>
         <div class="mb-3">
-            <label class="form-label" for="name"><?= esc(lang('Sources.web.name')) ?></label>
-            <input class="form-control" id="name" name="name" maxlength="80" required value="<?= esc((string) ($typed['name'] ?? ''), 'attr') ?>">
-        </div>
-        <div class="mb-3">
             <label class="form-label" for="base_url"><?= esc(lang('Sources.web.address')) ?></label>
             <input class="form-control" id="base_url" name="base_url" type="url" maxlength="500" required dir="ltr" aria-describedby="base_url-help" value="<?= esc((string) ($typed['base_url'] ?? ''), 'attr') ?>">
             <div class="form-text" id="base_url-help"><?= esc(lang('Sources.web.addressHelp')) ?></div>
-        </div>
-        <div class="mb-3">
-            <label class="form-label" for="hosts"><?= esc(lang('Sources.web.hosts')) ?></label>
-            <textarea class="form-control" id="hosts" name="hosts" rows="2" dir="ltr" aria-describedby="hosts-help"><?= esc((string) ($typed['hosts'] ?? '')) ?></textarea>
-            <div class="form-text" id="hosts-help"><?= esc(lang('Sources.web.hostsHelp')) ?></div>
-        </div>
-        <div class="mb-3">
-            <label class="form-label" for="interval"><?= esc(lang('Sources.web.interval')) ?></label>
-            <input class="form-control" id="interval" name="interval" type="number" inputmode="numeric" min="60" max="10080" value="<?= esc((string) ($typed['interval'] ?? '720'), 'attr') ?>" aria-describedby="interval-help">
-            <div class="form-text" id="interval-help"><?= esc(lang('Sources.web.intervalHelp')) ?></div>
         </div>
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" id="terms" name="terms" value="1" required>
