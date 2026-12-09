@@ -30,7 +30,7 @@ Requires Docker. Copy `.env.example` to `.env`, set `PMS_DB_PASSWORD`, run `dock
 
 ## Stack
 
-PHP 8.3 or 8.4 · CodeIgniter 4 · SQLite · Bootstrap 5 · vanilla JavaScript · Nginx · FFmpeg/FFprobe · GuessIt · TMDB API · Google Cast SDK. Docker Compose for development, aaPanel for production.
+PHP 8.3 or 8.4 · CodeIgniter 4 · SQLite · Bootstrap 5 · vanilla JavaScript · Nginx · FFmpeg/FFprobe · GuessIt · TMDB API · Google Cast SDK. Docker for development and production.
 
 ## Documentation
 
@@ -43,7 +43,7 @@ PHP 8.3 or 8.4 · CodeIgniter 4 · SQLite · Bootstrap 5 · vanilla JavaScript �
 | [Streaming](docs/STREAMING.md) | Playback modes, authorization, subtitles, Cast, proof of concept |
 | [UI/UX](docs/UI-UX.md) | Screens and navigation |
 | [Security](docs/SECURITY.md) | Authentication, authorization, privacy |
-| [Deployment](docs/DEPLOYMENT.md) | Docker and aaPanel |
+| [Deployment](docs/DEPLOYMENT.md) | Docker |
 | [External sources](docs/EXTERNAL-SOURCES.md) | Optional discovery and tracking module (designed, not built) |
 | [Roadmap](ROADMAP.md) · [Tasks](TASKS.md) · [Changelog](CHANGELOG.md) | Planning and history |
 

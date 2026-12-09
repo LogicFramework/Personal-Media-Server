@@ -1,9 +1,0 @@
-# Lines for root's crontab, or for aaPanel scheduled tasks (validate). Paths and
-# the user "www" are assumptions (validate); with PHP 8.3 use
-# /www/server/php/83/bin/php. See docs/DEPLOYMENT.md, "aaPanel templates".
-
-# Scheduler, once a minute, as the same user as the worker.
-* * * * * su -s /bin/sh www -c 'cd /www/wwwroot/pms && /www/server/php/84/bin/php spark jobs:schedule' >/dev/null 2>&1
-
-# Nightly backup (docs/DEPLOYMENT.md, "Backups"). Create the folder first.
-# 15 3 * * * PMS_BACKUP_PATH=/www/backup/pms sh /www/wwwroot/pms/deploy/backup/pms-backup.sh backup

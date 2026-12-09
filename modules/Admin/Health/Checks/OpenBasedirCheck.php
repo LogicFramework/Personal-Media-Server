@@ -21,7 +21,7 @@ final class OpenBasedirCheck implements HealthCheck
     /**
      * @param array<string, string> $needed     absolute paths PHP must reach, by name
      * @param string                $publicIni  the .user.ini PHP-FPM reads for the front controller
-     * @param string                $projectIni one above the document root, which aaPanel may write
+     * @param string                $projectIni one above the document root
      */
     public function __construct(
         private readonly FileAccess $files,

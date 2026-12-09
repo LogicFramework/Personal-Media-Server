@@ -117,7 +117,6 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. Terms read 2026-12-05 (§4). |
 | SubDL API | v1 | SubDL Terms of Service (2026-09-06) | Free API key, used by the operator of the server for the server's own users, or one key per user: allowed. A free key must not power a shared commercial service. No scraping, no bypassing limits. Terms read 2026-12-07 (§APIs, automation, and scraping). Subtitle files carry the rights of their authors; PMS keeps them for the household only. |
 | Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
-| aaPanel | current | Custom aaPanel license | Own use permitted; modified panel source may not be published. PMS does not modify or bundle it. |
 | Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |
 
 The optional `Sources` module adds no service or runtime. AI providers are external services under their own terms, used with the user's own keys; Ollama and its models have their own licenses. Libraries for feed or selector handling, if needed, are checked when proposed.
@@ -146,6 +145,7 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-16 | Downloads go only to a dedicated import root | Keeps original media read-only | Writing into library folders | accepted (Q-16) |
 | ADR-17 | Subtitles from the internet come from SubDL's official API, behind a `SubtitleProvider` interface; OpenSubtitles is not used for now | See [ADR-17](#adr-17-subtitle-providers) | OpenSubtitles.com, Podnapisi, Addic7ed, scraping | **validate** with a real key |
 | ADR-18 | SQLite replaces PostgreSQL as the only database (decided 2026-12-08) | See [ADR-18](#adr-18-sqlite-as-the-only-database) | Keeping PostgreSQL; both side by side | accepted (owner) |
+| ADR-19 | Docker is the only installation target; aaPanel and native installs are dropped (decided 2026-12-09) | The owner runs production in Docker; templates nobody ran were a maintenance cost | Keeping the aaPanel templates "validate" | accepted (owner) |
 
 ### ADR-17: subtitle providers
 
@@ -166,6 +166,10 @@ Consequences:
 - Subtitles belong to the household copy of the server: they are kept in the application's storage, are not shared with other servers, and a file is only downloaded after someone chose it (no prefetching of a library).
 - Not verified: live answers of SubDL with a valid key (field names `language`/`lang`, wording of its error for an unknown title, its language codes beyond `BR_PT`) **(validate)**.
 
+
+### ADR-19: Docker only
+
+**Decision (owner, 2026-12-09).** Production runs in Docker (`compose.prod.yaml`, the all-in-one image). `deploy/aapanel/` (Nginx, Supervisor and cron templates), its test and the aaPanel sections of `docs/DEPLOYMENT.md` are removed; rule 8 ("works natively under aaPanel") is replaced by "Docker only". `deploy/nginx/` stays as the Nginx include shared by the development stack and the image. `pms:doctor` and its `open_basedir` check stay: they are ordinary PHP checks. Git history holds the removed templates, should a native install ever be wanted again.
 
 ### ADR-18: SQLite as the only database
 
@@ -212,7 +216,7 @@ Likelihood and impact: H/M/L.
 | R-08 | Image subtitles need video burn-in; HDR/Dolby Vision cannot be tone-mapped on this hardware. | H | M | Report as unsupported with reason; prefer text subtitles. |
 | R-09 | Software video transcoding may not reach real time on the target CPU; 4K is not realistic. | H | M | Off by default; benchmark before offering it. |
 | R-10 | Extracting embedded subtitles reads the whole file and can be slow. | M | M | Background extraction and cache; measure. |
-| R-11 | aaPanel defaults (`disable_functions`, `open_basedir`, permissions, missing extensions) differ from Docker. | M | H | Process execution only in CLI; deployment check command; early dry run on the real server. |
+| R-11 | PHP and system defaults of a native host (`disable_functions`, `open_basedir`, permissions, missing extensions) differ from the image. | L | M | Production is Docker only since 2026-12-09, so the image fixes them; `pms:doctor` still checks them. |
 | R-12 | Misrecognition by GuessIt/TMDB. | H | M | Confidence threshold, review queue, locked manual matches, fixture tests. |
 | R-13 | A disconnected disk is read as mass deletion. | M | H | LIB-05/06 guards. |
 | R-14 | Grant tokens leak through logs or shared URLs. | M | M | Short lifetime, revocation, log redaction. |

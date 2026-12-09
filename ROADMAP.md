@@ -6,7 +6,7 @@ Risk first: nothing large is built until playback and Cast are proven on the rea
 |---|---|---|
 | 0 — Foundation | Documentation and decisions | Architecture, open questions and roadmap approved |
 | 1 — Proof of concept | Prove Cast, subtitles, playback authorization and low-resource streaming | [STREAMING §10](docs/STREAMING.md#10-proof-of-concept--exit-criteria) results recorded; ADR-04 to ADR-08 confirmed or replaced; go/no-go |
-| 2 — Core platform | Skeleton, CI, accounts, profiles, PIN, jobs, deployment dry run | Runs under Docker and aaPanel; security tests pass |
+| 2 — Core platform | Skeleton, CI, accounts, profiles, PIN, jobs, deployment dry run | Runs under Docker; security tests pass |
 | 3 — Library | Folders, safe incremental scanning, probing, recognition | Real library scanned; originals untouched; safety tests pass |
 | 4 — Metadata and correction | TMDB, artwork, review queue, manual matching, expiry | Library identified and correctable |
 | 5 — Browsing | Home, lists and grid, details, search, filters, favorites, watchlist | Performance targets met |
