@@ -66,6 +66,8 @@ Rules:
 - Where a module shows something from one that depends on it, it declares the interface and the other registers an implementation through its `Config/Registrar.php`: `Catalog` declares `Artwork`, `Metadata` provides it.
 - Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
 
+**File lookup.** The framework would look for each helper, language file and configuration in every module on every request. `App\Autoload\ModuleFileLocator` asks a module only for what it can hold: modules have no helpers, their language files are named after them, and the configurations they own are listed in the class. A module that gains such a file must be added there; `tests/feature/ModuleFileLocatorTest.php` fails otherwise.
+
 ## 4. Key flows
 
 **Scan:** schedule or admin → `scan_library` job → walk folders → diff against `media_files` → for new/changed files: FFprobe, then a batched GuessIt call → `Catalog` creates or links titles → a `fetch_metadata` job → TMDB.

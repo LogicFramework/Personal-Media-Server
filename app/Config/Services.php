@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Autoload\ModuleFileLocator;
+use CodeIgniter\Autoloader\FileLocatorInterface;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -29,4 +31,18 @@ class Services extends BaseService
      *     return new \CodeIgniter\Example();
      * }
      */
+    /**
+     * The file locator, asking each module only for what it can hold.
+     *
+     * @return FileLocatorInterface
+     */
+    public static function locator(bool $getShared = true)
+    {
+        if (! $getShared) {
+            return new ModuleFileLocator(static::autoloader());
+        }
+
+        return static::$mocks['locator']
+            ?? static::$instances['locator'] ??= new ModuleFileLocator(static::autoloader());
+    }
 }
