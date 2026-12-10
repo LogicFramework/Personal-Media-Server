@@ -7,6 +7,8 @@ namespace Modules\Playback\Config;
 use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Config\Pms;
+use Modules\Playback\Services\CastMetadata;
+use Modules\Playback\Services\CastSupport;
 use Modules\Playback\Services\Decision\PlaybackDecisionEngine;
 use Modules\Playback\Services\GrantService;
 use Modules\Playback\Services\Hls\FfmpegCommand;
@@ -16,6 +18,7 @@ use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\Hls\SupervisorLock;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\ImageSubtitles;
 use Modules\Playback\Services\MediaInfoMapper;
 use Modules\Playback\Services\MediaPathResolver;
 use Modules\Playback\Services\PlaybackAccess;
@@ -63,6 +66,24 @@ class Services extends BaseService
         return new PlayerCover(service('catalog'), service('titleArtwork'));
     }
 
+    public static function castSupport(bool $getShared = true): CastSupport
+    {
+        if ($getShared) {
+            return static::getSharedInstance('castSupport');
+        }
+
+        return new CastSupport();
+    }
+
+    public static function castMetadata(bool $getShared = true): CastMetadata
+    {
+        if ($getShared) {
+            return static::getSharedInstance('castMetadata');
+        }
+
+        return new CastMetadata(service('viewing'), service('catalog'), service('titleArtwork'));
+    }
+
     public static function subtitleCache(bool $getShared = true): SubtitleCache
     {
         if ($getShared) {
@@ -93,6 +114,9 @@ class Services extends BaseService
             service('auditLog'),
             $limits->maxStreams,
             $limits->streamIdleSeconds,
+            config(Streams::class)->perAccount($limits->maxStreams),
+            static::castSupport(),
+            static::castMetadata(),
         );
     }
 
@@ -131,7 +155,7 @@ class Services extends BaseService
             new MediaPathResolver($config->mediaRoots),
             new FfprobeInspector($config->ffprobePath),
             new SystemProcessRunner($config->setprivPath),
-            new FfmpegCommand($config->ffmpegPath, $config->readRate, $config->readRateBurstSeconds),
+            static::ffmpegCommand(),
             $cache,
             $config->maxStreams,
             $config->streamIdleSeconds,
@@ -141,6 +165,24 @@ class Services extends BaseService
             $config->cacheHardLimitBytes,
             $config->streamStallSeconds,
             new OrphanReaper($cache->basePath()),
+            new ImageSubtitles(service('mediaDetails'), new MediaPathResolver($config->mediaRoots)),
+        );
+    }
+
+    public static function ffmpegCommand(bool $getShared = true): FfmpegCommand
+    {
+        if ($getShared) {
+            return static::getSharedInstance('ffmpegCommand');
+        }
+
+        $config = config(Pms::class);
+
+        return new FfmpegCommand(
+            $config->ffmpegPath,
+            $config->readRate,
+            $config->readRateBurstSeconds,
+            $config->videoAccelDevice,
+            $config->videoThreads,
         );
     }
 

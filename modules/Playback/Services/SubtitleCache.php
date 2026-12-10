@@ -57,6 +57,18 @@ class SubtitleCache
     }
 
     /**
+     * The converted file itself, or null when it is not there.
+     *
+     * @param array<string, mixed> $subtitle
+     */
+    public function path(array $subtitle): ?string
+    {
+        $uri = $this->accelUri($subtitle);
+
+        return $uri === null ? null : rtrim($this->cachePath, '/') . substr($uri, strlen('/_cache'));
+    }
+
+    /**
      * Queues a conversion. A converted file that is still current is found again at once.
      *
      * @param array<string, mixed> $subtitle
@@ -69,6 +81,7 @@ class SubtitleCache
             $this->details->setSubtitleCache($id, 'pending');
         }
 
-        $this->queue->push(ConvertSubtitleJob::TYPE, ['subtitle_id' => $id], dedupeKey: ConvertSubtitleJob::TYPE . ':' . $id);
+        // A viewer is waiting: the queue a worker keeps free of long scans.
+        $this->queue->push(ConvertSubtitleJob::TYPE, ['subtitle_id' => $id], queue: 'interactive', dedupeKey: ConvertSubtitleJob::TYPE . ':' . $id);
     }
 }

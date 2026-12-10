@@ -76,7 +76,7 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 ## Phase 5 — Browsing
 
 - [x] **T5.1** Lists and grid, sort, filters, pagination (BRW-03/04/06). **AC:** NFR-04 met with 20,000 seeded files.
-  `/movies` and `/shows` with every sort and the library, genre, year and watch state filters, grid and list view, numbered pages, and a home page with *Continue and next up* and *Recently added*. Under 300 ms with 20,000 seeded files in Docker on a development PC ([measurements](docs/DEPLOYMENT.md#browsing-speed-nfr-04)); not measured on the target server. Not built: filters by resolution and language (BRW-05), the JSON catalog API.
+  `/movies` and `/shows` with every sort and the library, genre, year and watch state filters, grid and list view, numbered pages, and a home page with *Continue and next up* and *Recently added*. Under 300 ms with 20,000 seeded files in Docker on a development PC ([measurements](docs/DEPLOYMENT.md#browsing-speed-nfr-04)); not measured on the target server. Filters by resolution and language (BRW-05) added 2026-12-10. Not built: the JSON catalog API.
 - [x] **T5.2** Search (BRW-01/02). **AC:** typo and accent tests.
   Names, original names, episode names and actors, forgiving accents and typos, tested on PostgreSQL. The similarity threshold is untuned against a real library.
 - [x] **T5.3** Detail pages for movies, shows, seasons. **AC:** usable at 360 px and by keyboard.
@@ -106,8 +106,11 @@ T2.1, T2.3 and T2.4 were built ahead of the Phase 1 review at the owner's reques
 ## Phase 7 — Google Cast
 
 - [ ] **T7.1** Sender integration and remote view (CST-01). **AC:** controls work from desktop and Android.
+  *Status 2026-12-10:* sender and remote view built, off by default, tested against a fake Cast framework only; not tried on any device.
 - [ ] **T7.2** Tracks while casting (CST-02). **AC:** audio and subtitle switching on the household device.
+  *Status 2026-12-10:* audio switching (new session) and subtitle switching built; not verified on a device.
 - [ ] **T7.3** Progress and receiver (CST-03/04). **AC:** position within 15 s after sender is closed (if CST-04 kept).
+  *Status 2026-12-10:* the sender reports progress while connected (CST-03); the custom receiver (CST-04) is not built.
 
 ## Phase 8 — Hardening and 1.0
 
@@ -152,6 +155,9 @@ PostgreSQL leaves the application. Work in this order; each task is its own pull
 - [x] **T11.5** Documentation matches the installation.
 
 ## Follow-ups
+
+- [x] **T12.1** Installation and use follow-ups (asked on 2026-12-10). **AC:** `.env` reaches the container; own password, profile preferences and list filters; backups include subtitles; tests pass. *Done: see CHANGELOG. LAN HTTPS is not tried on a phone or TV.*
+- [x] **T12.2** Optional video transcoding (PLY-03, PLY-07 burn-in). **AC:** off by default; real FFmpeg tests for software encoding. *Done; hardware encoding is unverified and the benchmark of T1.9 is still open.*
 
 - [x] **T11.1** First-run setup in the browser (ACC-02, decided 2026-12-09). **AC:** `/setup` creates the first administrator only while no account exists and only with the setup code; the checklist shows media folders, library, worker, TMDB and health. *Done: `FirstSetup`, `pms:setup:code`, `/setup`, `/admin/setup`; tests in `FirstSetupTest` and `SetupChecklistTest`. The TMDB token is not typed into a page (it is a secret kept in `.env`). Not built: creating the library inside the wizard (the existing page does it).*
 - [x] **T11.2** `pms:doctor --fix` (decided 2026-12-09). **AC:** creates missing writable and cache directories, never inside a media root, changes nothing else. *Done: `DirectoryFixer`, tests in `DirectoryFixerTest` and `DoctorCommandTest`. Deliberately not fixed: permissions and ownership, migrations, processes; the check results already name the command for those.*

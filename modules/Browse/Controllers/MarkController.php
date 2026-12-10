@@ -11,8 +11,8 @@ use Modules\Activity\Services\ActivityException;
 use Modules\Identity\Controllers\ReadsInput;
 
 /**
- * The buttons of the pages: watched state by hand (ACT-06). Always of the profile
- * selected in the session.
+ * The buttons of the pages: watched state by hand (ACT-06) and taking a title off
+ * "Continue watching". Always of the profile selected in the session.
  */
 class MarkController extends BrowseController
 {
@@ -29,6 +29,17 @@ class MarkController extends BrowseController
                 $progress->clearWatched($this->actor(), $this->profile()->id, $titleId);
             }
         });
+    }
+
+    public function removeFromContinue(string $id): RedirectResponse
+    {
+        try {
+            service('watchProgress')->removeFromContinue($this->actor(), $this->profile()->id, $this->id($id));
+        } catch (ActivityException) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return redirect()->to('/')->with('message', lang('Browse.home.removed'));
     }
 
     /**

@@ -18,6 +18,11 @@ class ProfileService
 {
     public const NAME_MAX_LENGTH = 30;
 
+    /** The values of profiles.subtitle_mode and profiles.view_mode, the default first. */
+    public const SUBTITLE_MODES = ['off', 'forced', 'always'];
+
+    public const VIEW_MODES = ['grid', 'list'];
+
     public function __construct(
         private readonly ProfileModel $profiles,
         private readonly SignInService $signIn,
@@ -45,7 +50,8 @@ class ProfileService
     }
 
     /**
-     * @param array<string, mixed> $input name, avatar and optionally pin and locale
+     * @param array<string, mixed> $input name, avatar and optionally pin, locale and the
+     *                                    preferences (see preferences())
      *
      * @throws IdentityException
      */
@@ -56,7 +62,7 @@ class ProfileService
         $avatar = $this->checkAvatar($input['avatar'] ?? null, $errors);
         $pin    = $this->checkPin($input['pin'] ?? null, $errors);
         $locale = $this->checkLocale($input['locale'] ?? config(App::class)->defaultLocale, $errors);
-        $subs   = $this->checkSubtitleLanguage($input['preferred_subtitle_lang'] ?? null, $errors);
+        $prefs  = $this->preferences($input, $errors);
 
         if ($errors !== []) {
             throw IdentityException::invalid($errors);
@@ -67,9 +73,8 @@ class ProfileService
             'name'     => $name,
             'avatar'   => $avatar,
             'locale'   => $locale,
-            'preferred_subtitle_lang' => $subs,
             'pin_hash' => $pin === '' ? null : $this->hashPin($pin),
-        ], true);
+        ] + $prefs, true);
 
         return $this->get($account, (int) $id);
     }
@@ -78,7 +83,7 @@ class ProfileService
      * Changes the given fields only. A "pin" of null or "" removes the PIN.
      * A protected profile needs its PIN or the account password.
      *
-     * @param array<string, mixed> $input any of name, avatar, locale, preferred_subtitle_lang, pin
+     * @param array<string, mixed> $input any of name, avatar, locale, pin and the preferences
      *
      * @throws IdentityException
      */
@@ -101,9 +106,7 @@ class ProfileService
             $changes['locale'] = $this->checkLocale($input['locale'], $errors);
         }
 
-        if (array_key_exists('preferred_subtitle_lang', $input)) {
-            $changes['preferred_subtitle_lang'] = $this->checkSubtitleLanguage($input['preferred_subtitle_lang'], $errors);
-        }
+        $changes += $this->preferences($input, $errors);
 
         if (array_key_exists('pin', $input)) {
             $pin = $this->checkPin($input['pin'], $errors);
@@ -166,6 +169,43 @@ class ProfileService
     }
 
     /**
+     * An administrator creates a profile of an account, without a PIN. Callers
+     * check that the one acting is an administrator.
+     *
+     * @throws IdentityException
+     */
+    public function createAsAdmin(int $actorId, User $account, string $name, string $avatar, string $locale, ?string $address = null): Profile
+    {
+        $profile = $this->create($account, ['name' => $name, 'avatar' => $avatar, 'locale' => $locale]);
+        $this->audit->record('profile.created', $actorId, $profile->id, $address, ['account' => (int) $account->id, 'profile' => $profile->name]);
+
+        return $profile;
+    }
+
+    /**
+     * An administrator renames a profile; its PIN is not needed and stays.
+     *
+     * @throws IdentityException
+     */
+    public function renameAsAdmin(int $actorId, User $account, int $id, string $name, ?string $address = null): void
+    {
+        $before = $this->get($account, $id)->name;
+        $errors = [];
+        $name   = $this->checkName($account, $name, $id, $errors);
+
+        if ($errors !== []) {
+            throw IdentityException::invalid($errors);
+        }
+
+        $this->profiles->update($id, ['name' => $name, 'updated_at' => $this->timestamp(Time::now()->getTimestamp())]);
+        $this->audit->record('profile.renamed', $actorId, $id, $address, [
+            'account' => (int) $account->id,
+            'from'    => $before,
+            'profile' => $name,
+        ]);
+    }
+
+    /**
      * Returns the profile if the visitor may act on it.
      *
      * @throws IdentityException
@@ -194,22 +234,62 @@ class ProfileService
         return $profile;
     }
 
+    /**
+     * Verifying a PIN hash is slow on purpose, and a transaction holds the one
+     * write lock of the database. So the guess is counted as a failure first,
+     * in a short transaction, and verified afterwards: guesses sent in parallel
+     * are all counted before any is verified, and no more than the allowed
+     * number is ever verified. A correct PIN takes the count back.
+     *
+     * @throws IdentityException
+     */
     private function verifyPin(User $account, int $id, Proof $proof): void
     {
         $db = $this->profiles->connection();
         $db->transException(true)->transStart();
 
-        // The failure is thrown only after the transaction has committed the counters.
-        $failure = $this->countPinAttempt((int) $account->id, $id, $proof);
+        // A refusal is thrown only after the transaction has ended.
+        $guess = $this->countPinAttempt((int) $account->id, $id);
 
         $db->transComplete();
 
-        if ($failure !== null) {
-            throw $failure;
+        if ($guess instanceof IdentityException) {
+            throw $guess;
         }
+
+        // The PIN was removed meanwhile.
+        if ($guess === null) {
+            return;
+        }
+
+        if (strlen($proof->pin) <= 8 && $this->pinMatches($proof->pin, $guess['hash'])) {
+            $this->resetLock($id);
+
+            return;
+        }
+
+        if ($guess['lockSeconds'] === 0) {
+            throw IdentityException::invalidPin($guess['attemptsLeft']);
+        }
+
+        $this->audit->record('profile.pin_locked', (int) $account->id, $id, $proof->address, ['seconds' => $guess['lockSeconds']]);
+
+        throw IdentityException::pinLocked($guess['lockSeconds']);
     }
 
-    private function countPinAttempt(int $userId, int $id, Proof $proof): ?IdentityException
+    protected function pinMatches(#[SensitiveParameter] string $pin, string $hash): bool
+    {
+        return password_verify($pin, $hash);
+    }
+
+    /**
+     * Counts one guess as wrong, locking the profile when it is the last one
+     * allowed. Call inside a transaction.
+     *
+     * @return array{hash: string, attemptsLeft: int, lockSeconds: int}|IdentityException|null
+     *         null when the profile has no PIN
+     */
+    private function countPinAttempt(int $userId, int $id): array|IdentityException|null
     {
         $row = $this->profiles->lockOwned($userId, $id);
 
@@ -228,18 +308,12 @@ class ProfileService
             return IdentityException::pinLocked($lockedUntil - $now);
         }
 
-        if (strlen($proof->pin) <= 8 && password_verify($proof->pin, $row['pin_hash'])) {
-            $this->resetLock($id);
-
-            return null;
-        }
-
         $attempts = (int) $row['pin_failed_attempts'] + 1;
 
         if ($attempts < $this->config->pinMaxAttempts) {
             $this->profiles->update($id, ['pin_failed_attempts' => $attempts]);
 
-            return IdentityException::invalidPin($this->config->pinMaxAttempts - $attempts);
+            return ['hash' => $row['pin_hash'], 'attemptsLeft' => $this->config->pinMaxAttempts - $attempts, 'lockSeconds' => 0];
         }
 
         $lockouts = (int) $row['pin_lockouts'] + 1;
@@ -253,9 +327,8 @@ class ProfileService
             'pin_lockouts'        => $lockouts,
             'pin_locked_until'    => $this->timestamp($now + $seconds),
         ]);
-        $this->audit->record('profile.pin_locked', $userId, $id, $proof->address, ['seconds' => $seconds]);
 
-        return IdentityException::pinLocked($seconds);
+        return ['hash' => $row['pin_hash'], 'attemptsLeft' => 0, 'lockSeconds' => $seconds];
     }
 
     private function resetLock(int $id): void
@@ -317,23 +390,57 @@ class ProfileService
     }
 
     /**
-     * Null or "" means no preferred language.
+     * The preferences among the input, checked and as stored: preferred_audio_lang,
+     * preferred_subtitle_lang, subtitle_mode, view_mode and autoplay_next.
      *
-     * @param array<string, mixed> $errors
+     * @param array<string, mixed>  $input
+     * @param array<string, list<string>|string> $errors
+     *
+     * @return array<string, mixed> Only the fields that were given.
      */
-    private function checkSubtitleLanguage(mixed $language, array &$errors): ?string
+    private function preferences(array $input, array &$errors): array
     {
-        if ($language === null || $language === '') {
-            return null;
+        $changes = [];
+
+        // Null or "" means no preferred language.
+        foreach (['preferred_audio_lang' => 'audioLanguage', 'preferred_subtitle_lang' => 'subtitleLanguage'] as $field => $message) {
+            if (! array_key_exists($field, $input)) {
+                continue;
+            }
+
+            $language        = $input[$field] === '' ? null : $input[$field];
+            $changes[$field] = $language;
+
+            if ($language !== null && ! in_array($language, $this->config->subtitleLanguages, true)) {
+                $errors[$field] = lang('Identity.error.' . $message);
+            }
         }
 
-        if (! in_array($language, config(Identity::class)->subtitleLanguages, true)) {
-            $errors['preferred_subtitle_lang'] = lang('Identity.error.subtitleLanguage');
+        $choices = ['subtitle_mode' => [self::SUBTITLE_MODES, 'subtitleMode'], 'view_mode' => [self::VIEW_MODES, 'viewMode']];
 
-            return null;
+        foreach ($choices as $field => [$allowed, $message]) {
+            if (! array_key_exists($field, $input)) {
+                continue;
+            }
+
+            $changes[$field] = $input[$field];
+
+            if (! in_array($input[$field], $allowed, true)) {
+                $errors[$field] = lang('Identity.error.' . $message);
+            }
         }
 
-        return $language;
+        if (array_key_exists('autoplay_next', $input)) {
+            $autoplay = $input['autoplay_next'];
+
+            if (! in_array($autoplay, [true, false, 1, 0, '1', '0'], true)) {
+                $errors['autoplay_next'] = lang('Identity.error.autoplayNext');
+            }
+
+            $changes['autoplay_next'] = (int) in_array($autoplay, [true, 1, '1'], true);
+        }
+
+        return $changes;
     }
 
     /**

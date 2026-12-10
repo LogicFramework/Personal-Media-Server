@@ -15,6 +15,7 @@ use Modules\Activity\Services\Rules\ProgressRules;
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\PlayedTitle;
+use Modules\Catalog\Services\TitleContext;
 use Modules\Library\Services\Actor;
 
 /**
@@ -56,7 +57,8 @@ class ProgressService
 
         $this->progress->transaction($profileId, function () use ($profileId, $mediaFileId, $positionMs, $ended, $target, $played): void {
             $at      = Time::now('UTC');
-            $current = $this->progress->of($profileId, array_map(static fn (PlayedTitle $t): int => $t->titleId, $played));
+            $ids     = array_map(static fn (PlayedTitle $t): int => $t->titleId, $played);
+            $current = $this->progress->of($profileId, $ids);
 
             foreach ($played as $title) {
                 $before = $current[$title->titleId] ?? null;
@@ -78,6 +80,9 @@ class ProgressService
 
                 $this->progress->save($profileId, $title->titleId, $after, $fileId);
                 $this->log($profileId, $title->titleId, $target, $at, $after->state === WatchState::Watched);
+
+                // Played again: back on "Continue watching" if it was taken off.
+                $this->progress->unhide($profileId, [$title->titleId]);
             }
         });
     }
@@ -113,6 +118,23 @@ class ProgressService
         $this->progress->transaction($profileId, function () use ($profileId, $title): void {
             $ids = $this->sets->markable($title, $profileId);
             $this->progress->delete($profileId, $this->marking->clearWatched($ids, $this->progress->of($profileId, $ids)));
+        });
+    }
+
+    /**
+     * Takes the movie or show of a title off "Continue watching" for this
+     * profile. What was watched, and where it stopped, stays.
+     *
+     * @throws ActivityException
+     */
+    public function removeFromContinue(Actor $actor, int $profileId, int $titleId): void
+    {
+        $context = $this->sets->visible($actor, $titleId);
+        $whole   = new TitleContext($context->top, $context->top, $context->enabled);
+
+        $this->progress->transaction($profileId, function () use ($profileId, $whole): void {
+            // Of a show: every episode the profile has progress on.
+            $this->progress->hide($profileId, $this->sets->markable($whole, $profileId));
         });
     }
 

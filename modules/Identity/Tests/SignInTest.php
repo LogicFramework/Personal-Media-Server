@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Tests;
 
+use Modules\Identity\Config\Identity;
+use Modules\Identity\Services\AttemptThrottle;
+use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Tests\Support\IdentityTestCase;
 
 /**
@@ -126,5 +129,45 @@ final class SignInTest extends IdentityTestCase
 
         $this->assertStringStartsWith('$argon2id$', (string) $account->getPasswordHash());
         $this->assertFalse(service('passwords')->needsRehash(config('Auth')->dummyPasswordHash));
+    }
+
+    public function testAStrangerAtAnotherAddressDoesNotLockTheOwnerOut(): void
+    {
+        $throttle = $this->throttle();
+
+        for ($i = 0; $i < config('Identity')->attemptsPerUsername; $i++) {
+            $throttle->hit('member', '203.0.113.9');
+        }
+
+        $this->assertRefusedAttempt($throttle, 'member', '203.0.113.9');
+        // Refused guesses use nothing up, so the owner still gets in.
+        $throttle->hit('member', '192.0.2.10');
+    }
+
+    public function testManyAddressesTogetherStillMeetACeiling(): void
+    {
+        $throttle = $this->throttle();
+        $config   = config('Identity');
+
+        for ($i = 0; $i < $config->attemptsPerUsernameGlobal; $i++) {
+            $throttle->hit('member', '198.51.100.' . intdiv($i, $config->attemptsPerUsername));
+        }
+
+        $this->assertRefusedAttempt($throttle, 'member', '192.0.2.200');
+    }
+
+    private function throttle(): AttemptThrottle
+    {
+        return new AttemptThrottle(service('throttler'), config(Identity::class));
+    }
+
+    private function assertRefusedAttempt(AttemptThrottle $throttle, string $username, string $address): void
+    {
+        try {
+            $throttle->hit($username, $address);
+            $this->fail('The attempt should be refused.');
+        } catch (IdentityException $e) {
+            $this->assertSame('too_many_attempts', $e->errorCode);
+        }
     }
 }

@@ -6,7 +6,7 @@ namespace Modules\Playback\Services\Decision;
 
 final readonly class VideoOutput
 {
-    /** @param ?int $maxHeight Output height ceiling when transcoding */
+    /** @param ?int $maxHeight Server's and client's height limit when transcoding; a smaller source keeps its size */
     public function __construct(
         public int $streamIndex,
         public TrackAction $action,

@@ -20,6 +20,8 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('users/(:num)/disable', 'UserController::disable/$1');
     $routes->post('users/(:num)/enable', 'UserController::enable/$1');
     $routes->post('users/(:num)/delete', 'UserController::delete/$1');
+    $routes->post('users/(:num)/profiles', 'UserController::createProfile/$1');
+    $routes->post('users/(:num)/profiles/(:num)/rename', 'UserController::renameProfile/$1/$2');
     $routes->post('users/(:num)/profiles/(:num)/remove-pin', 'UserController::removePin/$1/$2');
     $routes->post('users/(:num)/profiles/(:num)/delete', 'UserController::deleteProfile/$1/$2');
 
@@ -33,6 +35,8 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
 
     $routes->get('settings', 'SettingsController::index');
     $routes->post('settings', 'SettingsController::save');
+    $routes->post('settings/cast', 'SettingsController::saveCast');
+    $routes->post('settings/transcoding', 'SettingsController::saveTranscoding');
     $routes->post('settings/reset', 'SettingsController::reset');
 
     $routes->get('setup', 'SetupController::index');

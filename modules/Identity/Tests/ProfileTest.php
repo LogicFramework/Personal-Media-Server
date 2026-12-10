@@ -184,4 +184,72 @@ final class ProfileTest extends IdentityTestCase
         service('superglobals')->setCookieArray(['pms_profile' => (string) $open->id]);
         $this->visit('/')->assertStatus(200);
     }
+
+    public function testTheFormStoresThePlaybackAndViewPreferences(): void
+    {
+        $account = $this->createAccount('member');
+        $this->actingAs($account);
+
+        $this->submit('profiles', ['name' => 'Maya', 'avatar' => 'owl']);
+        [$profile] = service('profiles')->list($account);
+
+        // What a profile has without choosing.
+        $this->assertSame([null, null, 'off', 'grid', true], $this->preferencesOf($account, $profile->id));
+
+        $chosen = [
+            'name'                    => 'Maya',
+            'avatar'                  => 'owl',
+            'preferred_audio_lang'    => 'ro',
+            'preferred_subtitle_lang' => 'en',
+            'subtitle_mode'           => 'forced',
+            'view_mode'               => 'list',
+            'autoplay_next'           => '0',
+        ];
+        $this->submit("profiles/{$profile->id}", $chosen);
+
+        $this->assertSame(['ro', 'en', 'forced', 'list', false], $this->preferencesOf($account, $profile->id));
+        $body = (string) $this->visit("profiles/{$profile->id}/edit")->response()->getBody();
+        $this->assertMatchesRegularExpression('/value="forced" selected/', $body);
+        $this->assertDoesNotMatchRegularExpression('/id="autoplay_next"[^>]*checked/', $body);
+
+        $this->submit("profiles/{$profile->id}", ['preferred_audio_lang' => '', 'autoplay_next' => '1'] + $chosen);
+        $this->assertSame([null, 'en', 'forced', 'list', true], $this->preferencesOf($account, $profile->id));
+    }
+
+    public function testTheApiChangesPreferencesAndRefusesUnknownValues(): void
+    {
+        $account = $this->createAccount('member');
+        $profile = $this->createProfile($account, 'Maya');
+        $this->actingAs($account);
+
+        $saved = $this->api('PATCH', 'api/v1/profiles/' . $profile->id, [
+            'preferred_audio_lang' => 'pt-BR', 'subtitle_mode' => 'always', 'view_mode' => 'list', 'autoplay_next' => false,
+        ]);
+        $saved->assertStatus(200);
+        $this->assertSame(['pt-BR', null, 'always', 'list', false], $this->preferencesOf($account, $profile->id));
+
+        foreach (
+            [
+            'preferred_audio_lang' => 'klingon',
+            'subtitle_mode'        => 'sometimes',
+            'view_mode'            => 'table',
+            'autoplay_next'        => 'perhaps',
+            ] as $field => $value
+        ) {
+            $response = $this->api('PATCH', 'api/v1/profiles/' . $profile->id, [$field => $value]);
+
+            $response->assertStatus(422);
+            $this->assertArrayHasKey($field, $this->json($response)['errors']);
+        }
+
+        $this->assertSame(['pt-BR', null, 'always', 'list', false], $this->preferencesOf($account, $profile->id));
+    }
+
+    /** @return list<mixed> */
+    private function preferencesOf(\CodeIgniter\Shield\Entities\User $account, int $id): array
+    {
+        $profile = service('profiles')->get($account, $id);
+
+        return [$profile->preferredAudioLang, $profile->preferredSubtitleLang, $profile->subtitleMode, $profile->viewMode, $profile->autoplayNext];
+    }
 }

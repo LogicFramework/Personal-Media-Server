@@ -6,34 +6,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-10: Fixed before release: the player page failed (HTTP 500) on an installation reached over plain HTTP such as `http://localhost`, because the new playback cookie was always `Secure`; the setup page of the production image now shows the command of `compose.prod.yaml` instead of the development one.
+- 2026-12-10: Google Cast (stage 1, Default Media Receiver): off by default, switched on in *Admin → Settings*; Cast button and remote view in the player with seek, volume, audio and subtitle switching, progress and next episode; posters and shifted subtitles reach the TV by playback grant. Not tested on a Cast device.
+- 2026-12-10: Optional video conversion (PLY-03), off by default: an administrator switches it on with a password and a CPU warning; H.264 + AAC over HLS, one at a time, with picture subtitles drawn into the video (PLY-07). VAAPI and NVENC can be chosen, with software fallback (not verified on hardware). HDR and 4K are not converted. Database migration required.
+- 2026-12-10: A signed-in account changes its own password (`/account`); its other sessions end and their playback stops.
+- 2026-12-10: Profiles have audio language, subtitle language and mode, library view and autoplay settings, and the player applies them. Administrators can create and rename the profiles of accounts.
+- 2026-12-10: Movie and show lists filter by resolution, audio language and subtitle language (BRW-05). A title can be removed from *Continue watching*; it returns when played again.
+- 2026-12-10: Title pages offer *Rescan library* (to who manages it) and *Refresh metadata* (administrators), as background jobs. The library page filters its files by name, pages through them and changes the library type.
+- 2026-12-10: Player: playback speed, picture-in-picture, system media controls, remembered volume and subtitle delay.
+- 2026-12-10: The app can be installed from the browser (web manifest and icons; no offline cache).
+- 2026-12-10: HTTPS on the home network with the image's own certificate authority (`PMS_TLS_INTERNAL`); the install scripts offer to set it up. Not tried on a phone or TV.
+- 2026-12-10: A second job worker for the `interactive` queue (subtitle search, download and conversion), and up to three more read-only media folders (`PMS_MEDIA_PATH_2` to `_4`).
 - 2026-12-09: `install.sh` and `install.ps1` install or update with one command: they ask for the media folder, pick free ports, start the image and print the address and setup code.
 - 2026-12-09: The TMDB token can be typed on *Admin → Setup*. It is checked with TMDB, stored encrypted, never shown again; `.env` still wins.
 - 2026-12-09: The all-in-one image makes a backup every day (`pms-backup`, volume `backups` or `PMS_BACKUP_PATH`) and restores one.
-
-### Changed
-
-- 2026-12-09: A new library is scanned right away and, by default, once a day. With a single media folder the picker opens it directly.
-- 2026-12-09: *Libraries* is in the main navigation for accounts that can set them up; the administration navigation is grouped; empty home and lists offer the next step.
-
-### Removed
-
-- 2026-12-09: The external sources module (Phase 9) is removed with its code, documents, requirements EXT-01 to EXT-13, the second worker and the `browse.shows` hook, at the owner's decision. Migration `DropExternalSources` drops its tables (sources, items, rules, AI providers and requests, scan runs, followed shows, download tasks); this cannot be undone, and the data of the development database goes with it. The module is in the git history.
-- 2026-12-09: *My List* is gone, with the favorite and watchlist buttons on the title pages and their web routes. The viewing history moved to `/history`. Requirement ACT-02 is dropped. The API endpoints, the `Activity` list services and the tables of the two lists stay until the owner asks to purge them.
-
-### Changed
-
-- 2026-12-09: Sources: a show followed from a source is looked up on TMDB (the name is shortened from the end until TMDB knows it, since sites add words of their own) and listed in *TV Shows* with its poster, year and summary like the other shows. The poster is cached in its own folder (`source-posters/`, outside the library artwork the clean-up sweeps) and served only to a profile that follows the show. A show TMDB does not know keeps the plain card. Migration `AddSeriesArtwork` (SQLite only, on the importer's list of later migrations); job `lookup_shows` on the `sources` queue, every 30 minutes and after a follow.
-- 2026-12-09: Sources: *Follow* on a source's page is a toggle (*Unfollow* once followed) and stays on that page. A show followed from a source appears in *TV Shows* with the shows of the library (through the `browse.shows` event, so the core does not know the module); opening it lists its episodes, and an episode that is not in the library opens its page on the source in a new tab (*Watch on the site*). Video is not fetched or embedded: the source's player is loaded by script, and the module does not run external scripts or work around a player.
-- 2026-12-09: Sources: the show-page panel is one thing: *Show page* with its address to correct (Save); *Remove* only when there are several pages; adding another page is behind a link, and the add form is open only while there is no page yet. The title line above the address is gone.
-- 2026-12-09: Sources: no password is asked for adding or editing a source, a show page, rules or a resume, and the checkbox confirming the source's terms is gone (owner's decision; who added a source and when is still recorded and audited). The password is still asked for downloads (authorize, revoke, approve) and for AI providers, keys and limits. `robots.txt`, back-off and the allowed hosts still apply.
-
-### Fixed
-
-- 2026-12-09: Sources: a Cloudflare Turnstile widget (a comment form) on an ordinary page no longer counts as a challenge and blocks the host; it does only on a refusal, like the other CAPTCHA widgets.
-- 2026-12-09: Sources were never scanned: no worker served their queue (`sources`). The development stack has a `worker-sources` service and the image a `worker-sources` supervisor program.
-
-### Added
-
 - 2026-12-09: Sources: the source takes the title of its show page as its name (while it still has the name made from its host and one show page), the address of a show page can be corrected in place, the *Downloads* section and the *Advanced settings* are gone from the page (the AI choice shows only when there are several providers), and the checkbox/password are gone as described above. The download backend stays, with no page to authorize it.
 - 2026-12-09: A source can be deleted from its page (*Delete this source*, behind a tick box): its items, rules, scans and download tasks go with it; imported files and followed shows stay.
 - 2026-12-09: Simpler external sources. A source is added from its address alone (name from the host, only that host allowed, every six hours, the terms confirmation switches it on, the single AI provider is used when there is exactly one). On its page you give the address of a show's page on the site; only those pages are read, never the whole site, and the episode links on them become the show's episodes (`PageLinksAdapter`, no AI). A source is scanned only while a profile follows one of its shows, plus once to learn its shows and once after an administrator resumes it. The advanced settings moved into a collapsed section. Tests in `SimpleSourcesTest` and `DiscoveryTest`. Not tried on a real show page yet **(validate)**; downloads are unchanged (approval per download for anything found in a page).
@@ -117,17 +103,41 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-04: Initial dependency and license review. Architecture is proposed and not yet approved.
 - 2026-12-04: Subtitle conversion proof of concept (part of T1.6): external SRT, VTT, ASS/SSA and embedded text subtitles to UTF-8 WebVTT in the cache, legacy encoding handling, `poc:subtitle`, tests and extraction timings. Needs the PHP `iconv` extension.
 
+### Changed
+
+- 2026-12-10: Player: links back to the movie or show page and names the title and episode.
+- 2026-12-10: Signing out ends only that browser's playback sessions; password change, disable, delete and ending all sessions still end all of them. Ended sessions are deleted after 3 days, and one account cannot take every stream slot (`streams.maxStreamsPerAccount`).
+- 2026-12-10: "This folder is empty on purpose" is confirmed per folder; `library:scan --accept-empty` takes folder ids when a library has several.
+- 2026-12-10: Sign-in limits are per username and address, so a stranger cannot easily lock an account or block first-run setup. PIN verification no longer holds the database write lock.
+- 2026-12-10: Backups include downloaded subtitles and the internal certificate authority, and one is made before an upgrade migrates the database. Docker and application logs are rotated; the health check notices stopped workers, streamer and scheduler.
+- 2026-12-10: CI builds and smoke-tests the production image; Dependabot watches `docker/aio`.
+- 2026-12-10: The jobs page shows readable names and details, the header indicator is lighter, genre choices and history are faster, and scheduler messages are written for Docker.
+- 2026-12-09: A new library is scanned right away and, by default, once a day. With a single media folder the picker opens it directly.
+- 2026-12-09: *Libraries* is in the main navigation for accounts that can set them up; the administration navigation is grouped; empty home and lists offer the next step.
+- 2026-12-09: Sources: a show followed from a source is looked up on TMDB (the name is shortened from the end until TMDB knows it, since sites add words of their own) and listed in *TV Shows* with its poster, year and summary like the other shows. The poster is cached in its own folder (`source-posters/`, outside the library artwork the clean-up sweeps) and served only to a profile that follows the show. A show TMDB does not know keeps the plain card. Migration `AddSeriesArtwork` (SQLite only, on the importer's list of later migrations); job `lookup_shows` on the `sources` queue, every 30 minutes and after a follow.
+- 2026-12-09: Sources: *Follow* on a source's page is a toggle (*Unfollow* once followed) and stays on that page. A show followed from a source appears in *TV Shows* with the shows of the library (through the `browse.shows` event, so the core does not know the module); opening it lists its episodes, and an episode that is not in the library opens its page on the source in a new tab (*Watch on the site*). Video is not fetched or embedded: the source's player is loaded by script, and the module does not run external scripts or work around a player.
+- 2026-12-09: Sources: the show-page panel is one thing: *Show page* with its address to correct (Save); *Remove* only when there are several pages; adding another page is behind a link, and the add form is open only while there is no page yet. The title line above the address is gone.
+- 2026-12-09: Sources: no password is asked for adding or editing a source, a show page, rules or a resume, and the checkbox confirming the source's terms is gone (owner's decision; who added a source and when is still recorded and audited). The password is still asked for downloads (authorize, revoke, approve) and for AI providers, keys and limits. `robots.txt`, back-off and the allowed hosts still apply.
+- 2026-12-09: Docker is the only installation target (ADR-19). Removed `deploy/aapanel/` (Nginx, Supervisor and cron templates), `AapanelTemplatesTest` and the aaPanel and native-install sections of `docs/DEPLOYMENT.md`; the backup documentation covers the Docker services only. Rule 8 of the contributing guide now says Docker only.
+- 2026-12-05: Owner's design decision: the interface is streaming-style, with a featured title and short rows, instead of excluding them (UI-UX); Q-10 changed to English and Romanian; added BRW-07.
+- 2026-12-05: AI assistant instruction files are no longer tracked in the repository; the project rules and conventions are in the contributing guide.
+- 2026-12-04: Architecture, roadmap and the proposed defaults for Q-01 to Q-14 approved as the basis for the Phase 1 proof of concept.
+
+### Removed
+
+- 2026-12-09: The external sources module (Phase 9) is removed with its code, documents, requirements EXT-01 to EXT-13, the second worker and the `browse.shows` hook, at the owner's decision. Migration `DropExternalSources` drops its tables (sources, items, rules, AI providers and requests, scan runs, followed shows, download tasks); this cannot be undone, and the data of the development database goes with it. The module is in the git history.
+- 2026-12-09: *My List* is gone, with the favorite and watchlist buttons on the title pages and their web routes. The viewing history moved to `/history`. Requirement ACT-02 is dropped. The API endpoints, the `Activity` list services and the tables of the two lists stay until the owner asks to purge them.
+
 ### Fixed
 
+- 2026-12-10: Settings in `.env` (`pms.*`, `metadata.*`, `activity.*`, `PMS_BACKUP_KEEP`) now reach the production container.
+- 2026-12-10: Sorting by *Last played* failed with more than 500 played titles.
+- 2026-12-10: A lost subtitle download no longer stays "queued" for ever.
+- 2026-12-10: `pms:doctor` no longer demands the `pgsql` PHP extension, which the image does not have.
+- 2026-12-09: Sources: a Cloudflare Turnstile widget (a comment form) on an ordinary page no longer counts as a challenge and blocks the host; it does only on a refusal, like the other CAPTCHA widgets.
+- 2026-12-09: Sources were never scanned: no worker served their queue (`sources`). The development stack has a `worker-sources` service and the image a `worker-sources` supervisor program.
 - 2026-12-09: Every page answered 500 on a server running on SQLite: CodeIgniter's database session handler supports only MySQL and PostgreSQL, and the tests use an array handler, so nothing noticed. Sessions now use `App\Session\SqliteHandler` (base64 data, a lock file per session group, old rows removed with `seconds_ago()`); `SessionHandlerTest` runs the real store. Found by starting the built image and signing in, which the T10 work had not done.
 - 2026-12-05: A media root that `open_basedir` forbids made the folder picker answer with a generic error 500, reproduced in tests and locally. The library pages now say whether a root is forbidden to PHP, missing or unreadable, an unreadable folder is no longer shown as empty, and a server without media roots says so. Playback requests no longer fail with a 500 for such a root either.
 - 2026-12-05: Interface after a 360 px, keyboard and light theme check (T2.8): visible focus on buttons and fields, stronger form control borders and checkbox marks, larger links on the profile pages, focus kept clear of the bottom bar, and a title on the refusal page.
 - 2026-12-05: Retrying a job whose de-duplication key was taken at the same moment threw a database error instead of refusing the retry.
 - 2026-12-05: A seek restart of a Matroska file with B-frames began one keyframe before the recorded offset, which would have shifted subtitles and positions; transcoded audio also started late in restarted runs.
-
-### Changed
-
-- 2026-12-09: Docker is the only installation target (ADR-19). Removed `deploy/aapanel/` (Nginx, Supervisor and cron templates), `AapanelTemplatesTest` and the aaPanel and native-install sections of `docs/DEPLOYMENT.md`; the backup documentation covers the Docker services only. Rule 8 of the contributing guide now says Docker only.
-- 2026-12-05: Owner's design decision: the interface is streaming-style, with a featured title and short rows, instead of excluding them (UI-UX); Q-10 changed to English and Romanian; added BRW-07.
-- 2026-12-05: AI assistant instruction files are no longer tracked in the repository; the project rules and conventions are in the contributing guide.
-- 2026-12-04: Architecture, roadmap and the proposed defaults for Q-01 to Q-14 approved as the basis for the Phase 1 proof of concept.

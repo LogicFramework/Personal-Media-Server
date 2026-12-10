@@ -15,8 +15,6 @@ use SensitiveParameter;
  */
 class FirstSetup
 {
-    private const THROTTLE_KEY = 'setup';
-
     public function __construct(
         private readonly string $file,
         private readonly AccountService $accounts,
@@ -86,7 +84,7 @@ class FirstSetup
             throw IdentityException::setupClosed();
         }
 
-        $this->throttle->hit(self::THROTTLE_KEY, $address);
+        $this->throttle->hitSetup($address);
 
         $expected = $this->read();
         $typed    = strtolower((string) preg_replace('/[^0-9a-zA-Z]/', '', $typedCode));
@@ -119,7 +117,6 @@ class FirstSetup
         $db->transComplete();
 
         $this->forget();
-        $this->throttle->clear(self::THROTTLE_KEY);
         $this->signIn->signIn($username, $password, $address);
 
         return $user;

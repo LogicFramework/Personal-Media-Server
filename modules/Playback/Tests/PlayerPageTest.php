@@ -8,6 +8,7 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use Modules\Activity\Tests\Support\ActivityTestCase;
 use Modules\Playback\Services\Decision\PlaybackMode;
 use Modules\Playback\Services\Decision\ReasonCode;
+use Modules\Playback\Services\WebSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -39,6 +40,63 @@ final class PlayerPageTest extends ActivityTestCase
         $this->assertStringNotContainsString('/stream/', $body);
         // Opening the page starts nothing; the player's script does.
         $this->assertSame(0, $this->db->table('playback_sessions')->countAllResults());
+    }
+
+    /** The framework refuses to send a Secure cookie over the plain HTTP of http://localhost. */
+    public function testTheBrowserCookieIsSecureOnlyOnHttps(): void
+    {
+        $file = $this->mediaFile('a.mp4');
+        $this->watchAs($this->ana);
+        $superglobals = service('superglobals');
+        $superglobals->unsetServer('HTTPS');
+
+        $plain = $this->visit('play/' . $file)->response()->getCookie(WebSession::COOKIE);
+        $this->assertNotNull($plain);
+        $this->assertFalse($plain->isSecure());
+
+        $superglobals->setServer('HTTPS', 'on');
+        $secure = $this->visit('play/' . $file)->response()->getCookie(WebSession::COOKIE);
+        $superglobals->unsetServer('HTTPS');
+        $this->assertNotNull($secure);
+        $this->assertTrue($secure->isSecure());
+    }
+
+    public function testAMovieIsNamedByItsTitleAndLeadsBackToItsPage(): void
+    {
+        $movie = $this->movie('Aspen');
+        $this->watchAs($this->ana);
+
+        $body = (string) $this->visit('play/' . $movie['file'])->response()->getBody();
+
+        $this->assertStringContainsString('data-back href="/titles/' . $movie['id'] . '"', $body);
+        $this->assertStringContainsString('<h1 class="h5 text-break" dir="auto">Aspen</h1>', $body);
+        $this->assertStringNotContainsString('Aspen.mp4', $body);
+    }
+
+    public function testAnEpisodeIsNamedByShowAndNumberAndLeadsBackToItsPlaceInTheShow(): void
+    {
+        $show = $this->show('Ember', ['1x1', '2x3']);
+        $this->watchAs($this->ana);
+
+        $body = (string) $this->visit('play/' . $show['files']['2x3'])->response()->getBody();
+
+        $this->assertStringContainsString('data-back href="/titles/' . $show['id'] . '?season=2#episode-' . $show['episodes']['2x3'] . '"', $body);
+        $this->assertStringContainsString('<h1 class="h5 text-break" dir="auto">Ember · S2 · E3</h1>', $body);
+    }
+
+    public function testThePlayerStartsWithTheTracksTheProfilePrefers(): void
+    {
+        $file = $this->mediaFile('a.mp4', [$this->video(), $this->audio(1), ['language' => 'ro'] + $this->audio(2)]);
+        $text = $this->subtitle($file, ['relative_path' => 'a.ro.srt', 'language' => 'ro']);
+        $this->watchAs($this->ana);
+
+        $plain = (string) $this->visit('play/' . $file)->response()->getBody();
+        $this->assertStringContainsString('data-audio-index="" data-subtitle-id=""', $plain);
+
+        $this->db->table('profiles')->where('id', $this->profiles[(int) $this->ana->id]->id)
+            ->update(['preferred_audio_lang' => 'ro', 'preferred_subtitle_lang' => 'ro', 'subtitle_mode' => 'always']);
+        $preferred = (string) $this->visit('play/' . $file)->response()->getBody();
+        $this->assertStringContainsString('data-audio-index="2" data-subtitle-id="' . $text . '"', $preferred);
     }
 
     /** @return iterable<string, array{string}> */

@@ -71,8 +71,13 @@ final class PlaybackDecisionEngine
             ...($burnIn ? [ReasonCode::ImageSubtitleUnsupported] : []),
         ];
 
+        // Converted video always comes with AAC: audio copied from before the
+        // position would not match a run that starts exactly there.
+        $encodeAudio = $audio !== null && ($transcodeAudio || $transcodeVideo);
+
         $error = ($transcodeVideo ? $this->videoTranscodeError($video, $reasons, $videoProblems, $client, $policy) : null)
-            ?? ($transcodeAudio ? $this->audioTranscodeError($client, $policy) : null);
+            ?? ($transcodeAudio ? $this->audioTranscodeError($client, $policy) : null)
+            ?? ($encodeAudio && ! $client->playsAudio('aac') ? ReasonCode::TranscodeTargetUnsupported : null);
 
         if ($error !== null) {
             return new PlaybackDecision(PlaybackMode::Unplayable, $reasons, error: $error);
@@ -89,9 +94,9 @@ final class PlaybackDecisionEngine
             $mode,
             $reasons,
             $transcodeVideo
-                ? new VideoOutput($video->index, TrackAction::Transcode, $this->outputHeight($video, $client, $policy))
+                ? new VideoOutput($video->index, TrackAction::Transcode, $this->heightCeiling($client, $policy))
                 : new VideoOutput($video->index, TrackAction::Copy),
-            $audio === null ? null : $this->audioOutput($audio, $transcodeAudio, $client),
+            $audio === null ? null : $this->audioOutput($audio, $encodeAudio, $client),
             $subtitle === null ? null : new SubtitleOutput($subtitle->id, $burnIn ? SubtitleDelivery::BurnIn : SubtitleDelivery::WebVtt),
         );
     }
@@ -217,12 +222,10 @@ final class PlaybackDecisionEngine
         return $client->playsAudio('aac') ? null : ReasonCode::TranscodeTargetUnsupported;
     }
 
-    private function outputHeight(VideoStream $video, ClientProfile $client, ServerPolicy $policy): int
+    /** A smaller source is not enlarged: the conversion only ever shrinks. */
+    private function heightCeiling(ClientProfile $client, ServerPolicy $policy): int
     {
-        return min(array_filter(
-            [$policy->videoTranscodeMaxHeight, $client->maxHeight, $video->height],
-            static fn (?int $height): bool => $height !== null,
-        ));
+        return min($policy->videoTranscodeMaxHeight, $client->maxHeight ?? $policy->videoTranscodeMaxHeight);
     }
 
     private function audioOutput(AudioStream $audio, bool $transcode, ClientProfile $client): AudioOutput

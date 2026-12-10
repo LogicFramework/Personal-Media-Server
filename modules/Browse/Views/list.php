@@ -3,9 +3,36 @@
 
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\BrowseSort;
+use Modules\Catalog\Services\StreamFilter;
 
 $path  = '/' . $nav;
 $query = $filters->query() + ($filters->view === null ? [] : ['view' => $filters->view]);
+
+// Language codes as names in the viewer's language.
+$locale    = service('request')->getLocale();
+$languages = static function (array $codes) use ($locale): array {
+    $names = [];
+
+    foreach ($codes as $code) {
+        $names[$code] = mb_ucfirst((string) Locale::getDisplayLanguage($code, $locale));
+    }
+
+    asort($names, SORT_LOCALE_STRING);
+
+    return $names;
+};
+$resolutions = [];
+
+foreach ($choices['resolutions'] as $class) {
+    $resolutions[$class] = StreamFilter::RESOLUTIONS[$class];
+}
+
+// Parameter, label key, "any" key, choices and the one made.
+$streams = [
+    ['resolution', 'resolution', 'anyResolution', $resolutions, $filters->streams->resolution],
+    ['audio_lang', 'audio', 'anyAudio', $languages($choices['audio']), $filters->streams->audioLanguage],
+    ['sub_lang', 'subtitles', 'anySubtitles', $languages($choices['subtitles']), $filters->streams->subtitleLanguage],
+];
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -67,6 +94,17 @@ $query = $filters->query() + ($filters->view === null ? [] : ['view' => $filters
                     <?php endforeach ?>
                 </select>
             </div>
+            <?php foreach ($streams as [$name, $label, $any, $options, $chosen]): ?>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="<?= $name ?>"><?= esc(lang('Browse.list.' . $label)) ?></label>
+                    <select class="form-select" id="<?= $name ?>" name="<?= $name ?>">
+                        <option value=""><?= esc(lang('Browse.list.' . $any)) ?></option>
+                        <?php foreach ($options as $value => $text): ?>
+                            <option value="<?= esc((string) $value, 'attr') ?>" <?= $chosen === (string) $value ? 'selected' : '' ?>><?= esc($text) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+            <?php endforeach ?>
             <div class="col-sm-6 col-lg-3">
                 <label class="form-label" for="sort"><?= esc(lang('Browse.list.sort')) ?></label>
                 <select class="form-select" id="sort" name="sort">

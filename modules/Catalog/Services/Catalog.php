@@ -76,6 +76,18 @@ class Catalog
     }
 
     /**
+     * Every title the account may see, for another module's statement.
+     *
+     * @return TitleSubquery|null null when the account sees no library
+     */
+    public function visibleIds(Actor $actor): ?TitleSubquery
+    {
+        $libraries = $this->visibleLibraries($actor);
+
+        return $libraries === [] ? null : $this->titles->idsIn($libraries);
+    }
+
+    /**
      * @param list<int> $showIds shows the account may see
      *
      * @return array<int, list<Title>> every episode of each show, with or without a file

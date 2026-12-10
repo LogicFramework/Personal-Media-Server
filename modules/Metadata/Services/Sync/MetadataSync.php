@@ -160,7 +160,7 @@ class MetadataSync
                 $this->images->removeTmdbOfTitles($titles);
             });
         } else {
-            $this->catalog->postpone($target->id);
+            $this->catalog->postpone($target->id, keepRequest: false);
         }
     }
 

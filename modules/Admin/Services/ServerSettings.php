@@ -6,7 +6,12 @@ namespace Modules\Admin\Services;
 
 use Config\Pms;
 use Modules\Identity\Services\AuditLog;
+use Modules\Playback\Config\Services as Playback;
+use Modules\Playback\Services\CastSupport;
+use Modules\Playback\Services\Decision\CastDevice;
 use Modules\Playback\Services\PlaybackLimits;
+use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\VideoEncoder;
 
 /**
  * The settings an administrator can change while the server runs (ADM-01).
@@ -105,14 +110,104 @@ class ServerSettings
         return [];
     }
 
+    /**
+     * Switches casting on or off and chooses the device it is prepared for.
+     * Switching it off ends the cast sessions that are running.
+     *
+     * @return string|null a message when nothing was saved
+     */
+    public function saveCast(int $actorId, bool $enabled, string $device, ?string $address = null): ?string
+    {
+        if (CastDevice::tryFrom($device) === null) {
+            return lang('Admin.settings.cast.unknownDevice');
+        }
+
+        $cast    = Playback::castSupport();
+        $changed = [];
+        $db      = db_connect();
+        $db->transException(true)->transStart();
+
+        if ($enabled !== $cast->enabled()) {
+            service('settings')->set(Pms::class . '.castEnabled', $enabled);
+            $changed['castEnabled'] = $enabled;
+        }
+
+        if ($device !== $cast->device()->value) {
+            service('settings')->set(Pms::class . '.castDevice', $device);
+            $changed['castDevice'] = $device;
+        }
+
+        if (! $enabled) {
+            Playback::grants()->revokeCasts();
+        }
+
+        if ($changed !== []) {
+            $this->audit->record('settings.changed', $actorId, address: $address, context: $changed);
+        }
+
+        $db->transComplete();
+
+        return null;
+    }
+
+    /**
+     * Switches video conversion on or off and says how it is done. Switching it
+     * off ends the sessions that convert video.
+     *
+     * @return string|null a message when nothing was saved
+     */
+    public function saveTranscoding(int $actorId, bool $enabled, string $maxHeight, string $encoder, ?string $address = null): ?string
+    {
+        $height  = in_array($maxHeight, array_map(strval(...), TranscodeSettings::HEIGHTS), true) ? (int) $maxHeight : null;
+        $encoder = VideoEncoder::tryFrom($encoder);
+
+        if ($height === null || $encoder === null) {
+            return lang('Admin.settings.transcode.unknownChoice');
+        }
+
+        $before = TranscodeSettings::current();
+        $values = array_filter([
+            'videoTranscodeEnabled'   => $enabled === $before->enabled ? null : $enabled,
+            'videoTranscodeMaxHeight' => $height === $before->maxHeight ? null : $height,
+            'videoEncoder'            => $encoder === $before->encoder ? null : $encoder->value,
+        ], static fn (bool|int|string|null $value): bool => $value !== null);
+
+        $db = db_connect();
+        $db->transException(true)->transStart();
+
+        foreach ($values as $name => $value) {
+            service('settings')->set(Pms::class . '.' . $name, $value);
+        }
+
+        if (! $enabled) {
+            Playback::grants()->revokeVideoTranscodes();
+        }
+
+        if ($values !== []) {
+            $this->audit->record('settings.changed', $actorId, address: $address, context: $values);
+        }
+
+        $db->transComplete();
+
+        return null;
+    }
+
     /** Returns every setting to the value of the server's configuration. */
     public function reset(int $actorId, ?string $address = null): void
     {
         $db = db_connect();
         $db->transException(true)->transStart();
 
-        foreach (PlaybackLimits::NAMES as $name) {
+        foreach ([...PlaybackLimits::NAMES, ...CastSupport::SETTINGS, ...TranscodeSettings::NAMES] as $name) {
             service('settings')->forget(Pms::class . '.' . $name);
+        }
+
+        if (! Playback::castSupport()->enabled()) {
+            Playback::grants()->revokeCasts();
+        }
+
+        if (! TranscodeSettings::current()->enabled) {
+            Playback::grants()->revokeVideoTranscodes();
         }
 
         $this->audit->record('settings.reset', $actorId, address: $address);

@@ -18,7 +18,7 @@ final class PhpCheck implements HealthCheck
     public const MINIMUM_VERSION = '8.3.0';
 
     private const EXTENSIONS = [
-        'intl', 'mbstring', 'iconv', 'pgsql', 'curl', 'fileinfo', 'gd', 'Zend OPcache', 'pcntl', 'posix',
+        'intl', 'mbstring', 'iconv', 'sqlite3', 'curl', 'fileinfo', 'gd', 'Zend OPcache', 'pcntl', 'posix',
     ];
 
     /** Used by the worker and the stream supervisor; panels like to disable them. */

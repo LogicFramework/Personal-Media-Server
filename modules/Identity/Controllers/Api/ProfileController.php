@@ -38,7 +38,10 @@ class ProfileController extends ApiController
             $profile = service('profiles')->update(
                 $this->account(),
                 $id,
-                array_intersect_key($body, ['name' => true, 'avatar' => true, 'locale' => true, 'preferred_subtitle_lang' => true, 'pin' => true]),
+                array_intersect_key($body, array_flip([
+                    'name', 'avatar', 'locale', 'pin',
+                    'preferred_audio_lang', 'preferred_subtitle_lang', 'subtitle_mode', 'view_mode', 'autoplay_next',
+                ])),
                 $this->proof($body, 'current_pin'),
             );
             service('activeProfile')->refresh($profile);

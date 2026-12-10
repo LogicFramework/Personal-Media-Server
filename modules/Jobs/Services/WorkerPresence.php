@@ -23,6 +23,18 @@ final class WorkerPresence
     {
     }
 
+    /**
+     * The mark a worker of these queues leaves; null when it leaves none. Only a worker of the
+     * `default` queue counts: a second one for a single queue would otherwise hide that the one
+     * running everything else is gone.
+     *
+     * @param list<string> $queues
+     */
+    public static function forQueues(array $queues, Jobs $config): ?self
+    {
+        return in_array('default', $queues, true) ? new self($config) : null;
+    }
+
     /** Called by the worker; failing to write must never stop it. */
     public function beat(): void
     {

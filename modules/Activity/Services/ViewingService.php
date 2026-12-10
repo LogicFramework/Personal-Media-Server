@@ -52,7 +52,7 @@ class ViewingService
     public function continueWatching(Actor $actor, int $profileId, int $page, int $perPage): array
     {
         $progress          = $this->progress->all($profileId);
-        [$movies, $shows]  = $this->started($actor, $progress);
+        [$movies, $shows]  = $this->started($actor, $profileId, $progress);
         [$entries, $found] = $this->entries($profileId, $movies, $shows, $progress);
 
         return [
@@ -70,7 +70,7 @@ class ViewingService
     public function continueLatest(Actor $actor, int $profileId, int $limit): array
     {
         $progress         = $this->progress->all($profileId);
-        [$movies, $shows] = $this->started($actor, $progress);
+        [$movies, $shows] = $this->started($actor, $profileId, $progress);
         $places           = $this->catalog->placesOf(array_keys($progress));
         $activity         = [];
 
@@ -105,18 +105,20 @@ class ViewingService
 
     /**
      * What "Continue watching" may be made of: partly watched movies and shows
-     * with progress, of libraries that can be played from.
+     * with progress, of libraries that can be played from, that the profile did
+     * not take off.
      *
      * @param array<int, Progress> $progress
      *
      * @return array{array<int, Title>, array<int, Title>} movies and shows by id
      */
-    private function started(Actor $actor, array $progress): array
+    private function started(Actor $actor, int $profileId, array $progress): array
     {
         $movies = $shows = [];
+        $hidden = $this->progress->hidden($profileId);
 
         foreach ($this->catalog->contexts($actor, array_keys($progress)) as $id => $context) {
-            if (! $context->enabled) {
+            if (! $context->enabled || isset($hidden[$id])) {
                 continue;
             }
 
@@ -192,11 +194,17 @@ class ViewingService
      */
     public function history(Actor $actor, int $profileId, int $page, int $perPage): array
     {
-        $contexts = $this->catalog->contexts($actor, $this->history->titleIds($profileId));
-        $ids      = array_keys($contexts);
+        $visible = $this->catalog->visibleIds($actor);
+
+        if ($visible === null) {
+            return ['data' => [], 'total' => 0];
+        }
+
+        $rows     = $this->history->page($profileId, $visible, $perPage, ($page - 1) * $perPage);
+        $contexts = $this->catalog->contexts($actor, array_values(array_unique(array_map(intval(...), array_column($rows, 'title_id')))));
         $data     = [];
 
-        foreach ($this->history->page($profileId, $ids, $perPage, ($page - 1) * $perPage) as $row) {
+        foreach ($rows as $row) {
             $context = $contexts[(int) $row['title_id']];
             $data[]  = [
                 'id'         => (int) $row['id'],
@@ -208,7 +216,7 @@ class ViewingService
             ];
         }
 
-        return ['data' => $data, 'total' => $this->history->count($profileId, $ids)];
+        return ['data' => $data, 'total' => $this->history->count($profileId, $visible)];
     }
 
     /**

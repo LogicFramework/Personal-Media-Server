@@ -49,7 +49,7 @@ Web pages (profile), limited to the visible libraries:
 
 `/about` (account) shows the license, the components and the TMDB attribution.
 
-`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. Access with a playback grant is not built yet (Cast, T7). The other endpoints below are not built yet; the web pages read the same data from the services.
+`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. A Cast device gets the poster of a title through its grant instead (`/stream/{token}/poster`). The other endpoints below are not built yet; the web pages read the same data from the services.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -130,21 +130,21 @@ Response:
   "start_offset_ms": 0,
   "duration_ms": 5400000,
   "audio_tracks": [{ "index": 1, "codec": "aac", "channels": 2, "language": "en", "label": null, "default": true, "selected": true }],
-  "subtitles": [{ "id": 3, "language": "en", "forced": false, "sdh": false, "format": "srt", "url": "/stream/{token}/subtitles/3.vtt", "selected": false }],
+  "subtitles": [{ "id": 3, "language": "en", "forced": false, "sdh": false, "format": "srt", "url": "/stream/{token}/subtitles/3.vtt", "burn_in": false, "selected": false }],
   "expires_at": "2026-12-04T22:00:00Z"
 }
 ```
 
 - The file is named by `media_file_id`, and the account must be allowed to play it ([SECURITY](SECURITY.md#playback-authorization)); otherwise `404`. `title_id` is not accepted until the catalog exists.
 - `start_ms` is where playback begins: an HLS run starts at the keyframe before it; with Direct Play the player seeks there itself.
-- `target` is `browser` (default) or `cast`. For `cast`, `capabilities` is ignored and a server-side device profile applies, named by `cast_device`: `chromecast_google_tv` (default) or `google_tv_streamer`.
-- `video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional. Profile language preferences are not applied yet: without `audio_stream_index` the file's default track plays.
-- `subtitles` lists every subtitle of the file. `url` is null for images and for text that cannot be converted. Choosing one with `subtitle_id` prepares it early.
+- `target` is `browser` (default) or `cast`. For `cast`, `capabilities` is ignored and a server-side device profile applies, named by `cast_device`: `chromecast_google_tv` or `google_tv_streamer` (default: the administrator's setting). A cast is refused with `403 cast_disabled` while casting is off and `422 cast_unreachable` when the server's address cannot be used by a television ([STREAMING §9](STREAMING.md#9-google-cast)). Its response adds `cast`: `base_url` (the television is given `url` and the subtitle `url`s resolved against it), `title`, `subtitle` (episode, or null) and `image_url` (absolute, or null).
+- `video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional. Profile language preferences are applied by the web player: without `audio_stream_index` the file's default track plays.
+- `subtitles` lists every subtitle of the file. `url` is null for images and for text that cannot be converted. `burn_in` is true for an image subtitle this client can have drawn into the video (video transcoding on): a new session with its `subtitle_id` does that (`mode` is then `video_transcode`), and a session without it removes it. Choosing a text subtitle with `subtitle_id` prepares it early.
 - The token appears only in this response (`Cache-Control: no-store`). URLs are relative to the server.
 
 Status response: `id`, `media_file_id`, `target`, `mode`, `status` (`ready` for Direct Play; otherwise `created`, `active`, `complete`, `idle`, `failed` or `stopped`), `start_offset_ms` (requested), `actual_offset_ms` (where the current HLS run really begins, null until it started), `error` (`stream_failed` or null; details are in the server log) and `expires_at`.
 
-`422` with `code`: one of the error codes below, or `validation_failed`, `file_missing`, `file_not_ready` (the scan could not read the file, or has not yet), `subtitle_unavailable` (text that cannot be converted), `stream_limit_reached` (HLS only; Direct Play is not limited) or `not_streaming` (seek on a Direct Play session).
+`422` with `code`: one of the error codes below, or `validation_failed`, `file_missing`, `file_not_ready` (the scan could not read the file, or has not yet), `subtitle_unavailable` (text that cannot be converted), `stream_limit_reached` (HLS only; Direct Play is not limited), `transcode_limit_reached` (another video is being converted; also from seek) or `not_streaming` (seek on a Direct Play session).
 
 ### Reason and error codes
 
@@ -213,7 +213,8 @@ State:
 | GET, HEAD | `/stream/{token}/file` | Direct Play with byte ranges |
 | GET | `/stream/{token}/hls/index.m3u8` | Playlist |
 | GET | `/stream/{token}/hls/{segment}` | Init and media segments; `503` with `Retry-After` while a stream is starting |
-| GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT of a subtitle of the grant's file, in source time; `503` with `Retry-After` while a worker converts it |
+| GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT of a subtitle of the grant's file, in source time; with `?offset_ms=` the cues are moved that much earlier (Cast); `503` with `Retry-After` while a worker converts it |
+| GET, HEAD | `/stream/{token}/poster` | Poster of the title of a **cast** session; `404` without one |
 | POST | `/stream/{token}/progress` | Where the player is ([below](#progress-reports)); `204` |
 
 These endpoints send CORS headers (required by Cast), answer `OPTIONS`, and are exempt from CSRF because they carry no ambient credentials. An invalid, expired or revoked token returns `404`, and so does one whose account may no longer play the file.
@@ -272,6 +273,8 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | GET | `/admin/jobs?status=&page=` | Jobs and recent scans |
 | POST | `/admin/jobs/{id}/retry`, `/cancel` | Retry or cancel a job |
 | GET, POST | `/admin/settings` | Playback limits; save (*password*) |
+| POST | `/admin/settings/cast` | Switch casting on or off (`castEnabled`) and choose `castDevice` (*password*) |
+| POST | `/admin/settings/transcoding` | Switch video conversion on or off (`videoTranscodeEnabled`) and choose `videoTranscodeMaxHeight` and `videoEncoder` (*password*) |
 | POST | `/admin/settings/reset` | Restore the configured values (*password*) |
 | GET, POST | `/admin/health` | Recorded health check; ask the worker for a new one |
 
@@ -301,3 +304,14 @@ An unauthenticated `GET /ping` returns only `204` for container health checks.
 ## Versioning
 
 Additive changes stay in `v1`. Breaking changes create `v2`.
+
+## Web routes added 2026-12-10
+
+- `POST /titles/{id}/continue/remove` (profile), `POST /titles/{id}/rescan` (library manager), `POST /titles/{id}/refresh` (administrator)
+- `GET /account`, `POST /account/password`
+- `POST /libraries/{id}/kind`, `GET /libraries/{id}?q=&page=`
+- `GET /admin/setup`, `POST /admin/setup/tmdb`, `POST /admin/setup/tmdb/remove`, `GET /admin/jobs/status`
+
+Profile bodies also take `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next`.
+
+`POST /api/v1/playback` may set the `pms_playback` cookie. `stream_limit_reached` also applies per account; a subtitle download `error` can be `interrupted`.

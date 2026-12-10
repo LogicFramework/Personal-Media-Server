@@ -12,11 +12,14 @@ use Config\App;
 use Modules\Identity\Config\Identity;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\Profile;
+use Modules\Identity\Services\ProfileService;
 use Modules\Identity\Services\Proof;
 
 class ProfileController extends BaseController
 {
     use ReadsInput;
+
+    private const PREFERENCES = ['preferred_audio_lang', 'preferred_subtitle_lang', 'subtitle_mode', 'view_mode', 'autoplay_next'];
 
     public function index(): string
     {
@@ -40,8 +43,7 @@ class ProfileController extends BaseController
                 'pin'    => $this->field('pin'),
                 // A form without a language keeps the one the page was shown in.
                 'locale' => $this->field('locale') ?: $this->request->getLocale(),
-                'preferred_subtitle_lang' => $this->field('preferred_subtitle_lang'),
-            ]);
+            ] + $this->preferences());
         } catch (IdentityException $e) {
             return $this->back('/profiles/new', $e);
         }
@@ -95,8 +97,7 @@ class ProfileController extends BaseController
             $input['locale'] = $this->field('locale');
         }
 
-        // The select is always sent; its empty choice means no preference.
-        $input['preferred_subtitle_lang'] = $this->field('preferred_subtitle_lang');
+        $input += $this->preferences();
 
         // An empty PIN field keeps the current PIN; removing it is an explicit choice.
         if ($this->field('remove_pin') === '1') {
@@ -129,6 +130,24 @@ class ProfileController extends BaseController
         return redirect()->to('/profiles')->with('message', lang('Identity.profiles.deleted'));
     }
 
+    /**
+     * The preferences the form sent; an empty language means no preference.
+     *
+     * @return array<string, string>
+     */
+    private function preferences(): array
+    {
+        $sent = [];
+
+        foreach (self::PREFERENCES as $name) {
+            if ($this->request->getPost($name) !== null) {
+                $sent[$name] = $this->field($name);
+            }
+        }
+
+        return $sent;
+    }
+
     private function account(): User
     {
         // The global filter guarantees a signed-in account.
@@ -157,6 +176,8 @@ class ProfileController extends BaseController
             'avatars' => config(Identity::class)->avatars,
             'locales' => config(App::class)->supportedLocales,
             'subtitleLanguages' => config(Identity::class)->subtitleLanguages,
+            'subtitleModes'     => ProfileService::SUBTITLE_MODES,
+            'viewModes'         => ProfileService::VIEW_MODES,
         ]);
     }
 
@@ -167,6 +188,6 @@ class ProfileController extends BaseController
             ->with('old_name', mb_substr($this->field('name'), 0, 30))
             ->with('old_avatar', $this->field('avatar'))
             ->with('old_locale', $this->field('locale'))
-            ->with('old_subtitle_lang', $this->field('preferred_subtitle_lang'));
+            ->with('old_preferences', $this->preferences());
     }
 }

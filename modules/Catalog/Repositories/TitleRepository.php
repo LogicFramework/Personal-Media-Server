@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Repositories;
 
-use AppDatabaseocks;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
+use Modules\Catalog\Services\TitleSubquery;
 use Throwable;
 
 /**
@@ -57,6 +57,25 @@ class TitleRepository
         $row = $this->row('SELECT * FROM ' . $this->table('titles') . ' WHERE id = ?', [$id]);
 
         return $row === null ? null : Title::fromRow($row);
+    }
+
+    /**
+     * Movies, shows, seasons and episodes of these libraries, as a statement to
+     * place in another.
+     *
+     * @param list<int> $libraryIds at least one
+     */
+    public function idsIn(array $libraryIds): TitleSubquery
+    {
+        $titles = $this->table('titles');
+
+        return new TitleSubquery(
+            "SELECT id FROM {$titles} WHERE library_id IN ?
+             UNION ALL SELECT c.id FROM {$titles} AS t JOIN {$titles} AS c ON c.parent_id = t.id WHERE t.library_id IN ?
+             UNION ALL SELECT g.id FROM {$titles} AS t JOIN {$titles} AS c ON c.parent_id = t.id
+                 JOIN {$titles} AS g ON g.parent_id = c.id WHERE t.library_id IN ?",
+            [$libraryIds, $libraryIds, $libraryIds],
+        );
     }
 
     /**

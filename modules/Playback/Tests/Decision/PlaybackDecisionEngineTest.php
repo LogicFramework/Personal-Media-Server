@@ -227,6 +227,11 @@ final class PlaybackDecisionEngineTest extends TestCase
             policy: $video,
         );
 
+        yield 'video transcode for a client without AAC' => self::row(
+            self::media(video: self::video('mpeg2video'), audio: [self::audio('mp3')]), self::browser(audio: ['mp3']),
+            Mode::Unplayable, [Reason::VideoCodecUnsupported], Reason::TranscodeTargetUnsupported, policy: $video,
+        );
+
         yield 'video transcode with audio transcode disabled' => self::row(
             self::media(video: self::video('mpeg2video'), audio: [self::audio('dts')]), $browser, Mode::Unplayable,
             [Reason::VideoCodecUnsupported, Reason::AudioCodecUnsupported], Reason::AudioTranscodeDisabled,
@@ -369,7 +374,9 @@ final class PlaybackDecisionEngineTest extends TestCase
 
         $this->assertSame($expected, $decision->video?->maxHeight);
         $this->assertSame(SubtitleDelivery::BurnIn, $decision->subtitle?->delivery);
-        $this->assertSame(TrackAction::Copy, $decision->audio?->action);
+        // Converted video always comes with converted audio.
+        $this->assertSame(TrackAction::Transcode, $decision->audio?->action);
+        $this->assertSame('aac', $decision->audio->codec);
     }
 
     /** @return iterable<string, array{?int, int, int, int}> */
@@ -377,7 +384,8 @@ final class PlaybackDecisionEngineTest extends TestCase
     {
         yield 'server ceiling' => [null, 720, 1080, 720];
         yield 'client limit' => [480, 1080, 1080, 480];
-        yield 'no upscaling' => [1080, 1080, 576, 576];
+        // A smaller source keeps its size: FFmpeg only shrinks (VideoTranscodePipelineTest).
+        yield 'small source' => [1080, 1080, 576, 1080];
     }
 
     #[DataProvider('unknownTracks')]

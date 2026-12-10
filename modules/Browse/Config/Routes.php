@@ -17,4 +17,11 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');
+    $routes->post('titles/(:num)/continue/remove', 'MarkController::removeFromContinue/$1');
+    // Who may rescan is decided by LibraryAccess; both only queue a job.
+    $routes->post('titles/(:num)/rescan', 'TitleController::rescan/$1');
+});
+
+$routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->post('titles/(:num)/refresh', 'TitleController::refresh/$1');
 });

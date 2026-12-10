@@ -66,7 +66,7 @@ final class StreamEndpointTest extends PlaybackTestCase
         $result = $this->options('stream/anything/file');
 
         $result->assertStatus(204);
-        $result->assertHeader('Access-Control-Allow-Headers', 'Range');
+        $result->assertHeader('Access-Control-Allow-Headers', 'Content-Type, Accept-Encoding, Range');
     }
 
     private function assertRefused(string $token): void

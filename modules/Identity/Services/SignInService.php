@@ -45,7 +45,7 @@ class SignInService
             throw IdentityException::invalidCredentials();
         }
 
-        $this->throttle->clear($username);
+        $this->throttle->clear($username, $address);
 
         $now = Time::now()->getTimestamp();
         session()->set([self::STARTED => $now, self::SEEN => $now]);
@@ -126,7 +126,7 @@ class SignInService
             throw IdentityException::invalidPassword();
         }
 
-        $this->throttle->clear((string) $user->username);
+        $this->throttle->clear((string) $user->username, $address);
     }
 
     /**

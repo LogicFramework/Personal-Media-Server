@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Tests;
 
+use Closure;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Config\Identity;
+use Modules\Identity\Models\ProfileModel;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\Profile;
+use Modules\Identity\Services\ProfileService;
 use Modules\Identity\Services\Proof;
 use Modules\Identity\Tests\Support\IdentityTestCase;
 
@@ -103,6 +107,76 @@ final class PinLockoutTest extends IdentityTestCase
         $this->seeInDatabase('profiles', ['id' => $other->id, 'pin_failed_attempts' => 0]);
     }
 
+    /**
+     * Guesses that arrive while others are still being verified: each verification
+     * below starts the next guess, as parallel requests would.
+     */
+    public function testGuessesInFlightTogetherCannotPassTheLockout(): void
+    {
+        $profiles = $this->watchedProfiles();
+        $outcomes = [];
+        $guesses  = ['0001', '0002', '0003', '0004', '4821'];
+
+        // @phpstan-ignore property.notFound
+        $profiles->during = function () use ($profiles, &$outcomes, &$guesses): void {
+            $pin = array_shift($guesses);
+
+            if ($pin !== null) {
+                $outcomes[$pin] = $this->attempt(new Proof($pin), $profiles);
+            }
+        };
+
+        $first = $this->attempt(new Proof('0000'), $profiles);
+
+        $this->assertSame(config('Identity')->pinMaxAttempts, $profiles->verified); // @phpstan-ignore property.notFound
+        // The right PIN came sixth: refused without having been looked at.
+        $this->assertSame('pin_locked', $outcomes['4821']);
+        $this->assertSame('invalid_pin', $first);
+        $this->assertSame('pin_locked', $this->tryPin('4821'));
+        $this->assertSame(1, $this->db->table('audit_events')->where('event', 'profile.pin_locked')->countAllResults());
+    }
+
+    public function testThePinIsVerifiedOutsideTheWriteTransaction(): void
+    {
+        $profiles = $this->watchedProfiles();
+
+        $this->assertSame('ok', $this->attempt(new Proof('4821'), $profiles));
+        $this->assertSame(0, $profiles->depth); // @phpstan-ignore property.notFound
+        $this->seeInDatabase('profiles', ['id' => $this->profile->id, 'pin_failed_attempts' => 0, 'pin_lockouts' => 0]);
+    }
+
+    public function testTheRightPinAsTheLastAllowedGuessOpensAndLeavesNoLock(): void
+    {
+        for ($i = 0; $i < config('Identity')->pinMaxAttempts - 1; $i++) {
+            $this->tryPin('0000');
+        }
+
+        $this->assertSame('ok', $this->tryPin('4821'));
+        $this->seeInDatabase('profiles', ['id' => $this->profile->id, 'pin_locked_until' => null, 'pin_failed_attempts' => 0]);
+        $this->dontSeeInDatabase('audit_events', ['event' => 'profile.pin_locked']);
+    }
+
+    private function watchedProfiles(): ProfileService
+    {
+        return new class (model(ProfileModel::class, false), service('signIn'), service('auditLog'), config(Identity::class)) extends ProfileService {
+            public ?Closure $during = null;
+            public int $verified    = 0;
+            public int $depth       = -1;
+
+            protected function pinMatches(string $pin, string $hash): bool
+            {
+                $this->verified++;
+                $this->depth = db_connect()->transDepth;
+
+                if ($this->during !== null) {
+                    ($this->during)();
+                }
+
+                return parent::pinMatches($pin, $hash);
+            }
+        };
+    }
+
     private function lockOut(): int
     {
         for ($i = 0; $i < 4; $i++) {
@@ -125,10 +199,10 @@ final class PinLockoutTest extends IdentityTestCase
         return $this->attempt(new Proof($pin));
     }
 
-    private function attempt(Proof $proof): string
+    private function attempt(Proof $proof, ?ProfileService $profiles = null): string
     {
         try {
-            service('profiles')->authorize($this->account, $this->profile->id, $proof);
+            ($profiles ?? service('profiles'))->authorize($this->account, $this->profile->id, $proof);
         } catch (IdentityException $e) {
             return $e->errorCode;
         }

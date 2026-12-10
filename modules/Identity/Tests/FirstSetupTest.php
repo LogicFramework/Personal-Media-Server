@@ -7,6 +7,7 @@ namespace Modules\Identity\Tests;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\StreamFilterTrait;
 use Modules\Identity\Config\Identity;
+use Modules\Identity\Services\AttemptThrottle;
 use Modules\Identity\Tests\Support\IdentityTestCase;
 
 /**
@@ -58,6 +59,8 @@ final class FirstSetupTest extends IdentityTestCase
         $this->assertMatchesRegularExpression('/\A[0-9a-f]{16}\z/', $code);
         $response->assertDontSee($code);
         $response->assertDontSee(implode('-', str_split($code, 4)));
+        // The command of the installation (compose.prod.yaml), not of the development stack.
+        $response->assertSee('compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code');
     }
 
     public function testTheCommandPrintsTheCode(): void
@@ -142,6 +145,26 @@ final class FirstSetupTest extends IdentityTestCase
         $this->visit('login')->assertStatus(200);
         command('pms:setup:code');
         $this->assertStringContainsString('setup is done', $this->getStreamFilterBuffer());
+    }
+
+    public function testNeitherAUsernameCalledSetupNorAStrangerBlocksTheSetup(): void
+    {
+        $throttle = new AttemptThrottle(service('throttler'), config(Identity::class));
+
+        for ($i = 0; $i < config(Identity::class)->attemptsPerUsername; $i++) {
+            $throttle->hit('setup', '203.0.113.9');
+        }
+
+        for ($i = 0; $i < config(Identity::class)->attemptsPerAddress; $i++) {
+            $throttle->hitSetup('203.0.113.9');
+        }
+
+        $this->visit('setup');
+        $response = $this->submit('setup', $this->form(trim((string) file_get_contents(self::FILE))));
+
+        $this->assertSame('', (string) ($this->session['error'] ?? ''));
+        $this->assertStringEndsWith('/profiles', (string) $response->getRedirectUrl());
+        $this->assertCount(1, service('accounts')->all());
     }
 
     private function assertNotFound(callable $request): void

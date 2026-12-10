@@ -11,16 +11,16 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 ## Authentication
 
 - Accounts: Shield session authentication. Argon2id hashing, minimum 10 characters, no self-registration, no password reset by email in 1.0 (reset through CLI).
-- Login throttling per IP (20 attempts per 5 minutes) and per username (5 per 5 minutes; a correct password clears it). The same limits cover password re-entry. Counters live in the application cache.
+- Login throttling per address (20 attempts per 5 minutes), per username and address (5) and per username from all addresses (50); a correct password clears the username counters. The same limits cover password re-entry. A signed-in account changes its own password with the current one; its other sessions end and its playback grants are revoked. Counters live in the cache. The `pms_playback` cookie (random, stored only as a hash) lets sign-out end only that browser's playback.
 - Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in the database. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
 - First administrator created by CLI (`pms:user:create <name> --admin`); the password is typed or piped, never an argument.
-- Or in the browser at `/setup`, the one public page that creates an account. It exists only while the installation has no account at all (removed ones count), and needs the setup code: 64 random bits in `writable/setup.code` (mode 0600, created on first use), shown only by `php spark pms:setup:code` on the server, never on a page or in a log. Wrong codes count against the sign-in attempt limit per address; the account is created inside one transaction that re-checks that none exists; the file is deleted and the page answers 404 as soon as an account exists. Whoever reaches the URL first cannot take the installation over.
+- Or in the browser at `/setup`, the one public page that creates an account. It exists only while the installation has no account at all (removed ones count), and needs the setup code: 64 random bits in `writable/setup.code` (mode 0600, created on first use), shown only by `php spark pms:setup:code` on the server, never on a page or in a log. Wrong codes are limited per address (20 per 5 minutes), separately from sign-in; the account is created inside one transaction that re-checks that none exists; the file is deleted and the page answers 404 as soon as an account exists. Whoever reaches the URL first cannot take the installation over.
 
 ## Profiles and PIN
 
 - A PIN separates profiles **inside** an authenticated account. It never replaces account sign-in.
 - 4–8 digits, stored with `password_hash`, compared server side.
-- 5 failures lock the profile for 5 minutes, doubling on repetition up to 24 hours; account password unlocks. Attempts are counted under a row lock, so parallel guesses do not slip through.
+- 5 failures lock the profile for 5 minutes, doubling on repetition up to 24 hours; account password unlocks. Each attempt is counted in a short transaction before the hash is verified outside it, so parallel guesses do not slip through.
 - The active profile is held in the server session. Protected profiles require the PIN again after 30 minutes of inactivity, or when the PIN was changed elsewhere. A device remembers only a profile without a PIN.
 - Changing or removing a PIN requires the current PIN or the account password.
 
@@ -65,13 +65,16 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 - Nginx error log lines quote the request, so the error log is discarded for `/stream/` and internal file locations. Diagnose those through access log status codes and the application log.
 - The application log handler strips tokens, and the debug toolbar skips `/stream/`. Production PHP sets `zend.exception_ignore_args = On`.
 - Revocation does not cut a response already in progress (see [STREAMING §4](STREAMING.md#4-playback-authorization)).
-- `/stream` allows cross-origin requests without credentials; no other route sends CORS headers.
+- `/stream` allows cross-origin requests without credentials; no other route sends CORS headers. Nginx adds the header to file deliveries only when the request came to `/stream/`, so signed-in deliveries such as `/images/` carry none.
+- Casting is off by default and switched on by an administrator (password confirmation, audit record); switching it off revokes the cast grants. A cast session needs the same sign-in, profile and library access as any other.
+- Video conversion is off by default and switched on by an administrator (password confirmation, audit record); switching it off revokes the sessions that convert video. One runs at a time, so a member cannot occupy the CPU with more. Picture subtitle files are untrusted input like the video: they must resolve inside a media root (also the `.sub` of a VobSub index), FFmpeg's demuxer is named from the stored format and only the `file` protocol is allowed. Hardware conversion hands the container a graphics device and its kernel driver: do it only for a host you accept that on.
+- The Cast device has no cookie: media, subtitles and the title's poster are authorized by the grant alone, with the full permission check of every request. The grant address travels to Google's sender and receiver code and the device; it opens that one file until the grant ends.
 
 ## Web hardening
 
 - CSRF protection on all cookie-authenticated unsafe requests.
 - Output escaping with `esc()`; no unescaped metadata or file names; DOM updates with `textContent`.
-- Content Security Policy: this origin only, without inline scripts or styles. Exceptions: `data:` images (Bootstrap's stylesheet) and `blob:` media and workers (hls.js). Pages with casting enabled will add `www.gstatic.com` scripts; the receiver page will have its own policy (neither exists yet).
+- Content Security Policy: this origin only, without inline scripts or styles. Exceptions: `data:` images (Bootstrap's stylesheet) and `blob:` media and workers (hls.js). While casting is enabled and a television could reach the server, the player page alone also allows scripts from three folders of `www.gstatic.com` (`/cv/js/sender/v1/`, `/cast/sdk/libs/sender/`, `/eureka/clank/`, which Google's sender loads from) and, by hash, the one `<style>` element of the Cast button. The sender also tries two browser-extension addresses, which the policy does not list. A receiver page (not built) will have its own policy.
 - PHP sends the policy (`app/Config/ContentSecurityPolicy.php`; a page widens it through the response). Responses without it (static files, error pages, files delivered by Nginx) get a fallback from `deploy/nginx/pms-http.conf`, never both. In debug mode CodeIgniter adds nonces for its own tools; its detailed error page appears unstyled.
 - The all-in-one image can terminate TLS itself with Caddy (`PMS_TLS_DOMAIN`): Nginx then listens on the loopback only, takes the client address from Caddy's `X-Forwarded-For` (set_real_ip_from 127.0.0.1, so a client cannot spoof it), and Caddy adds HSTS. The configuration is generated from the environment by `docker/aio/tls-config.sh`, which accepts only a plain host name, an e-mail address and plain absolute file paths. Caddy's admin API is off.
 - Nginx adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, the noindex header and, over TLS only, `Strict-Transport-Security: max-age=31536000` (no `includeSubDomains`). `frame-ancestors 'none'` is part of both policies.

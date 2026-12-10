@@ -14,6 +14,7 @@ use Modules\Library\Services\PlayableFile;
 use Modules\Library\Services\PlayableFiles;
 use Modules\Playback\Services\Decision\CastDevice;
 use Modules\Playback\Services\Decision\ClientProfile;
+use Modules\Playback\Services\Decision\MediaInfo;
 use Modules\Playback\Services\Decision\PlaybackDecision;
 use Modules\Playback\Services\Decision\PlaybackDecisionEngine;
 use Modules\Playback\Services\Decision\PlaybackMode;
@@ -39,17 +40,21 @@ class PlaybackService
         private readonly AuditLog $audit,
         private readonly int $maxStreams,
         private readonly int $streamIdleSeconds,
+        private readonly int $maxStreamsPerAccount,
+        private readonly CastSupport $cast,
+        private readonly CastMetadata $castMetadata,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $input the request body
+     * @param array<string, mixed> $input      the request body
+     * @param string|null          $webSession see WebSession
      *
      * @return array<string, mixed> the response body; the only place the token ever appears
      *
      * @throws PlaybackException
      */
-    public function create(User $account, Profile $profile, array $input): array
+    public function create(User $account, Profile $profile, array $input, ?string $webSession = null): array
     {
         $fileId     = $this->integer($input, 'media_file_id', 1) ?? throw PlaybackException::invalid('media_file_id');
         $startMs    = $this->integer($input, 'start_ms', 0) ?? 0;
@@ -59,6 +64,10 @@ class PlaybackService
 
         if (! in_array($target, ['browser', 'cast'], true)) {
             throw PlaybackException::invalid('target');
+        }
+
+        if ($target === 'cast') {
+            $this->assertCastAvailable();
         }
 
         $client = $target === 'cast' ? $this->castProfile($input) : $this->browserProfile($input);
@@ -82,20 +91,23 @@ class PlaybackService
             throw new PlaybackException('subtitle_unavailable');
         }
 
-        // Video transcoding stays disabled: nothing here can run it.
-        $decision = $this->engine->decide(
-            $this->mapper->map($file, $streams, array_values($rows)),
-            $client,
-            new RequestedTracks($audio, $subtitleId),
-            new ServerPolicy(videoTranscodeEnabled: false),
-        );
+        $transcoding = TranscodeSettings::current();
+        $policy      = new ServerPolicy(videoTranscodeEnabled: $transcoding->enabled, videoTranscodeMaxHeight: $transcoding->maxHeight);
+        $media       = $this->mapper->map($file, $streams, array_values($rows));
+
+        // A picture subtitle in a form FFmpeg cannot draw into the video.
+        if ($transcoding->enabled && $chosen !== null && ! MediaInfoMapper::flag($chosen['is_text']) && ! ImageSubtitles::accepts($chosen)) {
+            throw new PlaybackException('subtitle_unavailable');
+        }
+
+        $decision = $this->engine->decide($media, $client, new RequestedTracks($audio, $subtitleId), $policy);
 
         if ($decision->mode === PlaybackMode::Unplayable) {
             throw new PlaybackException(($decision->error ?? ReasonCode::VideoStreamMissing)->value);
         }
 
         if ($decision->mode !== PlaybackMode::Direct) {
-            $this->assertStreamSlot();
+            $this->assertStreamSlot((int) $account->id, video: $decision->mode === PlaybackMode::VideoTranscode);
         }
 
         try {
@@ -105,10 +117,11 @@ class PlaybackService
                 $target,
                 $decision->mode->value,
                 $decision->audio?->streamIndex,
-                new SessionOwner((int) $account->id, $profile->id, $file->id, $this->access->mark($account, $profile)),
+                new SessionOwner((int) $account->id, $profile->id, $file->id, $this->access->mark($account, $profile), $webSession),
                 $startMs,
                 $decision->audio?->channels,
                 $subtitleId,
+                $decision->video?->maxHeight,
             );
         } catch (InvalidArgumentException) {
             throw new PlaybackException('file_missing');
@@ -118,7 +131,14 @@ class PlaybackService
             $this->subtitles->request($chosen);
         }
 
-        return $this->describe($grant, $file, $decision, $startMs, $streams, $rows, $subtitleId);
+        $burnable = $this->burnable($media, $client, $decision, $rows, $policy);
+        $session  = $this->describe($grant, $file, $decision, $startMs, $streams, $rows, $subtitleId, $burnable);
+
+        if ($target === 'cast') {
+            $session['cast'] = $this->castDetails($account, $profile, $file, $grant->token);
+        }
+
+        return $session;
     }
 
     /**
@@ -173,7 +193,7 @@ class PlaybackService
             throw new PlaybackException('file_missing');
         }
 
-        $this->assertStreamSlot($row->id);
+        $this->assertStreamSlot((int) $account->id, $row->id, $row->mode === PlaybackMode::VideoTranscode->value);
 
         if (! $this->grants->seek($row->id, $position)) {
             throw PlaybackException::notFound();
@@ -232,11 +252,77 @@ class PlaybackService
      * Refuses early what the supervisor would only keep waiting. The supervisor
      * enforces the limit itself, so two requests passing at once do no harm.
      */
-    private function assertStreamSlot(?string $exceptId = null): void
+    private function assertStreamSlot(int $userId, ?string $exceptId = null, bool $video = false): void
     {
-        if ($this->grants->busyStreams($this->streamIdleSeconds, $exceptId) >= $this->maxStreams) {
+        if ($video && $this->grants->busyStreams($this->streamIdleSeconds, $exceptId, mode: PlaybackMode::VideoTranscode->value) >= TranscodeSettings::current()->maxStreams) {
+            throw new PlaybackException('transcode_limit_reached');
+        }
+
+        if (
+            $this->grants->busyStreams($this->streamIdleSeconds, $exceptId) >= $this->maxStreams
+            // One account does not take every slot of the others.
+            || $this->grants->busyStreams($this->streamIdleSeconds, $exceptId, $userId) >= $this->maxStreamsPerAccount
+        ) {
             throw new PlaybackException('stream_limit_reached');
         }
+    }
+
+    /**
+     * Picture subtitles this client could have drawn into the video: choosing one
+     * needs a new session.
+     *
+     * @param array<int, array<string, mixed>> $subtitles rows by id
+     *
+     * @return list<int>
+     */
+    private function burnable(MediaInfo $media, ClientProfile $client, PlaybackDecision $decision, array $subtitles, ServerPolicy $policy): array
+    {
+        if (! $policy->videoTranscodeEnabled) {
+            return [];
+        }
+
+        $found = [];
+
+        foreach ($subtitles as $id => $row) {
+            $tracks = new RequestedTracks($decision->audio?->streamIndex, (int) $id);
+
+            if (ImageSubtitles::accepts($row) && $this->engine->decide($media, $client, $tracks, $policy)->mode !== PlaybackMode::Unplayable) {
+                $found[] = (int) $id;
+            }
+        }
+
+        return $found;
+    }
+
+    /** @throws PlaybackException */
+    private function assertCastAvailable(): void
+    {
+        if (! $this->cast->enabled()) {
+            throw new PlaybackException('cast_disabled', 403);
+        }
+
+        if ($this->cast->problem() !== null) {
+            throw new PlaybackException('cast_unreachable');
+        }
+    }
+
+    /**
+     * What the sender passes on to the television, which has no cookie: the
+     * address it can reach and a picture the grant alone opens.
+     *
+     * @return array<string, string|null>
+     */
+    private function castDetails(User $account, Profile $profile, PlayableFile $file, string $token): array
+    {
+        $base  = $this->cast->baseUrl();
+        $about = $this->castMetadata->of(PlaybackAccess::actor($account), $profile->id, $file->id, basename($file->relativePath));
+
+        return [
+            'base_url'  => $base,
+            'title'     => $about['title'],
+            'subtitle'  => $about['subtitle'],
+            'image_url' => $about['picture'] === null ? null : "{$base}stream/{$token}/poster",
+        ];
     }
 
     /** @param array<string, mixed> $input */
@@ -260,7 +346,7 @@ class PlaybackService
      */
     private function castProfile(array $input): ClientProfile
     {
-        $device = $input['cast_device'] ?? CastDevice::ChromecastWithGoogleTv->value;
+        $device = $input['cast_device'] ?? $this->cast->device()->value;
 
         return (is_string($device) ? CastDevice::tryFrom($device) : null)?->profile()
             ?? throw PlaybackException::invalid('cast_device');
@@ -285,6 +371,7 @@ class PlaybackService
     /**
      * @param list<array<string, mixed>>       $streams
      * @param array<int, array<string, mixed>> $subtitles rows by id
+     * @param list<int>                        $burnable  ids of subtitles that can be drawn into the video
      *
      * @return array<string, mixed>
      */
@@ -296,6 +383,7 @@ class PlaybackService
         array $streams,
         array $subtitles,
         ?int $subtitleId,
+        array $burnable,
     ): array {
         $base   = '/stream/' . $grant->token;
         $direct = $decision->mode === PlaybackMode::Direct;
@@ -326,6 +414,7 @@ class PlaybackService
                 'format'   => $row['format'],
                 // Null: an image subtitle, or text that cannot be converted.
                 'url'      => $this->subtitles->isDeliverable($row, $file->relativePath) ? "{$base}/subtitles/{$id}.vtt" : null,
+                'burn_in'  => in_array((int) $id, $burnable, true),
                 'selected' => (int) $id === $subtitleId,
             ];
         }

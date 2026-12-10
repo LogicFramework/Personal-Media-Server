@@ -13,6 +13,12 @@ export PMS_BACKUP_PATH=/backup
 export PMS_BACKUP_KEEP="${PMS_BACKUP_KEEP:-14}"
 export PMS_SQLITE_PATH="$database_default_database"
 export PMS_BACKUP_EXTRA_FILES=/data/config/secrets.env
+# Caddy's own certificate authority (PMS_TLS_INTERNAL): devices that trust it would have to be set
+# up again if it were lost.
+CA=/data/caddy/data/caddy/pki/authorities/local
+if [ -f "$CA/root.crt" ] && [ -f "$CA/root.key" ]; then
+    PMS_BACKUP_EXTRA_FILES="$PMS_BACKUP_EXTRA_FILES:$CA/root.crt:$CA/root.key"
+fi
 export pms_mediaRoots="${pms_mediaRoots:-main:/media/main}"
 script=/usr/local/lib/pms/pms-backup.sh
 
@@ -41,6 +47,17 @@ case "${1:-backup}" in
             tar -xzOf "$source/config.tar.gz" ./extra/data/config/secrets.env > /data/config/secrets.env
             chmod 600 /data/config/secrets.env
             echo "encryption key restored"
+        fi
+        if tar -tzf "$source/config.tar.gz" | grep -q "extra$CA/root.key$"; then
+            mkdir -p "$CA"
+            for file in root.crt root.key; do
+                (umask 077; tar -xzOf "$source/config.tar.gz" "./extra$CA/$file" > "$CA/$file")
+            done
+            # What was issued by another authority is made again.
+            rm -f -- "$CA/intermediate.crt" "$CA/intermediate.key"
+            rm -rf -- /data/caddy/data/caddy/certificates/local
+            chown -R www-data:www-data /data/caddy
+            echo "certificate authority restored"
         fi
         echo "Now start the server: docker compose -f compose.prod.yaml up -d"
         ;;

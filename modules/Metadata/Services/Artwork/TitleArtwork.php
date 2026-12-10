@@ -6,6 +6,7 @@ namespace Modules\Metadata\Services\Artwork;
 
 use Config\Database;
 use Modules\Catalog\Services\Artwork;
+use Modules\Catalog\Services\ArtworkFile;
 use Modules\Metadata\Repositories\ImageRepository;
 
 /**
@@ -23,6 +24,20 @@ final class TitleArtwork implements Artwork
             static fn (int $id): string => '/images/' . $id,
             (new ImageRepository(Database::connect()))->ofTitles($matched, $kind),
         );
+    }
+
+    public function file(int $titleId, string $kind): ?ArtworkFile
+    {
+        $images = new ImageRepository(Database::connect());
+        $store  = service('artworkStore');
+        $id     = $images->ofTitles(service('catalogMetadata')->matched([$titleId]), $kind)[$titleId] ?? null;
+        $image  = $id === null ? null : $images->find((int) $id);
+
+        if ($store === null || $image === null || ! $store->exists($image['local_name'])) {
+            return null;
+        }
+
+        return new ArtworkFile($store->accelUri($image['local_name']), str_ends_with($image['local_name'], '.png') ? 'image/png' : 'image/jpeg');
     }
 
     public function collectionUrls(array $collectionIds, string $kind): array

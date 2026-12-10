@@ -46,4 +46,11 @@ $meta  = array_filter([
             <?= esc(lang('Browse.details')) ?><span class="visually-hidden" dir="auto"> <?= esc(trim($card->name . ' ' . $card->episode)) ?></span>
         </a>
     <?php endif ?>
+    <?php if ($quick && $card->dismissId !== null): ?>
+        <form method="post" action="/titles/<?= $card->dismissId ?>/continue/remove">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-link pms-card-more p-0"
+                    aria-label="<?= esc(lang('Browse.home.removeTitle', [$card->name]), 'attr') ?>"><?= esc(lang('Browse.home.remove')) ?></button>
+        </form>
+    <?php endif ?>
 </div>

@@ -8,7 +8,11 @@ use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Library\Services\LibraryException;
+use Modules\Playback\Config\Services;
+use Modules\Playback\Services\CastSupport;
 use Modules\Playback\Services\PlaybackAccess;
+use Modules\Playback\Services\PreferredTracks;
+use Modules\Playback\Services\WebSession;
 
 /**
  * The web player page of one scanned file. The page itself holds no grant: its
@@ -33,24 +37,97 @@ class PlayerController extends BaseController
         // A file that is missing or not read yet gets a page too: the player says why.
         $name = basename($file->relativePath);
         // The route filter guarantees a selected profile.
-        $profileId = service('activeProfile')->current($account)->id;
-        $opening   = service('viewing')->opening($profileId, $file->id);
-        $around    = service('viewing')->neighbours(PlaybackAccess::actor($account), $profileId, $file->id);
+        $profile = service('activeProfile')->current($account);
+        $opening = service('viewing')->opening($profile->id, $file->id);
+        $around  = service('viewing')->neighbours(PlaybackAccess::actor($account), $profile->id, $file->id);
+        $page    = $this->titlePage($account, $opening['title_id']);
+        $details = service('mediaDetails');
+        $streams = $details->streams($file->id);
+        $cache   = Services::subtitleCache();
+        $audio   = PreferredTracks::audio($profile, $streams);
+        $cast = $this->cast();
+        // So that two sessions opened at once already carry the same one (WebSession).
+        WebSession::remember($this->request, $this->response);
 
         return view('Modules\Playback\Views\player', [
-            'title'     => $name,
-            'name'      => $name,
-            'fileId'    => $file->id,
-            'libraryId' => (int) service('mediaDetails')->file($file->id)['library_id'],
-            'startMs'   => $opening['position_ms'],
+            'title'   => $page['heading'] ?? $name,
+            'name'    => $page['heading'] ?? $name,
+            'fileId'  => $file->id,
+            'back'    => $page === null
+                ? ['url' => '/libraries/' . (int) $details->file($file->id)['library_id'], 'label' => lang('Playback.player.back')]
+                : ['url' => $page['url'], 'label' => lang('Playback.player.backToTitle')],
+            // The tracks the profile prefers; null leaves the file as it is.
+            'audioIndex' => $audio,
+            'subtitleId' => PreferredTracks::subtitle(
+                $profile,
+                $streams,
+                $details->subtitles($file->id),
+                static fn (array $row): bool => $cache->isDeliverable($row, $file->relativePath),
+                $audio,
+            ),
+            'startMs' => $opening['position_ms'],
             // What the player asks about when the file ends (docs/API.md, Activity).
             'titleId'        => $opening['title_id'],
             'cover'          => service('playerCover')->urlOf(PlaybackAccess::actor($account), $opening['title_id']),
+            'cast'           => $cast,
             'nextPartFileId' => $opening['next_part_file_id'],
             // The episodes either side, when the file plays an episode of a show.
             'previous'       => $this->episodeLink($around['previous']),
             'next'           => $this->episodeLink($around['next']),
         ]);
+    }
+
+    /**
+     * What the page needs for casting; null when it is switched off. Only when a
+     * television could reach this server does the page's policy allow Google's script.
+     *
+     * @return array{problem: string|null, baseUrl: string}|null
+     */
+    private function cast(): ?array
+    {
+        $support = Services::castSupport();
+
+        if (! $support->enabled()) {
+            return null;
+        }
+
+        $problem = $support->problem();
+
+        if ($problem === null) {
+            $support->allow($this->response->getCSP());
+        }
+
+        return ['problem' => $problem, 'baseUrl' => $support->baseUrl()];
+    }
+
+    /**
+     * The movie or show page the file belongs to, and what is being watched.
+     *
+     * @return array{url: string, heading: string}|null null for a file without a title
+     */
+    private function titlePage(User $account, ?int $titleId): ?array
+    {
+        $found = $titleId === null
+            ? null
+            : (service('catalog')->contexts(PlaybackAccess::actor($account), [$titleId])[$titleId] ?? null);
+
+        if ($found === null || trim($found->top->name) === '') {
+            return null;
+        }
+
+        $title = $found->title;
+        $url   = '/titles/' . $found->top->id;
+
+        if ($title->id === $found->top->id) {
+            return ['url' => $url, 'heading' => $found->top->name];
+        }
+
+        $episode = lang('Playback.player.episodeLabel', [(string) $title->seasonNumber, (string) $title->episodeNumber]);
+
+        return [
+            'url'     => $url . '?season=' . (int) $title->seasonNumber . '#episode-' . $title->id,
+            'heading' => implode(' · ', array_filter([$found->top->name, $episode, trim($title->name)])),
+        ];
     }
 
     /**

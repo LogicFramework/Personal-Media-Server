@@ -28,14 +28,21 @@ class JobController extends AdminController
         $counts = service('jobMonitor')->counts();
         $total  = $status === null ? array_sum($counts) : $counts[$status->value];
 
+        $activity = service('activity');
+        $names    = $activity->libraryNames();
+        $jobs     = array_map(static fn (array $entry): array => $entry + [
+            'name'    => $activity->jobName($entry['job']->type),
+            'details' => $activity->jobDetails($entry['job']->payload, $names),
+        ], service('jobMonitor')->page($status, $page, self::PER_PAGE));
+
         return $this->page('jobs', 'jobs', lang('Admin.jobs.title'), [
-            'jobs'    => service('jobMonitor')->page($status, $page, self::PER_PAGE),
+            'jobs'    => $jobs,
             'counts'  => $counts,
             'status'  => $status,
             'number'  => $page,
             'hasMore' => $page * self::PER_PAGE < $total,
             'scans'   => service('scanHistory')->recent(self::SCANS),
-            'activity' => service('activity')->snapshot(),
+            'activity' => $activity->snapshot(),
         ]);
     }
 
@@ -46,11 +53,16 @@ class JobController extends AdminController
      */
     public function status(): ResponseInterface
     {
-        $activity = service('activity')->snapshot();
-        $body     = ['state' => $activity['state'], 'summary' => $activity['summary']];
-
+        // The counts of the panel are only computed when the panel is open.
         if ($this->request->getGet('panel') === '1') {
-            $body['panel'] = view('Modules\Admin\Views\activity_panel', ['activity' => $activity], ['saveData' => false]);
+            $activity = service('activity')->snapshot();
+            $body     = [
+                'state'   => $activity['state'],
+                'summary' => $activity['summary'],
+                'panel'   => view('Modules\Admin\Views\activity_panel', ['activity' => $activity], ['saveData' => false]),
+            ];
+        } else {
+            $body = service('activity')->glance();
         }
 
         return $this->response->setHeader('Cache-Control', 'no-store')->setJSON($body);

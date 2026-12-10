@@ -11,6 +11,11 @@ final class NoArtwork implements Artwork
         return [];
     }
 
+    public function file(int $titleId, string $kind): ?ArtworkFile
+    {
+        return null;
+    }
+
     public function collectionUrls(array $collectionIds, string $kind): array
     {
         return [];

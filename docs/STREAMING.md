@@ -16,7 +16,7 @@ Statements marked **(validate)** are assumptions that the proof of concept must 
 | Direct Play | Container, video, selected audio all supported; default audio track (or the client can switch) | negligible | Original file, byte ranges |
 | Remux | Codecs supported, container or audio selection is not | low, I/O bound | HLS fMP4, `-c copy` |
 | Audio transcode | Video supported, audio not | low–moderate | HLS fMP4, `-c:v copy -c:a aac` |
-| Video transcode | Video codec, profile, level or resolution unsupported, or image subtitle burn-in | very high | HLS, **disabled by default** |
+| Video transcode | Video codec, profile, level or resolution unsupported, or image subtitle burn-in | very high | HLS fMP4, H.264 + AAC, **disabled by default** (§8) |
 | Unplayable | Required mode is not allowed | — | Clear reason to the user |
 
 ## 3. Decision engine
@@ -24,13 +24,13 @@ Statements marked **(validate)** are assumptions that the proof of concept must 
 A pure, unit-tested function: `(media streams, client capability profile, requested tracks, server policy) → (mode, tracks, reasons)`.
 
 - Browser capabilities are detected with `canPlayType`, `MediaSource.isTypeSupported` and `navigator.mediaCapabilities`.
-- Cast capabilities come from a server-side device profile selected by the administrator or the sender. A custom receiver can refine it with `canDisplayType()`.
+- Cast capabilities come from a server-side device profile selected by the administrator (the API also accepts one per request). A custom receiver can refine it with `canDisplayType()`.
 - HDR content goes only to clients that declare HDR. No tone mapping, so HDR video is never re-encoded: if it would have to be, the file is unplayable even with video transcoding enabled. Dolby Vision is not distinguished from other HDR formats. **(validate)**
 - 10-bit H.264 and unusual profiles are treated as unsupported unless declared. A codec declared without a profile covers H.264 up to High, HEVC Main, VP9 Profile 0 and AV1 Main; a declared H.264 High or Main, or HEVC Main10, also covers the profiles below it. A declared level limit is not met by a stream of unknown level.
 - Without a requested track, the audio stream flagged default (otherwise the first) is used; no subtitle is chosen. Resolving a profile's language preferences is the caller's job.
 - Text subtitles never change the mode.
 - HLS fMP4 copies only H.264, HEVC, VP9 and AV1 video and AAC, MP3, AC-3, E-AC-3, Opus and FLAC audio. Anything else that cannot be played directly is transcoded. **(validate, T1.5)**
-- Audio transcoding produces AAC and needs a client that declares it. Video transcoding produces H.264, no taller than the server ceiling, the client limit or the source; a source wider than 2560 or taller than 1440 counts as 4K.
+- Audio transcoding produces AAC and needs a client that declares it. Video transcoding produces H.264 with AAC audio (also when the source audio could be copied), no taller than the server ceiling, the client limit or the source; a source wider than 2560 or taller than 1440 counts as 4K.
 - Missing files and stream limits are checked outside the engine.
 
 Implementation: `modules/Playback/Services/Decision/`. The reason and error codes are listed in [API](API.md#reason-and-error-codes).
@@ -59,7 +59,7 @@ The server-side profiles follow this table, with these choices:
 1. The signed-in profile calls `POST /api/v1/playback` with a scanned `media_files` id.
 2. PMS checks that the account may play the file, decides the mode from the stored probe results (§3), and creates a `playback_sessions` row and a 256-bit random token; only its hash is stored.
 3. Media URLs are `/stream/{token}/…`. One grant covers one profile, one media file and its subtitles and segments.
-4. Each request: hash lookup, expiry, revocation, then the whole permission again (below) → `X-Accel-Redirect` to an `internal` Nginx location.
+4. Each request: hash lookup, expiry, revocation, then the whole permission again (below) → `X-Accel-Redirect` to an `internal` Nginx location. For a Cast device the grant also opens the title's poster and the subtitles moved by an offset (§9); nothing else is reachable without a sign-in.
 5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password or PIN change, loss of access, or by an administrator (until the administration pages exist: `poc:revoke <id>`).
 
 ### Permission, checked at creation and on every request
@@ -106,7 +106,7 @@ Implementation notes (from T1.4):
 - Native HLS in Chromium plays a growing playlist as a live stream with no seekable range (see P2 results), so the web player uses hls.js (vendored in `public/assets/vendor/hls.js/`, started with `startPosition: 0`) while FFmpeg is still producing. A seek beyond the produced range stops at its end, so the player must request a restart itself. Right after a start the playlist may hold only one segment.
 - Read rate is throttled after an initial burst so a stream does not copy an entire large file needlessly.
 - A running FFmpeg with no request for 90 s is stopped and its files removed; the next request restarts it. Files of a finished run are kept for 30 minutes after the last request. A progress report counts as a request unless it says `paused` ([API](API.md#progress-reports)), so a paused player's stream stops like any idle one. A separate, longer grace period for paused players does not exist.
-- Limits (defaults): 2 remux/audio, 1 video transcode; cache cap 20 GB; thread cap for video transcoding.
+- Limits (defaults): 2 streams that need FFmpeg (`pms.maxStreams`), of which at most 1 converts video (`pms.maxVideoTranscodes`); a waiting conversion does not hold up a remux. Cache cap 20 GB. `pms.videoThreads` caps the threads of a conversion (0, the default, leaves it to FFmpeg).
 - When the cache cap is reached, files of finished streams that had no request for 90 s are removed, longest unused first; if that is not enough, nothing new starts. Running streams keep every segment and can exceed the cap: at a hard limit (default 25 GiB) the largest running stream is stopped and marked failed. Neither limit measures free disk space.
 - A running FFmpeg whose files do not change in size for 120 s is stopped and marked failed.
 - Revocation, expiry, a seek or a deleted session stops the process; a grant revoked while the file is being probed starts none. A process that cannot be killed (stuck in uninterruptible I/O) keeps its slot until it ends.
@@ -131,14 +131,14 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 | External SRT, VTT | Detect encoding, convert to UTF-8 WebVTT in cache |
 | External ASS/SSA | Convert to WebVTT; styling is lost |
 | Embedded text | Extract to WebVTT in a background job (reads the whole file); cache |
-| Image (PGS, VobSub, DVB) | Listed but unsupported without video transcoding |
+| Image (PGS, VobSub, DVB) | Drawn into the video when video transcoding is on (§8); otherwise listed but unsupported |
 
 - External files are matched by base name with optional language, `forced` and `sdh` suffixes, in the same folder or a `Subs` folder.
 - Recognized files: SRT, VTT, ASS, SSA; SUP and IDX+SUB (image). A lone `.sub` is ignored.
 - A subtitle belongs to the video with the longest matching base name. In a `Subs` folder, `Subs/<video name>/*` also matches, and names made only of tags (`2_English.srt`) match when the folder above holds one video.
 - `forced` or `foreign` mark forced; `sdh`, `cc` or `hearing impaired` mark SDH. `hi` means Hindi alone and SDH next to another language. Region tags (`pt-BR`) keep only the language.
 - Delivery: `/stream/{token}/subtitles/{id}.vtt` serves the cached WebVTT in **source time**. PHP-FPM only queues a `convert_subtitle` job (when the subtitle is chosen at creation, or first requested) and answers `503` with `Retry-After` until a worker has converted it; a failed conversion answers `404` and is tried again when a new session chooses that subtitle. A source changed on disk is picked up at that moment too.
-- When an HLS run starts at an offset, the player moves cues earlier by `actual_offset_ms` (status request) and drops cues that end before the run, as `SubtitleMarkup::shiftWebVtt` does (trial: `poc:subtitle … --offset <ms>`). Shifting by the offset alone left cues 83–104 ms early (see P4 below), so the web player also adds the run's first video timestamp (§5). Cast **(validate, T1.7)**.
+- When an HLS run starts at an offset, the player moves cues earlier by `actual_offset_ms` (status request) and drops cues that end before the run, as `SubtitleMarkup::shiftWebVtt` does (trial: `poc:subtitle … --offset <ms>`). Shifting by the offset alone left cues 83–104 ms early (see P4 below), so the web player also adds the run's first video timestamp (§5). For Cast the server moves them (§9) **(validate, T1.7)**.
 - The web player supports a manual delay adjustment, in steps of 0.25 s, kept until the page is left.
 
 Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
@@ -242,31 +242,57 @@ Not checked here: a phone hiding or discarding the page, back/forward cache, aut
 
 ## 8. Video transcoding (opt-in)
 
-- Off by default; enabling shows a warning and requires a benchmark on the host.
-- H.264 output, fast preset, 720p or 1080p ceiling, one at a time. 4K sources are refused unless the benchmark allows them.
-- Needs an FFmpeg build with libx264 (GPL; see [ARCHITECTURE](ARCHITECTURE.md#5-technology-and-licensing)).
-- Hardware acceleration is considered only if Q-03 reveals a usable integrated GPU.
+Off by default (PLY-03). An administrator switches it on in *Settings* (password confirmation, audit record), which shows a CPU warning; `pms.videoTranscodeEnabled` sets the default. Switching it off ends the sessions that convert video. No benchmark is enforced: P9 on the target server is still open **(validate)**.
+
+- **Output:** one rendition, H.264 High 8-bit 4:2:0 and AAC, in the same HLS fMP4 as the other modes. The picture fits a 16:9 box whose height is the smaller of the server ceiling (720p or 1080p, default 1080p) and the client's `max_height`; it keeps its shape and is never enlarged. Bitrate caps by box height: 2.5 Mbit/s up to 480, 4.5 up to 720, 8 above. Frames flagged as interlaced are deinterlaced.
+- **Software:** `libx264 -preset veryfast -crf 23`.
+- **Segments and seeking:** a keyframe is forced every 6 s, so segments are equally long. A restart uses FFmpeg's accurate seek (`-ss` alone): the run begins at the requested position, and `actual_offset_ms` equals it. Audio is always re-encoded for the same reason. Subtitle shifting works as for the other modes (§7).
+- **Picture subtitles:** the chosen track (embedded PGS, VobSub, DVB; external SUP, IDX+SUB) is scaled to the source video's width and laid on its bottom edge. The width is passed as a number: scaling by reference to the video (`rw`/`rh`) made FFmpeg buffer the film until the next cue (measured: no output before the end, about 1.2 GB at 640x360). Choosing or removing one starts a new session; the API marks the ones this client can have drawn with `burn_in`. They are never chosen by a profile's preferences, so nothing is converted unasked. An external file is read from its start and moved by `-itsoffset` (FFmpeg counts a subtitle file from its first cue, and seeking inside it loses the cue already on screen). Of a VobSub file with several languages only the first is drawn.
+- **HDR:** not converted. Software tone mapping (`zscale` + `tonemap`, both in Debian's FFmpeg) is far too slow for the target hardware and was not validated, and without it the picture would be washed out; the file stays unplayable with the HDR reason, with or without a subtitle.
+- **4K** sources are refused (`video_transcode_4k_unsupported`); no setting allows them.
+- **Limits:** one conversion at a time (`pms.maxVideoTranscodes`), also counted among the streams of §5. A second one is refused with `transcode_limit_reached`.
+- **Hardware encoding (validate: never run on hardware):** the setting *Encoder* chooses `software`, `vaapi` (Intel Quick Sync and AMD, `pms.videoAccelDevice`) or `nvenc`. The card also decodes where it can (`-hwaccel`); filtering stays on the CPU. FFmpeg's `qsv` encoder is not used: it needs a further runtime package, and VAAPI drives the same Intel hardware. A hardware run that ends or stalls before its first segment is repeated in software for that session and logged; a failure later fails the stream. `pms:doctor` and the health page encode a short test picture with the chosen encoder. Setup is in [DEPLOYMENT](DEPLOYMENT.md#docker-installation).
+- **FFmpeg:** Debian trixie's 7.1.5 (both images) has `libx264`, `aac`, `h264_vaapi`, `h264_nvenc` and `h264_qsv`; it ships no VAAPI driver unless installed. It needs the GPL build (see [ARCHITECTURE](ARCHITECTURE.md#5-technology-and-licensing)).
+
+Checked with generated media on the development machine (Docker Desktop on Windows, FFmpeg 7.1.5, automated tests): equal 6 s segments, a restarted run beginning at the requested frame, output sizes, burn-in of embedded and external PGS before and after a restart, a late cue in a subtitle file not delaying the first segment, and the fallback from VAAPI without a device. Not checked: speed on the target server (P9), real films, embedded VobSub and DVB, external IDX+SUB, interlaced sources, Cast, any graphics card.
 
 ## 9. Google Cast
 
+Stage 1 is built (2026-12-10): the sender in the web player with Google's Default Media Receiver. **Nothing has run on a Cast device yet**: the behaviour of the receiver is tested only against a fake of the sender framework (`tests/js/cast.test.mjs`) and marked **(validate)** below. T1.7 and T7 stay open.
+
 ### Components
 
-- **Sender:** web player using the Cast Web Sender SDK, loaded from `gstatic.com` only when casting is enabled. Requires HTTPS and a supporting browser (Mac, Windows, Linux, ChromeOS, Android). Not available on iOS browsers.
-- **Receiver, stage 1:** Default Media Receiver. No registration. Media, text tracks and metadata are passed by the sender. **(validate side-loaded tracks)**
-- **Receiver, stage 2:** custom Web Receiver served by PMS at `/cast-receiver/`. It reports progress directly with the grant, handles tracks and next episode. Needs a US$5 developer registration; unpublished receivers run only on registered test devices; published receiver URLs must use HTTPS.
+- **Switch:** casting is off by default. An administrator turns it on in *Settings* (or `pms.castEnabled`) and chooses the device the files are prepared for (§3; `pms.castDevice`). Switching it off ends running cast sessions.
+- **Sender:** the player page (`public/assets/js/player/cast.js`, `cast-media.js`, `cast-view.js`). Only when casting is on and the server can be reached by a television does the page load `https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1` and allow it in its [policy](SECURITY.md#web-hardening). It shows Google's `<google-cast-launcher>` button, which the framework hides while no device is found. It needs a secure page and a browser with Cast support (Chrome on desktop and Android; not iOS) **(validate Edge)**.
+- **Receiver, stage 1:** Default Media Receiver (`chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID`). No registration. Sessions are joined with `ORIGIN_SCOPED`.
+- **Receiver, stage 2** (not built, CST-04): custom Web Receiver served by PMS at `/cast-receiver/`. It reports progress directly with the grant, handles tracks and next episode. Needs a US$5 developer registration; unpublished receivers run only on registered test devices; published receiver URLs must use HTTPS.
 
 ### Network requirements
 
 - The Cast device itself downloads media, so it must resolve the PMS hostname and trust its certificate. `localhost` and container names do not work.
 - Recommended: a real domain, a DNS record pointing to the LAN address, a DNS-01 certificate. Check router DNS rebinding protection. **(validate)**
-- Media, playlist and subtitle responses send CORS headers.
+- The television is given addresses built from `app.baseURL` (`PMS_BASE_URL`), not from the address the sender's browser uses.
+- PMS says why casting cannot work instead of offering it, from that address alone: not HTTPS; `localhost` or a loopback address; a private IP address, a name without a dot or one ending in `.local`, `.lan`, `.home`, `.internal`, `.home.arpa` and the like; or the image's private authority (`PMS_TLS_INTERNAL`, which sets `pms.castPrivateCertificate`). A public-looking name that only your DNS or your own authority serves is not detected.
+- Media, playlist, subtitle and poster responses under `/stream/` send CORS headers; nothing else does. Preflights allow `Content-Type`, `Accept-Encoding` and `Range`, the three Google's sender documentation names (checked 2026-12-10). The origin is `*`: the requests carry no credentials. The same page says a wildcard cannot be used, in the context of protected content, which PMS has none of; if a device refuses, send its origin instead. **(validate)**
 
 ### Flow
 
-1. User presses Cast; sender requests `POST /api/v1/playback` with `target: "cast"`.
-2. Sender loads the absolute grant URL, setting the content type and, for HLS, the fMP4 segment format.
-3. Progress: the sender posts while connected; the custom receiver posts on its own.
-4. Next episode: stage 1 is sender-driven; stage 2 lets the receiver request a follow-up grant through a narrowly scoped endpoint (design in the PoC).
+1. The viewer presses the Cast button and chooses a device (or, already connected, presses *Play on TV*). Nothing is cast without such an action. Local playback ends, then the sender requests `POST /api/v1/playback` with `target: "cast"`.
+2. The sender loads the absolute grant URL with title, poster, text tracks and position. HLS is announced as `application/x-mpegurl` with `hlsSegmentFormat` and `hlsVideoSegmentFormat` `FMP4`. For a stream it first waits until the run has reached the position.
+3. The remote view drives the television: play/pause, seek, volume, mute, stop. A seek inside what the playlist lists moves the receiver; beyond it, or before the run's start, the sender calls `seek` and loads the new run.
+4. **Subtitles** are side-loaded WebVTT tracks, switched with `editTracksInfo` after the sender has seen that the file is converted. A run that starts part way through needs the cues moved: the television fetches `…/subtitles/{id}.vtt?offset_ms=<actual_offset_ms>`. The run's first video timestamp (§5) is not known here, so cues may be early by about 0.1 s. **(validate)**
+5. **Audio:** choosing another track makes a new session at the same position (§6).
+6. **Progress:** the sender reports every 10 s while playing, on pause and seek, and once when its page is hidden or left; at the end it reports `ended`. The history says `cast`. **When the sender's page is closed or the phone sleeps, the television plays on and nothing more is saved** (CST-04).
+7. **Disconnect:** the last position is reported, the grant ended and the local player opens there, paused.
+8. **Next episode:** the sender offers it as the local player does (with autoplay after 10 s). Moving to another file while connected carries on casting there; any other page of the player opened while connected shows *Play on TV* and casts nothing by itself.
+
+### Open points (validate on a device, T1.7)
+
+- Side-loaded tracks with the Default Media Receiver, their appearance, and whether it fetches inactive ones.
+- A growing (`EVENT`) playlist: that the receiver starts at the requested position and not at the live end, and what it shows as duration.
+- Whether `customData` of the media comes back in its status; a page opened later takes over the television only through it.
+- A stream paused longer than the idle timeout: its files are removed (§5) and the receiver must cope with `503` while FFmpeg starts again.
+- AC-3/E-AC-3 passthrough, HEVC in fMP4, the Cast button's colours, behaviour after the sender's browser reloads.
 
 Terms to respect: cast only on user action, use the standard Cast button, no persistent storage or personal data in receiver logs, burn-in protection on idle screens.
 

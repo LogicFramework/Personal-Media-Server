@@ -6,6 +6,7 @@ export function initThemeToggle() {
             const theme = root.dataset.bsTheme === 'dark' ? 'light' : 'dark';
 
             root.dataset.bsTheme = theme;
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f5f2' : '#111214');
             document.cookie = `pms_theme=${theme}; Path=/; Max-Age=31536000; SameSite=Lax`;
         });
     }

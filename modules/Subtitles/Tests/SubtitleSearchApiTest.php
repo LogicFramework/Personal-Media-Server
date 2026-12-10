@@ -247,6 +247,49 @@ final class SubtitleSearchApiTest extends ActivityTestCase
         $this->assertTrue($this->json($this->api('GET', $this->url($movie['file'])))['has_subtitle']);
     }
 
+    public function testADownloadWhoseJobIsGoneIsReportedAsFailed(): void
+    {
+        $movie = $this->movie('Ember');
+        $this->language($this->ana, 'ro');
+        $this->watchAs($this->ana);
+        $this->search($movie['file']);
+        $this->runJobs();
+        $request = ['result' => $this->resultId($movie['file'])];
+        $id      = $this->json($this->api('POST', "api/v1/files/{$movie['file']}/subtitle-downloads", $request))['id'];
+
+        // The worker died: the queue gave the job up without the handler saying anything.
+        $queue = service('jobQueue');
+        $queue->fail($queue->reserve(['interactive']), 'The worker stopped responding.', true);
+
+        $status = $this->json($this->api('GET', "api/v1/subtitle-downloads/{$id}"));
+        $this->assertSame(['failed', 'interrupted'], [$status['status'], $status['error']]);
+        // Asking again starts a new download.
+        $again = $this->json($this->api('POST', "api/v1/files/{$movie['file']}/subtitle-downloads", $request));
+        $this->assertSame('queued', $again['status']);
+        $this->assertNotSame($id, $again['id']);
+    }
+
+    public function testAnUnexpectedErrorMarksTheDownloadFailed(): void
+    {
+        $movie = $this->movie('Ember');
+        $this->language($this->ana, 'ro');
+        $this->watchAs($this->ana);
+        $this->search($movie['file']);
+        $this->runJobs();
+        $id = $this->json($this->api('POST', "api/v1/files/{$movie['file']}/subtitle-downloads", ['result' => $this->resultId($movie['file'])]))['id'];
+        $this->provider->crash = new \RuntimeException('The disk is full.');
+
+        try {
+            $this->runJobs();
+            $this->fail('The job itself must still fail.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('The disk is full.', $e->getMessage());
+        }
+
+        $row = $this->db->table('subtitle_downloads')->where('id', $id)->get()->getRowArray();
+        $this->assertSame(['failed', 'interrupted'], [$row['status'], $row['error_code']]);
+    }
+
     public function testWhatCannotBeReadIsRefusedAndLeavesNothingBehind(): void
     {
         $movie = $this->movie('Ember');
@@ -317,7 +360,7 @@ final class SubtitleSearchApiTest extends ActivityTestCase
     {
         $queue = service('jobQueue');
 
-        while (($job = $queue->reserve()) !== null) {
+        while (($job = $queue->reserve(['interactive'])) !== null) {
             $handler = match ($job->type) {
                 SearchSubtitlesJob::TYPE  => new SearchSubtitlesJob(),
                 DownloadSubtitleJob::TYPE => new DownloadSubtitleJob(),

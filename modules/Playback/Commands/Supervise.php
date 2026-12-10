@@ -10,6 +10,7 @@ use Config\Database;
 use Config\Pms;
 use Modules\Playback\Config\Services;
 use Modules\Playback\Services\PlaybackLimits;
+use Modules\Playback\Services\TranscodeSettings;
 use Throwable;
 
 class Supervise extends BaseCommand
@@ -69,6 +70,7 @@ class Supervise extends BaseCommand
                         $idleSeconds = $limits->streamIdleSeconds;
                         $limitsAt    = time();
                         $supervisor->applyLimits($limits);
+                        $supervisor->applyTranscoding(TranscodeSettings::current());
                     }
 
                     $supervisor->tick();

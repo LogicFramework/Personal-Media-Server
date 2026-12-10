@@ -23,6 +23,11 @@ final class FakeInspector implements StreamInspector
         return new MediaInfo('h264', [1 => 2]);
     }
 
+    public function subtitleStartMs(string $path, string $demuxer): int
+    {
+        return 0;
+    }
+
     public function keyframeAtOrBefore(string $path, int $positionMs): int
     {
         return $positionMs - ($positionMs % 2000);

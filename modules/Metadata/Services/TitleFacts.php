@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Metadata\Services;
 
 use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\TitleSubquery;
 use Modules\Metadata\Repositories\FactsRepository;
 
 /**
@@ -23,13 +24,13 @@ class TitleFacts
     }
 
     /**
-     * @param list<int> $titleIds
+     * @param TitleSubquery|null $titles the catalog's statement of titles with current metadata; null for none
      *
      * @return array<int, string> genres found among these titles, by genre id, by name
      */
-    public function genresAmong(array $titleIds): array
+    public function genresAmong(?TitleSubquery $titles): array
     {
-        return $this->facts->genresAmong($this->catalog->matched($titleIds));
+        return $titles === null ? [] : $this->facts->genresAmong($titles);
     }
 
     /**

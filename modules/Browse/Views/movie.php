@@ -54,7 +54,7 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
         </div>
     </div>
 
-    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct'), ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh'), ['saveData' => false]) ?>
 
     <section class="pms-panel mt-3">
         <h2 class="h5"><?= esc(lang('Browse.title.versions')) ?></h2>

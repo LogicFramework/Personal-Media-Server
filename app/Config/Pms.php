@@ -53,6 +53,39 @@ class Pms extends BaseConfig
     /** No new stream starts while the HLS cache is at or above this size. */
     public int $cacheLimitBytes = 21_474_836_480;
 
+    /**
+     * Google Cast in the web player. Off by default: it loads a script from
+     * gstatic.com. An administrator switches it on in Settings.
+     */
+    public bool $castEnabled = false;
+
+    /** Device profile casts are prepared for: chromecast_google_tv or google_tv_streamer. */
+    public string $castDevice = 'chromecast_google_tv';
+
+    /** The HTTPS certificate comes from a private authority, which no Cast device trusts. */
+    public bool $castPrivateCertificate = false;
+
+    /**
+     * Converting the video itself (PLY-03). Off by default: it takes far more CPU
+     * than anything else here. An administrator switches it on in Settings.
+     */
+    public bool $videoTranscodeEnabled = false;
+
+    /** Tallest picture a conversion produces: 720 or 1080. */
+    public int $videoTranscodeMaxHeight = 1080;
+
+    /** software, vaapi (Intel Quick Sync and AMD) or nvenc (NVIDIA). Falls back to software. */
+    public string $videoEncoder = 'software';
+
+    /** Render node VAAPI encodes with. */
+    public string $videoAccelDevice = '/dev/dri/renderD128';
+
+    /** Simultaneous video conversions; they also count as streams (maxStreams). */
+    public int $maxVideoTranscodes = 1;
+
+    /** Most threads a conversion uses for decoding and encoding; 0 leaves it to FFmpeg. */
+    public int $videoThreads = 0;
+
     /** Serves the design preview with sample data under /preview. Not for production. */
     public bool $uiPreview = false;
 

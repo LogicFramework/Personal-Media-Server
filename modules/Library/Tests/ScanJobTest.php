@@ -123,6 +123,24 @@ final class ScanJobTest extends LibraryTestCase
         $this->libraries->requestScan($disabled->id);
     }
 
+    public function testOnlyListedFolderIdsConfirmThatAFolderIsEmpty(): void
+    {
+        $this->file('movies/Film.mkv');
+        $library = $this->library();
+        $this->scan($library);
+        unlink($this->root . '/movies/Film.mkv');
+        $folder = $this->libraries->folders($library->id)[0]->id;
+
+        // "true" once meant every folder: a job still queued with it confirms nothing.
+        $this->queue->push(ScanLibraryJob::TYPE, ['library_id' => $library->id, 'kind' => 'incremental', 'accept_empty' => true]);
+        $this->assertSame(JobStatus::Done, $this->work()?->status);
+        $this->assertSame('present', $this->rows()['Film.mkv']['status']);
+
+        $this->libraries->requestScan($library->id, acceptEmpty: [$folder]);
+        $this->assertSame(JobStatus::Done, $this->work()?->status);
+        $this->assertSame('missing', $this->rows()['Film.mkv']['status']);
+    }
+
     private function work(bool $stopping = false): ?JobOutcome
     {
         $worker = new Worker($this->queue, config(Jobs::class), $this->db);

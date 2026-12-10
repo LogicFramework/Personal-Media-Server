@@ -9,6 +9,10 @@ use Config\Pms;
 use Modules\Admin\Config\Services;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Library\Support\MediaRoots;
+use Modules\Playback\Config\Services as Playback;
+use Modules\Playback\Services\Decision\CastDevice;
+use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\VideoEncoder;
 
 /**
  * Limits an administrator can change while the server runs (ADM-01).
@@ -22,6 +26,7 @@ class SettingsController extends AdminController
         $config = config(Pms::class);
         $roots  = new MediaRoots($config->mediaRoots);
         $typed  = session('old_settings');
+        $video  = TranscodeSettings::current();
 
         return $this->page('settings', 'settings', lang('Admin.settings.title'), [
             'fields' => ServerSettings::FIELDS,
@@ -31,6 +36,20 @@ class SettingsController extends AdminController
                 $roots->keys(),
             ),
             'cachePath' => $config->cachePath,
+            'transcode' => [
+                'enabled'   => $video->enabled,
+                'maxHeight' => $video->maxHeight,
+                'heights'   => TranscodeSettings::HEIGHTS,
+                'encoder'   => $video->encoder->value,
+                'encoders'  => array_column(VideoEncoder::cases(), 'value'),
+            ],
+            'cast'      => [
+                'enabled' => Playback::castSupport()->enabled(),
+                'device'  => Playback::castSupport()->device()->value,
+                'devices' => array_column(CastDevice::cases(), 'value'),
+                'problem' => Playback::castSupport()->problem(),
+                'baseUrl' => Playback::castSupport()->baseUrl(),
+            ],
         ]);
     }
 
@@ -50,6 +69,35 @@ class SettingsController extends AdminController
         }
 
         return $this->done(self::ADDRESS, lang('Admin.settings.saved'));
+    }
+
+    public function saveCast(): RedirectResponse
+    {
+        $refusal = $this->unconfirmed() ?? Services::serverSettings()->saveCast(
+            $this->actorId(),
+            $this->field('castEnabled') === '1',
+            $this->field('castDevice'),
+            $this->address(),
+        );
+
+        return $refusal === null
+            ? $this->done(self::ADDRESS, lang('Admin.settings.saved'))
+            : $this->failed(self::ADDRESS, $refusal);
+    }
+
+    public function saveTranscoding(): RedirectResponse
+    {
+        $refusal = $this->unconfirmed() ?? Services::serverSettings()->saveTranscoding(
+            $this->actorId(),
+            $this->field('videoTranscodeEnabled') === '1',
+            $this->field('videoTranscodeMaxHeight'),
+            $this->field('videoEncoder'),
+            $this->address(),
+        );
+
+        return $refusal === null
+            ? $this->done(self::ADDRESS, lang('Admin.settings.saved'))
+            : $this->failed(self::ADDRESS, $refusal);
     }
 
     public function reset(): RedirectResponse

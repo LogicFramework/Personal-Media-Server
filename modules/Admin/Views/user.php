@@ -29,6 +29,17 @@ $password = static fn (string $prefix): string => $needsPassword
             <?php foreach ($profiles as $profile): ?>
                 <li class="list-group-item px-0">
                     <strong class="d-block text-break" dir="auto"><?= esc($profile->name) ?></strong>
+                    <details>
+                        <summary class="small"><?= esc(lang('Admin.users.renameProfile')) ?></summary>
+                        <form method="post" action="<?= $base ?>/profiles/<?= $profile->id ?>/rename" class="mt-2">
+                            <?= csrf_field() ?>
+                            <label class="form-label" for="rename-<?= $profile->id ?>"><?= esc(lang('Identity.profiles.name')) ?></label>
+                            <input class="form-control mb-2" id="rename-<?= $profile->id ?>" name="name" type="text" maxlength="30" required dir="auto"
+                                   autocomplete="off" value="<?= esc($profile->name, 'attr') ?>">
+                            <?= $password('rename-' . $profile->id) ?>
+                            <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Admin.users.renameProfile')) ?></button>
+                        </form>
+                    </details>
                     <?php if ($profile->hasPin()): ?>
                         <span class="d-block small text-body-secondary"><?= esc(lang('Identity.profiles.locked')) ?></span>
                         <details>
@@ -52,6 +63,22 @@ $password = static fn (string $prefix): string => $needsPassword
                 </li>
             <?php endforeach ?>
         </ul>
+        <details class="mt-3">
+            <summary><?= esc(lang('Identity.profiles.add')) ?></summary>
+            <form method="post" action="<?= $base ?>/profiles" class="mt-2">
+                <?= csrf_field() ?>
+                <label class="form-label" for="profile-name"><?= esc(lang('Identity.profiles.name')) ?></label>
+                <input class="form-control mb-2" id="profile-name" name="name" type="text" maxlength="30" required dir="auto" autocomplete="off">
+                <label class="form-label" for="profile-avatar"><?= esc(lang('Identity.profiles.avatar')) ?></label>
+                <select class="form-select mb-2" id="profile-avatar" name="avatar">
+                    <?php foreach ($avatars as $avatar): ?>
+                        <option value="<?= esc($avatar, 'attr') ?>"><?= esc(lang('Identity.profiles.avatars.' . $avatar)) ?></option>
+                    <?php endforeach ?>
+                </select>
+                <?= $password('new-profile') ?>
+                <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Identity.profiles.create')) ?></button>
+            </form>
+        </details>
     </section>
 
     <section class="pms-panel mb-3">

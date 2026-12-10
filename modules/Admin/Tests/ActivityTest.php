@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Tests;
 
 use App\Database\Dialect;
+use CodeIgniter\Events\Events;
 use Modules\Admin\Tests\Support\AdminTestCase;
 
 /**
@@ -93,5 +94,48 @@ final class ActivityTest extends AdminTestCase
 
         $this->watchAs($this->admin);
         $this->assertStringContainsString('data-activity-pill', $this->body('libraries'));
+    }
+
+    public function testTheIndicatorCountsNoLibraryWhileThePanelIsClosed(): void
+    {
+        $this->watchAs($this->admin);
+        $queries = [];
+        $listen  = static function ($query) use (&$queries): void {
+            $queries[] = (string) $query;
+        };
+        Events::on('DBQuery', $listen);
+
+        try {
+            $this->visit('admin/jobs/status')->assertStatus(200);
+            $closed  = implode("\n", $queries);
+            $queries = [];
+            $this->visit('admin/jobs/status?panel=1')->assertStatus(200);
+            $open = implode("\n", $queries);
+        } finally {
+            Events::removeListener('DBQuery', $listen);
+        }
+
+        $this->assertStringNotContainsString('media_files', $closed);
+        $this->assertStringContainsString('media_files', $open);
+    }
+
+    public function testJobRowsSayWhatTheyDoWithoutTypeNamesOrPayloads(): void
+    {
+        service('jobQueue')->push('scan_library', ['library_id' => $this->films->id, 'kind' => 'full', 'accept_empty' => [7]]);
+        service('jobQueue')->push('download_subtitle', ['download_id' => 12]);
+        $this->watchAs($this->admin);
+
+        $body = $this->body('admin/jobs?status=queued');
+
+        $this->assertStringContainsString(lang('Admin.activity.types.scan_library'), $body);
+        $this->assertStringContainsString(esc(lang('Admin.jobs.detail.library', [$this->films->name])), $body);
+        $this->assertStringContainsString(lang('Admin.jobs.detail.full'), $body);
+        $this->assertStringContainsString(lang('Admin.jobs.detail.acceptEmpty', ['1']), $body);
+        $this->assertStringContainsString(lang('Admin.activity.types.download_subtitle'), $body);
+        $this->assertStringContainsString(lang('Admin.jobs.detail.download', ['12']), $body);
+
+        foreach (['scan_library', 'download_subtitle', 'library_id', 'download_id'] as $raw) {
+            $this->assertStringNotContainsString($raw, $body);
+        }
     }
 }

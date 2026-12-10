@@ -68,6 +68,73 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertSame(0, $this->script(['verify', $backup])[0]);
     }
 
+    public function testDownloadedSubtitlesAreSavedAndRestored(): void
+    {
+        $store = "{$this->base}/app/writable/subtitles";
+        mkdir("{$store}/ab", 0750, true);
+        file_put_contents("{$store}/ab/one.srt", 'one');
+        file_put_contents("{$store}/ab/partial.srt.123.tmp", 'half');
+
+        [$status, $output] = $this->script(['backup']);
+        $this->assertSame(0, $status, $output);
+        $backup = $this->backups()[0];
+        $listing = $this->command(['tar', '-tzf', "{$backup}/subtitles.tar.gz"])[1];
+        $this->assertStringContainsString('./ab/one.srt', $listing);
+        $this->assertStringNotContainsString('.tmp', $listing);
+        $this->assertSame(0600, fileperms("{$backup}/subtitles.tar.gz") & 0777);
+        $this->assertSame(0, $this->script(['verify', $backup])[0]);
+
+        file_put_contents("{$store}/ab/one.srt", 'changed');
+        file_put_contents("{$store}/ab/later.srt", 'later');
+        [$status, $output] = $this->script(['restore', $backup, '--yes', '--replace']);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertSame('one', file_get_contents("{$store}/ab/one.srt"));
+        $this->assertFileDoesNotExist("{$store}/ab/later.srt");
+        $this->assertCount(1, glob("{$store}.before-restore-*"));
+        $this->assertSame([], glob("{$this->base}/app/writable/.restore-subtitles.*"));
+
+        unlink("{$backup}/subtitles.tar.gz");
+        [$status, $output] = $this->script(['verify', $backup]);
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('subtitles.tar.gz is missing', $output);
+    }
+
+    public function testASubtitlesFolderElsewhereIsSavedButNeverRestoredIntoMedia(): void
+    {
+        $store = "{$this->base}/elsewhere";
+        mkdir($store);
+        file_put_contents("{$store}/two.vtt", 'two');
+        $environment = ['pms_subtitlesPath' => $store];
+
+        [$status, $output] = $this->script(['backup'], $environment);
+        $this->assertSame(0, $status, $output);
+        $backup = $this->backups()[0];
+        $this->assertStringContainsString('./two.vtt', $this->command(['tar', '-tzf', "{$backup}/subtitles.tar.gz"])[1]);
+
+        $before = $this->command(['find', "{$this->base}/media"])[1];
+        [$status, $output] = $this->script(['restore', $backup, '--yes', '--replace'], ['pms_subtitlesPath' => "{$this->base}/media/subtitles"]);
+
+        $this->assertNotSame(0, $status);
+        $this->assertStringContainsString('refusing to write inside the media root', $output);
+        $this->assertSame($before, $this->command(['find', "{$this->base}/media"])[1]);
+    }
+
+    public function testABackupWithoutSubtitlesLeavesTheCurrentOnes(): void
+    {
+        $this->assertSame(0, $this->script(['backup'])[0]);
+        $backup = $this->backups()[0];
+        $this->assertFileDoesNotExist("{$backup}/subtitles.tar.gz");
+
+        $store = "{$this->base}/app/writable/subtitles";
+        mkdir($store);
+        file_put_contents("{$store}/kept.srt", 'kept');
+        [$status, $output] = $this->script(['restore', $backup, '--yes', '--replace']);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertSame('kept', file_get_contents("{$store}/kept.srt"));
+    }
+
     public function testNothingIsWrittenUnderAMediaRoot(): void
     {
         symlink("{$this->base}/media/Movies", "{$this->base}/innocent");

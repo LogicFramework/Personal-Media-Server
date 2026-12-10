@@ -10,7 +10,7 @@ use Modules\Jobs\Services\JobHandler;
 use Modules\Library\Scan\ScanKind;
 
 /**
- * The "scan_library" job. Payload: library_id, kind, accept_empty.
+ * The "scan_library" job. Payload: library_id, kind, accept_empty (folder ids).
  */
 final class ScanLibraryJob implements JobHandler
 {
@@ -25,12 +25,16 @@ final class ScanLibraryJob implements JobHandler
             throw new PermanentJobFailure('Invalid scan job payload.');
         }
 
+        // Anything but a list of folder ids confirms nothing.
+        $empty = $payload['accept_empty'] ?? [];
+        $empty = is_array($empty) ? array_values(array_filter($empty, is_int(...))) : [];
+
         $reached = 0;
 
         service('libraryScanner')->scan(
             $libraryId,
             $kind,
-            ($payload['accept_empty'] ?? false) === true,
+            $empty,
             static function (int $percent, string $note = '') use ($context, &$reached): void {
                 $reached = max($reached, $percent);
 

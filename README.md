@@ -24,28 +24,30 @@ Linux or macOS:
 ./install.sh
 ```
 
-The script asks for the media folder, picks free ports, starts the server and prints the address and a setup code. In the browser:
+The script asks for the media folder and whether phones, TVs and other computers on your network should reach the server, picks free ports, starts it and prints the address and a setup code. For other devices it uses HTTPS with the server's own certificate authority, which each device has to trust once; not every TV can ([details and limits](docs/DEPLOYMENT.md#https-on-the-home-network)). In the browser:
 
 1. Create the administrator with the setup code.
 2. Add a library: pick the folder, give it a name. It is scanned right away and then once a day.
 3. Optionally paste your free TMDB token for posters and details (*Admin → Setup*).
 
-Run the same script again to update after `git pull`. A backup is made every day. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
+Run the same script again to update after `git pull`. A backup is made every day, and before an upgrade changes the database. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
 
 ## Development quick start
 
 Requires Docker. Copy `.env.example` to `.env`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:8080`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
 
-## Planned features
+## Features
 
-- Recursive, incremental scanning of multiple library folders
-- Movie, show, season and episode recognition (GuessIt) with manual correction
-- TMDB metadata and artwork
-- Profiles with avatars and PINs; per-profile progress and history
-- Fast search, filtering, compact list and grid views
-- Web player with audio and subtitle selection; Google Cast to Google TV
-- Direct Play first; remux when needed; video transcoding off by default
+- Recursive, incremental scanning of several libraries; movies and shows recognized with GuessIt, with manual correction
+- TMDB metadata, artwork and collections
+- Profiles with avatars and PINs, per-profile preferences, progress and history
+- Search and filters, grid and list views
+- Web player with audio and subtitle selection and subtitle search
+- Direct Play first; remux when needed; video transcoding optional and off by default
+- Google Cast to a TV (off by default, not yet tested on a device)
 - Original media files are never modified
+
+Sign-in needs HTTPS or `localhost`. To use phones and TVs, let the install script set up HTTPS for your network or give the server a domain ([Deployment](docs/DEPLOYMENT.md#https-in-the-image)).
 
 ## Stack
 

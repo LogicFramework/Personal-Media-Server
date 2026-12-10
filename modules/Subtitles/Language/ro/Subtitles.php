@@ -35,6 +35,7 @@ return [
             'invalid_subtitle' => 'Subtitrarea nu a putut fi citită.',
             'not_configured'   => 'Căutarea de subtitrări nu este configurată pe acest server.',
             'unsupported_language' => 'Furnizorul nu are această limbă.',
+            'interrupted'      => 'Descărcarea subtitrării a fost întreruptă. Încercați din nou.',
         ],
     ],
 ];

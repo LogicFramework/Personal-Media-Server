@@ -16,7 +16,7 @@ tools/                               # requirements.txt, guessit_batch.py
 
 ## Configuration
 
-Production uses the names below in `.env`. When passing them as real environment variables (as Compose does), replace dots with underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python), `pms.scanIgnore` (comma-separated wildcards a scan leaves out, for example `*.part.*,extras/*`), `pms.tmdbToken`, `pms.subdlApiKey` and `pms.subtitlesPath` are read so far; stream limits are in `app/Config/Pms.php`.
+The names below are CodeIgniter's. In the production image, `.env` is handed to the container (`env_file`) and the `pms.*`, `metadata.*` and `activity.*` settings may be written with dots or underscores (`pms.subdlApiKey` or `pms_subdlApiKey`; with both, the dotted one wins). Real environment variables (a Compose `environment:` list, `docker run -e`) need underscores: shells drop variables with dots in their names. Of the `pms.*` settings listed here, `pms.mediaRoots`, `pms.cachePath`, `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` (default `python3`; natively set it to the virtualenv's Python), `pms.scanIgnore` (comma-separated wildcards a scan leaves out, for example `*.part.*,extras/*`), `pms.tmdbToken`, `pms.subdlApiKey` and `pms.subtitlesPath` are read so far; stream limits are in `app/Config/Pms.php`.
 
 | Variable | Meaning |
 |---|---|
@@ -28,9 +28,11 @@ Production uses the names below in `.env`. When passing them as real environment
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
 | `pms.tmdbToken` | TMDB credential (the v3 "API Read Access Token") |
 | `pms.subdlApiKey` | SubDL API key (free, from the account panel at subdl.com) for subtitle search; without it the *Find subtitles* control says it is not set up. The worker needs outbound HTTPS to `api.subdl.com` and `dl.subdl.com` |
-| `pms.subtitlesPath` | Where downloaded subtitles are kept; default `writable/subtitles` (writable by the web and worker user, never below a media root). Part of what a backup should include if the subtitles matter; they can be fetched again |
+| `pms.subtitlesPath` | Where downloaded subtitles are kept; default `writable/subtitles` (writable by the web and worker user, never below a media root). Saved by [backups](#backups) |
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
-| `pms.castAppId` | Empty for the Default Media Receiver |
+| `pms.castEnabled` | `true` offers Google Cast; default off. Also in *Admin → Settings*, which wins ([STREAMING §9](STREAMING.md#9-google-cast)) |
+| `pms.castDevice` | `chromecast_google_tv` (default) or `google_tv_streamer`: what casts are prepared for |
+| `pms.castPrivateCertificate` | `true` when the certificate comes from an authority only your devices trust; the image sets it for `PMS_TLS_INTERNAL` |
 
 A production `.env` has at least the following. `pms.example.com` stands for your own host name: set it only in the server's `.env`, never in the repository.
 
@@ -77,7 +79,7 @@ To go back, point the site at the old release and start its processes: nothing i
 
 Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
 
-Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`). A panel's own `expires` rule for `.js` and `.css` adds a second `Cache-Control` header beside ours; `no-cache` should still win, but remove such rules if the panel allows it.
+Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`).
 
 ## Docker (installation)
 
@@ -89,19 +91,60 @@ git clone <repository> pms && cd pms
 powershell -ExecutionPolicy Bypass -File .\install.ps1        # Windows
 ```
 
-The script asks for the media folder, writes it to `.env` with free ports (from 8080 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the address and the setup code. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
+The script asks for the media folder and whether other devices on the network should reach the server ([HTTPS on the home network](#https-on-the-home-network)), writes both to `.env` with free ports (from 8080 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the address and the setup code. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
 
 Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
 
 | Setting (`.env`) | Meaning |
 |---|---|
 | `PMS_MEDIA_PATH` | **Required.** The folder with the movies and shows, mounted read-only at `/media/main` (add the library folder `/media/main` in the interface). |
+| `PMS_MEDIA_PATH_2`, `_3`, `_4` | Optional further folders, also read-only ([More media folders](#more-media-folders)). |
 | `PMS_BASE_URL` | The address devices use, with the trailing slash. Sign-in needs HTTPS (a browser also accepts `http://localhost`). |
-| `PMS_HTTP_PORT`, `PMS_HTTPS_PORT`, `PMS_BIND` | Ports (default 8080 and 8443) and address they listen on (default `127.0.0.1`). For HTTPS see [HTTPS in the image](#https-in-the-image); otherwise put a reverse proxy with HTTPS in front, or use `PMS_BIND=0.0.0.0` on a trusted network only. |
-| `PMS_TLS_DOMAIN`, `PMS_TLS_EMAIL`, `PMS_TLS_CERT`, `PMS_TLS_KEY` | HTTPS from the image itself, below. |
+| `PMS_HTTP_PORT`, `PMS_HTTPS_PORT`, `PMS_BIND` | Ports (default 8080 and 8443) and address they listen on (default `127.0.0.1`: this computer only). Other devices need HTTPS, because sign-in cookies are `Secure`: see [HTTPS on the home network](#https-on-the-home-network), [HTTPS in the image](#https-in-the-image), or put a reverse proxy with HTTPS in front. |
+| `PMS_TLS_DOMAIN`, `PMS_TLS_INTERNAL`, `PMS_TLS_EMAIL`, `PMS_TLS_CERT`, `PMS_TLS_KEY` | HTTPS from the image itself, below. |
 | `PMS_TMDB_TOKEN` | TMDB token. Optional: it can be typed on *Admin → Setup*, which stores it encrypted; one set here wins. |
 | `PMS_BACKUP_PATH`, `PMS_BACKUP_KEEP` | Where the daily backups go (default: the `backups` volume) and how many are kept (14). |
-| `pms_*`, `metadata_*`, `activity_*` | Any other setting of this document, with underscores. |
+| `PMS_SKIP_UPGRADE_BACKUP` | `true` upgrades without the backup that is otherwise made before migrations. |
+| `pms.*`, `metadata.*`, `activity.*` (or with underscores) | Any other setting of this document. |
+
+Other dotted names in `.env` (`app.baseURL`, `database.*`, `encryption.key`, `cookie.*`) belong to development or native setups: the image removes them, so they cannot replace its database, address or key. `CI_ENVIRONMENT` is always `production`. A value with `$` must be in single quotes. `env_file` with `required: false` needs Docker Compose 2.24 or newer.
+
+### HTTPS on the home network
+
+By default the server is reachable only from the computer it runs on. For phones, TVs and other computers answer yes in the install script, or set in `.env` and run `docker compose -f compose.prod.yaml up -d`:
+
+```ini
+PMS_BIND=0.0.0.0
+PMS_TLS_INTERNAL=true
+PMS_TLS_DOMAIN=192.168.1.10        # this computer: IPv4 address, or a name such as nas.local
+PMS_HTTPS_PORT=443                 # or another free port; the address then ends in :8443, for example
+```
+
+Give the computer a fixed address (a DHCP reservation in the router): the certificate and `PMS_BASE_URL` carry it. Open `https://192.168.1.10/` (with the port if it is not 443). On Windows and macOS, allow Docker Desktop through the firewall for private networks. Do not forward these ports from the internet.
+
+Caddy then issues the certificate from **its own certificate authority**, so every device warns until it trusts that authority. Copy its root certificate (the public part only) out of the server:
+
+```
+docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt
+```
+
+Send the file to each device by a way you trust (cable, USB stick, your own share) and install it:
+
+| Device | Where |
+|---|---|
+| Windows | `certutil -addstore -user Root pms-root-ca.crt`, or open the file → *Install certificate* → *Trusted Root Certification Authorities* |
+| macOS | Open it in Keychain Access, then set it to *Always Trust* |
+| iPhone, iPad | Open the file, install the profile in *Settings*, then enable it under *General → About → Certificate Trust Settings* |
+| Android phone | *Settings → Security → Encryption & credentials → Install a certificate → CA certificate* (names vary) |
+| Firefox (any system) | Keeps its own list: *Settings → Privacy & Security → Certificates → Import* |
+| Linux (Chrome) | *Settings → Privacy and security → Security → Manage certificates → Authorities → Import* |
+
+The device steps are not tested here **(validate)**. Limits:
+
+- Many TVs and set-top boxes (most smart TV browsers, and often Google TV / Android TV) offer no way to add a certificate authority, or their apps ignore added ones. They either let you accept the warning each time, or cannot connect at all **(validate)** per model.
+- **Google Cast does not work** this way: a Cast device accepts only publicly trusted certificates. Use [HTTPS in the image](#https-in-the-image) with a real host name.
+- Anyone who gets the authority's private key (in the `data` volume and in backups) could impersonate sites to the devices that trust it. Keep both as safe as the server, and remove the certificate from devices you give away.
+- The authority is kept in `/data/caddy` and saved in backups, so devices keep trusting it after a restore. Deleting the volume without a backup means installing a new certificate everywhere.
 
 ### HTTPS in the image
 
@@ -111,15 +154,17 @@ Sign-in cookies are `Secure`, and Cast needs a publicly trusted certificate on a
 2. In `.env`: `PMS_TLS_DOMAIN=pms.example.com`, `PMS_BIND=0.0.0.0`, `PMS_HTTP_PORT=80`, `PMS_HTTPS_PORT=443` (or other host ports, with the router forwarding 80 and 443 to them). `PMS_TLS_EMAIL` is optional (expiry notices). `PMS_BASE_URL` defaults to `https://<domain>/`.
 3. `docker compose -f compose.prod.yaml up -d --build`. The first request can take a few seconds while the certificate is issued; `docker compose logs pms` shows Caddy's progress.
 
-What changes inside: Caddy listens on 80 and 443 (it may bind them without being root) and passes everything to Nginx, which then listens on the loopback only and trusts the client address Caddy reports. Plain HTTP stays available on the same host and every other address; Caddy only answers the certificate challenge there. HTTPS answers add `Strict-Transport-Security`. Certificates and the account key live in `/data/caddy` (inside the volume; they are reissued if lost, so a backup does not need them).
+What changes inside: Caddy listens on 80 and 443 (it may bind them without being root) and passes everything to Nginx, which then listens on the loopback only and trusts the client address Caddy reports. Plain HTTP stays available on the same host and every other address; Caddy only answers the certificate challenge there. HTTPS answers add `Strict-Transport-Security`. Certificates and the account key live in `/data/caddy` (inside the volume; Let's Encrypt ones are reissued if lost, so a backup does not need them).
 
 **No internet-facing server (a LAN-only name with a DNS-01 certificate):** the stock Caddy cannot do DNS-01. Get the certificate elsewhere (acme.sh, certbot, your router or NAS), put the two files in the data volume, for example `/data/config/tls/fullchain.pem` and `privkey.pem`, and set `PMS_TLS_DOMAIN` with `PMS_TLS_CERT` and `PMS_TLS_KEY` to those paths. Caddy then serves them and does not contact Let's Encrypt; renewing and replacing the files is yours (restart the container to load new ones). Plain paths only: letters, digits, `.`, `_`, `-`, `/`.
 
-Not rehearsed against the real Let's Encrypt **(validate)**: the HTTPS path was tested with a self-signed certificate and `--resolve`; the ACME issuance is Caddy's own, standard configuration.
+The internal authority was verified with the image (2026-12-10, Docker Desktop on Windows): HTTPS by address verifies against the copied root certificate and the authority survives a restore. Not rehearsed against the real Let's Encrypt **(validate)**: the HTTPS path was tested with a self-signed certificate and `--resolve`; the ACME issuance is Caddy's own, standard configuration.
 
-Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows every process. Check the installation with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor`.
+Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows every process. Check the installation with `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor`. Docker keeps three log files of 10 MB per container; the application's own log files (`writable/logs`) are deleted after 30 days.
 
-**Backups.** The `data` volume is the whole state (database, secrets, uploads, logs, cache). The container saves the database, the uploads and the encryption key once a day to `/backup`, in the format of [Backups](#backups), and keeps the newest 14. By default that is a second Docker volume on the same disk; set `PMS_BACKUP_PATH` to a folder on another disk. A backup holds the key and every account: keep it as safe as the server.
+The container is *unhealthy* when it is not ready, when a process (web server, either job worker, stream supervisor, scheduler, Caddy) is not running, or when Nginx does not answer. Docker does not restart an unhealthy container by itself; processes that exit are restarted inside it.
+
+**Backups.** The `data` volume is the whole state (database, secrets, uploads, subtitles, logs, cache). The container saves the database, the uploads, the downloaded subtitles, the encryption key and, with `PMS_TLS_INTERNAL`, the certificate authority once a day to `/backup`, in the format of [Backups](#backups), and keeps the newest 14 (`PMS_BACKUP_KEEP`). By default that is a second Docker volume on the same disk; set `PMS_BACKUP_PATH` to a folder on another disk. A backup holds the key and every account: keep it as safe as the server.
 
 ```
 docker compose -f compose.prod.yaml exec pms pms-backup                    # one now
@@ -130,11 +175,24 @@ docker compose -f compose.prod.yaml up -d
 
 `pms-backup restore` without a name lists what there is.
 
-Update: `git pull`, then the install script again (or `docker compose -f compose.prod.yaml up -d --build`). The migrations run at every start. To roll back, restore the volume copy and the previous checkout.
+Update: `git pull`, then the install script again (or `docker compose -f compose.prod.yaml up -d --build`). The migrations run at every start. When an existing database has migrations waiting, a backup is made first (nothing is pruned at that moment); if it fails, the database is left unchanged and the container stays unhealthy. To roll back, check out the previous revision and restore that backup.
 
-**Hardware acceleration** matters only when video transcoding is switched on. Intel and AMD: add `devices: ["/dev/dri:/dev/dri"]` to the service. NVIDIA: install the NVIDIA Container Toolkit and add the GPU reservation shown in the comment of `compose.prod.yaml`. Not tested **(validate)**.
+**Video conversion** is off until an administrator switches it on in *Settings* ([STREAMING §8](STREAMING.md#8-video-transcoding-opt-in)). It works in software without any change here, at a high CPU cost.
+
+**Hardware acceleration** is optional and has not been tried on any graphics card **(validate)**. It needs a Linux host.
+
+- Intel (Quick Sync) and AMD: set `PMS_VAAPI=true` in `.env` (adds the Mesa driver and, on x86-64, Intel's to the image), add `devices: ["/dev/dri:/dev/dri"]` to the service and rebuild. At start the container makes `www-data` a member of the group that owns `/dev/dri/renderD*`.
+- NVIDIA: install the NVIDIA Container Toolkit, add the GPU reservation and `NVIDIA_DRIVER_CAPABILITIES=compute,video,utility` shown in the comment of `compose.prod.yaml`, and rebuild.
+
+Then choose the encoder in *Settings* and run the health check: `h264_vaapi` or `h264_nvenc` must be OK. While it is not, video is converted in software. Settings in `.env`: `pms.videoAccelDevice` (default `/dev/dri/renderD128`), `pms.maxVideoTranscodes` (1), `pms.videoThreads` (0). The development stack (`compose.yaml`) would need the same device in `streamer` and `worker`.
 
 Not tested yet: a real library, real playback and TMDB from inside this image **(validate)**; the check above ran on an empty media folder.
+
+### More media folders
+
+Set `PMS_MEDIA_PATH_2` (and `_3`, `_4`) in `.env` to further folders and run `docker compose -f compose.prod.yaml up -d`. Each is mounted read-only at `/media/media2` (and so on) and appears in the folder picker as the root `media2`. Removing the setting makes that root unavailable; nothing in the catalog is deleted for that. The unused slots are empty Docker volumes that the application does not see.
+
+For more than four, add an untracked file such as `compose.media.yaml` that mounts them with `:ro` below `/media/`, set `pms_mediaRoots` in `.env` to **all** roots (it replaces the automatic list), for example `main:/media/main,disk5:/media/disk5`, and add `-f compose.media.yaml` to every `up` command (the install script does not). A root key has lower case letters, digits, `_` and `-`.
 
 ## Docker Compose (development)
 
@@ -163,12 +221,12 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 | `php` | PHP 8.4 FPM (8.3 with `PMS_PHP_VERSION=8.3` in `.env`, then rebuild), Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
 | `db` | PostgreSQL 18, only with `--profile postgres`: to rehearse the import of an old database and run its test |
 | `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
-| `worker` | Same image, runs `spark jobs:work` as `www-data` ([Background jobs](#background-jobs)) |
+| `worker`, `worker-interactive` | Same image, run `spark jobs:work` as `www-data` for the queues `default,interactive` and `interactive` ([Background jobs](#background-jobs)) |
 | `scheduler` | Same image, runs `spark jobs:schedule` at the start of every minute as `www-data`; replaces cron |
 
 - Media is mounted `:ro`. Without `PMS_MEDIA_PATH` it is an empty named volume. Keep a real media folder **outside** the repository, which is mounted writable.
 - Dependencies, `writable/` and the cache are named volumes. Logs: `docker compose exec php ls writable/logs`.
-- Casting cannot be tested against `localhost`; it needs a LAN hostname with a trusted certificate (see [STREAMING §9](STREAMING.md#9-google-cast)). On Windows, bind-mount speed and firewall rules differ from production; verify streaming and Cast on Linux.
+- Casting is off until an administrator enables it, and needs `app.baseURL` to be an HTTPS address a television can resolve and trust (the browser then loads Google's Cast script from `www.gstatic.com`). Casting cannot be tested against `localhost`; it needs a LAN hostname with a trusted certificate (see [STREAMING §9](STREAMING.md#9-google-cast)). On Windows, bind-mount speed and firewall rules differ from production; verify streaming and Cast on Linux.
 - Do not publish the built images (FFmpeg licensing).
 
 ### Test database
@@ -183,12 +241,12 @@ docker compose exec php vendor/bin/phpunit
 
 ### Background jobs
 
-The `worker` and `scheduler` services run the queue. The image holds the tools jobs call (FFprobe, FFmpeg, Python with GuessIt), and media stays mounted read-only.
+The `worker`, `worker-interactive` and `scheduler` services run the queue (in the production image: the processes of the same names). The image holds the tools jobs call (FFprobe, FFmpeg, Python with GuessIt), and media stays mounted read-only.
 
-- Until `php spark migrate --all` has run, both log database errors: the worker exits and is restarted by Compose, and the scheduler tries again the next minute. After the first migration the worker can take up to a minute to come back; `docker compose restart worker` skips the wait.
-- The worker loads code and configuration when it starts. After changing code or configuration that jobs use, run `docker compose restart worker`. The scheduler starts a new process each minute and needs no restart.
+- Until `php spark migrate --all` has run, both log database errors: the worker exits and is restarted by Compose, and the scheduler tries again the next minute. After the first migration the worker can take up to a minute to come back; `docker compose restart worker worker-interactive` skips the wait.
+- The worker loads code and configuration when it starts. After changing code or configuration that jobs use, run `docker compose restart worker worker-interactive`. The scheduler starts a new process each minute and needs no restart.
 - Follow them with `docker compose logs -f worker scheduler`.
-- One worker runs by default. More are safe (`docker compose up -d --scale worker=2 --wait`).
+- Two workers run: one takes every job (`--queue default,interactive`), the other only the `interactive` queue, so that something a person is waiting for is not held up by a long scan or lookup. More are safe (`docker compose up -d --scale worker=2 --wait`). SQLite allows one writer at a time; a job must not keep a write transaction open for long.
 - To serve another queue or drain it once, run a second worker by hand: `docker compose exec -u www-data php php spark jobs:work --queue <name> --stop-when-empty`.
 
 How the commands behave in Docker:
@@ -196,7 +254,7 @@ How the commands behave in Docker:
 - `jobs:work` serves the queue `default`; `--queue a,b` selects others. `--stop-when-empty`, `--max-jobs` and `--sleep` are optional.
 - On SIGTERM, SIGINT, SIGQUIT or SIGHUP the worker finishes the current job, or takes it back to the queue if the handler supports that, and exits. Give it time before killing it (Compose allows 60 s); a killed job is recovered after 300 s.
 - A worker exits with an error when the database goes away. The process manager must restart it.
-- `jobs:schedule` runs once a minute. It also recovers stale jobs and prunes old ones.
+- `jobs:schedule` runs once a minute. It also recovers stale jobs, prunes old ones and deletes application log files older than 30 days (`Jobs::$keepLogDays`).
 - Both need the `pcntl` extension for clean shutdown (Linux).
 
 ### Libraries
@@ -208,7 +266,7 @@ Libraries can also be managed with spark (as `www-data`). Those created this way
 ```
 php spark library:create "Movies" movies --every 360
 php spark library:add-folder <library id> <root key> [path below the root]
-php spark library:scan <library id> [--full] [--accept-empty]
+php spark library:scan <library id> [--full] [--accept-empty [folder id,...]]
 php spark library:list
 php spark library:purge-missing <library id>
 php spark library:remove-folder <folder id> [--delete-entries]
@@ -253,13 +311,13 @@ docker compose exec -u www-data php php spark pms:doctor
 | Media roots | none or an invalid entry; a root missing or unreadable; the root or one of its first 200 entries writable (deeper levels are not inspected) | |
 | Disk space (`writable/` and `pms.cachePath`) | less than 1 GiB free | less than 5 GiB free, or the free space cannot be told |
 | TMDB (only with `pms.tmdbToken`) | token rejected | no usable answer |
-| Processes | no job worker alive (it touches `writable/worker.alive`, and a running job's heartbeat counts too); stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
+| Processes | no job worker alive (a worker of the `default` queue touches `writable/worker.alive`, and a running job's heartbeat counts too); stream supervisor lock free; no scheduled job for longer than its interval plus 3 minutes | the last scheduled job is still waiting or running, so the scheduler cannot be judged |
 
 Right after the first start, give the worker and scheduler about a minute. A worker is recognized by a file it touches every few seconds, so `writable/` has to be shared by every container or account that runs a worker and the web interface. The scheduler is recognized by the jobs it queued, so one that stopped moments ago still passes.
 
 ## Updates
 
-`git pull`, then `./install.sh` or `install.ps1`: the image is rebuilt and the migrations run at start. Roll back by checking out the previous revision and restoring the backup made before.
+`git pull`, then `./install.sh` or `install.ps1`: the image is rebuilt and the migrations run at start. Roll back by checking out the previous revision and restoring the backup made before the upgrade (the image makes one before it runs new migrations).
 
 ## Backups
 
@@ -269,6 +327,7 @@ Right after the first start, give the worker and scheduler about a minute. A wor
 |---|---|
 | `database.sqlite` | A consistent copy of the SQLite file made with `VACUUM INTO` while the application runs (it reads one snapshot of the write-ahead log): accounts, profiles, PIN hashes, settings, jobs, audit events and every later table. One self-contained file, checked with `PRAGMA integrity_check` and `foreign_key_check` |
 | `uploads.tar.gz` | `writable/uploads` (uploaded avatars and other files that cannot be rebuilt; anything new of that kind belongs there) |
+| `subtitles.tar.gz` | The downloaded subtitles (`pms.subtitlesPath`, default `writable/subtitles`); absent when that folder does not exist, and in backups made before it was saved (a restore of those leaves the current subtitles) |
 | `config.tar.gz` | `.env` (including `encryption.key`), `compose.override.yaml` if present, and the files in `PMS_BACKUP_EXTRA_FILES` |
 | `manifest.txt`, `SHA256SUMS` | Format, time, database engine and version, applied migrations, checksums |
 
@@ -309,7 +368,7 @@ docker compose exec -u www-data php php spark migrate --all
 1. Checks the files and checksums. Checksums detect damage, not deliberate changes: restore only backups you trust.
 2. Refuses without `--yes`, while another process is writing to the database, or on a database file with content without `--replace`.
 3. Copies the saved file next to the database, checks it, then replaces the database with one rename; the old file and its log stay as `<file>.before-restore-<time>`. On any error nothing changes.
-4. Puts the saved uploads in place and keeps the former ones as `writable/uploads.before-restore-<time>`; delete that directory after checking.
+4. Puts the saved uploads in place and keeps the former ones as `writable/uploads.before-restore-<time>`; the subtitles the same way (`subtitles.before-restore-<time>`). Delete those directories after checking.
 
 To roll back a failed update, check out the code the backup was made with (see the migrations in `manifest.txt`), then restore with `--replace`.
 
@@ -324,7 +383,7 @@ The uploaded file was placed by hand: avatar upload does not exist yet. The data
 
 ## Capacity notes
 
-16 GB is ample for PMS; the limits are CPU and disk. Starting points (tune after the proof of concept): PHP-FPM `max_children` 20, one job worker, stream limits from [STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode). Place the cache on a disk with enough free space for the configured cap.
+16 GB is ample for PMS; the limits are CPU and disk. Starting points (tune after the proof of concept): PHP-FPM `max_children` 20, two job workers (one for interactive jobs only), stream limits from [STREAMING §5](STREAMING.md#5-hls-pipeline-remux-and-transcode). Place the cache on a disk with enough free space for the configured cap.
 
 ### Browsing speed (NFR-04)
 
@@ -344,4 +403,4 @@ The code ran from a Linux volume. With the repository bind-mounted from Windows,
 
 ## Continuous integration
 
-Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), FFmpeg and Python, and a PostgreSQL service for the import test: tests, static analysis, coding standard, dependency audit.
+Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), FFmpeg and Python, and a PostgreSQL service for the import test: tests, static analysis, coding standard, dependency audit. A further job builds the production image, starts it with an empty media folder and its own certificate authority, waits until it is healthy and opens the setup page over HTTPS.

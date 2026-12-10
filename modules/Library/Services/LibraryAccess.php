@@ -29,7 +29,7 @@ class LibraryAccess
     /** Most sub-folders offered at once by the folder picker. */
     public const BROWSE_LIMIT = 500;
 
-    /** Most file names shown for a library until the catalog exists. */
+    /** File names shown on one page of a library. */
     public const LISTING_LIMIT = 100;
 
     public function __construct(
@@ -152,15 +152,44 @@ class LibraryAccess
     }
 
     /**
-     * @return bool false when a scan was already queued or running
+     * @param list<int> $acceptEmpty folders confirmed to have been emptied on purpose
+     *
+     * @return bool false when a scan was already queued or running; the confirmation
+     *              is then not recorded and has to be given again
      *
      * @throws LibraryException
      */
-    public function scan(Actor $actor, int $libraryId, bool $acceptEmpty = false): bool
+    public function scan(Actor $actor, int $libraryId, array $acceptEmpty = []): bool
     {
         $this->assertFoldersGranted($this->manage($actor, $libraryId));
 
-        return $this->service->requestScan($libraryId, acceptEmpty: $acceptEmpty)->created;
+        $queued = $this->service->requestScan($libraryId, acceptEmpty: $acceptEmpty)->created;
+
+        if ($queued && $acceptEmpty !== []) {
+            $this->record('library.empty_confirmed', $actor, ['library_id' => $libraryId, 'folders' => implode(',', $acceptEmpty)]);
+        }
+
+        return $queued;
+    }
+
+    /**
+     * @return bool false when the library already is of this kind, and nothing was done
+     *
+     * @throws LibraryException
+     */
+    public function changeKind(Actor $actor, int $libraryId, LibraryKind $kind): bool
+    {
+        $library = $this->manage($actor, $libraryId);
+        $this->assertFoldersGranted($library);
+
+        if ($library->kind === $kind) {
+            return false;
+        }
+
+        $this->service->changeKind($libraryId, $kind);
+        $this->record('library.kind_changed', $actor, ['library_id' => $libraryId, 'kind' => $kind->value]);
+
+        return true;
     }
 
     /**
@@ -299,17 +328,27 @@ class LibraryAccess
     /**
      * What the page of one library shows.
      *
-     * @return array{counts: array<string, int>, files: list<array<string, mixed>>, folders: list<LibraryFolder>, lastRun: array<string, mixed>|null, scanning: bool}
+     * @param string $search part of a file's path, "" for every file
+     * @param int    $page   from 1; brought into the pages there are
+     *
+     * @return array{counts: array<string, int>, files: list<array<string, mixed>>, matching: int, page: int, pages: int, folders: list<LibraryFolder>, lastRun: array<string, mixed>|null, scanning: bool}
      *
      * @throws LibraryException
      */
-    public function overview(Actor $actor, int $libraryId): array
+    public function overview(Actor $actor, int $libraryId, string $search = '', int $page = 1): array
     {
         $this->view($actor, $libraryId);
 
+        $matching = $this->files->countListed($libraryId, $search);
+        $pages    = max(1, (int) ceil($matching / self::LISTING_LIMIT));
+        $page     = max(1, min($pages, $page));
+
         return [
             'counts'   => $this->files->statusCounts($libraryId),
-            'files'    => $this->files->listing($libraryId, self::LISTING_LIMIT),
+            'files'    => $this->files->listing($libraryId, self::LISTING_LIMIT, ($page - 1) * self::LISTING_LIMIT, $search),
+            'matching' => $matching,
+            'page'     => $page,
+            'pages'    => $pages,
             'folders'  => $this->libraries->folders($libraryId),
             'lastRun'  => $this->libraries->runs($libraryId, 1)[0] ?? null,
             'scanning' => $this->queue->isActive(ScanLibraryJob::TYPE . ':' . $libraryId),

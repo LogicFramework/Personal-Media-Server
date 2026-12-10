@@ -14,6 +14,7 @@ $routes->group('libraries', ['namespace' => 'Modules\Library\Controllers', 'filt
     $routes->get('(:num)', 'LibraryController::show/$1');
     $routes->post('(:num)', 'LibraryController::update/$1');
     $routes->post('(:num)/scan', 'LibraryController::scan/$1');
+    $routes->post('(:num)/kind', 'LibraryController::kind/$1');
     $routes->get('(:num)/folders/new', 'LibraryController::newFolder/$1');
     $routes->post('(:num)/folders', 'LibraryController::addFolder/$1');
     $routes->post('(:num)/folders/(:num)/delete', 'LibraryController::removeFolder/$1/$2');

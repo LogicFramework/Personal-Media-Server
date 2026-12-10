@@ -55,7 +55,7 @@ final class Work extends BaseCommand
             new JobQueue(DedicatedConnection::open(), $config),
             $config,
             Database::connect(),
-            new WorkerPresence($config),
+            WorkerPresence::forQueues($queues, $config),
         );
 
         $this->resetState();

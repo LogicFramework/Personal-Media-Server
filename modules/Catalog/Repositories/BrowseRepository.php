@@ -9,9 +9,11 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\BrowseSort;
+use Modules\Catalog\Services\StreamFilter;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKey;
 use Modules\Catalog\Services\TitleKind;
+use Modules\Catalog\Services\TitleSubquery;
 
 /**
  * Lists and search over the titles table. Every method is limited to the
@@ -80,20 +82,63 @@ class BrowseRepository
     }
 
     /**
-     * @param list<TitleKind> $kinds
-     * @param list<int>       $libraryIds
+     * The matches whose metadata is current, as a statement to place in another.
      *
-     * @return list<int>
+     * @param list<int> $libraryIds at least one
      */
-    public function allIds(array $kinds, array $libraryIds): array
+    public function matchedIds(BrowseQuery $query, array $libraryIds): TitleSubquery
+    {
+        [$where, $binds] = $this->where($query, $libraryIds);
+
+        return new TitleSubquery(
+            'SELECT t.id FROM ' . $this->table('titles') . " AS t WHERE {$where} AND t.metadata_status = 'matched'",
+            $binds,
+        );
+    }
+
+    /**
+     * What the present files of a kind hold, to filter by (BRW-05).
+     *
+     * @param list<int> $libraryIds
+     *
+     * @return array{resolutions: list<string>, audio: list<string>, subtitles: list<string>}
+     *               resolutions as keys of StreamFilter::RESOLUTIONS, best first
+     */
+    public function streamChoices(TitleKind $kind, array $libraryIds): array
     {
         if ($libraryIds === []) {
-            return [];
+            return ['resolutions' => [], 'audio' => [], 'subtitles' => []];
         }
 
-        [$where, $binds] = $this->where(new BrowseQuery($kinds), $libraryIds);
+        $titles = $this->table('titles');
+        $links  = $this->table('title_files');
+        $join   = $kind === TitleKind::Show
+            ? "JOIN {$titles} AS s ON s.parent_id = t.id JOIN {$titles} AS e ON e.parent_id = s.id JOIN {$links} AS tf ON tf.title_id = e.id"
+            : "JOIN {$links} AS tf ON tf.title_id = t.id";
+        $files = "SELECT m.id FROM {$titles} AS t {$join}
+            JOIN {$this->table('media_files')} AS m ON m.id = tf.media_file_id
+            WHERE t.kind = ? AND t.library_id IN ? AND m.status = 'present'";
+        $binds   = [$kind->value, $libraryIds];
+        $streams = $this->table('media_streams');
+        $values  = fn (string $sql): array => array_column($this->rows($sql, $binds), 'v');
 
-        return $this->ids('SELECT t.id FROM ' . $this->table('titles') . " AS t WHERE {$where}", $binds);
+        $found = $values(
+            'SELECT DISTINCT ' . $this->pictureClass('p') . " AS v FROM {$streams} AS p
+             WHERE p.kind = 'video' AND p.height > 0 AND p.stream_index = {$this->firstPicture('p')}
+               AND p.media_file_id IN ({$files})",
+        );
+
+        return [
+            'resolutions' => array_values(array_intersect(array_keys(StreamFilter::RESOLUTIONS), $found)),
+            'audio'       => $values(
+                "SELECT DISTINCT a.language AS v FROM {$streams} AS a
+                 WHERE a.kind = 'audio' AND a.language <> '' AND a.media_file_id IN ({$files}) ORDER BY v",
+            ),
+            'subtitles' => $values(
+                'SELECT DISTINCT ' . $this->baseLanguage('u.language') . " AS v FROM {$this->table('subtitles')} AS u
+                 WHERE u.language <> '' AND u.media_file_id IN ({$files}) ORDER BY v",
+            ),
+        ];
     }
 
     /**
@@ -217,7 +262,81 @@ class BrowseRepository
             }
         }
 
+        if (! $query->streams->isEmpty()) {
+            [$holds, $more] = $this->holds('t', $query->streams);
+            $where[]        = $holds;
+            array_push($binds, ...$more);
+        }
+
         return [implode(' AND ', $where), $binds];
+    }
+
+    /**
+     * SQL telling whether one present file of a movie, or of an episode of a
+     * show, holds everything the filter asks for. The inner lists do not depend
+     * on the title, so each is worked out once.
+     *
+     * @return array{string, list<string>}
+     */
+    private function holds(string $alias, StreamFilter $filter): array
+    {
+        $streams = $this->table('media_streams');
+        $where   = ["m.status = 'present'"];
+        $binds   = [];
+
+        if ($filter->resolution !== null) {
+            $where[] = "m.id IN (SELECT p.media_file_id FROM {$streams} AS p
+                WHERE p.kind = 'video' AND p.height > 0 AND p.stream_index = {$this->firstPicture('p')}
+                  AND {$this->pictureClass('p')} = ?)";
+            $binds[] = $filter->resolution;
+        }
+
+        if ($filter->audioLanguage !== null) {
+            $where[] = "m.id IN (SELECT a.media_file_id FROM {$streams} AS a WHERE a.kind = 'audio' AND a.language = ?)";
+            $binds[] = $filter->audioLanguage;
+        }
+
+        if ($filter->subtitleLanguage !== null) {
+            $where[] = "m.id IN (SELECT u.media_file_id FROM {$this->table('subtitles')} AS u
+                WHERE {$this->baseLanguage('u.language')} = ?)";
+            $binds[] = $filter->subtitleLanguage;
+        }
+
+        $titles = $this->table('titles');
+        $files  = $this->table('title_files') . ' AS tf JOIN ' . $this->table('media_files') . ' AS m ON m.id = tf.media_file_id';
+        $where  = implode(' AND ', $where);
+        $sql    = "CASE WHEN {$alias}.kind = 'show'
+            THEN EXISTS (SELECT 1 FROM {$titles} AS s
+                     JOIN {$titles} AS e ON e.parent_id = s.id
+                     JOIN {$this->table('title_files')} AS tf ON tf.title_id = e.id
+                     JOIN {$this->table('media_files')} AS m ON m.id = tf.media_file_id
+                     WHERE s.parent_id = {$alias}.id AND {$where})
+            ELSE EXISTS (SELECT 1 FROM {$files} WHERE tf.title_id = {$alias}.id AND {$where})
+        END";
+
+        return [$sql, [...$binds, ...$binds]];
+    }
+
+    /** The stream that is the picture of its file; later ones are covers and the like. */
+    private function firstPicture(string $alias): string
+    {
+        return '(SELECT min(f.stream_index) FROM ' . $this->table('media_streams') . " AS f
+            WHERE f.media_file_id = {$alias}.media_file_id AND f.kind = 'video')";
+    }
+
+    /** The classes of FileMatching::resolutions(): by width too, as a wide picture is less tall than its class. */
+    private function pictureClass(string $alias): string
+    {
+        return "CASE WHEN {$alias}.width >= 3800 OR {$alias}.height >= 2100 THEN '4k'
+            WHEN {$alias}.width >= 1900 OR {$alias}.height >= 1060 THEN '1080p'
+            WHEN {$alias}.width >= 1260 OR {$alias}.height >= 700 THEN '720p'
+            ELSE 'sd' END";
+    }
+
+    /** "pt-BR" of a downloaded subtitle is "pt". */
+    private function baseLanguage(string $column): string
+    {
+        return "lower(CASE WHEN instr({$column}, '-') > 0 THEN substr({$column}, 1, instr({$column}, '-') - 1) ELSE {$column} END)";
     }
 
     /**
@@ -230,17 +349,13 @@ class BrowseRepository
         $names = 't.sort_name, t.year, t.id';
 
         if ($query->sort === BrowseSort::Ranked) {
-            $rows  = $binds = [];
-
-            foreach ($query->ranks as $id => $time) {
-                $rows[] = 'SELECT ? AS id, ? AS at';
-                array_push($binds, $id, $time);
-            }
-
-            // The times are UTC text, which sorts as time.
-            $source = $rows === [] ? 'SELECT NULL AS id, NULL AS at WHERE 0' : implode(' UNION ALL ', $rows);
-
-            return ["LEFT JOIN ({$source}) AS r ON r.id = t.id", "r.at {$down} NULLS LAST, {$names}", $binds];
+            // One value however many titles there are: SQLite limits the terms of
+            // a compound SELECT to 500. The times are UTC text, which sorts as time.
+            return [
+                'LEFT JOIN (SELECT CAST(key AS INTEGER) AS id, value AS at FROM json_each(?)) AS r ON r.id = t.id',
+                "r.at {$down} NULLS LAST, {$names}",
+                [json_encode((object) $query->ranks, JSON_THROW_ON_ERROR)],
+            ];
         }
 
         return ['', match ($query->sort) {

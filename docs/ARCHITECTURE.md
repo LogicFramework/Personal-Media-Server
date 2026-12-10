@@ -34,7 +34,7 @@ flowchart LR
 | PHP-FPM | Pages, JSON API, authorization, playback decisions | **no** |
 | `spark jobs:work` | Scanning, probing, recognition, metadata, subtitle conversion, cleanup | FFprobe, GuessIt, FFmpeg (subtitles) |
 | `spark stream:supervise` | Starts, monitors, throttles and stops FFmpeg streaming processes | FFmpeg |
-| cron: `spark jobs:schedule` | Enqueues periodic work once a minute | no |
+| scheduler: `spark jobs:schedule` | Enqueues periodic work once a minute | no |
 | SQLite file | All persistent state | no |
 
 Keeping process execution out of PHP-FPM means the web tier never needs `proc_open`, and long FFmpeg runs never occupy FPM workers. PHP-FPM asks for a stream by writing a `playback_sessions` row and notifying the supervisor (the supervisor polls the table).
@@ -50,7 +50,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Library, Jobs |
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
-| `Activity` | Progress, history, watched state, favorites, watchlist, next episode | Identity, Library, Catalog |
+| `Activity` | Progress, history, watched state, next episode (favorites and watchlist API unused) | Identity, Library, Catalog |
 | `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, collections, title pages, search, viewing history, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
 | `Subtitles` | Subtitle search and download from the internet: provider adapters (`SubtitleProvider`), the `search_subtitles` and `download_subtitle` jobs, cached results, storage of downloaded files, the "Find subtitles" panel. The player and the title pages include its view `finder`; no PHP class of it is used outside the module | Identity, Jobs, Library, Catalog, Playback |
@@ -61,7 +61,8 @@ Rules:
 - Dependencies point only in the direction listed; no cycles. `Library` announces changes through CodeIgniter Events, which `Catalog` consumes.
 - Controllers are thin. Business rules live in services. Database access lives in models/repositories.
 - A module reads another module's data through its services, not its tables.
-- Lists combine what several modules know: `Activity` (watch state, favorites) and `Metadata` (genres, people) hand `Catalog`'s list query sets of title ids, and `Browse` puts the answers together. Visibility is decided by `Catalog` and `Library` alone.
+- Exception: Catalog's list query reads Library's file, stream and subtitle tables, read-only, for the BRW-05 filters.
+- Lists combine what several modules know: `Activity` (watch state) and `Metadata` (genres, people) hand `Catalog`'s list query sets of title ids, and `Browse` puts the answers together. Visibility is decided by `Catalog` and `Library` alone.
 - Where a module shows something from one that depends on it, it declares the interface and the other registers an implementation through its `Config/Registrar.php`: `Catalog` declares `Artwork`, `Metadata` provides it.
 - Interfaces are introduced only at real seams: `MetadataProvider`, `FilenameParser`, `MediaProber`, `ProcessRunner`. They exist so tests can fake external systems.
 
@@ -108,13 +109,14 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | PHPStan | 2.4.0 | MIT | Development only: static analysis in CI (`composer analyse`). License and release checked with Composer on 2026-12-05. |
 | PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check in CI (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
 | Node.js | 24 in CI | MIT | Tests only: unit tests of the player scripts with the built-in runner (`node --test`), no packages and no build step. Added 2026-12-06. |
+| VAAPI drivers `mesa-va-drivers`, `intel-media-va-driver` | distro build (trixie 25.0.7, 25.2.3) | MIT; Intel's also BSD-3-Clause | Optional (`PMS_VAAPI=true`, off by default): hardware video conversion with Intel or AMD graphics. Unmodified distribution packages; the image is built on the user's machine and not published. Added 2026-12-10, not run on hardware. |
 | Nginx | stable | BSD-2-Clause | |
 | Caddy | 2.x (the `caddy:2` image's binary, copied into the all-in-one image) | Apache-2.0 | Only runs when `PMS_TLS_DOMAIN` is set: gets and renews the Let's Encrypt certificate and fronts Nginx. Its Go dependencies are Apache-2.0, MIT and BSD; the binary is copied from the official image, not rebuilt. |
 | Supervisor | distro build (4.x) | BSD-style (Repoze/ZPL) | Runs the processes inside the all-in-one image (`docker/aio/`); installed from the distribution, not modified. The image is built on the user's machine and not published. |
 | util-linux `setpriv` | distro build (2.41 in the development image) | GPL-2.0-or-later | Part of the base Linux system; run as a separate program by the stream supervisor, not redistributed. |
 | TMDB API | v3 | TMDB API Terms | Non-commercial only; attribution notice and logo; no caching beyond 6 months; no derivatives of TMDB content; no AI/ML use. Terms read 2026-12-05 (§4). |
 | SubDL API | v1 | SubDL Terms of Service (2026-09-06) | Free API key, used by the operator of the server for the server's own users, or one key per user: allowed. A free key must not power a shared commercial service. No scraping, no bypassing limits. Terms read 2026-12-07 (§APIs, automation, and scraping). Subtitle files carry the rights of their authors; PMS keeps them for the household only. |
-| Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com`, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
+| Google Cast SDK | hosted by Google | Google Cast SDK Terms | Loaded from `gstatic.com` only when casting is enabled, never self-hosted. US$5 developer registration for a custom receiver. UI rules for the Cast button; casting only on user action. |
 | Docker Desktop | current | Docker Subscription Service Agreement | Development only; check that personal use qualifies as free. Not re-verified in this review. |
 
 
@@ -207,7 +209,7 @@ Likelihood and impact: H/M/L.
 | R-06 | Browsers generally offer no audio track switching for progressive files. | H | M | Non-default audio uses remux. |
 | R-07 | DTS/TrueHD/AC-3 support varies widely. | H | M | Audio-only transcode; per-device capability profile. |
 | R-08 | Image subtitles need video burn-in; HDR/Dolby Vision cannot be tone-mapped on this hardware. | H | M | Report as unsupported with reason; prefer text subtitles. |
-| R-09 | Software video transcoding may not reach real time on the target CPU; 4K is not realistic. | H | M | Off by default; benchmark before offering it. |
+| R-09 | Software video transcoding may not reach real time on the target CPU; 4K is not realistic. | H | M | Off by default, CPU warning when switched on, one conversion at a time; the benchmark (P9) is still open. |
 | R-10 | Extracting embedded subtitles reads the whole file and can be slow. | M | M | Background extraction and cache; measure. |
 | R-11 | PHP and system defaults of a native host (`disable_functions`, `open_basedir`, permissions, missing extensions) differ from the image. | L | M | Production is Docker only since 2026-12-09, so the image fixes them; `pms:doctor` still checks them. |
 | R-12 | Misrecognition by GuessIt/TMDB. | H | M | Confidence threshold, review queue, locked manual matches, fixture tests. |

@@ -89,6 +89,8 @@ final class AdminAuthorizationTest extends AdminTestCase
             ["admin/users/{$ana}/profiles/{$profile}/remove-pin", []],
             ["admin/users/{$ana}/profiles/{$profile}/delete", []],
             ['admin/settings', ['maxStreams' => '5']],
+            ['admin/settings/cast', ['castEnabled' => '1', 'castDevice' => 'google_tv_streamer']],
+            ['admin/settings/transcoding', ['videoTranscodeEnabled' => '1', 'videoTranscodeMaxHeight' => '720', 'videoEncoder' => 'software']],
             ['admin/settings/reset', []],
         ];
 

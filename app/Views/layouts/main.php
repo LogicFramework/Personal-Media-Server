@@ -35,6 +35,11 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
     <meta name="csrf-header" content="<?= esc(csrf_header(), 'attr') ?>">
     <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
     <title><?= esc($title) ?></title>
+    <?php // Static files, so a browser reads them without signing in. There is no service worker: nothing private is kept. ?>
+    <meta name="theme-color" content="<?= $theme === 'light' ? '#f6f5f2' : '#111214' ?>">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/assets/app-icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-5.3.9/bootstrap<?= $direction === 'rtl' ? '.rtl' : '' ?>.min.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <script src="/assets/vendor/bootstrap-5.3.9/bootstrap.bundle.min.js" defer></script>

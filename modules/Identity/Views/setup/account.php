@@ -5,8 +5,7 @@
     <p class="text-body-secondary mb-1"><?= esc(lang('App.tagline')) ?></p>
     <h1 class="h3 mb-3"><?= esc(lang('Identity.setup.title')) ?></h1>
     <p><?= esc(lang('Identity.setup.intro')) ?></p>
-    <pre class="bg-body-tertiary p-2 rounded"><code><?= esc(lang('Identity.setup.command')) ?></code></pre>
-    <p class="text-body-secondary small"><?= esc(lang('Identity.setup.native')) ?></p>
+    <pre class="bg-body-tertiary p-2 rounded"><code><?= esc(lang(ENVIRONMENT === 'development' ? 'Identity.setup.commandDevelopment' : 'Identity.setup.command')) ?></code></pre>
     <form method="post" action="/setup" autocomplete="off">
         <?= csrf_field() ?>
         <div class="mb-3">

@@ -9,7 +9,9 @@ use Closure;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Playback\Config\Services;
+use Modules\Playback\Services\PlaybackAccess;
 use Modules\Playback\Services\PlaybackException;
+use Modules\Playback\Services\SubtitleMarkup;
 use Throwable;
 
 /**
@@ -20,6 +22,7 @@ class StreamController extends Controller
     private const PLAYER_STATES = ['playing', 'paused', 'ended'];
     private const HLS_FILE      = '/^(?:index\.m3u8|init\.mp4|seg\d{5}\.m4s)$/D';
     private const SUBTITLE_FILE = '/^([1-9]\d{0,17})\.vtt$/D';
+    private const MAX_OFFSET_MS = 604_800_000;
 
     public function file(string $token): ResponseInterface
     {
@@ -87,10 +90,25 @@ class StreamController extends Controller
                 return $this->response->setStatusCode(404);
             }
 
+            // A television plays a stream that starts part way through and cannot move
+            // the cues itself, as the web player does: it asks for them moved.
+            $offset = $this->request->getGet('offset_ms') ?? '0';
+
+            if (! is_string($offset) || preg_match('/^\d{1,9}$/D', $offset) !== 1 || (int) $offset > self::MAX_OFFSET_MS) {
+                return $this->response->setStatusCode(404);
+            }
+
             $uri = $cache->accelUri($subtitle);
 
             if ($uri !== null) {
-                return $this->deliver($uri, 'text/vtt; charset=utf-8');
+                if ((int) $offset === 0) {
+                    return $this->deliver($uri, 'text/vtt; charset=utf-8');
+                }
+
+                // Small text (a few MiB at most), read from the application's own cache.
+                return $this->response
+                    ->setHeader('Content-Type', 'text/vtt; charset=utf-8')
+                    ->setBody(SubtitleMarkup::shiftWebVtt((string) file_get_contents((string) $cache->path($subtitle)), (int) $offset));
             }
 
             if ($subtitle['cache_status'] === 'failed') {
@@ -100,6 +118,26 @@ class StreamController extends Controller
             $cache->request($subtitle);
 
             return $this->notReady();
+        });
+    }
+
+    /** The picture a television shows for the title of a cast session. */
+    public function poster(string $token): ResponseInterface
+    {
+        return $this->guarded(function () use ($token): ResponseInterface {
+            $grant = Services::grants()->authorize($token, false);
+
+            if ($grant?->target !== 'cast' || $grant->userId === null || $grant->profileId === null || $grant->mediaFileId === null) {
+                return $this->response->setStatusCode(404);
+            }
+
+            $account = auth()->getProvider()->findById($grant->userId);
+            $picture = $account === null ? null : Services::castMetadata()
+                ->of(PlaybackAccess::actor($account), $grant->profileId, $grant->mediaFileId, '')['picture'];
+
+            return $picture === null
+                ? $this->response->setStatusCode(404)
+                : $this->deliver($picture->accelUri, $picture->contentType);
         });
     }
 
@@ -168,7 +206,8 @@ class StreamController extends Controller
             return $this->response
                 ->setStatusCode(204)
                 ->setHeader('Access-Control-Allow-Methods', $methods . ', OPTIONS')
-                ->setHeader('Access-Control-Allow-Headers', $methods === 'POST' ? 'Content-Type' : 'Range')
+                // The three headers Google's sender documentation asks for.
+                ->setHeader('Access-Control-Allow-Headers', $methods === 'POST' ? 'Content-Type' : 'Content-Type, Accept-Encoding, Range')
                 ->setHeader('Access-Control-Max-Age', '600');
         }
 

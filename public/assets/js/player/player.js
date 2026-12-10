@@ -6,7 +6,8 @@
 // 10 s while playing and when a session ends. The same moments are reported to
 // the server (progress.js) once something has been played or moved. The position
 // to begin at comes from data-start-ms; at the end of a file the following part
-// or episode is offered (next.js).
+// or episode is offered (next.js). Where casting is on, cast-view.js adds the
+// Cast button and takes over while the television plays the file.
 
 import { Playback } from './playback.js';
 import { Subtitles } from './subtitles.js';
@@ -14,6 +15,9 @@ import { clock, audioLabel, subtitleLabel } from './labels.js';
 import { initInput } from './input.js';
 import { ProgressReporter } from './progress.js';
 import { initNext } from './next.js';
+import { PlayerMemory, browserStorage, trackId } from './memory.js';
+import { initMediaSession } from './media-session.js';
+import { takeContinue } from './cast-media.js';
 
 const REPORT_MS = 10_000;
 const DELAY_STEP_MS = 250;
@@ -44,14 +48,24 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         fileId,
         nextPartFileId: Number(root.dataset.nextPart) || null,
         strings,
+        beforeGo: (offer) => cast?.next(offer.fileId),
     });
+    // Set once Google Cast is on for this page (cast-view.js).
+    let cast = null;
+    const resumeOnTv = takeContinue(browserStorage('sessionStorage'), fileId);
     const subtitles = new Subtitles(video);
+    const memory = new PlayerMemory(browserStorage());
+    const speedMenu = find('speed');
+    const pip = find('pip');
+    // The tracks the profile prefers, as the page names them.
+    playback.audioIndex = trackId(root.dataset.audioIndex);
+    playback.subtitleId = trackId(root.dataset.subtitleId);
 
     let scrubbing = false;
     let ended = false;
     // Opening a page is not watching: nothing is reported before something plays or is moved.
     let engaged = false;
-    let lastSubtitle = null;
+    let lastSubtitle = playback.subtitleId;
 
     // ---- What the controls show ----
 
@@ -68,6 +82,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         const shown = scrubbing ? Number(timeline.value) * 1000 : position;
         find('time').textContent = `${clock(shown)} / ${clock(duration)}`;
         timeline.setAttribute('aria-valuetext', `${clock(shown)} / ${clock(duration)}`);
+        renderMediaSession();
     }
 
     function toggleIcon(button, on) {
@@ -88,6 +103,16 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
 
         find('big-play').hidden = playing || !playback.ready || next.visible;
         stage.classList.toggle('pms-playing', playing);
+        renderMediaSession();
+    }
+
+    function renderMediaSession() {
+        media.update({
+            playing: !video.paused && !video.ended,
+            positionMs: playback.positionMs,
+            durationMs: playback.durationMs,
+            rate: video.playbackRate,
+        });
     }
 
     function renderVolume() {
@@ -150,7 +175,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             option('', tracks.length ? strings.subtitlesOff : strings.noSubtitles),
             ...tracks.map((track, i) => option(String(track.id), subtitleLabel(track, i, strings, locale), {
                 selected: track.id === playback.subtitleId,
-                disabled: track.url === null,
+                disabled: track.url === null && !track.burn_in,
             })),
         );
         subtitleMenu.disabled = tracks.length === 0;
@@ -172,6 +197,9 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         const track = playback.session?.subtitles.find((t) => t.id === playback.subtitleId && t.url !== null) ?? null;
         find('delay').hidden = track === null;
         notice('');
+        // A delay belongs to the subtitle it was set for.
+        subtitles.delayMs = track ? memory.delay(track.id) : 0;
+        renderDelay();
 
         subtitles.show(track, playback.cueShift, (state) => {
             notice(state === 'preparing' ? strings.subtitlePreparing : state === 'failed' ? strings.subtitleFailed : '');
@@ -179,11 +207,16 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     }
 
     function chooseSubtitle(id) {
+        // A picture subtitle is part of the video: adding or removing it needs a new session.
+        const restart = playback.session?.subtitles.some((t) => t.burn_in && (t.id === id) !== t.selected) ?? false;
+
         playback.subtitleId = id;
         lastSubtitle = id ?? lastSubtitle;
         subtitleMenu.value = id === null ? '' : String(id);
 
-        if (playback.ready) {
+        if (restart) {
+            playback.open(playback.positionMs, { autoplay: !video.paused });
+        } else if (playback.ready) {
             showSubtitle();
         }
     }
@@ -194,8 +227,9 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             return;
         }
 
-        const available = playback.session?.subtitles.filter((t) => t.url !== null) ?? [];
-        const track = available.find((t) => t.id === lastSubtitle) ?? available[0];
+        const available = playback.session?.subtitles.filter((t) => t.url !== null || t.burn_in) ?? [];
+        // A picture subtitle only when it was chosen before: it restarts the stream.
+        const track = available.find((t) => t.id === lastSubtitle) ?? available.find((t) => t.url !== null);
 
         if (track) {
             chooseSubtitle(track.id);
@@ -212,6 +246,11 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
 
     const actions = {
         play() {
+            if (cast?.active) {
+                cast.playPause();
+                return;
+            }
+
             if (!playback.ready) {
                 return;
             }
@@ -227,17 +266,30 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             }
         },
         skip(seconds) {
-            seekTo(playback.positionMs + seconds * 1000);
+            if (cast?.active) {
+                cast.skip(seconds);
+            } else {
+                seekTo(playback.positionMs + seconds * 1000);
+            }
         },
         next() {
             next.playNext();
         },
         volume(change) {
+            if (cast?.active) {
+                cast.volume(change);
+                return;
+            }
+
             video.volume = Math.min(1, Math.max(0, video.volume + change));
             video.muted = false;
         },
         mute() {
-            video.muted = !video.muted;
+            if (cast?.active) {
+                cast.mute();
+            } else {
+                video.muted = !video.muted;
+            }
         },
         subtitles: toggleSubtitles,
         fullscreen() {
@@ -275,10 +327,13 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             actions.skip(Number(button.dataset.skip));
         } else if (button.dataset.mute !== undefined) {
             actions.mute();
+        } else if (button.dataset.pip !== undefined) {
+            togglePictureInPicture();
         } else if (button.dataset.fullscreen !== undefined) {
             actions.fullscreen();
         } else if (button.dataset.delayStep !== undefined) {
             subtitles.delayBy(Number(button.dataset.delayStep) * DELAY_STEP_MS);
+            memory.saveDelay(playback.subtitleId, subtitles.delayMs);
             renderDelay();
         } else if (button.dataset.retry !== undefined) {
             playback.open();
@@ -322,6 +377,20 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     subtitleMenu.addEventListener('change', () => {
         chooseSubtitle(subtitleMenu.value === '' ? null : Number(subtitleMenu.value));
     });
+
+    const previousLink = root.querySelector('a[rel="prev"]');
+    const hasNext = root.querySelector('a[rel="next"]') !== null || Boolean(Number(root.dataset.nextPart));
+    const media = initMediaSession(
+        { title: root.querySelector('h1').textContent, artwork: root.querySelector('[data-cover]')?.src ?? null },
+        {
+            play: () => video.paused && actions.play(),
+            pause: () => video.paused || actions.play(),
+            skip: (seconds) => actions.skip(seconds),
+            seek: (milliseconds) => seekTo(milliseconds),
+            previous: previousLink ? () => window.location.assign(previousLink.href) : null,
+            next: hasNext ? () => actions.next() : null,
+        },
+    );
 
     // ---- Playback and the video element ----
 
@@ -369,6 +438,10 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         // A refused track choice can be taken back.
         if (playback.audioIndex !== null && detail.status === 422) {
             playback.audioIndex = null;
+        }
+
+        if (detail.code === 'subtitle_unavailable') {
+            playback.subtitleId = null;
         }
 
         renderState();
@@ -457,7 +530,21 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     video.addEventListener('seeked', renderTime);
     video.addEventListener('timeupdate', renderTime);
     video.addEventListener('durationchange', renderTime);
-    video.addEventListener('volumechange', renderVolume);
+    video.addEventListener('volumechange', () => {
+        renderVolume();
+        memory.saveVolume(video.volume, video.muted);
+    });
+    speedMenu.addEventListener('change', () => {
+        // A new source starts at the default rate, so both are set.
+        video.defaultPlaybackRate = Number(speedMenu.value);
+        video.playbackRate = Number(speedMenu.value);
+    });
+    video.addEventListener('ratechange', () => {
+        speedMenu.value = String(video.playbackRate);
+        renderMediaSession();
+    });
+    video.addEventListener('enterpictureinpicture', () => toggleIcon(pip, true));
+    video.addEventListener('leavepictureinpicture', () => toggleIcon(pip, false));
     setInterval(() => {
         if (!video.paused && !video.ended) {
             report('playing');
@@ -470,24 +557,80 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
 
     // A phone may drop a hidden page without ever saying that it is left.
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden' && !ended) {
+        if (document.visibilityState === 'hidden' && cast?.active) {
+            cast.leaving();
+        } else if (document.visibilityState === 'hidden' && !ended) {
             report(video.paused ? 'paused' : 'playing');
         }
     });
     window.addEventListener('pagehide', () => {
         next.dismiss();
+        // The television plays on; its position is reported once more.
+        cast?.leaving();
         // Closing the session carries the last report (releaseSession).
         playback.suspend();
     });
     root.addEventListener('pms:next-cancelled', renderState);
     window.addEventListener('pageshow', (event) => {
-        if (event.persisted) {
+        if (event.persisted && !cast?.active) {
             playback.open(undefined, { autoplay: false });
         }
     });
 
+    function togglePictureInPicture() {
+        if (document.pictureInPictureElement) {
+            document.exitPictureInPicture().catch(() => {});
+        } else {
+            // Refused before the picture is known: the next click works.
+            video.requestPictureInPicture().catch(() => {});
+        }
+    }
+
+    pip.hidden = !document.pictureInPictureEnabled;
+    const kept = memory.volume();
+
+    if (kept) {
+        video.volume = kept.volume;
+        video.muted = kept.muted;
+    }
+
+    // ---- Google Cast ----
+
+    if (root.dataset.castSdk) {
+        for (const link of root.querySelectorAll('a[data-episode-link]')) {
+            link.addEventListener('click', () => cast?.next(Number(link.pathname.split('/').pop())));
+        }
+
+        import('./cast-view.js').then(({ initCast }) => {
+            cast = initCast(root, {
+                current: () => ({
+                    positionMs: ended ? 0 : playback.positionMs,
+                    audioIndex: playback.audioIndex,
+                    subtitleId: playback.subtitleId,
+                }),
+                handOff: async () => {
+                    next.dismiss();
+                    subtitles.clear();
+                    video.pause();
+                    await playback.suspend();
+                    find('failure').hidden = true;
+                    renderState();
+                },
+                resume: (positionMs, tracks) => {
+                    ended = false;
+                    playback.audioIndex = tracks.audioIndex ?? playback.audioIndex;
+                    playback.subtitleId = tracks.subtitleId === undefined ? playback.subtitleId : tracks.subtitleId;
+                    playback.open(positionMs, { autoplay: false });
+                },
+                finished: () => next.offer(),
+                status,
+            }, { strings, locale, fileId, resumeWanted: resumeOnTv });
+        });
+    }
+
     initInput(stage, video, actions);
     renderVolume();
     renderDelay();
-    playback.open(Number(root.dataset.startMs));
+    // A page that is about to go on the television does not also start playing here.
+    playback.open(Number(root.dataset.startMs), { autoplay: !resumeOnTv });
 }

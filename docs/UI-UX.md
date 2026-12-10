@@ -45,7 +45,7 @@ Show → season → episode → player
 | Show detail | Header, season selector, episode list with state and progress, *Play next*. |
 | Collections | A grid of poster cards, one per collection, with the number of movies the libraries hold and, once something was watched, how many are left (a check badge when all are watched), a name filter and numbered pages. A collection page has its poster and backdrop, the description, *Play next* or *Resume* for the first movie not watched to the end, and the movies in release order as quick-play cards. Only movies with a file in a library the account may see are listed; nothing marks the missing parts. A movie page links to its collection (*Part of: …*). |
 | Search | Results as you type (debounced), grouped by Collections, Movies, Shows, Episodes, People. |
-| History | What the profile watched, newest first (`/history`, from the home page). My List was dropped on 2026-12-09. |
+| History | What the profile watched, newest first (`/history`, from the home page). |
 | Player | See below. |
 | Libraries | From the account menu: own, shared and (administrators) server libraries. A library page shows file counts, the last scan, up to 100 files, folders, settings, sharing and deletion; people it is only shared with see files and status. Folders are chosen in a picker, never typed. |
 | Admin | Libraries, folder access per account, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
@@ -59,18 +59,28 @@ Admin is built as pages under the account menu with a row of section links: Over
 
 **Server activity.** An administrator always sees what the server does in the background: a small indicator in the header (a pulsing dot with the running job and its percentage and the number waiting; "Idle" when nothing happens; a warning when the job worker, scheduler or stream supervisor is not running or a running job has not reported for 90 seconds). It links to *Jobs and scans*, whose top panel refreshes every 3 seconds (10 when idle, paused while the tab is hidden): processes, running jobs with a progress bar and time since the last sign of life, waiting jobs by kind (a scan also says which part it is in, for example "reading file 340 of 1017"), recently finished jobs, and per library the files found, read, recognized, to review, unreadable and missing. The server renders every text; the script only asks again.
 
-Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and My List, and About, reached from the profile menu. Where they differ from the table above:
+Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and history, and About, reached from the profile menu. Where they differ from the table above:
 
 - *Unwatched* is a state choice (any, unwatched, in progress, watched) beside the search field; library, genre, year, sort and order sit in a folding *Filters and sorting* section at every width. *Apply* works without JavaScript; with it the results follow each change.
 - The *Recently added* row stands above a list only while it has more than one page and nothing is filtered.
 - *Continue and next up* cards play at once and carry a *Details* link below. *Surprise me* offers only titles with a file that can be played.
-- A movie page has *Play* or *Resume* for the browser player. There is no *Play on TV* yet (phase 7), and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each. The player of an episode has *Previous episode* and *Next episode* buttons beside the play button, shown only when such an episode is in the library.
+- A movie page has *Play* or *Resume* for the browser player. *Play on TV* is offered in the player ([Casting](#casting)), not here, and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each. The player of an episode has *Previous episode* and *Next episode* buttons beside the play button, shown only when such an episode is in the library.
 - A show page plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
-- Filtering by resolution or language (BRW-05) is not built.
+- The lists also filter by resolution, audio language and subtitle language; one file must match all of them. *Continue and next up* cards have *Remove*. Title pages offer *Rescan library* and *Refresh metadata* to those allowed. Library managers also have *Libraries* in the navigation.
 
-## Casting on the phone
+**Player (2026-12-10).** The back link leads to the movie or show page and the heading names the title and episode. It has a speed menu, a picture-in-picture button and system media controls, and remembers volume and subtitle delay. *My account*, in the profile menu, changes the password.
 
-While casting, a mini bar stays above the bottom navigation on every page. Tapping it opens a full-screen remote: art, title, timeline, play/pause, ±10 s, volume, audio and subtitle menus, stop.
+## Casting
+
+Built (stage 1), only when an administrator has switched casting on:
+
+- The player shows Google's Cast button above the picture; the framework hides it while there is no device or no support. If a television cannot reach this server, a line under the title says why instead. On a page that is not secure, it names the address to open.
+- Choosing a device is what starts casting. The picture area then shows the poster or cover with "Playing on <device>", and the controls become the remote: timeline, play/pause, ±10 s, mute, volume, *Stop casting*, audio and subtitle menus. The keys and taps of the player act on the television.
+- Connected, but the television does not play this file: a *Play on TV* button.
+- At the end the next part or episode is offered as in the local player; moving on keeps casting.
+- Stopping puts the local player at the television's position, paused.
+
+Not built: a mini bar on every page while casting (only the player page loads Google's script, so a remote there is all there is; pressing the Cast button on any player page reaches it again), *Play on TV* on the title pages.
 
 ## Design preview
 
@@ -93,11 +103,13 @@ Show and season cards display the unwatched episode count. State is never convey
 - Touch: tap to show controls, double-tap sides to seek.
 - Shows the playback mode on demand ("Direct Play", "Remux", …) with reasons.
 - Next episode: countdown card near the end, cancellable; "still watching?" after three automatic episodes.
-- While casting: see [Casting on the phone](#casting-on-the-phone).
+- While casting: see [Casting](#casting).
 - Errors explain the cause and offer an action.
 - Waiting: while a stream is prepared ("Preparing…", "Moving to the new position…", "Loading…") a spinner turns beside the text (`role="status"`); with `prefers-reduced-motion` it pulses slowly instead. While the first stream is prepared the picture of the title shows dimmed behind it: a movie's backdrop, else its poster; an episode's still, else its show's backdrop, else its show's poster. Without a picture only the spinner shows on the dark background. The picture goes when playback starts or fails, is decoration only (empty `alt`), comes from `/images/{id}` like every picture and never delays the stream.
 
-Built (T6.4), reached with *Play* on the home, list and title pages and beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. It resumes where the profile stopped (T6.5). When a file ends, a card over the picture offers the next part or episode: with autoplay it counts down 10 s and can be cancelled (also with Esc), and after three automatic starts it asks "Still watching?". N goes there at any moment. Not built: a next-episode button among the controls, the countdown before the end, a "start over" button, the Cast button (phase 7).
+Built (T6.4), reached with *Play* on the home, list and title pages and beside each readable file on a library page: play/pause, ±10 s, a timeline in the time of the file, volume (hidden below 576 px, where the device's buttons serve), mute, audio and subtitle menus, subtitle delay, fullscreen, the keys above, tap and double tap, and the playback mode with its reasons. The controls sit below the picture and lie over it only in fullscreen, where they step aside during playback. It resumes where the profile stopped (T6.5). When a file ends, a card over the picture offers the next part or episode: with autoplay it counts down 10 s and can be cancelled (also with Esc), and after three automatic starts it asks "Still watching?". N goes there at any moment. Not built: a next-episode button among the controls, the countdown before the end, a "start over" button. The Cast button appears when casting is on ([Casting](#casting)).
+
+With video conversion on, picture subtitles can be chosen in the player and the Cast menu; they are marked *drawn into the picture*, and choosing or removing one restarts the stream at the same position (the delay adjustment does not apply to them). The C key does not turn one on unless it was chosen before. Without conversion they stay listed as unavailable. *Admin → Settings* has a *Video conversion* panel with a CPU warning, the largest picture size and the encoder (password required).
 
 ## Subtitles from the internet
 

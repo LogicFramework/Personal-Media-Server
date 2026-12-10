@@ -7,6 +7,7 @@ namespace Modules\Metadata\Repositories;
 use App\Database\Dialect;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
+use Modules\Catalog\Services\TitleSubquery;
 
 /**
  * What the pages and the search read from genres, people and credits.
@@ -23,22 +24,16 @@ class FactsRepository
     }
 
     /**
-     * @param list<int> $titleIds
-     *
      * @return array<int, string> genres any of these titles has, by genre id, by name
      */
-    public function genresAmong(array $titleIds): array
+    public function genresAmong(TitleSubquery $titles): array
     {
-        if ($titleIds === []) {
-            return [];
-        }
-
         $rows = $this->rows(
             'SELECT g.id, g.name FROM ' . $this->table('genres') . ' AS g
              WHERE EXISTS (SELECT 1 FROM ' . $this->table('title_genres') . ' AS t
-                           WHERE t.genre_id = g.id AND t.title_id IN ?)
+                           WHERE t.genre_id = g.id AND t.title_id IN (' . $titles->sql . '))
              ORDER BY g.name, g.id',
-            [array_map('intval', $titleIds)],
+            $titles->binds,
         );
 
         return array_column($rows, 'name', 'id');

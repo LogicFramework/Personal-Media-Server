@@ -1,4 +1,4 @@
-<?php /** What a title is about. Variables: $item, $genres, $directors, $actors, $correct. */ ?>
+<?php /** What a title is about. Variables: $item, $genres, $directors, $actors, $correct, $rescan, $refresh. */ ?>
 <?php if ($item->overview !== null && $item->overview !== ''): ?>
     <h2 class="pms-section-title"><?= esc(lang('Browse.title.overview')) ?></h2>
     <p class="text-break" dir="auto"><?= esc($item->overview) ?></p>
@@ -31,4 +31,16 @@
 <?php endif ?>
 <?php if ($correct): ?>
     <p class="mt-3 mb-0"><a href="/admin/titles/<?= $item->id ?>/match"><?= esc(lang('Catalog.correction.open')) ?></a></p>
+<?php endif ?>
+<?php if ($rescan || $refresh): ?>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <?php foreach (['rescan' => [$rescan, 'folder'], 'refresh' => [$refresh, 'search']] as $action => [$allowed, $symbol]): ?>
+            <?php if ($allowed): ?>
+                <form method="post" action="/titles/<?= $item->id ?>/<?= $action ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-quiet"><?= icon($symbol) ?><?= esc(lang('Browse.title.' . $action)) ?></button>
+                </form>
+            <?php endif ?>
+        <?php endforeach ?>
+    </div>
 <?php endif ?>

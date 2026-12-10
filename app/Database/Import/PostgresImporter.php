@@ -19,7 +19,7 @@ use RuntimeException;
 final class PostgresImporter
 {
     /** Migrations written after the PostgreSQL schema was frozen; they exist only on SQLite. */
-    private const LATER_MIGRATIONS = ['2026-12-09-130000', '2026-12-14-100000'];
+    private const LATER_MIGRATIONS = ['2026-12-09-130000', '2026-12-14-100000', '2026-12-15-100000', '2026-12-16-000001'];
 
     /** Tables of the removed external sources module: they stay behind in PostgreSQL, with their migrations. */
     private const REMOVED_TABLES = [

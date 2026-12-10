@@ -19,7 +19,7 @@ final class GrantService
     private const TOKEN_PATTERN  = '/^pmsg_[A-Za-z0-9_-]{43}$/D';
     private const UUID_PATTERN   = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
     private const TOUCH_INTERVAL = 15;
-    private const MODES          = ['direct', 'remux', 'audio_transcode'];
+    private const MODES          = ['direct', 'remux', 'audio_transcode', 'video_transcode'];
 
     public function __construct(
         private readonly BaseConnection $db,
@@ -36,6 +36,7 @@ final class GrantService
      * only. Web requests always pass one, after checking its access.
      *
      * @param int|null $audioChannels most channels of transcoded audio
+     * @param int|null $videoHeight   tallest picture of transcoded video
      *
      * @throws InvalidArgumentException when the path is not a file inside a media root
      */
@@ -49,6 +50,7 @@ final class GrantService
         int $startOffsetMs = 0,
         ?int $audioChannels = null,
         ?int $subtitleId = null,
+        ?int $videoHeight = null,
     ): IssuedGrant {
         if (! in_array($mode, self::MODES, true)) {
             throw new InvalidArgumentException('Unsupported playback mode.');
@@ -76,10 +78,12 @@ final class GrantService
             'audio_channels'     => $audioChannels,
             'start_offset_ms'    => $startOffsetMs,
             'subtitle_id'        => $subtitleId,
+            'video_height'       => $videoHeight,
             'user_id'            => $owner?->userId,
             'profile_id'         => $owner?->profileId,
             'media_file_id'      => $owner?->mediaFileId,
             'auth_mark'          => $owner?->mark,
+            'web_session_hash'   => $owner?->webSession,
             'created_at'     => $this->timestamp($now),
             'last_seen_at'   => $this->timestamp($now),
             'expires_at'     => $this->timestamp($now + $this->lifetimeSeconds),
@@ -138,6 +142,7 @@ final class GrantService
             $row->media_file_id === null ? null : (int) $row->media_file_id,
             $row->profile_id === null ? null : (int) $row->profile_id,
             $row->target,
+            $row->user_id === null ? null : (int) $row->user_id,
         );
     }
 
@@ -170,8 +175,11 @@ final class GrantService
 
     /**
      * HLS sessions, used recently, that occupy a stream slot or wait for one.
+     *
+     * @param int|null    $userId only those of this account
+     * @param string|null $mode   only those of this playback mode
      */
-    public function busyStreams(int $recentSeconds, ?string $exceptId = null): int
+    public function busyStreams(int $recentSeconds, ?string $exceptId = null, ?int $userId = null, ?string $mode = null): int
     {
         $now     = $this->now();
         $builder = $this->db->table(self::TABLE)
@@ -185,18 +193,90 @@ final class GrantService
             $builder->where('id !=', $exceptId);
         }
 
+        if ($userId !== null) {
+            $builder->where('user_id', $userId);
+        }
+
+        if ($mode !== null) {
+            $builder->where('mode', $mode);
+        }
+
         return $builder->countAllResults();
     }
 
     /**
-     * Ends every session of an account, after sign-out for example.
+     * Ends every session of an account, after a password reset for example.
      *
      * @return int number of sessions revoked
      */
     public function revokeAccount(int $userId, string $reason = 'sign_out'): int
     {
+        return $this->revokeWhere($userId, [], $reason);
+    }
+
+    /**
+     * Ends the sessions one browser of an account started, when it signs out.
+     *
+     * @return int number of sessions revoked
+     */
+    public function revokeWebSession(int $userId, string $webSession): int
+    {
+        return $this->revokeWhere($userId, ['web_session_hash' => $webSession], 'sign_out');
+    }
+
+    /**
+     * Ends every cast session, when casting is switched off.
+     *
+     * @return int number of sessions revoked
+     */
+    public function revokeCasts(): int
+    {
         $this->db->table(self::TABLE)
-            ->where('user_id', $userId)
+            ->where('target', 'cast')
+            ->where('revoked_at', null)
+            ->update(['revoked_at' => $this->timestamp($this->now())]);
+
+        return $this->db->affectedRows();
+    }
+
+    /**
+     * Ends every session that converts video, when that is switched off.
+     *
+     * @return int number of sessions revoked
+     */
+    public function revokeVideoTranscodes(): int
+    {
+        $this->db->table(self::TABLE)
+            ->where('mode', 'video_transcode')
+            ->where('revoked_at', null)
+            ->update(['revoked_at' => $this->timestamp($this->now())]);
+
+        return $this->db->affectedRows();
+    }
+
+    /**
+     * Deletes sessions that were revoked, expired or left idle this long ago.
+     *
+     * @return int number of sessions deleted
+     */
+    public function prune(int $keepSeconds): int
+    {
+        $before = $this->now() - max(0, $keepSeconds);
+
+        $this->db->table(self::TABLE)
+            ->where('revoked_at <', $this->timestamp($before))
+            ->orWhere('expires_at <', $this->timestamp($before))
+            ->orWhere('last_seen_at <', $this->timestamp($before - $this->idleSeconds))
+            ->delete();
+
+        return $this->db->affectedRows();
+    }
+
+    /** @param array<string, string> $only further columns the sessions must match */
+    private function revokeWhere(int $userId, array $only, string $reason): int
+    {
+        $this->db->table(self::TABLE)
+            ->where(['user_id' => $userId] + $only)
             ->where('revoked_at', null)
             ->update(['revoked_at' => $this->timestamp($this->now())]);
 

@@ -1,9 +1,16 @@
 # Development stack. Production runs the all-in-one image of compose.prod.yaml (docs/DEPLOYMENT.md).
 name: pms
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   php: &php
     image: pms-php
+    logging: *logging
     build:
       context: .
       dockerfile: docker/php/Dockerfile
@@ -51,10 +58,10 @@ services:
         condition: service_healthy
 
   # Runs queued background jobs. Restarts until `spark migrate --all` has been run.
-  worker:
+  worker: &worker
     <<: *php
     entrypoint: ["docker-php-entrypoint"]
-    command: ["php", "spark", "jobs:work"]
+    command: ["php", "spark", "jobs:work", "--queue", "default,interactive"]
     user: www-data
     init: true
     stop_signal: SIGTERM
@@ -66,6 +73,11 @@ services:
     depends_on:
       php:
         condition: service_healthy
+
+  # Only what someone is waiting for, so that a long job of the other worker does not hold it up.
+  worker-interactive:
+    <<: *worker
+    command: ["php", "spark", "jobs:work", "--queue", "interactive"]
 
   # Stands in for the per-minute cron entry of a native installation.
   scheduler:
@@ -93,6 +105,7 @@ services:
 
   nginx:
     image: nginx:stable-alpine
+    logging: *logging
     ports:
       # Local only until authentication exists. Task T1.2 adds LAN access over TLS.
       - "127.0.0.1:${PMS_HTTP_PORT:-8080}:80"
@@ -111,6 +124,7 @@ services:
   # PostgreSQL") and to run its test: docker compose --profile postgres up -d --wait db
   db:
     image: postgres:18
+    logging: *logging
     profiles: [postgres]
     environment:
       POSTGRES_DB: pms

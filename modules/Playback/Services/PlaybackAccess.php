@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Playback\Services;
 
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Config\Identity;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\Profile;
@@ -32,12 +33,16 @@ class PlaybackAccess
     }
 
     /**
-     * Changes when the password or the profile's PIN changes, which ends the
-     * sessions made before.
+     * Changes when the password or the profile's PIN changes, or when all
+     * sessions of the account are ended, which ends the sessions made before.
      */
     public function mark(User $account, Profile $profile): string
     {
-        return hash('sha256', $account->getPasswordHash() . "\n" . $profile->pinHash);
+        // Identity's mark of "every sign-in before this moment is over". A signed-out
+        // device may never send another request, so its streams are refused here.
+        $ended = (int) service('settings')->get(Identity::class . '.sessionsRevokedAt', 'user:' . $account->id);
+
+        return hash('sha256', $account->getPasswordHash() . "\n" . $profile->pinHash . ($ended === 0 ? '' : "\n" . $ended));
     }
 
     /**

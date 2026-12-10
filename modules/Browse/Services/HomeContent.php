@@ -63,6 +63,7 @@ class HomeContent
                 $minutesLeft,
                 playFileId: $entry['media_file_id'],
                 episode: $show === null ? null : lang('Browse.code', [$title['season_number'], $title['episode_number']]),
+                dismissId: $top,
             );
         }
 

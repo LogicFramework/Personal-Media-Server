@@ -300,18 +300,52 @@ class MediaFileRepository extends Repository
     }
 
     /**
+     * @param string $search part of the path, compared without case and accents; "" for all
+     *
      * @return list<array<string, mixed>> id, relative_path, status and whether the
      *                                    file has been read (is_read), ordered by path.
      */
-    public function listing(int $libraryId, int $limit): array
+    public function listing(int $libraryId, int $limit, int $offset = 0, string $search = ''): array
     {
+        [$where, $binds] = $this->listed($libraryId, $search);
+
         return $this->rows(
             'SELECT f.id, f.relative_path, f.status, CAST(f.probed_at IS NOT NULL AND f.container IS NOT NULL AS int) AS is_read
              FROM ' . $this->table('media_files') . ' AS f
              JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
-             WHERE d.library_id = ? ORDER BY lower(f.relative_path), f.id LIMIT ?',
-            [$libraryId, $limit],
+             WHERE ' . $where . ' ORDER BY lower(f.relative_path), f.id LIMIT ? OFFSET ?',
+            [...$binds, $limit, $offset],
         );
+    }
+
+    /** How many files listing() has for the same search. */
+    public function countListed(int $libraryId, string $search = ''): int
+    {
+        [$where, $binds] = $this->listed($libraryId, $search);
+
+        return (int) $this->row(
+            'SELECT count(*) AS total FROM ' . $this->table('media_files') . ' AS f
+             JOIN ' . $this->table('library_folders') . ' AS d ON d.id = f.library_folder_id
+             WHERE ' . $where,
+            $binds,
+        )['total'];
+    }
+
+    /**
+     * @return array{string, list<int|string>} the condition and its values
+     */
+    private function listed(int $libraryId, string $search): array
+    {
+        if ($search === '') {
+            return ['d.library_id = ?', [$libraryId]];
+        }
+
+        $sql = Dialect::of($this->db);
+
+        return [
+            'd.library_id = ? AND ' . $sql->like($sql->fold('f.relative_path'), $sql->fold('?')),
+            [$libraryId, '%' . addcslashes($search, '\\%_') . '%'],
+        ];
     }
 
     /**

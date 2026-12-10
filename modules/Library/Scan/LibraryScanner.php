@@ -46,14 +46,15 @@ class LibraryScanner
     }
 
     /**
-     * @param bool                    $acceptEmpty The administrator confirms that folders which are
-     *                                             now empty were emptied on purpose.
+     * @param list<int>               $acceptEmpty Ids of the folders somebody confirmed to have
+     *                                             emptied on purpose. Every other folder that is
+     *                                             unexpectedly empty keeps its entries.
      * @param Closure(int, string=): void|null $tick Called often with the progress in percent and a note on
      *                                             the part of the scan ('reading|done|total'); may throw to stop.
      *
      * @return ScanSummary|null null when the library is gone or disabled
      */
-    public function scan(int $libraryId, ScanKind $kind, bool $acceptEmpty = false, ?Closure $tick = null): ?ScanSummary
+    public function scan(int $libraryId, ScanKind $kind, array $acceptEmpty = [], ?Closure $tick = null): ?ScanSummary
     {
         $library = $this->libraries->find($libraryId);
 
@@ -87,9 +88,10 @@ class LibraryScanner
     }
 
     /**
+     * @param list<int>                   $acceptEmpty
      * @param Closure(int, string=): void $tick
      */
-    private function run(Library $library, ScanKind $kind, bool $acceptEmpty, Closure $tick, ScanSummary $summary): void
+    private function run(Library $library, ScanKind $kind, array $acceptEmpty, Closure $tick, ScanSummary $summary): void
     {
         // A sign of life that also says which part of the scan is going on.
         $alive = static fn (string $note): Closure => static fn () => $tick(0, $note);
@@ -117,7 +119,7 @@ class LibraryScanner
             $expected = array_filter($known[$folder->id] ?? [], static fn (MediaFileRecord $r): bool => ! $r->isMissing());
 
             // An unmounted disk looks exactly like this (LIB-05).
-            if ($walk->files === [] && $expected !== [] && ! $acceptEmpty) {
+            if ($walk->files === [] && $expected !== [] && ! in_array($folder->id, $acceptEmpty, true)) {
                 $summary->error('Folder is unexpectedly empty, nothing was changed: ' . $folder->label());
                 $incomplete = true;
 

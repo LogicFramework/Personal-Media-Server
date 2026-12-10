@@ -78,7 +78,7 @@ final class ScannerTest extends LibraryTestCase
         $this->file('movies/Two (2002).mkv');
         $notes = [];
 
-        $this->scanner(2)->scan($this->library()->id, ScanKind::Incremental, false, static function (int $percent, string $note = '') use (&$notes): void {
+        $this->scanner(2)->scan($this->library()->id, ScanKind::Incremental, [], static function (int $percent, string $note = '') use (&$notes): void {
             $notes[$note] = true;
         });
 

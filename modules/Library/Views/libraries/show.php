@@ -53,14 +53,39 @@ $password = static fn (string $prefix): string => $needsPassword
     <?php endif ?>
 
     <?php if ($manages && $library->enabled): ?>
-        <form method="post" action="<?= $base ?>/scan" class="d-flex flex-wrap align-items-center gap-3">
+        <form method="post" action="<?= $base ?>/scan">
             <?= csrf_field() ?>
             <button class="btn btn-primary" type="submit"><?= esc(lang('Library.web.scan')) ?></button>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="accept_empty" name="accept_empty" value="1">
-                <label class="form-check-label" for="accept_empty"><?= esc(lang('Library.web.acceptEmpty')) ?></label>
-            </div>
+            <?php if ($overview['folders'] !== []): ?>
+                <details class="mt-2">
+                    <summary class="small"><?= esc(lang('Library.web.acceptEmpty')) ?></summary>
+                    <fieldset class="mt-2">
+                        <legend class="small text-body-secondary fs-6"><?= esc(lang('Library.web.acceptEmptyHelp')) ?></legend>
+                        <?php foreach ($overview['folders'] as $folder): ?>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="empty-<?= $folder->id ?>" name="accept_empty[]" value="<?= $folder->id ?>">
+                                <label class="form-check-label text-break" for="empty-<?= $folder->id ?>" dir="ltr"><?= esc($folder->label()) ?></label>
+                            </div>
+                        <?php endforeach ?>
+                    </fieldset>
+                </details>
+            <?php endif ?>
         </form>
+    <?php endif ?>
+
+    <?php if ($total > 0): ?>
+        <form method="get" action="<?= $base ?>" class="d-flex gap-2 mt-3" role="search">
+            <label class="visually-hidden" for="q"><?= esc(lang('Library.web.searchFiles')) ?></label>
+            <input class="form-control" id="q" name="q" type="search" maxlength="100" dir="auto"
+                   placeholder="<?= esc(lang('Library.web.searchFiles'), 'attr') ?>" value="<?= esc($search, 'attr') ?>">
+            <button class="btn btn-quiet flex-shrink-0" type="submit"><?= esc(lang('Library.web.searchButton')) ?></button>
+        </form>
+        <?php if ($search !== ''): ?>
+            <p class="small text-body-secondary mt-2 mb-0">
+                <?= esc(lang('Library.web.matching', [(string) $overview['matching']])) ?>
+                <a href="<?= $base ?>"><?= esc(lang('Library.web.allFiles')) ?></a>
+            </p>
+        <?php endif ?>
     <?php endif ?>
 
     <?php if ($overview['files'] !== []): ?>
@@ -77,8 +102,17 @@ $password = static fn (string $prefix): string => $needsPassword
                 </li>
             <?php endforeach ?>
         </ul>
-        <?php if ($total > count($overview['files'])): ?>
-            <p class="small text-body-secondary mb-0"><?= esc(lang('Library.web.moreFiles', [$total - count($overview['files'])])) ?></p>
+        <?php if ($overview['pages'] > 1): ?>
+            <?php $link = static fn (int $page): string => $base . '?' . http_build_query(($search === '' ? [] : ['q' => $search]) + ['page' => $page]) ?>
+            <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="<?= esc(lang('Library.web.pages'), 'attr') ?>">
+                <?php if ($overview['page'] > 1): ?>
+                    <a class="btn btn-sm btn-quiet" href="<?= esc($link($overview['page'] - 1), 'attr') ?>"><?= esc(lang('Library.web.previous')) ?></a>
+                <?php endif ?>
+                <span class="small text-body-secondary mx-auto"><?= esc(lang('Library.web.pageOf', [(string) $overview['page'], (string) $overview['pages']])) ?></span>
+                <?php if ($overview['page'] < $overview['pages']): ?>
+                    <a class="btn btn-sm btn-quiet" href="<?= esc($link($overview['page'] + 1), 'attr') ?>"><?= esc(lang('Library.web.next')) ?></a>
+                <?php endif ?>
+            </nav>
         <?php endif ?>
     <?php endif ?>
 
@@ -148,6 +182,19 @@ $password = static fn (string $prefix): string => $needsPassword
             </div>
             <button class="btn btn-primary" type="submit"><?= esc(lang('Library.web.save')) ?></button>
         </form>
+        <?php if ($library->enabled): ?>
+            <form method="post" action="<?= $base ?>/kind" class="mt-3">
+                <?= csrf_field() ?>
+                <label class="form-label" for="kind"><?= esc(lang('Library.web.kind')) ?></label>
+                <select class="form-select" id="kind" name="kind" aria-describedby="kind-help">
+                    <?php foreach ($kinds as $kind): ?>
+                        <option value="<?= esc($kind->value, 'attr') ?>" <?= $library->kind === $kind ? 'selected' : '' ?>><?= esc(lang('Library.web.kinds.' . $kind->value)) ?></option>
+                    <?php endforeach ?>
+                </select>
+                <div class="form-text mb-2" id="kind-help"><?= esc(lang('Library.web.kindHelp')) ?></div>
+                <button class="btn btn-quiet" type="submit"><?= esc(lang('Library.web.changeKind')) ?></button>
+            </form>
+        <?php endif ?>
     </section>
 
     <section class="pms-panel mb-3">

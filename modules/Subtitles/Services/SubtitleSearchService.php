@@ -82,7 +82,7 @@ class SubtitleSearchService
         }
 
         $id = $this->repository->markPending($file->id, $provider->name(), $language, $this->query($actor, $file, $language)->toArray());
-        $this->queue->push(SearchSubtitlesJob::TYPE, ['search_id' => $id], dedupeKey: SearchSubtitlesJob::TYPE . ':' . $id, maxAttempts: 1);
+        $this->queue->push(SearchSubtitlesJob::TYPE, ['search_id' => $id], queue: 'interactive', dedupeKey: SearchSubtitlesJob::TYPE . ':' . $id, maxAttempts: 1);
 
         return $this->describe($file, $language, $provider, $this->repository->search($file->id, $provider->name(), $language));
     }
@@ -114,7 +114,7 @@ class SubtitleSearchService
         }
 
         $id = $this->repository->createDownload($file->id, $profile->id, $candidate->provider, $candidateId, $candidate->language, $candidate->toArray());
-        $this->queue->push(DownloadSubtitleJob::TYPE, ['download_id' => $id], dedupeKey: DownloadSubtitleJob::TYPE . ':' . $id, maxAttempts: 1);
+        $this->queue->push(DownloadSubtitleJob::TYPE, ['download_id' => $id], queue: 'interactive', dedupeKey: DownloadSubtitleJob::TYPE . ':' . $id, maxAttempts: 1);
 
         return $this->downloadState($this->repository->download($id) ?? throw new SubtitleSearchException('unknown_result', 404));
     }
@@ -141,6 +141,16 @@ class SubtitleSearchService
      */
     private function downloadState(array $row): array
     {
+        // A job that was lost or died without a word must not leave a download queued for ever.
+        if ($row['status'] === 'queued' && ! $this->queue->isActive(DownloadSubtitleJob::TYPE . ':' . $row['id'])) {
+            // Read again: the job may have finished between the two questions.
+            $row = $this->repository->download((int) $row['id']) ?? $row;
+
+            if ($row['status'] === 'queued') {
+                $row = ['status' => 'failed', 'error_code' => 'interrupted'] + $row;
+            }
+        }
+
         $subtitle = $row['subtitle_id'] === null ? null : $this->repository->subtitle((int) $row['subtitle_id']);
 
         return [

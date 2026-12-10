@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Installs or updates Personal Media Server with Docker: asks for the media folder, picks free
-# ports, writes them to .env, starts the all-in-one image and prints how to sign in the first time.
+# Installs or updates Personal Media Server with Docker: asks for the media folder and whether
+# other devices on the network should reach it, picks free ports, writes them to .env, starts the
+# all-in-one image and prints how to sign in the first time.
 #   ./install.sh [media folder]
 # Safe to run again: what .env already says is kept.
 set -euo pipefail
@@ -25,6 +26,14 @@ free_port() {
     while busy "$port"; do port=$((port + 1)); done
     echo "$port"
 }
+# This computer's address on the home network, as far as it can be told. Nothing is sent.
+lan_address() {
+    if command -v ip >/dev/null 2>&1; then
+        ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1
+    elif command -v ipconfig >/dev/null 2>&1; then
+        ipconfig getifaddr "$(route -n get default 2>/dev/null | awk '/interface:/ { print $2 }')" 2>/dev/null || true
+    fi
+}
 
 media=$(setting PMS_MEDIA_PATH)
 if [ -z "$media" ]; then
@@ -34,6 +43,24 @@ if [ -z "$media" ]; then
     case "$media" in *'"'* | *'$'*) fail 'The folder name must not contain " or $.' ;; esac
     media=$(cd "$media" && pwd)
     save PMS_MEDIA_PATH "$media"
+fi
+
+# Asked once: not when .env already says where the server listens or what its address is.
+if [ -z "$(setting PMS_BIND)$(setting PMS_TLS_DOMAIN)$(setting PMS_BASE_URL)" ] && [ -t 0 ]; then
+    read -r -p "Should phones, TVs and other computers on your network reach the server? [y/N] " answer
+    case "$answer" in
+        [Yy]*)
+            guess=$(lan_address || true)
+            read -r -p "Address of this computer on the network${guess:+ [$guess]}: " lan
+            lan=${lan:-$guess}
+            [[ "$lan" =~ ^[A-Za-z0-9.-]+$ ]] || fail "That is not an IPv4 address or a host name: $lan"
+            [ -n "$(setting PMS_HTTPS_PORT)" ] || { if busy 443; then save PMS_HTTPS_PORT "$(free_port 8443)"; else save PMS_HTTPS_PORT 443; fi; }
+            save PMS_TLS_INTERNAL true
+            save PMS_TLS_DOMAIN "$lan"
+            save PMS_BIND 0.0.0.0
+            ;;
+        *) save PMS_BIND 127.0.0.1 ;;
+    esac
 fi
 
 port=$(setting PMS_HTTP_PORT)
@@ -49,8 +76,19 @@ echo "Building and starting. The first time this takes several minutes."
 
 address=$(setting PMS_BASE_URL)
 domain=$(setting PMS_TLS_DOMAIN)
-[ -n "$address" ] || { [ -n "$domain" ] && address="https://$domain/"; } || address="http://localhost:$port/"
+internal=$(setting PMS_TLS_INTERNAL)
+if [ -z "$address" ] && [ -n "$domain" ]; then
+    address="https://$domain/"
+    https=$(setting PMS_HTTPS_PORT)
+    [ "$internal" != true ] || [ "${https:-443}" = 443 ] || address="https://$domain:$https/"
+fi
+[ -n "$address" ] || address="http://localhost:$port/"
 
 echo
 echo "Personal Media Server is running: $address"
+if [ "$internal" = true ]; then
+    echo "Browsers warn until a device trusts this server's certificate authority. Copy its certificate with"
+    echo "  docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt"
+    echo "and install it on each device: docs/DEPLOYMENT.md, \"HTTPS on the home network\"."
+fi
 "${compose[@]}" exec -T -u www-data pms pms-spark pms:setup:code

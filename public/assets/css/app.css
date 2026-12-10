@@ -710,6 +710,29 @@ html:has(> body.pms-has-dock) {
     visibility: hidden;
 }
 
+/* Google Cast: its button is drawn by Google's framework, which hides it without a device */
+.pms-cast-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin-block-end: .5rem;
+}
+
+.pms-cast-bar google-cast-launcher {
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: .625rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    --connected-color: var(--pms-accent);
+    --disconnected-color: var(--bs-body-color);
+    /* Inherited into the button's shadow tree, also when its own style is refused. */
+    fill: var(--bs-body-color);
+}
+
 /* Profiles and PIN */
 .pms-avatar {
     inline-size: 6rem;

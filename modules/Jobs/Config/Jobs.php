@@ -68,6 +68,11 @@ class Jobs extends BaseConfig
     public int $keepFailedDays = 30;
 
     /**
+     * Days that the application's log files (writable/logs) are kept; 0 keeps all.
+     */
+    public int $keepLogDays = 30;
+
+    /**
      * File a running worker touches to show it is alive (Services\WorkerPresence).
      */
     public string $presenceFile = WRITEPATH . 'worker.alive';

@@ -29,7 +29,7 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
             <?php $job = $entry['job'] ?>
             <li class="list-group-item px-0">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <strong class="me-auto text-break" dir="ltr">#<?= $job->id ?> <?= esc($job->type) ?></strong>
+                    <strong class="me-auto text-break" dir="auto">#<?= $job->id ?> <?= esc($entry['name']) ?></strong>
                     <span class="pms-tag <?= $job->status->value === 'failed' ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.jobs.statuses.' . $job->status->value)) ?></span>
                     <?php if ($job->status->value === 'running'): ?>
                         <span class="pms-tag"><?= $job->progress ?>%</span>
@@ -40,8 +40,8 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
                     · <?= esc(lang('Admin.jobs.created')) ?> <span dir="ltr"><?= esc($when($entry['createdAt'])) ?></span>
                     · <?= esc(lang('Admin.jobs.updated')) ?> <span dir="ltr"><?= esc($when($entry['updatedAt'])) ?></span>
                 </p>
-                <?php if ($job->payload !== []): ?>
-                    <p class="small text-break mb-1" dir="ltr"><code><?= esc((string) json_encode($job->payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) ?></code></p>
+                <?php if ($entry['details'] !== []): ?>
+                    <p class="small text-break mb-1" dir="auto"><?= esc(implode(' · ', $entry['details'])) ?></p>
                 <?php endif ?>
                 <?php if ((string) $job->error !== ''): ?>
                     <span class="pms-log text-break d-block mb-2" dir="auto" tabindex="0"><?= esc((string) $job->error) ?></span>

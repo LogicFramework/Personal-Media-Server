@@ -142,10 +142,26 @@ class CatalogMetadata
         $this->titles->resetUnmatched($titleIds);
     }
 
-    /** Notes a lookup that could not be made, so that other titles are tried first. */
-    public function postpone(int $titleId): void
+    /**
+     * Notes a lookup that could not be made, so that other titles are tried first.
+     *
+     * @param bool $keepRequest false when a refresh a person asked for was answered
+     */
+    public function postpone(int $titleId, bool $keepRequest = true): void
     {
-        $this->titles->touch($titleId);
+        $this->titles->touch($titleId, $keepRequest);
+    }
+
+    /**
+     * Has a movie or show looked up again, whatever its age (a person asked for
+     * it). What is stored stays visible until the new answer is there. A title
+     * a person decided to keep without a record is left alone.
+     *
+     * @return bool false when there is nothing to look up
+     */
+    public function requestRefresh(int $titleId): bool
+    {
+        return $this->titles->requestRefresh($titleId);
     }
 
     /**
@@ -170,6 +186,8 @@ class CatalogMetadata
         foreach ($season->episodes as $number => $id) {
             $this->titles->write($id, $episodes[$number] ?? $nothing);
         }
+
+        $this->titles->touch($season->id, false);
 
         return true;
     }

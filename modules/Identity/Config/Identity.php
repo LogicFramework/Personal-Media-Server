@@ -26,9 +26,13 @@ class Identity extends BaseConfig
     /** A protected profile asks for its PIN again after this much inactivity. */
     public int $profileIdleSeconds = 1800;
 
-    /** Password attempts allowed per window, per username and per address. */
+    /** Password attempts allowed per window for one username from one address. */
     public int $attemptsPerUsername = 5;
 
+    /** For one username from all addresses together. */
+    public int $attemptsPerUsernameGlobal = 50;
+
+    /** From one address, whatever the username. */
     public int $attemptsPerAddress = 20;
     public int $attemptWindowSeconds = 300;
 
@@ -50,7 +54,7 @@ class Identity extends BaseConfig
     public array $avatars = ['fox', 'owl', 'cat', 'bear', 'frog', 'panda', 'rocket', 'star'];
 
     /**
-     * Languages a profile can prefer for subtitles: ISO 639-1 codes, plus "pt-BR".
+     * Languages a profile can prefer for audio and subtitles: ISO 639-1 codes, plus "pt-BR".
      * The names shown come from the interface language through intl.
      *
      * @var list<string>

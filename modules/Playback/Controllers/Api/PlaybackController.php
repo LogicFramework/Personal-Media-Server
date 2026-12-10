@@ -11,6 +11,7 @@ use Modules\Identity\Controllers\Api\ApiController;
 use Modules\Identity\Services\Profile;
 use Modules\Playback\Config\Services;
 use Modules\Playback\Services\PlaybackException;
+use Modules\Playback\Services\WebSession;
 
 /**
  * /api/v1/playback (docs/API.md). The routes require a selected profile.
@@ -20,7 +21,12 @@ class PlaybackController extends ApiController
     public function create(): ResponseInterface
     {
         return $this->playback(fn (): ResponseInterface => $this->json(
-            Services::playback()->create($this->account(), $this->profile(), $this->body()),
+            Services::playback()->create(
+                $this->account(),
+                $this->profile(),
+                $this->body(),
+                WebSession::remember($this->request, $this->response),
+            ),
             201,
         ));
     }

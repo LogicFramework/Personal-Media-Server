@@ -20,4 +20,14 @@ interface StreamInspector
      * @throws RuntimeException
      */
     public function keyframeAtOrBefore(string $path, int $positionMs): int;
+
+    /**
+     * Where the first cue of a picture subtitle file is. FFmpeg counts the file's
+     * times from there.
+     *
+     * @param string $demuxer sup or vobsub
+     *
+     * @throws RuntimeException
+     */
+    public function subtitleStartMs(string $path, string $demuxer): int;
 }

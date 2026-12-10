@@ -35,6 +35,7 @@ return [
             'invalid_subtitle' => 'That subtitle could not be read.',
             'not_configured'   => 'Subtitle search is not set up on this server.',
             'unsupported_language' => 'The provider has no such language.',
+            'interrupted'      => 'Getting the subtitle was interrupted. Try again.',
         ],
     ],
 ];

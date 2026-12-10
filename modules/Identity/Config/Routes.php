@@ -12,6 +12,9 @@ $routes->group('', ['namespace' => 'Modules\Identity\Controllers'], static funct
     $routes->post('login', 'LoginController::signIn');
     $routes->post('logout', 'LoginController::signOut');
 
+    $routes->get('account', 'AccountController::show');
+    $routes->post('account/password', 'AccountController::password');
+
     // Open only while no account exists, and only with the code from the server (ACC-02).
     $routes->get('setup', 'SetupController::show');
     $routes->post('setup', 'SetupController::create');

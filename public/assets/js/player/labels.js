@@ -50,6 +50,7 @@ export function subtitleLabel(track, index, strings, locale) {
         track.forced ? strings.forced : null,
         track.sdh ? strings.sdh : null,
         FORMATS[track.format] ?? track.format.toUpperCase(),
-        track.url === null ? strings.unavailable : null,
+        track.burn_in ? strings.burnIn : null,
+        track.url === null && !track.burn_in ? strings.unavailable : null,
     ].filter(Boolean).join(' · ');
 }

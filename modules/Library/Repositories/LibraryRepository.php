@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Library\Repositories;
 
 use App\Database\Dialect;
-use AppDatabaseocks;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Scan\ScanKind;
 use Modules\Library\Scan\ScanSummary;

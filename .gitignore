@@ -43,3 +43,7 @@ GEMINI.md
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Written by the installer
+/compose.media.yaml
+/pms-root-ca.crt

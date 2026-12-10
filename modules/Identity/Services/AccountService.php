@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
-use AppDatabaseocks;
 use Closure;
+use CodeIgniter\Events\Events;
 use CodeIgniter\Shield\Entities\User;
 use SensitiveParameter;
 use Throwable;
@@ -19,6 +19,9 @@ class AccountService
 {
     public const ROLE_ADMIN  = 'admin';
     public const ROLE_MEMBER = 'member';
+
+    /** Event, with the account id: an account changed its own password. */
+    public const PASSWORD_CHANGED = 'account.password_changed';
 
     public function __construct(
         private readonly AuditLog $audit,
@@ -158,16 +161,47 @@ class AccountService
      */
     public function setPassword(int $actorId, int $userId, #[SensitiveParameter] string $password, ?string $address = null): void
     {
+        $this->storePassword($this->get($userId), $password, 'account.password_reset', $actorId, $address);
+    }
+
+    /**
+     * An account changes its own password, proving it knows the current one.
+     * Its other sessions end and its playback sessions are revoked; the session
+     * making the request stays.
+     *
+     * @throws IdentityException
+     */
+    public function changeOwnPassword(
+        int $userId,
+        #[SensitiveParameter]
+        string $current,
+        #[SensitiveParameter]
+        string $password,
+        string $address,
+    ): void {
         $user = $this->get($userId);
+        $this->signIn->verifyPassword($user, $current, $address);
+        $this->storePassword($user, $password, 'account.password_changed', $userId, $address);
+
+        // For what else belongs to the account's sessions, such as playback grants.
+        Events::trigger(self::PASSWORD_CHANGED, $userId);
+    }
+
+    /**
+     * @throws IdentityException
+     */
+    private function storePassword(User $user, #[SensitiveParameter] string $password, string $event, int $actorId, ?string $address): void
+    {
         $this->checkPassword($password, $user);
+        // Hashed here, before the transaction takes the write lock.
+        $user->password = $password;
 
         $db = db_connect();
         $db->transException(true)->transStart();
 
-        $user->password = $password;
         auth()->getProvider()->save($user);
-        $this->signIn->revokeSessions($userId);
-        $this->audit->record('account.password_reset', $actorId, address: $address, context: ['account' => $userId]);
+        $this->signIn->revokeSessions((int) $user->id);
+        $this->audit->record($event, $actorId, address: $address, context: ['account' => (int) $user->id]);
 
         $db->transComplete();
     }

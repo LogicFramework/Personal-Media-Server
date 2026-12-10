@@ -115,7 +115,7 @@ function tabStorage() {
     }
 }
 
-export function initNext(root, { titleId, fileId, nextPartFileId, strings }) {
+export function initNext(root, { titleId, fileId, nextPartFileId, strings, beforeGo = () => {} }) {
     const find = (name) => root.querySelector(`[data-${name}]`);
     const card = find('next');
     const starts = new AutomaticStarts(tabStorage());
@@ -123,7 +123,10 @@ export function initNext(root, { titleId, fileId, nextPartFileId, strings }) {
     let current = null;
     let request = 0;
 
-    const go = (offer) => window.location.replace(`/play/${offer.fileId}`);
+    const go = (offer) => {
+        beforeGo(offer);
+        window.location.replace(`/play/${offer.fileId}`);
+    };
     const lookUp = () => findNext({ titleId, fileId, nextPartFileId });
 
     function dismiss() {

@@ -131,6 +131,6 @@ $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
         </ul>
     </section>
 
-    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct'), ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh'), ['saveData' => false]) ?>
 </article>
 <?= $this->endSection() ?>

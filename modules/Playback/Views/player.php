@@ -1,8 +1,10 @@
 <?php
 /**
- * The web player. Variables: $name, $fileId, $libraryId, $startMs, $titleId, $nextPartFileId,
+ * The web player. Variables: $name, $fileId, $back (url and label), $audioIndex and
+ * $subtitleId (the preferred tracks, or null), $startMs, $titleId, $nextPartFileId,
  * $previous and $next (the episodes either side: fileId and label, or null), $cover (address of
- * the picture shown while the stream is prepared, or null).
+ * the picture shown while the stream is prepared, or null), $cast (null when casting
+ * is switched off, else problem (why it cannot work, or null) and baseUrl).
  */
 $t       = static fn (string $key): string => esc(lang('Playback.player.' . $key));
 $attr    = static fn (string $key): string => esc(lang('Playback.player.' . $key), 'attr');
@@ -21,9 +23,21 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
 <?= $this->section('content') ?>
 <div class="pms-player" data-player data-file="<?= $fileId ?>" data-start-ms="<?= $startMs ?>"
      data-title="<?= $titleId ?>" data-next-part="<?= $nextPartFileId ?>"
-     data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>">
-    <a class="pms-back" data-back href="/libraries/<?= $libraryId ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= $t('back') ?></a>
+     data-audio-index="<?= $audioIndex ?>" data-subtitle-id="<?= $subtitleId ?>"
+     data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>"
+     <?php if ($cast !== null && $cast['problem'] === null): ?>data-cast-sdk="<?= esc(\Modules\Playback\Services\CastSupport::SDK_URL, 'attr') ?>" data-cast-base="<?= esc($cast['baseUrl'], 'attr') ?>"<?php endif ?>>
+    <a class="pms-back" data-back href="<?= esc($back['url']) ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc($back['label']) ?></a>
     <h1 class="h5 text-break" dir="auto"><?= esc($name) ?></h1>
+    <?php if ($cast !== null && $cast['problem'] !== null): ?>
+        <p class="small text-body-secondary" data-cast-problem><?= esc(lang('Playback.player.cast.problem.' . $cast['problem'])) ?></p>
+    <?php elseif ($cast !== null): ?>
+        <?php // Google's button: the framework draws it and hides it while no device is found.?>
+        <div class="pms-cast-bar">
+            <google-cast-launcher></google-cast-launcher>
+            <button type="button" class="btn btn-primary" data-cast-load hidden><?= esc(lang('Playback.player.cast.load')) ?></button>
+            <p class="small text-body-secondary mb-0" role="status" data-cast-note hidden></p>
+        </div>
+    <?php endif ?>
     <noscript><p class="alert alert-secondary"><?= $t('script') ?></p></noscript>
 
     <div class="pms-stage" data-stage>
@@ -69,6 +83,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 <span class="pms-time small" data-time dir="ltr"></span>
                 <button type="button" class="btn btn-quiet ms-auto" data-mute <?= $switch('volume', 'volume-off', 'mute', 'unmute') ?></button>
                 <input type="range" class="form-range pms-volume d-none d-sm-block" data-volume min="0" max="1" step="0.05" value="1" aria-label="<?= $attr('volume') ?>">
+                <button type="button" class="btn btn-quiet" data-pip hidden <?= $switch('pip', 'pip-exit', 'pip', 'exitPip') ?></button>
                 <button type="button" class="btn btn-quiet" data-fullscreen <?= $switch('fullscreen', 'fullscreen-exit', 'fullscreen', 'exitFullscreen') ?></button>
             </div>
             <div class="pms-menus">
@@ -79,6 +94,14 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 <div>
                     <label for="player-subtitles"><?= $t('subtitles') ?></label>
                     <select class="form-select" id="player-subtitles" data-subtitles disabled></select>
+                </div>
+                <div>
+                    <label for="player-speed"><?= $t('speed') ?></label>
+                    <select class="form-select" id="player-speed" data-speed dir="ltr">
+                        <?php foreach (['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'] as $speed): ?>
+                            <option value="<?= $speed ?>"<?= $speed === '1' ? ' selected' : '' ?>><?= $speed ?>&times;</option>
+                        <?php endforeach ?>
+                    </select>
                 </div>
                 <div data-delay hidden>
                     <span class="d-block small text-body-secondary"><?= $t('delay') ?></span>
@@ -94,6 +117,31 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
             </div>
             <p class="small text-body-secondary mb-0 mt-2" role="status" data-notice hidden></p>
         </div>
+        <?php if ($cast !== null && $cast['problem'] === null): ?>
+            <?php // The remote view: takes the place of the controls while the television plays this file.?>
+            <div class="pms-controls" data-cast-controls hidden>
+                <input type="range" class="form-range" data-cast-timeline min="0" max="0" step="1" value="0" dir="ltr" aria-label="<?= $attr('position') ?>">
+                <div class="pms-control-row">
+                    <button type="button" class="btn btn-primary" data-cast-play <?= $switch('play', 'pause', 'play', 'pause') ?></button>
+                    <button type="button" class="btn btn-quiet" data-cast-skip="-10" aria-label="<?= $attr('rewind') ?>" title="<?= $attr('rewind') ?>"><?= icon('back') ?></button>
+                    <button type="button" class="btn btn-quiet" data-cast-skip="10" aria-label="<?= $attr('forward') ?>" title="<?= $attr('forward') ?>"><?= icon('forward') ?></button>
+                    <span class="pms-time small" data-cast-time dir="ltr"></span>
+                    <button type="button" class="btn btn-quiet ms-auto" data-cast-mute <?= $switch('volume', 'volume-off', 'mute', 'unmute') ?></button>
+                    <input type="range" class="form-range pms-volume" data-cast-volume min="0" max="1" step="0.05" value="1" aria-label="<?= $attr('volume') ?>">
+                    <button type="button" class="btn btn-quiet" data-cast-stop><?= esc(lang('Playback.player.cast.stop')) ?></button>
+                </div>
+                <div class="pms-menus">
+                    <div>
+                        <label for="cast-audio"><?= $t('audio') ?></label>
+                        <select class="form-select" id="cast-audio" data-cast-audio disabled></select>
+                    </div>
+                    <div>
+                        <label for="cast-subtitles"><?= $t('subtitles') ?></label>
+                        <select class="form-select" id="cast-subtitles" data-cast-subtitles disabled></select>
+                    </div>
+                </div>
+            </div>
+        <?php endif ?>
     </div>
 
     <details class="mt-3">

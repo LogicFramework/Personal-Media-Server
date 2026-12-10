@@ -8,13 +8,15 @@ namespace Modules\Playback\Services;
 final readonly class SessionOwner
 {
     /**
-     * @param string $mark see PlaybackAccess::mark()
+     * @param string      $mark       see PlaybackAccess::mark()
+     * @param string|null $webSession see WebSession; the browser that asked
      */
     public function __construct(
         public int $userId,
         public int $profileId,
         public int $mediaFileId,
         public string $mark,
+        public ?string $webSession = null,
     ) {
     }
 }

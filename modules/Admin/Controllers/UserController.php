@@ -8,6 +8,7 @@ use Closure;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Config\Identity;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
@@ -61,6 +62,7 @@ class UserController extends AdminController
             'isAdmin'   => $user->inGroup(AccountService::ROLE_ADMIN),
             'isSelf'    => $id === $this->actorId(),
             'profiles'  => service('profiles')->list($user),
+            'avatars'   => config(Identity::class)->avatars,
             'libraries' => $this->librariesOf($id),
         ]);
     }
@@ -124,6 +126,31 @@ class UserController extends AdminController
 
             return lang('Admin.users.deleted');
         }, self::ADDRESS);
+    }
+
+    public function createProfile(int $id): RedirectResponse
+    {
+        return $this->change($id, function (User $user): string {
+            service('profiles')->createAsAdmin(
+                $this->actorId(),
+                $user,
+                $this->field('name'),
+                $this->field('avatar'),
+                $this->request->getLocale(),
+                $this->address(),
+            );
+
+            return lang('Admin.users.profileCreated');
+        });
+    }
+
+    public function renameProfile(int $id, int $profileId): RedirectResponse
+    {
+        return $this->change($id, function (User $user) use ($profileId): string {
+            service('profiles')->renameAsAdmin($this->actorId(), $user, $profileId, $this->field('name'), $this->address());
+
+            return lang('Admin.users.profileRenamed');
+        });
     }
 
     public function removePin(int $id, int $profileId): RedirectResponse

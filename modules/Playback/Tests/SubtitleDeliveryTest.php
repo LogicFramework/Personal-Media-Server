@@ -125,7 +125,7 @@ final class SubtitleDeliveryTest extends SessionTestCase
     private function work(): void
     {
         $queue = service('jobQueue');
-        $job   = $queue->reserve();
+        $job   = $queue->reserve(['interactive']);
         $this->assertNotNull($job);
         $this->assertSame(ConvertSubtitleJob::TYPE, $job->type);
 

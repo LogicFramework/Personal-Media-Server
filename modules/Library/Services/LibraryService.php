@@ -83,13 +83,21 @@ class LibraryService
 
     /**
      * Changes what a library holds and reads every file again, since the kind decides
-     * how a name is read.
+     * how a name is read. Refused while the library is disabled or being scanned:
+     * the full scan could then not be queued.
      *
      * @throws LibraryException
      */
     public function changeKind(int $libraryId, LibraryKind $kind): PushResult
     {
-        $this->get($libraryId);
+        if (! $this->get($libraryId)->enabled) {
+            throw new LibraryException('disabled');
+        }
+
+        if ($this->queue->isActive(ScanLibraryJob::TYPE . ':' . $libraryId)) {
+            throw new LibraryException('scanActive');
+        }
+
         $this->libraries->updateKind($libraryId, $kind);
 
         return $this->requestScan($libraryId, ScanKind::Full);
@@ -202,14 +210,21 @@ class LibraryService
     /**
      * Queues a scan. While one is queued or running for the library, no other is added.
      *
-     * @param bool $acceptEmpty see LibraryScanner::scan()
+     * @param list<int> $acceptEmpty see LibraryScanner::scan()
      *
      * @throws LibraryException
      */
-    public function requestScan(int $libraryId, ScanKind $kind = ScanKind::Incremental, bool $acceptEmpty = false): PushResult
+    public function requestScan(int $libraryId, ScanKind $kind = ScanKind::Incremental, array $acceptEmpty = []): PushResult
     {
         if (! $this->get($libraryId)->enabled) {
             throw new LibraryException('disabled');
+        }
+
+        $acceptEmpty = array_values(array_unique($acceptEmpty));
+        $folders     = array_map(static fn (LibraryFolder $folder): int => $folder->id, $this->libraries->folders($libraryId));
+
+        if (array_diff($acceptEmpty, $folders) !== []) {
+            throw new LibraryException('unknownFolder');
         }
 
         return $this->queue->push(

@@ -91,7 +91,7 @@ class Filters extends BaseFilters
         ],
         'after' => [
             // The toolbar stores request data: never let it see playback tokens, passwords or PINs.
-            'toolbar' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
+            'toolbar' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'account', 'account/*', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
             // 'honeypot',
             // 'secureheaders',
         ],

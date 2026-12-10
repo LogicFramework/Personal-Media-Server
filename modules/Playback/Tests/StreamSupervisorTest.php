@@ -13,6 +13,8 @@ use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\IssuedGrant;
 use Modules\Playback\Services\MediaPathResolver;
 use Modules\Playback\Services\PlaybackLimits;
+use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\VideoEncoder;
 use Modules\Playback\Tests\Support\FakeInspector;
 use Modules\Playback\Tests\Support\FakeRunner;
 
@@ -160,6 +162,55 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->assertSame('failed', $this->streamStatus($crashes));
         $this->assertSame('failed', $this->streamStatus($badAudio));
         $this->assertStringContainsString('audio stream', Services::grants()->state($badAudio->id)['error']);
+    }
+
+    public function testOnlyOneVideoIsConvertedAtATimeAndOthersAreNotHeldUp(): void
+    {
+        $this->supervisor->applyTranscoding(new TranscodeSettings(true));
+        $first  = $this->conversion();
+        $second = $this->conversion();
+        $remux  = $this->stream();
+
+        $this->supervisor->tick();
+
+        $this->assertSame('active', $this->streamStatus($first));
+        $this->assertSame('created', $this->streamStatus($second));
+        $this->assertSame('active', $this->streamStatus($remux));
+
+        $this->runner->processes[0]->finish(0);
+        $this->supervisor->tick();
+
+        $this->assertSame('active', $this->streamStatus($second));
+    }
+
+    public function testAFailingHardwareEncoderIsReplacedBySoftware(): void
+    {
+        $this->supervisor->applyTranscoding(new TranscodeSettings(true, encoder: VideoEncoder::Vaapi));
+        $grant = $this->conversion();
+        $this->supervisor->tick();
+        $this->assertContains('h264_vaapi', $this->runner->commands[0]);
+
+        $this->runner->processes[0]->finish(1);
+        $this->supervisor->tick();
+        $this->supervisor->tick();
+
+        $this->assertContains('libx264', $this->runner->commands[1]);
+        $this->assertSame('active', $this->streamStatus($grant));
+
+        // Software has no further fallback.
+        $this->runner->processes[1]->finish(1);
+        $this->supervisor->tick();
+        $this->assertSame('failed', $this->streamStatus($grant));
+    }
+
+    public function testNothingIsConvertedWhileTranscodingIsOff(): void
+    {
+        $grant = $this->conversion();
+
+        $this->supervisor->tick();
+
+        $this->assertSame([], $this->runner->processes);
+        $this->assertSame('failed', $this->streamStatus($grant));
     }
 
     public function testBootCleansUpAfterAnEarlierSupervisor(): void
@@ -347,6 +398,11 @@ final class StreamSupervisorTest extends PlaybackTestCase
     private function stream(): IssuedGrant
     {
         return Services::grants()->issue('main', 'a.mp4', mode: 'remux');
+    }
+
+    private function conversion(): IssuedGrant
+    {
+        return Services::grants()->issue('main', 'a.mp4', mode: 'video_transcode');
     }
 
     private function streamStatus(IssuedGrant $grant): string

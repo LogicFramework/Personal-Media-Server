@@ -29,6 +29,19 @@ class Activity
     }
 
     /**
+     * Only the state and one line about it, for the indicator that every page
+     * of an administrator asks for again and again: no library is counted.
+     *
+     * @return array{state: string, summary: string}
+     */
+    public function glance(): array
+    {
+        $current = $this->current($this->libraryNames());
+
+        return ['state' => $current['state'], 'summary' => $current['summary']];
+    }
+
+    /**
      * @return array{
      *     state: string,
      *     summary: string,
@@ -42,7 +55,70 @@ class Activity
      */
     public function snapshot(): array
     {
-        $names     = $this->libraryNames();
+        $names = $this->libraryNames();
+
+        return $this->current($names) + [
+            'recent'    => $this->recent($names),
+            'libraries' => $this->libraries(),
+        ];
+    }
+
+    /** What a job type does, in the reader's language; the type itself when unknown. */
+    public function jobName(string $type): string
+    {
+        $key  = 'Admin.activity.types.' . $type;
+        $text = lang($key);
+
+        return $text === $key ? $type : $text;
+    }
+
+    /**
+     * What a job's payload says, as sentences. Keys without a sentence are left out.
+     *
+     * @param array<array-key, mixed> $payload
+     * @param array<int, string>      $names   from libraryNames()
+     *
+     * @return list<string>
+     */
+    public function jobDetails(array $payload, array $names): array
+    {
+        $details = [];
+        $library = $payload['library_id'] ?? null;
+
+        if (is_int($library)) {
+            $details[] = isset($names[$library])
+                ? lang('Admin.jobs.detail.library', [$names[$library]])
+                : lang('Admin.jobs.detail.deletedLibrary', [(string) $library]);
+        }
+
+        if (in_array($payload['kind'] ?? null, ['full', 'incremental'], true)) {
+            $details[] = lang('Admin.jobs.detail.' . $payload['kind']);
+        }
+
+        $empty = $payload['accept_empty'] ?? null;
+
+        if (is_array($empty) && $empty !== []) {
+            $details[] = lang('Admin.jobs.detail.acceptEmpty', [(string) count($empty)]);
+        }
+
+        foreach (['subtitle_id' => 'subtitle', 'search_id' => 'search', 'download_id' => 'download'] as $key => $text) {
+            if (is_int($payload[$key] ?? null)) {
+                $details[] = lang('Admin.jobs.detail.' . $text, [(string) $payload[$key]]);
+            }
+        }
+
+        return $details;
+    }
+
+    /**
+     * What is running and waiting, and whether the processes are there.
+     *
+     * @param array<int, string> $names
+     *
+     * @return array<string, mixed> the parts of snapshot() up to waitingBy
+     */
+    private function current(array $names): array
+    {
         $processes = $this->processStatus();
         $running   = $this->running($names);
         $waitingBy = $this->waiting($names);
@@ -59,8 +135,6 @@ class Activity
             'running'   => $running,
             'waiting'   => $waiting,
             'waitingBy' => $waitingBy,
-            'recent'    => $this->recent($names),
-            'libraries' => $this->libraries(),
         ];
     }
 
@@ -221,7 +295,7 @@ class Activity
     /**
      * @return array<int, string>
      */
-    private function libraryNames(): array
+    public function libraryNames(): array
     {
         $names = [];
 
@@ -239,9 +313,7 @@ class Activity
      */
     private function label(string $type, string $payload, array $names): string
     {
-        $key  = 'Admin.activity.types.' . $type;
-        $text = lang($key);
-        $text = $text === $key ? $type : $text;
+        $text = $this->jobName($type);
         $data = json_decode($payload, true);
         $id   = is_array($data) && is_int($data['library_id'] ?? null) ? $data['library_id'] : null;
 

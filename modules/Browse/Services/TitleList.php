@@ -41,7 +41,8 @@ class TitleList
     /**
      * What the filters offer to choose from.
      *
-     * @return array{libraries: array<int, string>, years: list<int>, genres: array<int, string>}
+     * @return array{libraries: array<int, string>, years: list<int>, genres: array<int, string>,
+     *               resolutions: list<string>, audio: list<string>, subtitles: list<string>}
      */
     public function choices(Actor $actor, TitleKind $kind): array
     {
@@ -54,8 +55,8 @@ class TitleList
         return [
             'libraries' => $libraries,
             'years'     => $this->browser->years($actor, $kind),
-            'genres'    => $this->facts->genresAmong($this->browser->allIds($actor, [$kind])),
-        ];
+            'genres'    => $this->facts->genresAmong($this->browser->matchedIds($actor, $kind)),
+        ] + $this->browser->streamChoices($actor, $kind);
     }
 
     /**
@@ -77,6 +78,7 @@ class TitleList
             $filters->libraryId,
             $filters->year,
             $filters->genreId,
+            streams: $filters->streams,
         );
         $candidates = $this->browser->shuffled($actor, $this->query($profileId, $kind, $wanted, true));
 
@@ -153,6 +155,7 @@ class TitleList
             $filters->sort,
             $filters->reverse,
             $ranks,
+            $filters->streams,
         );
     }
 }

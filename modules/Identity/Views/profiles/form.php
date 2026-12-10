@@ -7,7 +7,12 @@ $name     = session('old_name') ?? $profile?->name ?? '';
 $selected = session('old_avatar') ?? $profile?->avatar ?? $avatars[0];
 $locked   = $profile?->hasPin() ?? false;
 $language = session('old_locale') ?: ($profile?->locale ?? service('request')->getLocale());
-$subtitleLanguage = session('old_subtitle_lang') ?? $profile?->preferredSubtitleLang ?? '';
+$old              = session('old_preferences') ?? [];
+$audioLanguage    = $old['preferred_audio_lang'] ?? $profile?->preferredAudioLang ?? '';
+$subtitleLanguage = $old['preferred_subtitle_lang'] ?? $profile?->preferredSubtitleLang ?? '';
+$subtitleMode     = $old['subtitle_mode'] ?? $profile?->subtitleMode ?? 'off';
+$viewMode         = $old['view_mode'] ?? $profile?->viewMode ?? 'grid';
+$autoplay         = isset($old['autoplay_next']) ? $old['autoplay_next'] === '1' : ($profile?->autoplayNext ?? true);
 $languageName     = static fn (string $code): string => \Locale::getDisplayName($code, service('request')->getLocale()) ?: $code;
 ?>
 <div class="pms-narrow pms-panel">
@@ -40,6 +45,15 @@ $languageName     = static fn (string $code): string => \Locale::getDisplayName(
             </select>
         </div>
         <div class="mb-3">
+            <label class="form-label" for="preferred_audio_lang"><?= esc(lang('Identity.profiles.audioLanguage')) ?></label>
+            <select class="form-select" id="preferred_audio_lang" name="preferred_audio_lang">
+                <option value=""><?= esc(lang('Identity.profiles.noAudioLanguage')) ?></option>
+                <?php foreach ($subtitleLanguages as $code): ?>
+                    <option value="<?= esc($code, 'attr') ?>" lang="<?= esc($code, 'attr') ?>" <?= $audioLanguage === $code ? 'selected' : '' ?>><?= esc($languageName($code)) ?></option>
+                <?php endforeach ?>
+            </select>
+        </div>
+        <div class="mb-3">
             <label class="form-label" for="preferred_subtitle_lang"><?= esc(lang('Identity.profiles.subtitleLanguage')) ?></label>
             <select class="form-select" id="preferred_subtitle_lang" name="preferred_subtitle_lang" aria-describedby="subtitle-language-help">
                 <option value=""><?= esc(lang('Identity.profiles.noSubtitleLanguage')) ?></option>
@@ -48,6 +62,27 @@ $languageName     = static fn (string $code): string => \Locale::getDisplayName(
                 <?php endforeach ?>
             </select>
             <div class="form-text" id="subtitle-language-help"><?= esc(lang('Identity.profiles.subtitleLanguageHelp')) ?></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="subtitle_mode"><?= esc(lang('Identity.profiles.subtitleMode')) ?></label>
+            <select class="form-select" id="subtitle_mode" name="subtitle_mode">
+                <?php foreach ($subtitleModes as $mode): ?>
+                    <option value="<?= esc($mode, 'attr') ?>" <?= $subtitleMode === $mode ? 'selected' : '' ?>><?= esc(lang('Identity.profiles.subtitleModes.' . $mode)) ?></option>
+                <?php endforeach ?>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="view_mode"><?= esc(lang('Identity.profiles.viewMode')) ?></label>
+            <select class="form-select" id="view_mode" name="view_mode">
+                <?php foreach ($viewModes as $mode): ?>
+                    <option value="<?= esc($mode, 'attr') ?>" <?= $viewMode === $mode ? 'selected' : '' ?>><?= esc(lang('Identity.profiles.viewModes.' . $mode)) ?></option>
+                <?php endforeach ?>
+            </select>
+        </div>
+        <div class="form-check mb-3">
+            <input type="hidden" name="autoplay_next" value="0">
+            <input class="form-check-input" type="checkbox" id="autoplay_next" name="autoplay_next" value="1" <?= $autoplay ? 'checked' : '' ?>>
+            <label class="form-check-label" for="autoplay_next"><?= esc(lang('Identity.profiles.autoplayNext')) ?></label>
         </div>
         <div class="mb-3">
             <label class="form-label" for="pin"><?= esc(lang($locked ? 'Identity.profiles.newPin' : 'Identity.profiles.pin')) ?></label>

@@ -8,6 +8,7 @@ use FilesystemIterator;
 use Modules\Library\Scan\ScanKind;
 use Modules\Library\Scan\ScanStatus;
 use Modules\Library\Services\Library;
+use Modules\Library\Services\LibraryFolder;
 use Modules\Library\Tests\Support\LibraryTestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -108,7 +109,7 @@ final class ScanSafetyTest extends LibraryTestCase
         $this->scan($library);
         $this->assertSame(['present', 'present'], array_column($this->rows(), 'status'));
 
-        $this->scan($library, acceptEmpty: true);
+        $this->scan($library, acceptEmpty: $this->folderIds($library));
 
         $this->assertSame(['missing', 'missing'], array_column($this->rows(), 'status'));
         $this->assertSame(6, $this->db->table('media_streams')->countAllResults());
@@ -119,7 +120,7 @@ final class ScanSafetyTest extends LibraryTestCase
         $library = $this->scannedLibrary();
         rename($this->root . '/movies', $this->media->path . '/unplugged');
 
-        $this->scan($library, acceptEmpty: true);
+        $this->scan($library, acceptEmpty: $this->folderIds($library));
 
         $this->assertSame(['present', 'present'], array_column($this->rows(), 'status'));
     }
@@ -250,6 +251,51 @@ final class ScanSafetyTest extends LibraryTestCase
 
         // The only writes go into the pipe to a child process.
         $this->assertSame(['Process/NativeProcessRunner.php: fwrite'], $found);
+    }
+
+    /**
+     * Confirming one folder says nothing about another: a second one that is only
+     * not mounted looks just as empty and must keep everything.
+     */
+    public function testConfirmingOneEmptiedFolderKeepsAnUnmountedOne(): void
+    {
+        $this->file('second/Other.mkv');
+        $this->file('second/Deep/More.mkv');
+        $library = $this->scannedLibrary();
+        $this->libraries->addFolder($library->id, 'main', 'second');
+        $this->scan($library);
+        $before = $this->catalog();
+        [$emptied] = $this->folderIds($library);
+
+        // The first folder is emptied by its owner; the second disk is not mounted,
+        // and its mount point stays behind as an empty directory.
+        unlink($this->root . '/movies/One.mkv');
+        unlink($this->root . '/movies/Show/Two.mkv');
+        rename($this->root . '/second', $this->media->path . '/unplugged');
+        mkdir($this->root . '/second');
+
+        $summary = $this->scan($library);
+        $this->assertSame($before, $this->catalog(), 'Without a confirmation nothing changes.');
+        $this->assertSame(ScanStatus::Incomplete, $summary->status);
+
+        $summary = $this->scan($library, acceptEmpty: [$emptied]);
+
+        $rows = $this->rows();
+        $this->assertSame(['missing', 'missing'], [$rows['One.mkv']['status'], $rows['Show/Two.mkv']['status']]);
+        $this->assertSame(['present', 'present'], [$rows['Other.mkv']['status'], $rows['Deep/More.mkv']['status']]);
+        $this->assertSame([null, null], [$rows['Other.mkv']['missing_since'], $rows['Deep/More.mkv']['missing_since']]);
+        $this->assertSame(ScanStatus::Incomplete, $summary->status);
+        $this->assertStringContainsString('unexpectedly empty, nothing was changed: main:second', (string) $summary->message());
+        $this->assertSame(
+            [(int) $rows['One.mkv']['id'], (int) $rows['Show/Two.mkv']['id']],
+            $this->announcedIds('missing'),
+        );
+    }
+
+    /** @return list<int> */
+    private function folderIds(Library $library): array
+    {
+        return array_map(static fn (LibraryFolder $folder): int => $folder->id, $this->libraries->folders($library->id));
     }
 
     private function scannedLibrary(): Library

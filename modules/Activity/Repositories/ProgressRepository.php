@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Repositories;
 
-use AppDatabaseocks;
 use Closure;
 use DateTimeImmutable;
 use Modules\Activity\Services\Rules\Progress;
@@ -139,6 +138,38 @@ class ProgressRepository extends Repository
     }
 
     /**
+     * Leaves what the profile has of these movies and episodes out of
+     * "Continue watching", until one is played again.
+     *
+     * @param list<int> $titleIds
+     */
+    public function hide(int $profileId, array $titleIds): void
+    {
+        $this->mark($profileId, $titleIds, 1);
+    }
+
+    /**
+     * @param list<int> $titleIds
+     */
+    public function unhide(int $profileId, array $titleIds): void
+    {
+        $this->mark($profileId, $titleIds, 0);
+    }
+
+    /**
+     * @return array<int, true> the titles whose progress is left out, by title id
+     */
+    public function hidden(int $profileId): array
+    {
+        $rows = $this->rows(
+            'SELECT title_id FROM ' . $this->table('playback_progress') . ' WHERE profile_id = ? AND continue_hidden = 1',
+            [$profileId],
+        );
+
+        return array_fill_keys(array_map(intval(...), array_column($rows, 'title_id')), true);
+    }
+
+    /**
      * Gives one title's progress, of every profile, to another one. Where a
      * profile has progress on both, the later activity wins and the plays add up.
      */
@@ -148,13 +179,13 @@ class ProgressRepository extends Repository
         $sets  = array_map(
             static fn (string $column): string => "{$column} = CASE WHEN excluded.last_played_at > p.last_played_at
                 THEN excluded.{$column} ELSE p.{$column} END",
-            ['media_file_id', 'position_ms', 'duration_ms', 'state', 'last_played_at'],
+            ['media_file_id', 'position_ms', 'duration_ms', 'state', 'last_played_at', 'continue_hidden'],
         );
 
         $this->execute(
             "INSERT INTO {$table} AS p
-                 (profile_id, title_id, media_file_id, position_ms, duration_ms, state, play_count, last_played_at, created_at)
-             SELECT profile_id, ?, media_file_id, position_ms, duration_ms, state, play_count, last_played_at, created_at
+                 (profile_id, title_id, media_file_id, position_ms, duration_ms, state, play_count, last_played_at, created_at, continue_hidden)
+             SELECT profile_id, ?, media_file_id, position_ms, duration_ms, state, play_count, last_played_at, created_at, continue_hidden
              FROM {$table} WHERE title_id = ?
              ON CONFLICT (profile_id, title_id) DO UPDATE SET
                  " . implode(', ', $sets) . ', play_count = p.play_count + excluded.play_count, updated_at = now()',
@@ -166,6 +197,19 @@ class ProgressRepository extends Repository
     public function forgetTitle(int $titleId): void
     {
         $this->execute('DELETE FROM ' . $this->table('playback_progress') . ' WHERE title_id = ?', [$titleId]);
+    }
+
+    /**
+     * @param list<int> $titleIds
+     */
+    private function mark(int $profileId, array $titleIds, int $hidden): void
+    {
+        if ($titleIds !== []) {
+            $this->execute(
+                'UPDATE ' . $this->table('playback_progress') . ' SET continue_hidden = ? WHERE profile_id = ? AND title_id IN ?',
+                [$hidden, $profileId, $titleIds],
+            );
+        }
     }
 
     /**

@@ -6,8 +6,12 @@ namespace Modules\Playback\Services\Hls;
 
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
+use Modules\Playback\Services\ImageSubtitles;
 use Modules\Playback\Services\MediaPathResolver;
 use Modules\Playback\Services\PlaybackLimits;
+use Modules\Playback\Services\TranscodeSettings;
+use Config\Services;
+use Modules\Playback\Services\VideoEncoder;
 use Throwable;
 
 /**
@@ -19,11 +23,14 @@ final class StreamSupervisor
 {
     private const TABLE = 'playback_sessions';
 
-    /** @var array<string, array{process: ManagedProcess, generation: int, bytes: int, progressAt: int}> */
+    /** @var array<string, array{process: ManagedProcess, generation: int, bytes: int, progressAt: int, encoder: ?VideoEncoder}> */
     private array $running = [];
 
-    /** @var list<ManagedProcess> processes that would not die; they keep their slot */
+    /** @var list<array{process: ManagedProcess, video: bool}> processes that would not die; they keep their slot */
     private array $dying = [];
+
+    /** @var array<string, true> sessions whose hardware encoder failed */
+    private array $softwareOnly = [];
 
     private bool $stopRequested = false;
 
@@ -42,7 +49,15 @@ final class StreamSupervisor
         private int $cacheHardLimitBytes,
         private readonly int $stallSeconds,
         private readonly OrphanReaper $orphans,
+        private readonly ?ImageSubtitles $imageSubtitles = null,
+        private TranscodeSettings $transcoding = new TranscodeSettings(),
     ) {
+    }
+
+    /** Takes over how video is converted; the next stream started uses it. */
+    public function applyTranscoding(TranscodeSettings $settings): void
+    {
+        $this->transcoding = $settings;
     }
 
     /** Takes over limits changed while running; the next tick acts on them. */
@@ -73,10 +88,10 @@ final class StreamSupervisor
 
     public function tick(): void
     {
-        $this->dying = array_values(array_filter($this->dying, static function (ManagedProcess $process): bool {
-            $process->stop();
+        $this->dying = array_values(array_filter($this->dying, static function (array $dying): bool {
+            $dying['process']->stop();
 
-            return $process->isRunning();
+            return $dying['process']->isRunning();
         }));
 
         $rows = [];
@@ -107,7 +122,16 @@ final class StreamSupervisor
         $this->enforceCacheHardLimit($rows);
 
         foreach ($pending as $row) {
-            if ($this->stopRequested || $this->runningCount() >= $this->maxStreams || ! $this->makeRoom($rows)) {
+            if ($this->stopRequested || $this->runningCount() >= $this->maxStreams) {
+                break;
+            }
+
+            // A waiting conversion must not hold up the streams that copy video.
+            if ($row->mode === 'video_transcode' && $this->videoCount() >= $this->transcoding->maxStreams) {
+                continue;
+            }
+
+            if (! $this->makeRoom($rows)) {
                 break;
             }
 
@@ -153,6 +177,13 @@ final class StreamSupervisor
         return count($this->running) + count($this->dying);
     }
 
+    /** Processes converting video. */
+    private function videoCount(): int
+    {
+        return count(array_filter($this->running, static fn (array $run): bool => $run['encoder'] !== null))
+            + count(array_filter($this->dying, static fn (array $dying): bool => $dying['video']));
+    }
+
     /** Brings one session up to date. Returns true when it is waiting to start. */
     private function review(object $row): bool
     {
@@ -180,13 +211,18 @@ final class StreamSupervisor
             $process = $this->running[$id]['process'];
 
             if (! $process->isRunning()) {
+                $encoder = $this->running[$id]['encoder'];
                 unset($this->running[$id]);
-                $this->finish($row, (int) $process->exitCode());
+                $exitCode = (int) $process->exitCode();
+
+                if ($exitCode === 0 || ! $this->retryInSoftware($row, $encoder)) {
+                    $this->finish($row, $exitCode);
+                }
             } elseif ($quiet >= $this->streamIdleSeconds) {
                 $this->halt($id);
                 $this->cache->delete($id);
                 $this->save($row, ['status' => 'idle', 'process_id' => null]);
-            } elseif ($this->isStalled($id, $now)) {
+            } elseif ($this->isStalled($id, $now) && ! $this->retryInSoftware($row, $this->running[$id]['encoder'])) {
                 $this->fail($row, "FFmpeg produced no output for {$this->stallSeconds} s.");
             }
 
@@ -237,7 +273,26 @@ final class StreamSupervisor
                 return;
             }
 
-            $offset = $this->inspector->keyframeAtOrBefore($file->absolutePath, (int) $row->start_offset_ms);
+            $video = null;
+
+            if ($row->mode === 'video_transcode') {
+                if (! $this->transcoding->enabled) {
+                    // Switched on a moment ago: this process still holds the older settings.
+                    Services::resetSingle('settings');
+                    $this->transcoding = TranscodeSettings::current();
+                }
+
+                if (! $this->transcoding->enabled) {
+                    $this->fail($row, 'Video transcoding is switched off.');
+
+                    return;
+                }
+
+                $video  = $this->encoding($row);
+                $offset = (int) $row->start_offset_ms;
+            } else {
+                $offset = $this->inspector->keyframeAtOrBefore($file->absolutePath, (int) $row->start_offset_ms);
+            }
 
             // Probing can take a while; the viewer may have stopped or seeked.
             if (! $this->isStillWanted($row)) {
@@ -246,7 +301,7 @@ final class StreamSupervisor
 
             $directory = $this->cache->prepare($row->id, (int) $row->generation);
             $channels  = $row->audio_channels === null ? null : (int) $row->audio_channels;
-            $command   = $this->ffmpeg->hls($file->absolutePath, $directory, $row->mode, $info, $audio, $offset, $channels);
+            $command   = $this->ffmpeg->hls($file->absolutePath, $directory, $row->mode, $info, $audio, $offset, $channels, $video);
             $process   = $this->runner->start($command, $directory . '/ffmpeg.log');
 
             $this->running[$row->id] = [
@@ -254,11 +309,65 @@ final class StreamSupervisor
                 'generation' => (int) $row->generation,
                 'bytes'      => 0,
                 'progressAt' => Time::now('UTC')->getTimestamp(),
+                'encoder'    => $video?->encoder,
             ];
             $this->save($row, ['status' => 'active', 'process_id' => $process->pid(), 'actual_offset_ms' => $offset, 'error' => null]);
         } catch (Throwable $e) {
             $this->fail($row, $e->getMessage());
         }
+    }
+
+    /**
+     * @throws Throwable when the chosen subtitle cannot be read
+     */
+    private function encoding(object $row): VideoEncoding
+    {
+        $subtitle = $this->imageSubtitles?->of($row);
+
+        if ($subtitle !== null && $subtitle->path !== null) {
+            $subtitle = $subtitle->startingAt($this->inspector->subtitleStartMs($subtitle->path, (string) $subtitle->demuxer));
+        }
+
+        // The session's own limit, never above what the administrator allows now.
+        $height = min((int) ($row->video_height ?? $this->transcoding->maxHeight), $this->transcoding->maxHeight);
+
+        return new VideoEncoding(
+            isset($this->softwareOnly[$row->id]) ? VideoEncoder::Software : $this->transcoding->encoder,
+            $height,
+            $subtitle,
+        );
+    }
+
+    /**
+     * A hardware encoder that fails before its first segment is replaced by
+     * software, for this session. Later the player already has parts of it.
+     */
+    private function retryInSoftware(object $row, ?VideoEncoder $encoder): bool
+    {
+        $directory = $this->cache->directory($row->id, (int) $row->generation);
+
+        if ($encoder === null || $encoder === VideoEncoder::Software || is_file($directory . '/index.m3u8')) {
+            return false;
+        }
+
+        log_message('warning', 'Stream {id}: {encoder} failed, converting in software. {message}', [
+            'id'      => $row->id,
+            'encoder' => $encoder->value,
+            'message' => mb_scrub($this->errorLog($directory)),
+        ]);
+        $this->halt($row->id);
+        $this->cache->delete($row->id);
+        $this->softwareOnly[$row->id] = true;
+        $this->save($row, ['status' => 'created', 'process_id' => null]);
+
+        return true;
+    }
+
+    private function errorLog(string $directory): string
+    {
+        $log = $directory . '/ffmpeg.log';
+
+        return is_file($log) ? substr((string) file_get_contents($log), -1000) : '';
     }
 
     private function finish(object $row, int $exitCode): void
@@ -269,8 +378,8 @@ final class StreamSupervisor
             return;
         }
 
-        $log = $this->cache->directory($row->id, (int) $row->generation) . '/ffmpeg.log';
-        $this->fail($row, "FFmpeg exited with {$exitCode}: " . (is_file($log) ? substr((string) file_get_contents($log), -1000) : ''));
+        $directory = $this->cache->directory($row->id, (int) $row->generation);
+        $this->fail($row, "FFmpeg exited with {$exitCode}: " . $this->errorLog($directory));
     }
 
     private function isStillWanted(object $row): bool
@@ -384,11 +493,12 @@ final class StreamSupervisor
         }
 
         $process = $this->running[$id]['process'];
+        $video   = $this->running[$id]['encoder'] !== null;
         $process->stop();
         unset($this->running[$id]);
 
         if ($process->isRunning()) {
-            $this->dying[] = $process;
+            $this->dying[] = ['process' => $process, 'video' => $video];
         }
     }
 

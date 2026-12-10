@@ -6,6 +6,7 @@ namespace Modules\Browse\Services;
 
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\BrowseSort;
+use Modules\Catalog\Services\StreamFilter;
 
 /**
  * What the address of a list asks for. Anything unusable is as if not given.
@@ -26,6 +27,7 @@ final readonly class ListFilters
         public bool $reverse = false,
         public ?string $view = null,
         public int $page = 1,
+        public StreamFilter $streams = new StreamFilter(),
     ) {
     }
 
@@ -37,6 +39,8 @@ final readonly class ListFilters
         $text   = static fn (string $name): string => is_string($query[$name] ?? null) ? $query[$name] : '';
         $number = static fn (string $name): ?int => preg_match('/^[1-9]\d{0,17}$/D', $text($name)) === 1 ? (int) $text($name) : null;
 
+        $language = static fn (string $name): ?string => preg_match('/^[a-z]{2,3}$/D', $text($name)) === 1 ? $text($name) : null;
+
         return new self(
             trim(mb_substr(str_replace("\0", '', mb_scrub($text('q'), 'UTF-8')), 0, self::MAX_TEXT)),
             WatchState::tryFrom($text('state')),
@@ -47,6 +51,11 @@ final readonly class ListFilters
             $text('reverse') === '1',
             in_array($text('view'), self::VIEWS, true) ? $text('view') : null,
             min(1_000_000, $number('page') ?? 1),
+            new StreamFilter(
+                array_key_exists($text('resolution'), StreamFilter::RESOLUTIONS) ? $text('resolution') : null,
+                $language('audio_lang'),
+                $language('sub_lang'),
+            ),
         );
     }
 
@@ -60,7 +69,7 @@ final readonly class ListFilters
     public function hasExtras(): bool
     {
         return $this->libraryId !== null || $this->year !== null || $this->genreId !== null
-            || $this->sort !== BrowseSort::Name || $this->reverse;
+            || ! $this->streams->isEmpty() || $this->sort !== BrowseSort::Name || $this->reverse;
     }
 
     /**
@@ -76,6 +85,9 @@ final readonly class ListFilters
             'library' => (string) $this->libraryId,
             'year'    => (string) $this->year,
             'genre'   => (string) $this->genreId,
+            'resolution' => (string) $this->streams->resolution,
+            'audio_lang' => (string) $this->streams->audioLanguage,
+            'sub_lang'   => (string) $this->streams->subtitleLanguage,
             'sort'    => $this->sort === BrowseSort::Name ? '' : $this->sort->value,
             'reverse' => $this->reverse ? '1' : '',
         ], static fn (string $value): bool => $value !== '');

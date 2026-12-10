@@ -203,8 +203,10 @@ export class Playback extends EventTarget {
     suspend() {
         const position = this.positionMs;
         this.#operation++;
-        this.close();
+        const closing = this.close();
         this.#target = position;
+
+        return closing;
     }
 
     #begin(target, reason) {

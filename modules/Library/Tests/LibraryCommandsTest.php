@@ -28,7 +28,7 @@ final class LibraryCommandsTest extends LibraryTestCase
         $this->assertStringContainsString('main:My Movies', $this->getStreamFilterBuffer());
 
         $payload = json_decode($this->db->table('jobs')->get()->getRowArray()['payload'], true);
-        $this->assertSame([$library->id, 'full', true], [$payload['library_id'], $payload['kind'], $payload['accept_empty']]);
+        $this->assertSame([$library->id, 'full', [$this->libraries->folders($library->id)[0]->id]], [$payload['library_id'], $payload['kind'], $payload['accept_empty']]);
 
         command('library:remove-folder ' . $this->libraries->folders($library->id)[0]->id);
         $this->assertSame([], $this->libraries->folders($library->id));
@@ -49,5 +49,26 @@ final class LibraryCommandsTest extends LibraryTestCase
         $this->assertStringContainsString(lang('Library.error.unknownLibrary'), $output);
         $this->assertStringContainsString(lang('Library.error.id'), $output);
         $this->assertSame([], $this->libraries->all());
+    }
+
+    public function testWithSeveralFoldersTheEmptiedOneHasToBeNamed(): void
+    {
+        mkdir($this->root . '/one');
+        mkdir($this->root . '/two');
+        $library = $this->library('one');
+        $second  = $this->libraries->addFolder($library->id, 'main', 'two');
+
+        command('library:scan ' . $library->id . ' --accept-empty');
+        command('library:scan ' . $library->id . ' --accept-empty 99999');
+
+        $this->assertSame(0, $this->db->table('jobs')->countAllResults());
+        $output = $this->getStreamFilterBuffer();
+        $this->assertStringContainsString(lang('Library.error.nameEmptyFolder'), $output);
+        $this->assertStringContainsString(lang('Library.error.unknownFolder'), $output);
+
+        command('library:scan ' . $library->id . ' --accept-empty ' . $second->id);
+
+        $payload = json_decode($this->db->table('jobs')->get()->getRowArray()['payload'], true);
+        $this->assertSame([$second->id], $payload['accept_empty']);
     }
 }

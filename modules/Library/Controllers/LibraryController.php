@@ -79,7 +79,7 @@ class LibraryController extends WebController
         }
 
         try {
-            service('libraryAccess')->scan($this->actor(), $library->id, false);
+            service('libraryAccess')->scan($this->actor(), $library->id);
         } catch (LibraryException $e) {
             // The library exists; it can be scanned from its page.
             return $this->done('/libraries/' . $library->id, lang('Library.web.created'));
@@ -95,7 +95,11 @@ class LibraryController extends WebController
 
         try {
             $library  = $access->view($actor, $id);
-            $overview = $access->overview($actor, $id);
+            $search   = $this->request->getGet('q');
+            $search   = is_string($search) && mb_check_encoding($search, 'UTF-8') ? trim(mb_substr($search, 0, 100)) : '';
+            $page     = $this->request->getGet('page');
+            $page     = is_string($page) && ctype_digit($page) ? min(1_000_000, (int) $page) : 1;
+            $overview = $access->overview($actor, $id, $search, $page);
             $manages  = $access->canManage($actor, $library);
 
             return view('Modules\Library\Views\libraries\show', [
@@ -103,6 +107,8 @@ class LibraryController extends WebController
                 'nav'           => 'libraries',
                 'library'       => $library,
                 'overview'      => $overview,
+                'search'        => $search,
+                'kinds'         => [LibraryKind::Mixed, LibraryKind::Movies, LibraryKind::Shows],
                 'manages'       => $manages,
                 'owners'        => $this->usernames(),
                 'accounts'      => $manages ? $this->accountsToShareWith($library) : [],
@@ -132,9 +138,25 @@ class LibraryController extends WebController
     public function scan(int $id): ResponseInterface
     {
         return $this->change($id, false, function () use ($id): string {
-            $queued = service('libraryAccess')->scan($this->actor(), $id, $this->field('accept_empty') === '1');
+            $chosen = $this->request->getPost('accept_empty');
+            $chosen = is_array($chosen) ? array_filter($chosen, static fn ($value): bool => is_string($value) && ctype_digit($value)) : [];
+            $queued = service('libraryAccess')->scan($this->actor(), $id, array_values(array_map(intval(...), $chosen)));
 
-            return lang($queued ? 'Library.web.scanQueued' : 'Library.web.scanAlready');
+            if ($queued) {
+                return lang('Library.web.scanQueued');
+            }
+
+            return lang($chosen === [] ? 'Library.web.scanAlready' : 'Library.web.scanAlreadyUnconfirmed');
+        });
+    }
+
+    public function kind(int $id): ResponseInterface
+    {
+        return $this->change($id, false, function () use ($id): string {
+            $kind    = LibraryKind::tryFrom($this->field('kind')) ?? throw new LibraryException('kind');
+            $changed = service('libraryAccess')->changeKind($this->actor(), $id, $kind);
+
+            return lang($changed ? 'Library.web.kindChanged' : 'Library.web.kindUnchanged');
         });
     }
 

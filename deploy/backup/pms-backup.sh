@@ -1,6 +1,7 @@
 #!/bin/sh
-# Backup and restore of everything PMS cannot rebuild: the SQLite database, writable/uploads and the
-# configuration. Media files are never read or written. Procedure: docs/DEPLOYMENT.md, "Backups".
+# Backup and restore of what PMS cannot or should not have to rebuild: the SQLite database,
+# writable/uploads, the downloaded subtitles and the configuration. Media files are never read or
+# written. Procedure: docs/DEPLOYMENT.md, "Backups".
 #
 #   pms-backup.sh backup
 #   pms-backup.sh verify <backup directory>
@@ -13,6 +14,7 @@
 #   PMS_APP_ROOT            application directory, default two levels above this script
 #   PMS_SQLITE_PATH         the SQLite file; default: database.default.database in .env (a bare
 #                           name lives in writable/)
+#   PMS_SUBTITLES_PATH      downloaded subtitles; default: pms.subtitlesPath, else writable/subtitles
 #   PMS_PHP_BIN             PHP used to read and copy a SQLite file, default php
 #
 # A backup holds password hashes and every secret in .env. Output never contains their values.
@@ -26,10 +28,12 @@ FILES="database.sqlite uploads.tar.gz config.tar.gz manifest.txt"
 
 WORK=''
 PARTIAL=''
+STAGED_SUBTITLES=''
 
 cleanup() {
     [ -z "$WORK" ] || rm -rf -- "$WORK"
     [ -z "$PARTIAL" ] || rm -rf -- "$PARTIAL"
+    [ -z "$STAGED_SUBTITLES" ] || rm -rf -- "$STAGED_SUBTITLES"
 }
 trap cleanup EXIT
 trap 'exit 130' INT HUP TERM
@@ -102,6 +106,19 @@ sqlite_path() {
     case "$path" in
         *"'"*) die 'the SQLite path must not contain a single quote' ;;
     esac
+    printf '%s' "$path"
+}
+
+# Folder of the downloaded subtitles (pms.subtitlesPath), absolute.
+subtitles_path() {
+    path=${PMS_SUBTITLES_PATH:-${pms_subtitlesPath:-$(env_file_value pms.subtitlesPath)}}
+    [ -n "$path" ] || path="$APP_ROOT/writable/subtitles"
+    case "$path" in
+        /*) ;;
+        *) die "pms.subtitlesPath must be an absolute path: $path" ;;
+    esac
+    while [ "${path%/}" != "$path" ]; do path=${path%/}; done
+    [ -n "$path" ] || die 'pms.subtitlesPath must not be /'
     printf '%s' "$path"
 }
 
@@ -239,6 +256,9 @@ backup() {
     require_sqlite
     database=$(sqlite_path)
     [ -f "$database" ] || die "SQLite file not found: $database"
+    subtitles=$(subtitles_path)
+    [ ! -d "$subtitles" ] || [ -z "$(find "$subtitles/" -type l)" ] \
+        || die 'the subtitles folder contains symbolic links; PMS creates none, remove them first'
 
     name="pms-$(date -u +%Y%m%dT%H%M%SZ)"
     final="$destination/$name"
@@ -259,6 +279,13 @@ backup() {
     sqlite_run "$PARTIAL/database.sqlite" 'VACUUM' || die 'finishing the copy failed'
 
     tar -C "$APP_ROOT/writable" -czf "$PARTIAL/uploads.tar.gz" uploads || die 'archiving writable/uploads failed'
+
+    files=$FILES
+    if [ -d "$subtitles" ]; then
+        # Files still being written are left out.
+        tar -C "$subtitles" --exclude='*.tmp' -czf "$PARTIAL/subtitles.tar.gz" . || die 'archiving the subtitles failed'
+        files="$FILES subtitles.tar.gz"
+    fi
 
     WORK=$(mktemp -d "$PARTIAL/config.XXXXXX")
     [ ! -f "$APP_ROOT/.env" ] || cp -- "$APP_ROOT/.env" "$WORK/.env"
@@ -293,11 +320,12 @@ backup() {
         say "database=$database"
         say "$engine"
         say "without_data=$TRANSIENT_TABLES"
+        [ ! -f "$PARTIAL/subtitles.tar.gz" ] || say 'subtitles=yes'
         [ -z "$migrations" ] || printf '%s\n' "$migrations" | sed 's/^/migration=/'
     } > "$PARTIAL/manifest.txt"
 
     # shellcheck disable=SC2086
-    (cd "$PARTIAL" && sha256sum $FILES > SHA256SUMS) || die 'checksums failed'
+    (cd "$PARTIAL" && sha256sum $files > SHA256SUMS) || die 'checksums failed'
     check "$PARTIAL"
     sync
     mv -- "$PARTIAL" "$final"
@@ -323,13 +351,21 @@ prune() {
     done
 }
 
+# Backups made before subtitles were saved have none; the manifest says which this is.
+has_subtitles() {
+    grep -qx 'subtitles=yes' "$1/manifest.txt"
+}
+
 check() {
-    for file in $FILES SHA256SUMS; do
+    [ -f "$1/manifest.txt" ] || die "incomplete backup, manifest.txt is missing: $1"
+    files=$FILES
+    ! has_subtitles "$1" || files="$FILES subtitles.tar.gz"
+    for file in $files SHA256SUMS; do
         [ -f "$1/$file" ] || die "incomplete backup, $file is missing: $1"
     done
     grep -qx 'format=1' "$1/manifest.txt" || die 'unknown backup format'
     listed=$(awk '{ print $2 }' "$1/SHA256SUMS" | tr '\n' ' ')
-    [ "$listed" = "$FILES " ] || die 'SHA256SUMS does not list the expected files'
+    [ "$listed" = "$files " ] || die 'SHA256SUMS does not list the expected files'
     (cd "$1" && sha256sum --check --status SHA256SUMS) || die "checksum mismatch, the backup is damaged: $1"
     sqlite_intact "$1/database.sqlite" || die 'the SQLite copy is damaged'
     tar -tzf "$1/config.tar.gz" > /dev/null || die 'the configuration archive is not readable'
@@ -338,6 +374,13 @@ check() {
     names=$(tar -tzf "$1/uploads.tar.gz")
     ! printf '%s\n' "$names" | grep -Eqv '^uploads/' || die 'the uploads archive holds unexpected paths'
     ! printf '%s\n' "$names" | grep -Eq '(^|/)\.\.(/|$)' || die 'the uploads archive holds unsafe paths'
+
+    has_subtitles "$1" || return 0
+    entries=$(tar -tvzf "$1/subtitles.tar.gz") || die 'the subtitles archive is not readable'
+    ! printf '%s\n' "$entries" | grep -qv '^[-d]' || die 'the subtitles archive holds links or special files'
+    names=$(tar -tzf "$1/subtitles.tar.gz")
+    ! printf '%s\n' "$names" | grep -Eqv '^\./' || die 'the subtitles archive holds unexpected paths'
+    ! printf '%s\n' "$names" | grep -Eq '(^|/)\.\.(/|$)' || die 'the subtitles archive holds unsafe paths'
 }
 
 restore() {
@@ -356,12 +399,14 @@ restore() {
     [ -d "$source" ] || die "no such backup: $source"
     source=$(readlink -f -- "$source")
     check "$source"
-    [ "$confirmed" = yes ] || die 'restore overwrites the database and writable/uploads; repeat with --yes'
+    [ "$confirmed" = yes ] || die 'restore overwrites the database, writable/uploads and the subtitles; repeat with --yes'
 
     writable="$APP_ROOT/writable"
     [ -d "$writable" ] || die "no writable directory in $APP_ROOT"
     refuse_media "$(readlink -f -- "$writable")"
     [ ! -L "$writable/uploads" ] || die 'writable/uploads is a symbolic link'
+
+    ! has_subtitles "$source" || stage_subtitles
 
     restore_sqlite
 
@@ -373,8 +418,32 @@ restore() {
     fi
     mv -- "$WORK/uploads" "$writable/uploads"
     say 'uploads restored'
+    [ -z "$STAGED_SUBTITLES" ] || place_subtitles
     say 'configuration not touched: it is in config.tar.gz if needed'
     say 'next: php spark migrate --all, then start the services; everyone signs in again'
+}
+
+# Unpacked beside the current folder, before anything current is touched.
+stage_subtitles() {
+    subtitles=$(subtitles_path)
+    [ ! -L "$subtitles" ] || die "the subtitles folder is a symbolic link: $subtitles"
+    refuse_media "$(readlink -m -- "$subtitles")"
+    parent=$(dirname -- "$subtitles")
+    mkdir -p -- "$parent"
+    STAGED_SUBTITLES=$(mktemp -d "$parent/.restore-subtitles.XXXXXX")
+    tar -C "$STAGED_SUBTITLES" -xzpf "$source/subtitles.tar.gz" || die 'cannot unpack the subtitles'
+}
+
+place_subtitles() {
+    if [ -e "$subtitles" ]; then
+        previous="$subtitles.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
+        [ ! -e "$previous" ] || die "already exists: $previous"
+        mv -- "$subtitles" "$previous"
+        say "previous subtitles kept in: $previous (delete when no longer needed)"
+    fi
+    mv -- "$STAGED_SUBTITLES" "$subtitles"
+    STAGED_SUBTITLES=''
+    say 'subtitles restored'
 }
 
 # SQLite: the copy replaces the file in one rename; the old file and its log stay beside it.

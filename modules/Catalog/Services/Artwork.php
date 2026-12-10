@@ -29,4 +29,13 @@ interface Artwork
      * @return array<int, string> address on this server by collection id, for the collections that have one
      */
     public function collectionUrls(array $collectionIds, string $kind): array;
+
+    /**
+     * The picture of a title itself, for a reader that cannot use the addresses
+     * above because it is not signed in (a playback grant). The caller has
+     * checked the access to the title.
+     *
+     * @param string $kind one of the constants above
+     */
+    public function file(int $titleId, string $kind): ?ArtworkFile;
 }

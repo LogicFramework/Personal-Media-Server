@@ -9,11 +9,11 @@ Risk first: nothing large is built until playback and Cast are proven on the rea
 | 2 — Core platform | Skeleton, CI, accounts, profiles, PIN, jobs, deployment dry run | Runs under Docker; security tests pass |
 | 3 — Library | Folders, safe incremental scanning, probing, recognition | Real library scanned; originals untouched; safety tests pass |
 | 4 — Metadata and correction | TMDB, artwork, review queue, manual matching, expiry | Library identified and correctable |
-| 5 — Browsing | Home, lists and grid, details, search, filters, favorites, watchlist | Performance targets met |
+| 5 — Browsing | Home, lists and grid, details, search, filters, history | Performance targets met |
 | 6 — Playback | Production player, modes, tracks, subtitles, progress, next episode | **MVP**: daily use in the browser |
 | 7 — Google Cast | Sender, receiver, tracks, progress | Reliable on the household Google TV |
 | 8 — Hardening and 1.0 | Admin polish, health, backups, accessibility, i18n check, security review | Restore tested; 1.0 tagged |
-| Later | Optional video transcoding, parental controls, second language, alternate audio renditions, native Google TV app | By demand |
+| Later | Parental controls, more interface languages, alternate audio renditions, custom Cast receiver, native Google TV app | By demand |
 
 ## Phase 9
 
@@ -21,7 +21,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 
 ## Building ahead of the gates
 
-On 2026-12-04 the owner asked to build, in parallel, anything that does not depend on unbuilt work and can be tested. Such components may be built before their phase; a phase is complete only when its gate passes. This does not cover Phase 9, which is to stay unimplemented for now.
+On 2026-12-04 the owner asked to build, in parallel, anything that does not depend on unbuilt work and can be tested. Such components may be built before their phase; a phase is complete only when its gate passes.
 
 ## Dependencies and parallelism
 

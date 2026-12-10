@@ -58,13 +58,26 @@ class CatalogBrowser
     }
 
     /**
-     * @param list<TitleKind> $kinds
+     * Every movie or show of this kind the account may see whose metadata is
+     * current, for another module's statement.
      *
-     * @return list<int> every movie or show of these kinds the account may see
+     * @return TitleSubquery|null null when the account sees no library
      */
-    public function allIds(Actor $actor, array $kinds): array
+    public function matchedIds(Actor $actor, TitleKind $kind): ?TitleSubquery
     {
-        return $this->titles->allIds($kinds, $this->libraryIds($actor, new BrowseQuery($kinds)));
+        $query     = new BrowseQuery([$kind]);
+        $libraries = $this->libraryIds($actor, $query);
+
+        return $libraries === [] ? null : $this->titles->matchedIds($query, $libraries);
+    }
+
+    /**
+     * @return array{resolutions: list<string>, audio: list<string>, subtitles: list<string>}
+     *               what the files of the visible libraries hold (BRW-05)
+     */
+    public function streamChoices(Actor $actor, TitleKind $kind): array
+    {
+        return $this->titles->streamChoices($kind, $this->libraryIds($actor, new BrowseQuery([$kind])));
     }
 
     /**

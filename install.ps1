@@ -1,6 +1,6 @@
-# Installs or updates Personal Media Server with Docker Desktop: asks for the media folder, picks
-# free ports, writes them to .env, starts the all-in-one image and prints how to sign in the
-# first time.
+# Installs or updates Personal Media Server with Docker Desktop: asks for the media folder and
+# whether other devices on the network should reach it, picks free ports, writes them to .env,
+# starts the all-in-one image and prints how to sign in the first time.
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1 [-Media D:\Media]
 # Safe to run again: what .env already says is kept.
 param([string] $Media = '')
@@ -40,6 +40,16 @@ function Find-FreePort([int] $Port) {
     return $Port
 }
 
+# This computer's address on the home network, as far as it can be told.
+function Get-LanAddress {
+    try {
+        $adapter = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } |
+            Select-Object -First 1
+        if ($adapter) { return @($adapter.IPv4Address)[0].IPAddress }
+    } catch { }
+    return ''
+}
+
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Stop-Install 'Docker is not installed: https://docs.docker.com/desktop/'
 }
@@ -62,6 +72,29 @@ if (-not $folder) {
     Save-Setting 'PMS_MEDIA_PATH' $folder
 }
 
+# Asked once: not when .env already says where the server listens or what its address is.
+$known = (Get-Setting 'PMS_BIND') + (Get-Setting 'PMS_TLS_DOMAIN') + (Get-Setting 'PMS_BASE_URL')
+if (-not $known -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+    $answer = Read-Host 'Should phones, TVs and other computers on your network reach the server? [y/N]'
+    if ($answer -match '^\s*[Yy]') {
+        $guess = Get-LanAddress
+        $prompt = 'Address of this computer on the network'
+        if ($guess) { $prompt += " [$guess]" }
+        $lan = (Read-Host $prompt).Trim()
+        if (-not $lan) { $lan = $guess }
+        if ($lan -notmatch '^[A-Za-z0-9.-]+$') { Stop-Install "That is not an IPv4 address or a host name: $lan" }
+        if (-not (Get-Setting 'PMS_HTTPS_PORT')) {
+            if (Test-PortBusy 443) { Save-Setting 'PMS_HTTPS_PORT' (Find-FreePort 8443) }
+            else { Save-Setting 'PMS_HTTPS_PORT' 443 }
+        }
+        Save-Setting 'PMS_TLS_INTERNAL' 'true'
+        Save-Setting 'PMS_TLS_DOMAIN' $lan
+        Save-Setting 'PMS_BIND' '0.0.0.0'
+    } else {
+        Save-Setting 'PMS_BIND' '127.0.0.1'
+    }
+}
+
 $port = Get-Setting 'PMS_HTTP_PORT'
 if (-not $port) {
     $port = Find-FreePort 8080
@@ -77,10 +110,23 @@ if ($LASTEXITCODE -ne 0) { Stop-Install 'The server did not start. See: docker c
 
 $address = Get-Setting 'PMS_BASE_URL'
 $domain = Get-Setting 'PMS_TLS_DOMAIN'
+$internal = (Get-Setting 'PMS_TLS_INTERNAL') -eq 'true'
 if (-not $address) {
-    if ($domain) { $address = "https://$domain/" } else { $address = "http://localhost:$port/" }
+    if ($domain) {
+        $address = "https://$domain/"
+        $https = Get-Setting 'PMS_HTTPS_PORT'
+        if ($internal -and $https -and $https -ne '443') { $address = "https://${domain}:$https/" }
+    } else {
+        $address = "http://localhost:$port/"
+    }
 }
 
 Write-Host ''
 Write-Host "Personal Media Server is running: $address" -ForegroundColor Green
+if ($internal) {
+    Write-Host "Browsers warn until a device trusts this server's certificate authority. Copy its certificate with"
+    Write-Host '  docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt'
+    Write-Host 'and install it on each device: docs/DEPLOYMENT.md, "HTTPS on the home network". If other devices'
+    Write-Host 'cannot connect at all, allow Docker Desktop through the Windows firewall for private networks.'
+}
 docker compose -f compose.prod.yaml exec -T -u www-data pms pms-spark pms:setup:code

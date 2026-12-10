@@ -89,7 +89,8 @@ abstract class LibraryTestCase extends CIUnitTestCase
         );
     }
 
-    protected function scan(Library $library, ScanKind $kind = ScanKind::Incremental, bool $acceptEmpty = false): ScanSummary
+    /** @param list<int> $acceptEmpty folder ids */
+    protected function scan(Library $library, ScanKind $kind = ScanKind::Incremental, array $acceptEmpty = []): ScanSummary
     {
         $this->announced      = [];
         $this->prober->probed = [];

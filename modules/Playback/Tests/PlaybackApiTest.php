@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Tests;
 
+use Config\App;
+use Config\Pms;
 use Modules\Playback\Tests\Support\SessionTestCase;
+use Modules\Playback\Config\Streams;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -107,6 +110,9 @@ final class PlaybackApiTest extends SessionTestCase
 
     public function testCastUsesTheServerSideDeviceProfile(): void
     {
+        // Casting is off by default and needs an address a television can reach (CastTest).
+        service('settings')->set(Pms::class . '.castEnabled', true);
+        config(App::class)->baseURL = 'https://pms.example.com/';
         $file = $this->mediaFile('a.mkv');
         $this->watchAs($this->ana);
 
@@ -192,6 +198,8 @@ final class PlaybackApiTest extends SessionTestCase
 
     public function testStreamsAreLimitedButDirectPlayIsNot(): void
     {
+        // The server's limit: the one per account has its own test.
+        config(Streams::class)->maxStreamsPerAccount = 2;
         $remux  = $this->mediaFile('a.mkv');
         $direct = $this->mediaFile('b.mp4');
         $this->watchAs($this->ana);

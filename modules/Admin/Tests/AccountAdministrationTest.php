@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Tests;
 
+use CodeIgniter\Exceptions\PageNotFoundException;
 use Modules\Admin\Tests\Support\AdminTestCase;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
@@ -202,6 +203,49 @@ final class AccountAdministrationTest extends AdminTestCase
 
         $this->expectException(\CodeIgniter\Exceptions\PageNotFoundException::class);
         $this->confirmed("admin/users/{$this->bob->id}/profiles/{$anas}/delete");
+    }
+
+    public function testAnAdministratorCreatesAndRenamesProfilesWithThePassword(): void
+    {
+        $this->watchAs($this->admin);
+        $page = 'admin/users/' . $this->bob->id;
+
+        $this->submit($page . '/profiles', ['name' => 'Junior', 'avatar' => 'cat']);
+        $this->assertSame(lang('Identity.error.confirmationRequired'), $this->flashed('error'));
+        $this->dontSeeInDatabase('profiles', ['name' => 'Junior']);
+
+        $this->confirmed($page . '/profiles', ['name' => 'Junior', 'avatar' => 'cat']);
+        $this->seeInDatabase('profiles', ['name' => 'Junior', 'user_id' => $this->bob->id, 'pin_hash' => null]);
+        $id = (int) $this->db->table('profiles')->where('name', 'Junior')->get()->getRow()->id;
+
+        $this->confirmed($page . '/profiles/' . $id . '/rename', ['name' => 'Teen']);
+        $this->seeInDatabase('profiles', ['id' => $id, 'name' => 'Teen']);
+
+        // A name the account already has.
+        $this->confirmed($page . '/profiles/' . $id . '/rename', ['name' => 'main']);
+        $this->assertSame(lang('Identity.error.profileNameTaken'), $this->flashed('error'));
+        $this->seeInDatabase('profiles', ['id' => $id, 'name' => 'Teen']);
+
+        $this->assertCount(1, $this->audited('profile.created'));
+        $this->assertSame('Junior', json_decode($this->audited('profile.renamed')[0]['context'], true)['from']);
+        $this->assertStringContainsString('Teen', $this->body($page));
+    }
+
+    public function testAProfileIsOnlyRenamedUnderItsOwnAccountAndByAnAdministrator(): void
+    {
+        $own = $this->profiles[(int) $this->ana->id]->id;
+        $this->watchAs($this->admin);
+
+        try {
+            $this->confirmed('admin/users/' . $this->bob->id . '/profiles/' . $own . '/rename', ['name' => 'Taken over']);
+            $this->fail('The profile is not the account\'s.');
+        } catch (PageNotFoundException) {
+            $this->dontSeeInDatabase('profiles', ['name' => 'Taken over']);
+        }
+
+        $this->watchAs($this->bob);
+        $this->confirmed('admin/users/' . $this->ana->id . '/profiles', ['name' => 'Intruder', 'avatar' => 'cat'])->assertStatus(403);
+        $this->dontSeeInDatabase('profiles', ['name' => 'Intruder']);
     }
 
     /**

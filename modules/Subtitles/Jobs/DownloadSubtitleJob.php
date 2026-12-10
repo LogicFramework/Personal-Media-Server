@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Modules\Subtitles\Jobs;
 
 use Config\Pms;
+use Modules\Jobs\Services\Exceptions\JobInterrupted;
+use Modules\Jobs\Services\Exceptions\JobPostponed;
 use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
+use Modules\Jobs\Services\Exceptions\ReservationLost;
 use Modules\Jobs\Services\JobContext;
 use Modules\Jobs\Services\JobHandler;
 use Modules\Playback\Jobs\ConvertSubtitleJob;
 use Modules\Subtitles\Config\Services;
 use Modules\Subtitles\Providers\SubtitleCandidate;
 use Modules\Subtitles\Providers\SubtitleProviderException;
+use Throwable;
 
 /**
  * The "download_subtitle" job: fetches the chosen subtitle, keeps it in the
@@ -70,6 +74,14 @@ final class DownloadSubtitleJob implements JobHandler
             $this->fail($id, 'invalid_subtitle', $subtitle, $stored === null ? null : $stored['path']);
 
             return;
+        } catch (JobInterrupted | JobPostponed | ReservationLost $e) {
+            // The queue runs the job again: the download is still waiting for it.
+            throw $e;
+        } catch (Throwable $e) {
+            // A full disk or a bug: the page must not wait for a job that is gone.
+            $this->fail($id, 'interrupted', $subtitle, $stored === null ? null : $stored['path']);
+
+            throw $e;
         }
 
         $repository->completeDownload($id, $subtitle);

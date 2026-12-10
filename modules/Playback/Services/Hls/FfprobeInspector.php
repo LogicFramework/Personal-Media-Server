@@ -62,6 +62,14 @@ final class FfprobeInspector implements StreamInspector
         return max(0, (int) round(((float) $pts - $start) * 1000));
     }
 
+    public function subtitleStartMs(string $path, string $demuxer): int
+    {
+        // The demuxer is named, so the content cannot choose how it is read.
+        $start = $this->probe($path, ['-f', $demuxer, '-show_entries', 'format=start_time'])['format']['start_time'] ?? null;
+
+        return is_numeric($start) ? (int) round((float) $start * 1000) : 0;
+    }
+
     /**
      * @param list<string> $arguments
      *

@@ -127,6 +127,7 @@ A scan reads and writes `embedded` and `external` rows only; `downloaded` rows s
 Scan rules (`modules/Library`):
 
 - A file is unchanged when path, size and modification time (whole seconds) match. An incremental scan does not read it again unless probing or recognition is unfinished (`probed_at` or `parsed` null). External subtitles are listed for every present file.
+- `library:scan <id> --accept-empty <folder id,...>` confirms that those folders were emptied on purpose; the ids may be left out only when the library has one folder.
 - Nothing is deleted by a scan. A file not found becomes `missing`. A folder that cannot be resolved or listed, or that holds no video although entries exist, is left untouched; so are entries below a sub-folder or link that cannot be examined. `library:scan --accept-empty` confirms that a folder was emptied on purpose.
 - `fingerprint` is the size plus a SHA-256 of the first and last 64 KiB; empty files have none. A missing file and a new one with the same fingerprint in the same library are one moved file when that is unambiguous (one on each side, or equal file names): the row keeps its id, `parsed` is read again and the row returns to `pending` for the catalog, unless it is `manual` or `ignored`. Moves between libraries are not detected.
 - A file FFprobe cannot read gets `status` `error` and `last_error`; it is read again when it changes, in a full scan, or, if it could not even be opened, in the next scan.
@@ -162,6 +163,8 @@ Scan rules (`modules/Library`):
 | added_at | timestamptz | |
 
 Created so far: all columns above. Search folds names with `public.pms_fold(text)`, an immutable SQL function for `unaccent(lower(…))`, and has GIN trigram indexes on `pms_fold(search_name)` and `pms_fold(original_name)`. A part of a name matches; from four characters on also a name whose `word_similarity` to the text is at least 0.4, which forgives typos (threshold chosen on the test examples, untuned **(validate)** against a real library).
+
+Index on (`library_id`, `kind`).
 
 Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `season_number`) for seasons; unique (`parent_id`, `episode_number`) for episodes; unique (`library_id`, `kind`, `tmdb_id`) for movies and shows. Indexes: GIN trigram on `search_name`; (`kind`, `sort_name`); (`kind`, `added_at`); `parent_id`.
 
@@ -213,6 +216,8 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **playback_progress**: primary key (`profile_id`, `title_id`); `media_file_id` null (set null; the file last played, or the next part to play), `position_ms`, `duration_ms` null, `state` (`partial`, `watched`), `play_count`, `last_played_at`, `created_at`, `updated_at`. No row means unwatched. Applies to movies and episodes only; season and show state is derived. Index (`profile_id`, `last_played_at desc`).
 
+`playback_progress.continue_hidden` (0/1): left out of *Continue watching* until played again.
+
 **watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
 **favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
@@ -256,6 +261,7 @@ Created by the proof of concept migrations (T1.4, T1.5) and given owners by T6.2
 | mode | text | `direct`, `remux`, `audio_transcode`, `video_transcode` |
 | audio_stream_index | int null | |
 | audio_channels | smallint null | most channels of transcoded audio |
+| video_height | smallint null | tallest picture of transcoded video: the server's and the client's limit at creation |
 | subtitle_id | FK null | chosen at creation; set null with the subtitle |
 | generation | int | raised by every seek restart |
 | start_offset_ms | bigint | requested position of the current HLS run |

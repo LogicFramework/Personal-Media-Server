@@ -15,6 +15,7 @@ use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\Library;
 use Modules\Library\Tests\Support\TemporaryDirectory;
+use Modules\Playback\Services\WebSession;
 
 /**
  * Accounts with libraries of scanned files in a throwaway media root, and the
@@ -74,6 +75,7 @@ abstract class SessionTestCase extends IdentityTestCase
 
     protected function tearDown(): void
     {
+        $this->useAnotherBrowser();
         $this->media->remove();
 
         parent::tearDown();
@@ -168,7 +170,21 @@ abstract class SessionTestCase extends IdentityTestCase
     /** @param array<string, mixed> $body */
     protected function play(int $fileId, array $body = []): TestResponse
     {
-        return $this->api('POST', 'api/v1/playback', $body + ['media_file_id' => $fileId, 'capabilities' => self::BROWSER]);
+        $response = $this->api('POST', 'api/v1/playback', $body + ['media_file_id' => $fileId, 'capabilities' => self::BROWSER]);
+        $cookie   = $response->response()->getCookie(WebSession::COOKIE);
+
+        // Kept as a browser keeps it, for the requests that follow.
+        if ($cookie !== null) {
+            service('superglobals')->setCookie(WebSession::COOKIE, $cookie->getValue());
+        }
+
+        return $response;
+    }
+
+    /** What follows comes from a browser without cookies of its own. */
+    protected function useAnotherBrowser(): void
+    {
+        service('superglobals')->unsetCookie(WebSession::COOKIE);
     }
 
     /**

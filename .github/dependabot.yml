@@ -12,6 +12,10 @@ updates:
     directory: /docker/php
     schedule:
       interval: weekly
+  - package-ecosystem: docker
+    directory: /docker/aio
+    schedule:
+      interval: weekly
   - package-ecosystem: pip
     directory: /tools
     schedule:

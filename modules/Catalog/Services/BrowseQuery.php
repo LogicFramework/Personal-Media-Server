@@ -19,6 +19,7 @@ final readonly class BrowseQuery
      * @param list<int>|null     $genreIds   like $onlyIds, for what a metadata source said: titles
      *                                       whose metadata is not current do not count
      * @param array<int, string> $ranks      time by title id, for BrowseSort::Ranked; others last
+     * @param StreamFilter       $streams    what a file of the movie, or of an episode, must hold
      */
     public function __construct(
         public array $kinds,
@@ -32,6 +33,7 @@ final readonly class BrowseQuery
         public BrowseSort $sort = BrowseSort::Name,
         public bool $reverse = false,
         public array $ranks = [],
+        public StreamFilter $streams = new StreamFilter(),
     ) {
     }
 }

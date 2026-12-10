@@ -4,6 +4,13 @@
 # Procedure: docs/DEPLOYMENT.md, "Docker (installation)". The development stack is compose.yaml.
 name: pms-server
 
+# The logs of every process go to the container's output; Docker keeps three files of 10 MB.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   pms:
     image: pms-server
@@ -12,23 +19,37 @@ services:
       dockerfile: docker/aio/Dockerfile
       args:
         PHP_VERSION: ${PMS_PHP_VERSION:-8.4}
+        # true adds the VAAPI drivers for Intel and AMD graphics (see "Hardware acceleration" below).
+        PMS_VAAPI: ${PMS_VAAPI:-false}
     init: true
     restart: unless-stopped
+    logging: *logging
     # Time to finish the job in hand.
     stop_grace_period: 90s
     ports:
-      # Local only by default. For HTTPS from the image itself set PMS_TLS_DOMAIN, PMS_BIND=0.0.0.0,
-      # PMS_HTTP_PORT=80 and PMS_HTTPS_PORT=443 (docs/DEPLOYMENT.md, "HTTPS").
+      # Local only by default. For other devices on the network: PMS_BIND=0.0.0.0 with
+      # PMS_TLS_INTERNAL=true and PMS_TLS_DOMAIN=<this computer's address>. For the internet:
+      # PMS_TLS_DOMAIN=<host name>, PMS_HTTP_PORT=80 and PMS_HTTPS_PORT=443 (docs/DEPLOYMENT.md).
       - "${PMS_BIND:-127.0.0.1}:${PMS_HTTP_PORT:-8080}:80"
       - "${PMS_BIND:-127.0.0.1}:${PMS_HTTPS_PORT:-8443}:443"
+    # Everything in .env, so that the other pms_*, metadata_* and activity_* settings and
+    # PMS_BACKUP_KEEP arrive too (docs/DEPLOYMENT.md). What is listed below wins over it.
+    env_file:
+      - path: ${PMS_ENV_FILE:-.env}
+        required: false
     environment:
+      # A development .env must not switch debugging on here.
+      CI_ENVIRONMENT: production
       # The address devices use, with the trailing slash. Sign-in needs HTTPS (or localhost). Left
       # empty it is https://<PMS_TLS_DOMAIN>/ or http://localhost:<PMS_HTTP_PORT>/.
       PMS_BASE_URL: ${PMS_BASE_URL:-}
       PMS_HTTP_PORT: ${PMS_HTTP_PORT:-8080}
+      PMS_HTTPS_PORT: ${PMS_HTTPS_PORT:-8443}
       # HTTPS from the image (Caddy, Let's Encrypt): the public host name, optionally an e-mail for
-      # expiry notices, or your own certificate files inside the container instead.
+      # expiry notices, or your own certificate files inside the container instead. On a home
+      # network: PMS_TLS_INTERNAL=true and the computer's address.
       PMS_TLS_DOMAIN: ${PMS_TLS_DOMAIN:-}
+      PMS_TLS_INTERNAL: ${PMS_TLS_INTERNAL:-}
       PMS_TLS_EMAIL: ${PMS_TLS_EMAIL:-}
       PMS_TLS_CERT: ${PMS_TLS_CERT:-}
       PMS_TLS_KEY: ${PMS_TLS_KEY:-}
@@ -40,11 +61,23 @@ services:
       - ${PMS_BACKUP_PATH:-backups}:/backup
       # The media folder is mounted read-only: PMS never writes there.
       - ${PMS_MEDIA_PATH:?Set PMS_MEDIA_PATH in .env to the folder with your movies and shows}:/media/main:ro
-    # Hardware acceleration (only when transcoding is switched on):
-    #   Intel or AMD:  devices: ["/dev/dri:/dev/dri"]
-    #   NVIDIA:        install the NVIDIA Container Toolkit, then add
-    #                  deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+      # Up to three more folders: set PMS_MEDIA_PATH_2, _3, _4 in .env. Unset ones are empty volumes
+      # that the application does not see.
+      - ${PMS_MEDIA_PATH_2:-media2}:/media/media2:ro
+      - ${PMS_MEDIA_PATH_3:-media3}:/media/media3:ro
+      - ${PMS_MEDIA_PATH_4:-media4}:/media/media4:ro
+    # Hardware acceleration, only for video conversion (off until an administrator switches it on,
+    # and optional then). Not yet tried on real hardware (docs/DEPLOYMENT.md). After the change,
+    # rebuild, choose the encoder in Settings and read the health check.
+    #   Intel (Quick Sync) or AMD, Linux host: set PMS_VAAPI=true in .env and add to this service
+    #       devices: ["/dev/dri:/dev/dri"]
+    #   NVIDIA: install the NVIDIA Container Toolkit on the host and add to this service
+    #       deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu, video]}]}}}
+    #       and under environment:  NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
 
 volumes:
   data:
   backups:
+  media2:
+  media3:
+  media4:

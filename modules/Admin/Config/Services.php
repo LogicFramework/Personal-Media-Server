@@ -19,6 +19,7 @@ use Modules\Admin\Health\Checks\OpenBasedirCheck;
 use Modules\Admin\Health\Checks\PhpCheck;
 use Modules\Admin\Health\Checks\ProcessesCheck;
 use Modules\Admin\Health\Checks\TmdbCheck;
+use Modules\Admin\Health\Checks\TranscodeCheck;
 use Modules\Admin\Health\Doctor;
 use Modules\Admin\Health\DirectoryFixer;
 use Modules\Admin\Health\FileAccess;
@@ -35,6 +36,7 @@ use Modules\Metadata\Config\Metadata;
 use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Playback\Config\Services as PlaybackServices;
+use Modules\Playback\Services\TranscodeSettings;
 use Psr\Log\NullLogger;
 
 class Services extends BaseService
@@ -78,6 +80,12 @@ class Services extends BaseService
                 new DatabaseCheck($connect),
                 new BinariesCheck($processes, $pms->ffmpegPath, $library->ffprobePath, $library->pythonPath, $pms->setprivPath),
                 new GuessItCheck($processes, $library->pythonPath, $library->guessitScript),
+                new TranscodeCheck($processes, PlaybackServices::ffmpegCommand(), static function (): TranscodeSettings {
+                    // The worker lives long; the settings are cached for its life.
+                    AppServices::resetSingle('settings');
+
+                    return TranscodeSettings::current();
+                }),
                 new DirectoriesCheck($files, $php, WRITEPATH, $pms->cachePath, $mediaPaths),
                 new MediaRootsCheck($files, $pms->mediaRoots),
                 new DiskSpaceCheck($files, WRITEPATH, $pms->cachePath),

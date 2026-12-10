@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Activity\Repositories;
 
 use DateTimeInterface;
+use Modules\Catalog\Services\TitleSubquery;
 
 /**
  * The watch_history table.
@@ -45,49 +46,29 @@ class HistoryRepository extends Repository
     }
 
     /**
-     * @return list<int> ids of the titles the profile has history of
+     * @param TitleSubquery $titles those that may be shown
      */
-    public function titleIds(int $profileId): array
+    public function count(int $profileId, TitleSubquery $titles): int
     {
-        $rows = $this->rows(
-            'SELECT DISTINCT title_id FROM ' . $this->table('watch_history') . ' WHERE profile_id = ?',
-            [$profileId],
-        );
-
-        return array_map(static fn (array $row): int => (int) $row['title_id'], $rows);
-    }
-
-    /**
-     * @param list<int> $titleIds
-     */
-    public function count(int $profileId, array $titleIds): int
-    {
-        if ($titleIds === []) {
-            return 0;
-        }
-
         return (int) $this->rows(
-            'SELECT count(*) AS n FROM ' . $this->table('watch_history') . ' WHERE profile_id = ? AND title_id IN ?',
-            [$profileId, $titleIds],
+            'SELECT count(*) AS n FROM ' . $this->table('watch_history') . "
+             WHERE profile_id = ? AND title_id IN ({$titles->sql})",
+            [$profileId, ...$titles->binds],
         )[0]['n'];
     }
 
     /**
-     * @param list<int> $titleIds
+     * @param TitleSubquery $titles those that may be shown
      *
      * @return list<array<string, mixed>> latest first
      */
-    public function page(int $profileId, array $titleIds, int $limit, int $offset): array
+    public function page(int $profileId, TitleSubquery $titles, int $limit, int $offset): array
     {
-        if ($titleIds === []) {
-            return [];
-        }
-
         return $this->rows(
             'SELECT id, title_id, started_at, ended_at, completed AS completed, target
-             FROM ' . $this->table('watch_history') . '
-             WHERE profile_id = ? AND title_id IN ? ORDER BY ended_at DESC, id DESC LIMIT ? OFFSET ?',
-            [$profileId, $titleIds, $limit, $offset],
+             FROM ' . $this->table('watch_history') . "
+             WHERE profile_id = ? AND title_id IN ({$titles->sql}) ORDER BY ended_at DESC, id DESC LIMIT ? OFFSET ?",
+            [$profileId, ...$titles->binds, $limit, $offset],
         );
     }
 

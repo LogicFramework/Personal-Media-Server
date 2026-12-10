@@ -22,6 +22,12 @@ class TitleMetadataRepository
     /** Columns a source fills that may stay empty. */
     private const OPTIONAL = ['original_name', 'release_date', 'runtime_ms', 'overview', 'rating', 'content_rating'];
 
+    /**
+     * Stands in metadata_attempted_at for "a person asked for a new lookup". It is
+     * later than any real attempt, so such a title waits behind the others.
+     */
+    private const REQUESTED = '9999-12-31 00:00:00';
+
     public function __construct(private readonly BaseConnection $db)
     {
     }
@@ -47,6 +53,9 @@ class TitleMetadataRepository
         $stale .= " OR (t.kind = 'movie' AND t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND NOT t.collection_checked
                         AND (t.metadata_attempted_at IS NULL OR t.metadata_attempted_at < hours_ago(?)))";
         $binds[] = $retryAfterHours;
+
+        $stale  .= " OR (t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND t.metadata_attempted_at = ?)";
+        $binds[] = self::REQUESTED;
 
         $rows = $this->rows(
             "SELECT t.* FROM {$titles} AS t
@@ -86,11 +95,11 @@ class TitleMetadataRepository
         $titles = $this->table('titles');
         $files  = $this->table('title_files');
         $filed  = "EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = e.id)";
-        $binds  = [];
-        $stale  = '';
+        $stale  = 'OR s.metadata_attempted_at = ?';
+        $binds  = [self::REQUESTED];
 
         if ($staleAfterDays !== null) {
-            $stale = 'OR ((s.metadata_fetched_at < days_ago(?)
+            $stale .= ' OR ((s.metadata_fetched_at < days_ago(?)
                           OR e.metadata_fetched_at < days_ago(?))
                          AND (s.metadata_attempted_at IS NULL OR s.metadata_attempted_at < hours_ago(?)))';
             array_push($binds, $staleAfterDays, $staleAfterDays, $retryAfterHours);
@@ -158,9 +167,41 @@ class TitleMetadataRepository
         ) !== [];
     }
 
-    public function touch(int $id): void
+    public function touch(int $id, bool $keepRequest = true): void
     {
-        $this->execute('UPDATE ' . $this->table('titles') . ' SET metadata_attempted_at = now() WHERE id = ?', [$id]);
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . ' SET metadata_attempted_at = now()
+             WHERE id = ? AND (metadata_attempted_at IS NOT ? OR ?)',
+            [$id, self::REQUESTED, ! $keepRequest],
+        );
+    }
+
+    /**
+     * @param int $id a movie or show
+     */
+    public function requestRefresh(int $id): bool
+    {
+        $titles  = $this->table('titles');
+        $matched = $this->changed(
+            "UPDATE {$titles} SET metadata_attempted_at = ?
+             WHERE id = ? AND metadata_status = 'matched' AND tmdb_id IS NOT NULL",
+            [self::REQUESTED, $id],
+        );
+
+        if ($matched > 0) {
+            $this->execute(
+                "UPDATE {$titles} SET metadata_attempted_at = ? WHERE parent_id = ? AND kind = 'season'",
+                [self::REQUESTED, $id],
+            );
+
+            return true;
+        }
+
+        return $this->changed(
+            "UPDATE {$titles} SET metadata_status = 'pending', metadata_attempted_at = NULL, updated_at = now()
+             WHERE id = ? AND kind IN ('movie', 'show') AND (NOT match_locked OR tmdb_id IS NOT NULL)",
+            [$id],
+        ) > 0;
     }
 
     /**

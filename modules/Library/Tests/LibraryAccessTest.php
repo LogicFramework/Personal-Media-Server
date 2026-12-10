@@ -187,7 +187,7 @@ final class LibraryAccessTest extends IdentityTestCase
         $page->assertDontSee('ana/films');
         $page->assertDontSee(lang('Library.web.saveSharing'));
 
-        foreach (['', '/scan', '/sharing', '/delete'] as $action) {
+        foreach (['', '/scan', '/kind', '/sharing', '/delete'] as $action) {
             $this->submit($url . $action, ['name' => 'Taken', 'password' => self::PASSWORD])->assertStatus(403);
         }
 
@@ -273,6 +273,87 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->signIn($this->ana);
         $this->submit('/libraries', $this->newLibrary('ana/series'));
         $this->assertSame(2, $this->db->table('libraries')->where('name', 'Films')->countAllResults());
+    }
+
+    public function testTheScanFormConfirmsEmptinessFolderByFolder(): void
+    {
+        $library = $this->anasLibrary();
+        $url     = "/libraries/{$library->id}";
+        $folder  = (int) $this->db->table('library_folders')->get()->getRow()->id;
+        $this->db->table('jobs')->truncate();
+        $this->signIn($this->ana);
+        $this->visit($url)->assertSee('name="accept_empty[]" value="' . $folder . '"');
+
+        // A folder that is not the library's confirms nothing and queues nothing.
+        $this->assertNotFound(fn () => $this->submit("{$url}/scan", ['accept_empty' => [(string) ($folder + 99)]]));
+        $this->assertSame(0, $this->db->table('jobs')->countAllResults());
+
+        $this->submit("{$url}/scan", ['accept_empty' => [(string) $folder]]);
+
+        $payload = json_decode($this->db->table('jobs')->get()->getRow()->payload, true);
+        $this->assertSame([$folder], $payload['accept_empty']);
+        $this->seeInDatabase('audit_events', ['event' => 'library.empty_confirmed', 'user_id' => $this->ana->id]);
+
+        // While that scan waits, another confirmation is not taken, and the page says so.
+        $this->submit("{$url}/scan", ['accept_empty' => [(string) $folder]]);
+        $this->assertSame(lang('Library.web.scanAlreadyUnconfirmed'), $_SESSION['message'] ?? null);
+    }
+
+    public function testFilesAreFilteredByNameAndShownInPages(): void
+    {
+        $library = $this->anasLibrary();
+        $url     = "/libraries/{$library->id}";
+        $folder  = (int) $this->db->table('library_folders')->get()->getRow()->id;
+        $names   = array_map(static fn (int $i): string => sprintf('Film %03d.mkv', $i), range(1, 150));
+
+        foreach ([...$names, 'Z%under_score.mkv', 'Étoile.mkv'] as $name) {
+            $this->db->table('media_files')->insert([
+                'library_folder_id' => $folder, 'relative_path' => $name, 'size_bytes' => 1, 'modified_at' => '2026-12-01 10:00:00+00',
+            ]);
+        }
+
+        $this->signIn($this->ana);
+        $first = $this->visit($url);
+        $first->assertSee('Film 001.mkv');
+        $first->assertDontSee('Film 101.mkv');
+        $first->assertSee(lang('Library.web.pageOf', ['1', '2']));
+        $this->visit("{$url}?page=2")->assertSee('Film 101.mkv');
+        // A page past the last one is the last one.
+        $this->visit("{$url}?page=999")->assertSee(lang('Library.web.pageOf', ['2', '2']));
+
+        $found = $this->visit("{$url}?q=film+14");
+        $found->assertSee('Film 140.mkv');
+        $found->assertDontSee('Film 001.mkv');
+        $found->assertSee(lang('Library.web.matching', ['10']));
+
+        // Wildcards are ordinary characters, and accents do not matter.
+        $this->visit($url . '?q=' . urlencode('%under_'))->assertSee(lang('Library.web.matching', ['1']));
+        $this->visit($url . '?q=etoile')->assertSee(lang('Library.web.matching', ['1']));
+        $this->visit($url . '?q=nothing')->assertSee(lang('Library.web.matching', ['0']));
+    }
+
+    public function testTheOwnerChangesTheKindOnceNoScanIsWaiting(): void
+    {
+        $library = $this->anasLibrary();
+        $url     = "/libraries/{$library->id}";
+        $this->signIn($this->ana);
+
+        // The first scan is still queued.
+        $this->submit("{$url}/kind", ['kind' => 'shows']);
+        $this->assertSame(lang('Library.error.scanActive'), $_SESSION['error'] ?? null);
+        $this->seeInDatabase('libraries', ['id' => $library->id, 'kind' => 'movies']);
+
+        $this->db->table('jobs')->truncate();
+        $this->submit("{$url}/kind", ['kind' => 'movies']);
+        $this->assertSame(0, $this->db->table('jobs')->countAllResults());
+
+        $this->submit("{$url}/kind", ['kind' => 'cartoons']);
+        $this->submit("{$url}/kind", ['kind' => 'shows']);
+
+        $this->seeInDatabase('libraries', ['id' => $library->id, 'kind' => 'shows']);
+        $payload = json_decode($this->db->table('jobs')->get()->getRow()->payload, true);
+        $this->assertSame(['full', []], [$payload['kind'], $payload['accept_empty']]);
+        $this->seeInDatabase('audit_events', ['event' => 'library.kind_changed', 'user_id' => $this->ana->id]);
     }
 
     private function signIn(User $account): void
