@@ -331,7 +331,7 @@ Right after the first start, give the worker and scheduler about a minute. A wor
 | `config.tar.gz` | `.env` (including `encryption.key`), `compose.override.yaml` if present, and the files in `PMS_BACKUP_EXTRA_FILES` |
 | `manifest.txt`, `SHA256SUMS` | Format, time, database engine and version, applied migrations, checksums |
 
-Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, application code (it comes from the release), and the rows of `ci_sessions` and `playback_sessions`, so a restore cannot revive a sign-in or playback grant that ended after the backup. Everyone signs in again. Other changes made after the backup are lost too, including password and PIN changes: the old ones apply again.
+Not saved: media, the HLS and subtitle cache, logs, downloaded artwork, application code (it comes from the release), and the rows of `ci_sessions` and `playback_sessions`, so a restore cannot revive a browser sign-in or playback grant that ended after the backup. Everyone signs in again in the browser. Device tokens of apps and televisions **are** saved: after a restore the devices of that moment work again, also ones removed since, so check the device lists. Other changes made after the backup are lost too, including password and PIN changes: the old ones apply again.
 
 - Each backup is a directory `pms-<UTC time>` inside `PMS_BACKUP_PATH`. It appears under that name only when complete and checked. The newest 14 are kept (`PMS_BACKUP_KEEP`; 0 keeps all).
 - The folder must exist. The script refuses one inside a media root (`pms.mediaRoots`, also through symlinks or another mount) or inside the application directory.

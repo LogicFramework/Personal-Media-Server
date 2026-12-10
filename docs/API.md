@@ -1,12 +1,12 @@
 # API
 
-Two surfaces: server-rendered pages for the web UI, and a JSON API under `/api/v1` used by the web UI's JavaScript and later by other clients. Streaming endpoints live under `/stream`.
+Two surfaces: server-rendered pages for the web UI, and a JSON API under `/api/v1` used by the web UI's JavaScript and by apps and televisions ([devices](#devices-and-pairing)). Streaming endpoints live under `/stream`.
 
 ## Conventions
 
 - JSON, `snake_case`, ISO 8601 UTC timestamps, durations in milliseconds.
-- Authentication: session cookie. Unsafe methods require a CSRF token header. Token authentication for native clients is deferred.
-- Profile context comes from the server session, never from a request parameter.
+- Authentication: the session cookie (browsers), where unsafe methods require a CSRF token header, or a device token in `Authorization: Bearer <token>` (apps and televisions, [below](#devices-and-pairing)).
+- Profile context comes from the server session, or from the device of the token, never from a request parameter. Where this document says *session* about the selected profile or password confirmation, a device has its own.
 - Pagination: `?page=1&per_page=50` (max 200). Responses: `{ "data": [...], "meta": { "page", "per_page", "total" } }`.
 - Errors use `application/problem+json`: `{ "type", "title", "status", "code", "detail", "errors": {} }`. `code` is stable and translatable.
 - Objects the caller may not access return `404`.
@@ -18,9 +18,9 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/v1/auth/login` | anon | Sign in |
-| POST | `/api/v1/auth/logout` | account | Sign out; revokes grants |
-| POST | `/api/v1/auth/confirm` | account | Re-enter password |
+| POST | `/api/v1/auth/login` | anon | Sign in a browser (cookie session) |
+| POST | `/api/v1/auth/logout` | account | Sign out; revokes the grants of that browser or device. A device's token ends |
+| POST | `/api/v1/auth/confirm` | account | Re-enter password (not for `view` devices) |
 | GET | `/api/v1/me` | account | Account and active profile |
 | GET | `/api/v1/profiles` | account | Profiles of the account |
 | POST | `/api/v1/profiles` | account | Create |
@@ -29,8 +29,71 @@ Access levels: **anon**, **account** (signed in), **profile** (profile selected)
 
 - Sign-in takes `{ "username", "password" }`; it and `/me` answer `{ "account": { "id", "username", "role" }, "profile", "csrf_token" }`. The CSRF header is `X-CSRF-TOKEN`; before sign-in the token comes from the sign-in page. Take the new `csrf_token` after signing in.
 - Profile bodies: `name`, `avatar`, `locale` (`en` or `ro`, optional), `pin` (`null` removes it). For a protected profile add `current_pin` or the account `password`, also on delete.
+- With a device token `/me` answers `device` (`id`, `name`, `platform`, `scope`) instead of `csrf_token`.
 - Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`, `pin_required`, `invalid_pin`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts`, `pin_locked` (429 with `Retry-After`).
 - Web pages use their own form routes (`/login`, `/logout`, `/setup` while no account exists, `/profiles…`).
+
+## Devices and pairing
+
+Apps and televisions sign in once and keep a token of their own. Platforms: `android`, `ios`, `google_tv`, `webos`, `tizen`. Rules of tokens and scopes: [SECURITY](SECURITY.md#devices).
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/server` | anon | `{ "product": "pms", "api": 1 }`: lets an app check the address the user typed. No software version |
+| POST | `/api/v1/devices` | anon | Username and password for a token; `201` |
+| POST | `/api/v1/devices/pair` | anon | A code for a television to show; `201` |
+| POST | `/api/v1/devices/pair/token` | anon | The television asks for its token |
+| GET | `/api/v1/devices` | account | The account's devices that can still sign in |
+| DELETE | `/api/v1/devices/{id}` | account | Remove one; `204`. A `view` device only itself (`403 forbidden` otherwise) |
+
+The anonymous routes need no CSRF token, open no session and ignore an `Authorization` header, so an app may sign in again while still sending its old token.
+
+**With a password.** Body `{ "username", "password", "name", "platform" }`. `name` is 1 to 60 characters without control or invisible formatting characters. Answer:
+
+```json
+{
+  "token": "…",
+  "device": { "id": 3, "name": "My phone", "platform": "android", "scope": "full" },
+  "account": { "id": 1, "username": "ana", "role": "member" }
+}
+```
+
+The token appears only here (`Cache-Control: no-store`). `scope` is `view` for `google_tv`, `webos` and `tizen`, otherwise `full`. Errors: `401 invalid_credentials` (also for a disabled account), `422 validation_failed`, `429 too_many_attempts` (the sign-in limits).
+
+**With a code.**
+
+1. `POST /api/v1/devices/pair` with `{ "name", "platform" }` answers `{ "device_code", "user_code", "verification_url", "expires_in": 600, "interval": 5 }`. `device_code` is the television's secret; `user_code` is 8 characters shown as `XXXX-XXXX` (no vowels, no `0`, `1`, `I`, `O`).
+2. The television shows `verification_url` (the web page `/pair`) and `user_code`. Someone signed in there types the code, sees the name and platform, and approves or refuses. `verification_url` followed by `?code=` and the code opens the question directly (for a QR code). The web accepts the code in any case, with or without the hyphen.
+3. The television sends `POST /api/v1/devices/pair/token` with `{ "device_code" }`, no more often than every `interval` seconds:
+
+| Answer | Meaning |
+|---|---|
+| `202` `{ "status": "authorization_pending" }` | Not decided yet; ask again |
+| `200` as for a password sign-in | Approved; the scope is `view`, whatever the platform. Given once |
+| `403 access_denied` | Refused, or the approving account was since disabled or had its sessions ended (password change) |
+| `410 expired` | Older than 10 minutes, already used, or unknown; start again |
+| `429 too_many_attempts` | Slow down (`Retry-After`) |
+
+Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 100 codes waiting on the whole server; 120 polls per address per minute. On `/pair`, an account that typed 10 wrong codes in 5 minutes is refused every code for a while.
+
+**List.** `{ "data": [{ "id", "name", "platform", "scope", "created_at", "last_used_at", "current" }], "meta" }`; `current` marks the device that asks. Removing a device ends its token and its playback sessions. The same list, with removal, is on the web page `/account` and, for administrators, on the page of an account.
+
+**Requests with a token.** A request under `/api/` with `Authorization: Bearer …` is judged by the token alone: cookies are ignored, no CSRF token is needed, and a bad, ended or empty token is `401 unauthenticated`, never the cookie's session. Other schemes (such as `Basic` from a proxy) are ignored. HTML pages, `/images/` and `auth/login` do not accept tokens. A device selects a profile like a browser does; the selection stays on the server with the device, and a protected profile locks after 30 idle minutes.
+
+**Scopes.** A `full` device may call every `/api/v1` route the account may. A `view` device may only:
+
+- read `me`, `profiles`, `devices`, the activity lists, title `state` and `next`;
+- select profiles, with the PIN only (a `password` is `403 forbidden`);
+- create, read, seek and stop its playback sessions; search and download subtitles;
+- set and clear watched, favorites and watchlist;
+- `PATCH` the **selected** profile with `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next`. If that profile has a PIN, every such request must also carry `current_pin`;
+- sign out and remove itself.
+
+Everything else is `403 forbidden`.
+
+Catalog, artwork and administration endpoints for tokens do not exist yet (planned as stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)).
+
+**CORS.** Answers of `/api/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`). `Retry-After` is not exposed to cross-origin scripts.
 
 ## Catalog
 
@@ -63,7 +126,7 @@ Web pages (profile), limited to the visible libraries:
 
 ## Activity
 
-Everything here belongs to the profile selected in the session; no request names a profile. A title of a library the account may not see answers `404 not_found`, and its activity is left out of the lists (it stays stored).
+Everything here belongs to the profile selected in the session or on the device; no request names a profile. A title of a library the account may not see answers `404 not_found`, and its activity is left out of the lists (it stays stored).
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -137,6 +200,7 @@ Response:
 
 - The file is named by `media_file_id`, and the account must be allowed to play it ([SECURITY](SECURITY.md#playback-authorization)); otherwise `404`. `title_id` is not accepted until the catalog exists.
 - `start_ms` is where playback begins: an HLS run starts at the keyframe before it; with Direct Play the player seeks there itself.
+- A session started with a device token sets no cookie and belongs to the device; it is revoked when the device is removed or signs out.
 - `target` is `browser` (default) or `cast`. For `cast`, `capabilities` is ignored and a server-side device profile applies, named by `cast_device`: `chromecast_google_tv` or `google_tv_streamer` (default: the administrator's setting). A cast is refused with `403 cast_disabled` while casting is off and `422 cast_unreachable` when the server's address cannot be used by a television ([STREAMING §9](STREAMING.md#9-google-cast)). Its response adds `cast`: `base_url` (the television is given `url` and the subtitle `url`s resolved against it), `title`, `subtitle` (episode, or null) and `image_url` (absolute, or null).
 - `video` entries are `codec[:profile[:max level]]`; without a profile only the codec's ordinary profiles count ([STREAMING §3](STREAMING.md#3-decision-engine)). `max_audio_channels` (default 2) and `audio_track_switching` (default false) are optional. Profile language preferences are applied by the web player: without `audio_stream_index` the file's default track plays.
 - `subtitles` lists every subtitle of the file. `url` is null for images and for text that cannot be converted. `burn_in` is true for an image subtitle this client can have drawn into the video (video transcoding on): a new session with its `subtitle_id` does that (`mode` is then `video_transcode`), and a session without it removes it. Choosing a text subtitle with `subtitle_id` prepares it early.
@@ -308,7 +372,9 @@ Additive changes stay in `v1`. Breaking changes create `v2`.
 ## Web routes added 2026-12-10
 
 - `POST /titles/{id}/continue/remove` (profile), `POST /titles/{id}/rescan` (library manager), `POST /titles/{id}/refresh` (administrator)
-- `GET /account`, `POST /account/password`
+- `GET /account`, `POST /account/password`, `POST /account/devices/{id}/delete`
+- `GET /pair` (account; `?code=`), `POST /pair` (`code`, `action` = `approve` or `deny`)
+- `POST /admin/users/{id}/devices/{device}/delete` (administrator, *password*)
 - `POST /libraries/{id}/kind`, `GET /libraries/{id}?q=&page=`
 - `GET /admin/setup`, `POST /admin/setup/tmdb`, `POST /admin/setup/tmdb/remove`, `GET /admin/jobs/status`
 

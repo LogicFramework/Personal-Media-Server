@@ -11,22 +11,37 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 ## Authentication
 
 - Accounts: Shield session authentication. Argon2id hashing, minimum 10 characters, no self-registration, no password reset by email in 1.0 (reset through CLI).
-- Login throttling per address (20 attempts per 5 minutes), per username and address (5) and per username from all addresses (50); a correct password clears the username counters. The same limits cover password re-entry. A signed-in account changes its own password with the current one; its other sessions end and its playback grants are revoked. Counters live in the cache. The `pms_playback` cookie (random, stored only as a hash) lets sign-out end only that browser's playback.
+- Login throttling per address (20 attempts per 5 minutes), per username and address (5) and per username from all addresses (50); a correct password clears the username counters. The same limits cover password re-entry. A signed-in account changes its own password with the current one; its other sessions and all its device tokens end and its playback grants are revoked. Counters live in the cache. The `pms_playback` cookie (random, stored only as a hash) lets sign-out end only that browser's playback.
 - Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in the database. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
 - First administrator created by CLI (`pms:user:create <name> --admin`); the password is typed or piped, never an argument.
 - Or in the browser at `/setup`, the one public page that creates an account. It exists only while the installation has no account at all (removed ones count), and needs the setup code: 64 random bits in `writable/setup.code` (mode 0600, created on first use), shown only by `php spark pms:setup:code` on the server, never on a page or in a log. Wrong codes are limited per address (20 per 5 minutes), separately from sign-in; the account is created inside one transaction that re-checks that none exists; the file is deleted and the page answers 404 as soon as an account exists. Whoever reaches the URL first cannot take the installation over.
+
+## Devices
+
+Apps and televisions use a token per device ([API](API.md#devices-and-pairing)); the web keeps its cookie sessions.
+
+- Tokens are Shield access tokens: random, stored only as a SHA-256 hash, shown once, sent in `Authorization: Bearer`. They are accepted on `/api/` only, never on HTML pages. A request with a Bearer header is judged by the token alone, with no fallback to the cookie session; CSRF is not required for it, because a browser does not add the header by itself.
+- A device ends after 90 days unused (`Config\AuthToken::$unusedTokenLifetime`; there is no absolute limit), on sign-out, on removal from a device list, on a password change, and when its account is disabled or deleted. A device whose request causes such an account-wide revocation ends its own token too (no API route does that yet). Removal and sign-out revoke that device's playback grants at once; password change and disabling revoke all grants of the account.
+- Scopes: `full` (username and password from `android` or `ios`) may do what the account may do within the API; `view` (every pairing code, and any sign-in naming a TV platform) may only watch, deny by default (`Modules\Identity\Filters\ViewScope`).
+- The platform is declared by the app. The TV restriction keeps an honest app on a television from managing the account; it is **not** a defense against someone who knows the account password and names another platform.
+- A `view` device unlocks a protected profile with its PIN only, never the account password, and sends `current_pin` with every change of the preferences of a protected selected profile.
+- Password sign-in for a token has the sign-in limits and is recorded in `auth_logins`. Failed token requests are not recorded, so that no token is ever stored in a log.
+- Pairing: codes are stored hashed and expire after 10 minutes; the television's code is 256 bits, the typed one 8 of 28 characters. 10 new codes per address in 10 minutes, at most 100 waiting, 120 polls per address per minute, 10 wrong codes per account in 5 minutes. Approval needs a signed-in browser, shows the device's name and platform, and warns before connecting; the token is `view` only and is given once.
+- Added and removed devices and approved or refused codes are audited (`device.added`, `device.revoked`, `device.pairing_approved`, `device.pairing_denied`). Ending by password change, disabling or disuse writes no event of its own.
+- The code in `/pair?code=…` is redacted in the Nginx **access** log only. Error log lines quote the request and can still contain it (it is useless after 10 minutes, and approving it needs a sign-in).
+- Backups keep device tokens' hashes: a [restore](DEPLOYMENT.md#backups) brings back the devices of that moment, also ones removed since. Check the device lists afterwards.
 
 ## Profiles and PIN
 
 - A PIN separates profiles **inside** an authenticated account. It never replaces account sign-in.
 - 4–8 digits, stored with `password_hash`, compared server side.
 - 5 failures lock the profile for 5 minutes, doubling on repetition up to 24 hours; account password unlocks. Each attempt is counted in a short transaction before the hash is verified outside it, so parallel guesses do not slip through.
-- The active profile is held in the server session. Protected profiles require the PIN again after 30 minutes of inactivity, or when the PIN was changed elsewhere. A device remembers only a profile without a PIN.
+- The active profile is held in the server session, or on the device row for a token. Protected profiles require the PIN again after 30 minutes of inactivity, or when the PIN was changed elsewhere. A device remembers only a profile without a PIN.
 - Changing or removing a PIN requires the current PIN or the account password.
 
 ## Authorization
 
-- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`. Static files are served by Nginx. CSRF is skipped only for `ping` and `stream/*`.
+- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`, and, by method and path in `Modules\Identity\Filters\DeviceRoutes`: `GET api/v1/server`, `POST api/v1/devices`, `POST api/v1/devices/pair`, `POST api/v1/devices/pair/token` and `OPTIONS api/*` (CORS preflight). Static files are served by Nginx. CSRF is skipped only for `ping`, `stream/*`, those `DeviceRoutes` and requests signed with a device token.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
@@ -35,7 +50,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 ### Administration
 
 - Everything under `/admin` needs the `admin` role and a selected profile.
-- Creating, changing, disabling and deleting accounts, removing a PIN or deleting a profile of an account, and saving or restoring settings need the password again. Stopping a stream, retrying or cancelling a job and asking for a health check do not: they lose no data. All of these are audited.
+- Creating, changing, disabling and deleting accounts, removing a PIN, a device or a profile of an account, and saving or restoring settings need the password again. An account removes its own devices without it, since that only takes access away. Stopping a stream, retrying or cancelling a job and asking for a health check do not: they lose no data. All of these are audited.
 - Administrators cannot change their own role, or disable or delete their own account. Changes of rights take turns under a database lock, and the one acting must still be an administrator, so two cannot remove each other.
 - A new password or disabling an account ends its sign-ins on every device (at their next request) and revokes its playback grants. Making an administrator a member disables its libraries that hold folders not given to it. An account that owns libraries cannot be deleted.
 - Settings cover playback limits only. Paths, programs and secrets are read from the server configuration and cannot be changed from the web.
@@ -65,7 +80,7 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 - Nginx error log lines quote the request, so the error log is discarded for `/stream/` and internal file locations. Diagnose those through access log status codes and the application log.
 - The application log handler strips tokens, and the debug toolbar skips `/stream/`. Production PHP sets `zend.exception_ignore_args = On`.
 - Revocation does not cut a response already in progress (see [STREAMING §4](STREAMING.md#4-playback-authorization)).
-- `/stream` allows cross-origin requests without credentials; no other route sends CORS headers. Nginx adds the header to file deliveries only when the request came to `/stream/`, so signed-in deliveries such as `/images/` carry none.
+- `/stream` and `/api/` allow cross-origin requests without credentials, so a browser neither sends the cookie nor shows the answer to a request that had one; no other route sends CORS headers. Nginx adds the header to file deliveries only when the request came to `/stream/`, so signed-in deliveries such as `/images/` carry none.
 - Casting is off by default and switched on by an administrator (password confirmation, audit record); switching it off revokes the cast grants. A cast session needs the same sign-in, profile and library access as any other.
 - Video conversion is off by default and switched on by an administrator (password confirmation, audit record); switching it off revokes the sessions that convert video. One runs at a time, so a member cannot occupy the CPU with more. Picture subtitle files are untrusted input like the video: they must resolve inside a media root (also the `.sub` of a VobSub index), FFmpeg's demuxer is named from the stored format and only the `file` protocol is allowed. Hardware conversion hands the container a graphics device and its kernel driver: do it only for a host you accept that on.
 - The Cast device has no cookie: media, subtitles and the title's poster are authorized by the grant alone, with the full permission check of every request. The grant address travels to Google's sender and receiver code and the device; it opens that one file until the grant ends.
@@ -122,4 +137,4 @@ Lock files committed; `composer audit` and Python dependency audit in CI; licens
 
 ## Required tests
 
-Anonymous access denied everywhere; profile isolation; PIN lockout; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; library ownership, sharing and folder access; CSRF.
+Anonymous access denied everywhere; profile isolation; PIN lockout; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; library ownership, sharing and folder access; CSRF; token and cookie never mixed, view scope refusals, device revocation and pairing limits.

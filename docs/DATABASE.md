@@ -66,6 +66,22 @@ Account tables (`users`, `auth_identities`, `auth_logins`, `auth_groups_users`, 
 
 The `Identity` module also owns `ci_sessions` and `audit_events`; other modules record events through its `auditLog` service.
 
+**devices**: apps and televisions holding an access token. The token is a row of Shield's `auth_identities` (hash only); `last_used_at` there is the device's last use. Both tables here keep moments as integer epoch seconds, and are created by their own migrations, not by `schema.sql`.
+
+| Column | Type | Notes |
+|---|---|---|
+| user_id | FK users | cascade |
+| identity_id | FK auth_identities | cascade; unique |
+| name | text | 1–60 characters |
+| platform | text | `android`, `ios`, `google_tv`, `webos`, `tizen` |
+| scope | text | `view`, `full` |
+| state | json | what a browser keeps in its session: selected profile with PIN mark and last use, password confirmation |
+| created_at | integer | a device created at or before the account's revocation moment (`settings`) is over |
+
+Removing or signing out a device deletes both rows. Rows of devices ended otherwise (password change, disabled account, 90 days unused) stay, are not listed and are not pruned yet.
+
+**device_pairings**: codes waiting for approval. `device_code_hash`, `user_code_hash` (SHA-256, each unique), `name`, `platform`, `status` (`pending`, `approved`, `denied`), `user_id` (FK users, cascade) and `decided_at` (both set unless pending), `expires_at`. A row is deleted when its token is collected; expired rows are deleted at the next new code.
+
 **profiles**
 
 | Column | Type | Notes |
@@ -303,9 +319,11 @@ A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A 
 
 **audit_events**: `user_id` null, `profile_id` null, `event`, `ip`, `context` jsonb, `created_at`. Pruned after 90 days.
 
+`audit_events` also records `device.added`, `device.revoked`, `device.pairing_approved` and `device.pairing_denied`.
+
 Sessions use CI4's database handler (`ci_sessions`).
 
-Backups contain every table, but no rows of `ci_sessions` and `playback_sessions` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. Restore replaces objects in schema `public` only.
+Backups contain every table, but no rows of `ci_sessions` and `playback_sessions` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. `devices`, `device_pairings` and the access tokens in `auth_identities` are **not** excluded, so a restore brings back devices removed after the backup. Restore replaces objects in schema `public` only.
 
 ## Open points
 

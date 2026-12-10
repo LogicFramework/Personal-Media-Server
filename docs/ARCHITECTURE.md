@@ -143,6 +143,7 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-17 | Subtitles from the internet come from SubDL's official API, behind a `SubtitleProvider` interface; OpenSubtitles is not used for now | See [ADR-17](#adr-17-subtitle-providers) | OpenSubtitles.com, Podnapisi, Addic7ed, scraping | **validate** with a real key |
 | ADR-18 | SQLite replaces PostgreSQL as the only database (decided 2026-12-08) | See [ADR-18](#adr-18-sqlite-as-the-only-database) | Keeping PostgreSQL; both side by side | accepted (owner) |
 | ADR-19 | Docker is the only installation target; aaPanel and native installs are dropped (decided 2026-12-09) | The owner runs production in Docker; templates nobody ran were a maintenance cost | Keeping the aaPanel templates "validate" | accepted (owner) |
+| ADR-20 | Apps and televisions use the same `/api/v1` with a token per device (decided 2026-12-10) | See [ADR-20](#adr-20-device-tokens-for-apps-and-televisions) | Cookie sessions in apps; a separate client API | accepted (owner) |
 
 ### ADR-17: subtitle providers
 
@@ -163,6 +164,12 @@ Consequences:
 - Subtitles belong to the household copy of the server: they are kept in the application's storage, are not shared with other servers, and a file is only downloaded after someone chose it (no prefetching of a library).
 - Not verified: live answers of SubDL with a valid key (field names `language`/`lang`, wording of its error for an unknown title, its language codes beyond `BR_PT`) **(validate)**.
 
+
+### ADR-20: device tokens for apps and televisions
+
+**Decision (owner, 2026-12-10).** Native and TV clients use the web's JSON API with one Shield access token per device, which can be listed and revoked. A television connects with a code approved in a browser. Two scopes: `view` (televisions and paired devices) and `full`. One set of services and rules; sign-in and profile state have two storages, the browser session and the `devices` row (`ClientContext`). Rules: [SECURITY](SECURITY.md#devices); design and later stages: [client API](superpowers/specs/2026-12-10-client-api-design.md).
+
+**Why not** the cookie session in apps (it ends after 7 idle or 30 total days, and cookies are unreliable in TV web apps **(validate)**) or a second, client-shaped API (duplicated rules).
 
 ### ADR-19: Docker only
 
@@ -231,4 +238,4 @@ Likelihood and impact: H/M/L.
 - **Errors:** external failures degrade a feature, never the catalog.
 - **i18n:** `lang()` for all strings, including those passed to JavaScript; UTC storage, localized display.
 - **Testing:** PHPUnit through CI4; SQLite files for database tests (one per parallel run); fixtures for GuessIt and TMDB; tiny generated media samples for FFmpeg integration tests.
-- **Future Google TV app:** consumes `/api/v1`; token or device-pairing authentication is added then, not now.
+- **Native and TV apps:** consume `/api/v1`; token authentication added 2026-12-10 (ADR-20). The apps are not part of this project; catalog, artwork and administration endpoints for them are not built yet.
