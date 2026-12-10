@@ -6,11 +6,14 @@ namespace Modules\Metadata\Config;
 
 use CodeIgniter\Config\BaseService;
 use Config\Database;
+use Config\Encryption;
 use Config\Pms;
 use Config\Services as AppServices;
 use Modules\Metadata\Repositories\FactsRepository;
 use Modules\Metadata\Repositories\ImageRepository;
 use Modules\Metadata\Repositories\MetadataRepository;
+use Modules\Metadata\Services\Artwork\ArtworkAccess;
+use Modules\Metadata\Services\Artwork\ArtworkSignature;
 use Modules\Metadata\Services\Artwork\ArtworkStore;
 use Modules\Metadata\Services\Artwork\ArtworkSync;
 use Modules\Metadata\Services\Artwork\ImageDownloader;
@@ -139,6 +142,24 @@ class Services extends BaseService
         $pms = config(Pms::class);
 
         return $pms->cachePath === '' ? null : new ArtworkStore($pms->cachePath);
+    }
+
+    public static function artworkAccess(bool $getShared = true): ArtworkAccess
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkAccess');
+        }
+
+        return new ArtworkAccess();
+    }
+
+    public static function artworkSignature(bool $getShared = true): ArtworkSignature
+    {
+        if ($getShared) {
+            return static::getSharedInstance('artworkSignature');
+        }
+
+        return new ArtworkSignature(config(Encryption::class)->key);
     }
 
     public static function artworkSync(bool $getShared = true): ?ArtworkSync

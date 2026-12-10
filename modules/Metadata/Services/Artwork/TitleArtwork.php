@@ -47,4 +47,15 @@ final class TitleArtwork implements Artwork
             (new ImageRepository(Database::connect()))->ofCollections($collectionIds, $kind),
         );
     }
+
+    public function signed(string $address, int $accountId): ?string
+    {
+        if (preg_match('#^/images/([1-9]\d{0,17})$#D', $address, $image) !== 1) {
+            return null;
+        }
+
+        $value = service('artworkSignature')->sign((int) $image[1], $accountId);
+
+        return $value === null ? null : '/artwork/' . $value;
+    }
 }

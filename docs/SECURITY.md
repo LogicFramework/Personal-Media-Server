@@ -41,7 +41,7 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 
 ## Authorization
 
-- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`, and, by method and path in `Modules\Identity\Filters\DeviceRoutes`: `GET api/v1/server`, `POST api/v1/devices`, `POST api/v1/devices/pair`, `POST api/v1/devices/pair/token` and `OPTIONS api/*` (CORS preflight). Static files are served by Nginx. CSRF is skipped only for `ping`, `stream/*`, those `DeviceRoutes` and requests signed with a device token.
+- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), `artwork/*` ([signed address](#signed-picture-addresses)), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`, and, by method and path in `Modules\Identity\Filters\DeviceRoutes`: `GET api/v1/server`, `POST api/v1/devices`, `POST api/v1/devices/pair`, `POST api/v1/devices/pair/token` and `OPTIONS api/*` (CORS preflight). Static files are served by Nginx. CSRF is skipped only for `ping`, `stream/*`, `artwork/*`, those `DeviceRoutes` and requests signed with a device token.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation.
 - Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
@@ -77,13 +77,23 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 
 - Tokens are bearer secrets: HTTPS only, hashed at rest, redacted from Nginx and application logs, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` on playlists.
 - Nginx file locations are `internal`; media roots and cache are never directly addressable.
-- Nginx error log lines quote the request, so the error log is discarded for `/stream/` and internal file locations. Diagnose those through access log status codes and the application log.
-- The application log handler strips tokens, and the debug toolbar skips `/stream/`. Production PHP sets `zend.exception_ignore_args = On`.
+- Nginx error log lines quote the request, so the error log is discarded for `/stream/`, `/artwork/` and internal file locations. Diagnose those through access log status codes and the application log.
+- The application log handler strips tokens and signed picture addresses, and the debug toolbar skips `/stream/` and `/artwork/`. Production PHP sets `zend.exception_ignore_args = On`.
 - Revocation does not cut a response already in progress (see [STREAMING §4](STREAMING.md#4-playback-authorization)).
-- `/stream` and `/api/` allow cross-origin requests without credentials, so a browser neither sends the cookie nor shows the answer to a request that had one; no other route sends CORS headers. Nginx adds the header to file deliveries only when the request came to `/stream/`, so signed-in deliveries such as `/images/` carry none.
+- `/stream`, `/artwork/` and `/api/` allow cross-origin requests without credentials, so a browser neither sends the cookie nor shows the answer to a request that had one; no other route sends CORS headers. Nginx adds the header to file deliveries only when the request came to `/stream/` or `/artwork/`, so signed-in deliveries such as `/images/` carry none.
 - Casting is off by default and switched on by an administrator (password confirmation, audit record); switching it off revokes the cast grants. A cast session needs the same sign-in, profile and library access as any other.
 - Video conversion is off by default and switched on by an administrator (password confirmation, audit record); switching it off revokes the sessions that convert video. One runs at a time, so a member cannot occupy the CPU with more. Picture subtitle files are untrusted input like the video: they must resolve inside a media root (also the `.sub` of a VobSub index), FFmpeg's demuxer is named from the stored format and only the `file` protocol is allowed. Hardware conversion hands the container a graphics device and its kernel driver: do it only for a host you accept that on.
 - The Cast device has no cookie: media, subtitles and the title's poster are authorized by the grant alone, with the full permission check of every request. The grant address travels to Google's sender and receiver code and the device; it opens that one file until the grant ends.
+
+## Signed picture addresses
+
+An app cannot send its token with an image request, so the API gives it `/artwork/{value}` addresses that are served without a sign-in.
+
+- The value names one picture, one account and an expiry, with an HMAC-SHA256 over the three under `encryption.key`, compared in constant time. Changing any part, or signing without the key, gives `404`. Without a key no address is made and none is served.
+- The expiry is rounded to a day boundary (UTC) 24 to 48 hours ahead, so the address is the same all day and the app can keep the picture. A browser or proxy copy is private and does not outlive the address.
+- The signature is not the permission: every request asks again whether the account exists, is not disabled and may see the title or collection, with the administrator role as it is now. Every refusal is the same `404`.
+- It is a bearer secret for that one picture. Whoever holds the address sees it until it expires, also after a password change, a sign-out or the removal of the device that was given it, as long as the account may see the picture. It gives nothing else: no other picture, no media and no data.
+- The Nginx access log and the application log leave out everything from `pmsa_` on, and the error log is discarded for `/artwork/`.
 
 ## Web hardening
 
@@ -123,7 +133,7 @@ See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, wh
 
 - `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
 - No telemetry, analytics, remote fonts or CDNs.
-- Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles that may see the title. Browsers never contact TMDB.
+- Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles, or to the holder of a [signed address](#signed-picture-addresses) of an account, that may see the title. Browsers never contact TMDB.
 - Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
 - Watch history can be cleared per profile.
 

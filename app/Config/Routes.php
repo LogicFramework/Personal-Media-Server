@@ -20,3 +20,4 @@ $routes->get('ping', 'Ping::index');
 // before a cross-origin API request (App\Filters\ApiCors adds the headers).
 $routes->get('api/v1/server', 'ServerInfo::index');
 $routes->options('api/(:any)', static fn () => service('response')->setStatusCode(204));
+$routes->options('artwork/(:any)', static fn () => service('response')->setStatusCode(204));

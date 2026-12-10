@@ -9,6 +9,9 @@ use CodeIgniter\Router\RouteCollection;
 // Which pictures an account gets is decided by the catalog's visibility check.
 $routes->get('images/(:num)', '\Modules\Metadata\Controllers\ImageController::show/$1', ['filter' => 'profile']);
 
+// No session and no cookie: the signed value in the path is the only credential.
+$routes->match(['GET', 'HEAD'], 'artwork/(:segment)', '\Modules\Metadata\Controllers\ArtworkController::show/$1');
+
 $routes->group('admin', ['namespace' => 'Modules\Metadata\Controllers', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
     $routes->get('review', 'ReviewController::index');
     $routes->get('titles/(:num)/match', 'ReviewController::title/$1');

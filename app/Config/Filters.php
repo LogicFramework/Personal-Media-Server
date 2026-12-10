@@ -89,19 +89,20 @@ class Filters extends BaseFilters
             // keeps its profile and language on the device instead of in a session.
             'device' => ['except' => ['ping', 'stream/*']],
             // Then, so that every later message is in the visitor's language.
-            'locale' => ['except' => ['ping', 'stream/*']],
+            'locale' => ['except' => ['ping', 'stream/*', 'artwork/*']],
             // Deny by default: every route needs a signed-in account unless listed here
             // or in DeviceRoutes (a method and path, as for POST api/v1/devices;
             // GET api/v1/server and the CORS preflight are there too).
             // Static files are served by Nginx and never reach PHP.
-            'account' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'api/v1/auth/login']],
-            // Streaming requests carry a grant token instead of cookies.
-            'csrf' => ['except' => ['ping', 'stream/*']],
+            // stream/* and artwork/* carry their own credential in the path.
+            'account' => ['except' => ['ping', 'stream/*', 'artwork/*', 'login', 'setup', 'api/v1/auth/login']],
+            // Streaming and picture requests carry a token instead of cookies.
+            'csrf' => ['except' => ['ping', 'stream/*', 'artwork/*']],
             // 'invalidchars',
         ],
         'after' => [
-            // The toolbar stores request data: never let it see playback tokens, passwords or PINs.
-            'toolbar' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'account', 'account/*', 'pair', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
+            // The toolbar stores request data: never let it see playback tokens, signed addresses, passwords or PINs.
+            'toolbar' => ['except' => ['ping', 'stream/*', 'artwork/*', 'login', 'setup', 'account', 'account/*', 'pair', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
             // 'honeypot',
             // 'secureheaders',
         ],

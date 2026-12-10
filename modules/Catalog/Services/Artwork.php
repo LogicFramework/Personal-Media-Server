@@ -31,6 +31,17 @@ interface Artwork
     public function collectionUrls(array $collectionIds, string $kind): array;
 
     /**
+     * An address of the same picture for a reader that is not signed in (an app
+     * loading images): it works for this account only and for a limited time,
+     * and access is checked again when it is used.
+     *
+     * @param string $address one that urls() or collectionUrls() returned
+     *
+     * @return string|null null for anything else, and when no address can be signed
+     */
+    public function signed(string $address, int $accountId): ?string;
+
+    /**
      * The picture of a title itself, for a reader that cannot use the addresses
      * above because it is not signed in (a playback grant). The caller has
      * checked the access to the title.

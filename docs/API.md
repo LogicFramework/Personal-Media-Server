@@ -80,7 +80,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 **List.** `{ "data": [{ "id", "name", "platform", "scope", "created_at", "last_used_at", "current" }], "meta" }`; `current` marks the device that asks. Removing a device ends its token and its playback sessions. The same list, with removal, is on the web page `/account` and, for administrators, on the page of an account.
 
-**Requests with a token.** A request under `/api/` with `Authorization: Bearer …` is judged by the token alone: cookies are ignored, no CSRF token is needed, and a bad, ended or empty token is `401 unauthenticated`, never the cookie's session. Other schemes (such as `Basic` from a proxy) are ignored. HTML pages, `/images/` and `auth/login` do not accept tokens. A device selects a profile like a browser does; the selection stays on the server with the device, and a protected profile locks after 30 idle minutes.
+**Requests with a token.** A request under `/api/` with `Authorization: Bearer …` is judged by the token alone: cookies are ignored, no CSRF token is needed, and a bad, ended or empty token is `401 unauthenticated`, never the cookie's session. Other schemes (such as `Basic` from a proxy) are ignored. HTML pages, `/images/` and `auth/login` do not accept tokens; an app loads pictures by their [signed addresses](#signed-picture-addresses). A device selects a profile like a browser does; the selection stays on the server with the device, and a protected profile locks after 30 idle minutes.
 
 **Scopes.** A `full` device may call every `/api/v1` route the account may. A `view` device may only:
 
@@ -93,9 +93,9 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 Everything else is `403 forbidden`.
 
-Catalog, artwork and administration endpoints for tokens do not exist yet (planned as stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)).
+Catalog and administration endpoints for tokens do not exist yet (planned as stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)); pictures have [signed addresses](#signed-picture-addresses).
 
-**CORS.** Answers of `/api/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
+**CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
 
 ## Catalog
 
@@ -115,6 +115,10 @@ Web pages (profile), limited to the visible libraries:
 `/about` (account) shows the license, the components and the TMDB attribution.
 
 `GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. A Cast device gets the poster of a title through its grant instead (`/stream/{token}/poster`). The other endpoints below are not built yet; the web pages read the same data from the services.
+
+### Signed picture addresses
+
+`GET /artwork/{signed}` (also `HEAD`; anonymous) delivers one picture for apps and televisions. The API gives the address; the client uses it as it is. No session, cookie or CSRF token is used and an `Authorization` header is not looked at: the value in the path is the credential. It works for 24 to 48 hours (the same value all day, UTC) while the account it was made for may see the picture; afterwards, ask the API again. `200` carries `Content-Type` (`image/jpeg` or `image/png`) and `Cache-Control: private, max-age=` at most `86400` and never past the expiry. Anything else, an altered, expired or foreign address included, is `404`. `OPTIONS` answers `204`. Without `encryption.key` the server gives no addresses.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|

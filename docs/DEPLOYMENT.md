@@ -46,7 +46,7 @@ pms.mediaRoots = 'main:/path/to/media'
 pms.cachePath = '/path/to/cache'
 ```
 
-`app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`.
+`app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`. Apps and televisions need it for pictures: their picture addresses (`/artwork/…`) are signed with it, and without a key the API gives them none. The all-in-one image generates it on the first start. A new key ends the addresses given out before.
 
 ## Moving from PostgreSQL
 
@@ -72,12 +72,12 @@ To go back, point the site at the old release and start its processes: nothing i
 
 | File | Context | Contents |
 |---|---|---|
-| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens redacted; HSTS and fallback policy variables |
-| `deploy/nginx/pms.conf` | `server` | Front controller, `/stream/`, blocked files |
+| `deploy/nginx/pms-http.conf` | `http` | Access log format with `/stream/` tokens and `/artwork/` addresses redacted; CORS, HSTS and fallback policy variables |
+| `deploy/nginx/pms.conf` | `server` | Front controller, `/stream/`, `/artwork/`, blocked files |
 | `deploy/nginx/pms-headers.conf` | included | Noindex, security headers, HSTS over TLS, fallback Content Security Policy |
 | `deploy/nginx/pms-internal.conf` | `location` | `internal`, CORS, MIME types and transfer settings for media and cache |
 
-Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/` and internal locations because it would record playback tokens.
+Each environment supplies `listen`, TLS, `root` (`public/`), the `pms_php` upstream, the access log and a paths file with one location per media root plus `/_cache/` (see `docker/nginx/`). Includes refer to `/etc/nginx/pms/`; place or link `deploy/nginx/` there. The error log is discarded for `/stream/`, `/artwork/` and internal locations because it would record playback tokens and signed picture addresses.
 
 Static assets have no version in their addresses and there is no build step. Instead the shared includes send `Cache-Control: no-cache` for everything under `/assets/`: browsers keep their copy but ask each time, and Nginx answers `304` until the file changes, so scripts (ES module imports included) and styles are current right after a deployment. After updating the includes, run `nginx -t` and reload Nginx (in Docker `docker compose restart nginx`).
 

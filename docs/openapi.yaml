@@ -3096,6 +3096,135 @@
           }
         }
       }
+    },
+    "/stream/{token}/progress": {
+      "post": {
+        "operationId": "reportProgress",
+        "tags": [
+          "playback"
+        ],
+        "summary": "Report where the player is",
+        "description": "The playback token in the path is the credential: no session, device token, cookie or CSRF token. The profile is the one of the grant. A player sends this every 10 s while playing, once on pause, seek and leaving, and when the file ends (docs/API.md).",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "The token in the `url` of a playback session",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "position_ms",
+                  "state"
+                ],
+                "properties": {
+                  "position_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Position in the file (source time)"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "playing",
+                      "paused",
+                      "ended"
+                    ]
+                  },
+                  "release": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also end the session"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Taken, also when nothing is stored"
+          },
+          "404": {
+            "description": "No such token, or the account may no longer play the file. No body"
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error. No body"
+          }
+        }
+      }
+    },
+    "/artwork/{signed}": {
+      "get": {
+        "operationId": "getArtwork",
+        "tags": [
+          "artwork"
+        ],
+        "summary": "A picture, by its signed address",
+        "description": "The address the API gives for a poster, backdrop or still. It is its own credential: no session, token or cookie, and an `Authorization` header is not looked at. It works for the account it was made for, 24 to 48 hours, while that account may see the picture. Use it as given; also `HEAD`. Cross-origin reads are allowed.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "signed",
+            "in": "path",
+            "required": true,
+            "description": "Opaque signed value",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "headers": {
+              "Cache-Control": {
+                "description": "`private, max-age=` at most 86400 and never past the end of the address",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/png"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, altered or expired address, or a picture the account may not see (any more). No body"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -12,7 +12,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 /**
  * Required after filter: lets web apps of another origin (webOS, Tizen) use the
- * API. No credentials are allowed, so a browser sends no cookie and shows no
+ * API and read the signed pictures (/artwork). No credentials are allowed, so a browser sends no cookie and shows no
  * answer to a request that had one; such an app signs in with a token. As a
  * required filter it also covers the refusals of the filters before it.
  * /stream sends its own headers (StreamController, and Nginx for the files).
@@ -26,7 +26,10 @@ class ApiCors implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        if (! $request instanceof IncomingRequest || ! Problem::isApiRequest($request)) {
+        if (
+            ! $request instanceof IncomingRequest
+            || ! (Problem::isApiRequest($request) || str_starts_with(trim($request->getPath(), '/'), 'artwork/'))
+        ) {
             return null;
         }
 

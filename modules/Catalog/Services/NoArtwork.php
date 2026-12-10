@@ -20,4 +20,9 @@ final class NoArtwork implements Artwork
     {
         return [];
     }
+
+    public function signed(string $address, int $accountId): ?string
+    {
+        return null;
+    }
 }

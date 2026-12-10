@@ -57,6 +57,20 @@ final class ApiCorsTest extends IdentityTestCase
         $this->send('GET', 'login')->assertHeaderMissing('Access-Control-Expose-Headers');
     }
 
+    public function testSignedPicturesAreReadableFromOtherOrigins(): void
+    {
+        $preflight = $this->send('OPTIONS', 'artwork/pmsa_1_2_3_ab');
+
+        $preflight->assertStatus(204);
+        $this->assertHeader($preflight, 'Access-Control-Allow-Origin', '*');
+
+        $refused = $this->send('GET', 'artwork/pmsa_1_2_3_ab');
+
+        $refused->assertStatus(404);
+        $this->assertHeader($refused, 'Access-Control-Allow-Origin', '*');
+        $refused->assertHeaderMissing('Access-Control-Allow-Credentials');
+    }
+
     public function testPagesCarryNone(): void
     {
         $response = $this->send('GET', 'login');
