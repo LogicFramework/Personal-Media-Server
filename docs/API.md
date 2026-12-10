@@ -2,6 +2,8 @@
 
 Two surfaces: server-rendered pages for the web UI, and a JSON API under `/api/v1` used by the web UI's JavaScript and by apps and televisions ([devices](#devices-and-pairing)). Streaming endpoints live under `/stream`.
 
+[openapi.yaml](openapi.yaml) describes every `/api/v1` operation (OpenAPI 3.1, written as JSON); a test fails while a route is missing from it. A new route is added there together with this document.
+
 ## Conventions
 
 - JSON, `snake_case`, ISO 8601 UTC timestamps, durations in milliseconds.
@@ -93,7 +95,7 @@ Everything else is `403 forbidden`.
 
 Catalog, artwork and administration endpoints for tokens do not exist yet (planned as stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)).
 
-**CORS.** Answers of `/api/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`). `Retry-After` is not exposed to cross-origin scripts.
+**CORS.** Answers of `/api/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
 
 ## Catalog
 

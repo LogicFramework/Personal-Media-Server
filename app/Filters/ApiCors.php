@@ -31,6 +31,8 @@ class ApiCors implements FilterInterface
         }
 
         $response->setHeader('Access-Control-Allow-Origin', '*');
+        // Without it a script of another origin cannot read how long to wait after a 429.
+        $response->setHeader('Access-Control-Expose-Headers', 'Retry-After');
 
         if (strtoupper($request->getMethod()) === 'OPTIONS') {
             $response

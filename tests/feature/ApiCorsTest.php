@@ -47,6 +47,16 @@ final class ApiCorsTest extends IdentityTestCase
         $response->assertHeaderMissing('Access-Control-Allow-Methods');
     }
 
+    public function testRetryAfterIsReadable(): void
+    {
+        // A script of another origin may read how long to wait after a 429.
+        $response = $this->send('GET', 'api/v1/me');
+
+        $response->assertStatus(401);
+        $this->assertHeader($response, 'Access-Control-Expose-Headers', 'Retry-After');
+        $this->send('GET', 'login')->assertHeaderMissing('Access-Control-Expose-Headers');
+    }
+
     public function testPagesCarryNone(): void
     {
         $response = $this->send('GET', 'login');
