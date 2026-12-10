@@ -18,7 +18,10 @@ class AccountController extends BaseController
 
     public function show(): string
     {
-        return view('Modules\Identity\Views\account', ['title' => lang('Identity.account.title')]);
+        return view('Modules\Identity\Views\account', [
+            'title'   => lang('Identity.account.title'),
+            'devices' => service('devices')->forAccount((int) auth()->user()->id),
+        ]);
     }
 
     public function password(): RedirectResponse

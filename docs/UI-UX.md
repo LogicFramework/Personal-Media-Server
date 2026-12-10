@@ -49,6 +49,8 @@ Show → season → episode → player
 | Player | See below. |
 | Libraries | From the account menu: own, shared and (administrators) server libraries. A library page shows file counts, the last scan, up to 100 files, folders, settings, sharing and deletion; people it is only shared with see files and status. Folders are chosen in a picker, never typed. |
 | Admin | Libraries, folder access per account, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
+| Connect a device | `/pair`, the address a television shows: type its code, see its name and platform with a warning that it will see the account's libraries, then *Approve* or *Refuse*. Signed out, the visit returns here after signing in. No profile needed. |
+| Account | Password change, and the account's devices (name, platform, watching only or full access, last use) with removal. The administrator's page of a user lists them too; removal there asks for the password. |
 | About | Version, licenses, TMDB logo and notice. |
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).

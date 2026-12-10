@@ -14,6 +14,11 @@ $routes->group('', ['namespace' => 'Modules\Identity\Controllers'], static funct
 
     $routes->get('account', 'AccountController::show');
     $routes->post('account/password', 'AccountController::password');
+    $routes->post('account/devices/(:num)/delete', 'DeviceListController::delete/$1');
+
+    // Approving a television's code. Signed out, a visit comes back here after signing in.
+    $routes->get('pair', 'PairController::show');
+    $routes->post('pair', 'PairController::decide');
 
     // Open only while no account exists, and only with the code from the server (ACC-02).
     $routes->get('setup', 'SetupController::show');

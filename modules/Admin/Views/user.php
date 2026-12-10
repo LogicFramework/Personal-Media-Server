@@ -82,6 +82,15 @@ $password = static fn (string $prefix): string => $needsPassword
     </section>
 
     <section class="pms-panel mb-3">
+        <h2 class="h5"><?= esc(lang('Identity.devices.title')) ?></h2>
+        <?= view('Modules\Identity\Views\devices', [
+            'devices'  => $devices,
+            'base'     => $base,
+            'password' => static fn (int $id): string => $password('device-' . $id),
+        ], ['saveData' => false]) ?>
+    </section>
+
+    <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Admin.users.libraries')) ?></h2>
         <?php if ($libraries === []): ?>
             <p class="text-body-secondary mb-0"><?= esc(lang('Admin.users.noLibraries')) ?></p>

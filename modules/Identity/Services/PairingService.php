@@ -80,7 +80,18 @@ class PairingService
             throw IdentityException::tooManyAttempts((int) $live['next'] - $now);
         }
 
-        return new Pairing($deviceCode, substr($userCode, 0, 4) . '-' . substr($userCode, 4), self::EXPIRES_IN, self::INTERVAL);
+        return new Pairing($deviceCode, self::grouped($userCode), self::EXPIRES_IN, self::INTERVAL);
+    }
+
+    /**
+     * A typed or linked user code as a television shows it; null when it
+     * cannot be one. Says nothing about whether a pairing waits for it.
+     */
+    public static function asShown(#[SensitiveParameter] string $userCode): ?string
+    {
+        $code = self::plain($userCode);
+
+        return preg_match('/\A[' . self::ALPHABET . ']{' . self::CODE_LENGTH . '}\z/', $code) === 1 ? self::grouped($code) : null;
     }
 
     /**
@@ -212,10 +223,8 @@ class PairingService
     {
         $this->throttle->checkUserCode($userId);
 
-        // As people type it: any case, with or without the hyphen or spaces.
-        $code = strtoupper((string) preg_replace('/[\s-]+/', '', $userCode));
-        $row  = $this->db->table('device_pairings')
-            ->where('user_code_hash', $this->hash($code))
+        $row = $this->db->table('device_pairings')
+            ->where('user_code_hash', $this->hash(self::plain($userCode)))
             ->where('status', self::PENDING)
             ->where('expires_at >', Time::now()->getTimestamp())
             ->get()
@@ -226,6 +235,17 @@ class PairingService
         }
 
         return $row;
+    }
+
+    /** As people type it: any case, with or without the hyphen or spaces. */
+    private static function plain(#[SensitiveParameter] string $userCode): string
+    {
+        return strtoupper((string) preg_replace('/[\s-]+/', '', $userCode));
+    }
+
+    private static function grouped(#[SensitiveParameter] string $code): string
+    {
+        return substr($code, 0, 4) . '-' . substr($code, 4);
     }
 
     private function randomCode(): string

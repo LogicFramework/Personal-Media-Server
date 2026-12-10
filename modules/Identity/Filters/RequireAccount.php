@@ -9,6 +9,7 @@ use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use Modules\Identity\Services\PairingService;
 
 /**
  * Global filter: refuses anonymous and expired sessions. The routes an app uses
@@ -16,6 +17,12 @@ use CodeIgniter\HTTP\ResponseInterface;
  */
 class RequireAccount implements FilterInterface
 {
+    /**
+     * Session key: a visit of /pair waits for the sign-in. Holds the code it
+     * came with, or "" without a well-formed one. No other page is remembered.
+     */
+    public const PENDING_PAIR = 'pms_pending_pair';
+
     public function before(RequestInterface $request, $arguments = null)
     {
         if (
@@ -28,6 +35,11 @@ class RequireAccount implements FilterInterface
 
         if (Problem::isApiRequest($request)) {
             return Problem::response(401, 'unauthenticated', lang('Identity.error.unauthenticated'));
+        }
+
+        if (strtoupper($request->getMethod()) === 'GET' && trim($request->getPath(), '/') === 'pair') {
+            $code = $request->getGet('code');
+            session()->set(self::PENDING_PAIR, is_string($code) ? PairingService::asShown($code) ?? '' : '');
         }
 
         return redirect()->to('/login');

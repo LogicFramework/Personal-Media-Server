@@ -20,6 +20,7 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('users/(:num)/disable', 'UserController::disable/$1');
     $routes->post('users/(:num)/enable', 'UserController::enable/$1');
     $routes->post('users/(:num)/delete', 'UserController::delete/$1');
+    $routes->post('users/(:num)/devices/(:num)/delete', 'UserController::removeDevice/$1/$2');
     $routes->post('users/(:num)/profiles', 'UserController::createProfile/$1');
     $routes->post('users/(:num)/profiles/(:num)/rename', 'UserController::renameProfile/$1/$2');
     $routes->post('users/(:num)/profiles/(:num)/remove-pin', 'UserController::removePin/$1/$2');

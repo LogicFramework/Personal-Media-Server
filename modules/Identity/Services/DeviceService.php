@@ -181,9 +181,11 @@ class DeviceService
     /**
      * Removes a device and its token.
      *
+     * @param int|null $by the administrator who removes another account's device
+     *
      * @return bool false when the account has no such device
      */
-    public function revoke(int $userId, int $deviceId, ?string $address = null): bool
+    public function revoke(int $userId, int $deviceId, ?string $address = null, ?int $by = null): bool
     {
         $this->db->transException(true)->transStart();
 
@@ -199,7 +201,7 @@ class DeviceService
                 ->where('id', $row['identity_id'])
                 ->where('type', AccessTokens::ID_TYPE_ACCESS_TOKEN)
                 ->delete();
-            $this->audit->record('device.revoked', $userId, address: $address, context: ['device' => $deviceId]);
+            $this->audit->record('device.revoked', $userId, address: $address, context: ['device' => $deviceId] + ($by === null ? [] : ['by' => $by]));
         }
 
         $this->db->transComplete();

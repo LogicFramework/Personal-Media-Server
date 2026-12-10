@@ -6,6 +6,7 @@ namespace Modules\Identity\Controllers;
 
 use App\Controllers\BaseController;
 use CodeIgniter\HTTP\RedirectResponse;
+use Modules\Identity\Filters\RequireAccount;
 use Modules\Identity\Services\IdentityException;
 
 class LoginController extends BaseController
@@ -43,7 +44,7 @@ class LoginController extends BaseController
                 ->with('username', mb_substr($username, 0, 30));
         }
 
-        return redirect()->to('/profiles')->withCookies();
+        return redirect()->to($this->afterSignIn())->withCookies();
     }
 
     public function signOut(): RedirectResponse
@@ -51,5 +52,19 @@ class LoginController extends BaseController
         service('signIn')->signOut();
 
         return redirect()->to('/login')->with('message', lang('Identity.login.signedOut'))->withCookies();
+    }
+
+    /** The /pair visit that was waiting for this sign-in, else the profiles. */
+    private function afterSignIn(): string
+    {
+        $code = session(RequireAccount::PENDING_PAIR);
+
+        if (! is_string($code)) {
+            return '/profiles';
+        }
+
+        session()->remove(RequireAccount::PENDING_PAIR);
+
+        return $code === '' ? '/pair' : '/pair?code=' . $code;
     }
 }

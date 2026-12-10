@@ -64,6 +64,7 @@ class UserController extends AdminController
             'profiles'  => service('profiles')->list($user),
             'avatars'   => config(Identity::class)->avatars,
             'libraries' => $this->librariesOf($id),
+            'devices'   => service('devices')->forAccount($id),
         ]);
     }
 
@@ -126,6 +127,17 @@ class UserController extends AdminController
 
             return lang('Admin.users.deleted');
         }, self::ADDRESS);
+    }
+
+    public function removeDevice(int $id, int $deviceId): RedirectResponse
+    {
+        return $this->change($id, function () use ($id, $deviceId): string {
+            if (! service('devices')->revoke($id, $deviceId, $this->address(), $this->actorId())) {
+                throw IdentityException::deviceNotFound();
+            }
+
+            return lang('Identity.devices.removed');
+        });
     }
 
     public function createProfile(int $id): RedirectResponse

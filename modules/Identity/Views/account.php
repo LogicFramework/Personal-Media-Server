@@ -26,4 +26,13 @@
         <button class="btn btn-primary" type="submit"><?= esc(lang('Identity.account.changePassword')) ?></button>
     </form>
 </div>
+<section class="pms-narrow pms-panel mt-3">
+    <h2 class="h5"><?= esc(lang('Identity.devices.title')) ?></h2>
+    <p><a href="/pair"><?= esc(lang('Identity.devices.connect')) ?></a></p>
+    <?= view('Modules\Identity\Views\devices', [
+        'devices'  => $devices,
+        'base'     => '/account',
+        'password' => static fn (int $id): string => '',
+    ], ['saveData' => false]) ?>
+</section>
 <?= $this->endSection() ?>
