@@ -28,19 +28,13 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
         <p class="mb-3"><a href="/collections/<?= $collection->id ?>"><?= icon('collection') ?><?= esc(lang('Browse.collection.partOf', [$collection->name])) ?></a></p>
     <?php endif ?>
 
-    <div id="actions">
-        <?php if ($playable): ?>
-            <a class="btn btn-primary btn-lg w-100" href="/play/<?= $state['media_file_id'] ?>">
-                <?= icon('play') ?><?= esc(lang($resumes ? 'Browse.resume' : ($watched ? 'Browse.again' : 'Browse.play'))) ?>
-            </a>
-        <?php else: ?>
-            <p class="alert alert-secondary mb-0"><?= esc(lang($enabled ? 'Browse.title.notPlayable' : 'Browse.title.disabled')) ?></p>
-        <?php endif ?>
-        <?php if ($percent !== null): ?>
-            <progress class="pms-progress pms-progress-line" max="100" value="<?= $percent ?>" aria-hidden="true"></progress>
-            <p class="small text-body-secondary mb-0"><?= esc(lang('Browse.partial') . ' · ' . lang('Browse.minutesLeft', [$minutesLeft])) ?></p>
-        <?php endif ?>
-        <div class="pms-actions mt-2 mb-3">
+    <div id="actions" class="mb-3">
+        <div class="pms-cta">
+            <?php if ($playable): ?>
+                <a class="btn btn-primary btn-lg" href="/play/<?= $state['media_file_id'] ?>">
+                    <?= icon('play') ?><?= esc(lang($resumes ? 'Browse.resume' : ($watched ? 'Browse.again' : 'Browse.play'))) ?>
+                </a>
+            <?php endif ?>
             <?= view('Modules\Browse\Views\mark', $mark + [
                 'action' => 'watched', 'value' => $watched ? '0' : '1', 'pressed' => $watched,
                 'label'  => lang('Browse.watched'), 'symbol' => 'check',
@@ -52,6 +46,15 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
                 ], ['saveData' => false]) ?>
             <?php endif ?>
         </div>
+        <?php if (! $playable): ?>
+            <p class="alert alert-secondary mt-2 mb-0"><?= esc(lang($enabled ? 'Browse.title.notPlayable' : 'Browse.title.disabled')) ?></p>
+        <?php endif ?>
+        <?php if ($percent !== null): ?>
+            <div class="pms-watched mt-3">
+                <progress class="pms-progress pms-progress-line" max="100" value="<?= $percent ?>" aria-hidden="true"></progress>
+                <p class="small text-body-secondary mb-0"><?= esc(lang('Browse.partial') . ' · ' . lang('Browse.minutesLeft', [$minutesLeft])) ?></p>
+            </div>
+        <?php endif ?>
     </div>
 
     <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh'), ['saveData' => false]) ?>

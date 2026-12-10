@@ -125,4 +125,14 @@ return [
         'completed' => 'Văzut până la capăt',
         'stopped'   => 'Oprit înainte de final',
     ],
+    'select' => [
+        'start' => 'Selectați',
+        'done' => 'Încheiați selecția',
+        'all' => 'Selectați tot de pe pagină',
+        'watched' => 'Marcați ca văzute',
+        'unwatched' => 'Marcați ca nevăzute',
+        'markedWatched' => 'Marcate ca văzute: {0, number, integer}',
+        'markedUnwatched' => 'Marcate ca nevăzute: {0, number, integer}',
+        'none' => 'Nu ați selectat nimic.',
+    ],
 ];

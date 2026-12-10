@@ -7,6 +7,9 @@ export function initLiveSearch() {
         return;
     }
 
+    // The results follow each change, so the button that applies them is not shown.
+    form.classList.add('pms-live');
+
     const status = document.querySelector('[data-live-status]');
     let timer;
     let pending;

@@ -125,4 +125,14 @@ return [
         'completed' => 'Watched to the end',
         'stopped'   => 'Stopped before the end',
     ],
+    'select' => [
+        'start' => 'Select',
+        'done' => 'Finish selecting',
+        'all' => 'Select all on this page',
+        'watched' => 'Mark as watched',
+        'unwatched' => 'Mark as unwatched',
+        'markedWatched' => 'Marked as watched: {0, number, integer}',
+        'markedUnwatched' => 'Marked as unwatched: {0, number, integer}',
+        'none' => 'Nothing was selected.',
+    ],
 ];

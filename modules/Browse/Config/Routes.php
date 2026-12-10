@@ -11,6 +11,9 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('/', 'HomeController::index');
     $routes->get('movies', 'ListController::movies');
     $routes->get('shows', 'ListController::shows');
+    // Several titles at once, from a list in selection mode.
+    $routes->post('movies/watched', 'MarkController::movies');
+    $routes->post('shows/watched', 'MarkController::shows');
     $routes->get('collections', 'CollectionController::index');
     $routes->get('collections/(:num)', 'CollectionController::show/$1');
     $routes->get('titles/(:num)', 'TitleController::show/$1');

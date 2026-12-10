@@ -6,7 +6,7 @@ use Modules\Catalog\Services\BrowseSort;
 use Modules\Catalog\Services\StreamFilter;
 
 $path  = '/' . $nav;
-$query = $filters->query() + ($filters->view === null ? [] : ['view' => $filters->view]);
+$query = $filters->query() + ($filters->view === null ? [] : ['view' => $filters->view]) + ($select ? ['select' => '1'] : []);
 
 // Language codes as names in the viewer's language.
 $locale    = service('request')->getLocale();
@@ -121,6 +121,9 @@ $streams = [
             </div>
         </div>
     </details>
+    <?php if ($select): ?>
+        <input type="hidden" name="select" value="1">
+    <?php endif ?>
     <?php if ($filters->view !== null): ?>
         <input type="hidden" name="view" value="<?= esc($filters->view, 'attr') ?>">
     <?php endif ?>
@@ -136,6 +139,10 @@ $streams = [
         <?php if (! $filters->isPlain()): ?>
             <a class="small" href="<?= esc($path . ($filters->view === null ? '' : '?view=' . $filters->view)) ?>"><?= esc(lang('Browse.list.clear')) ?></a>
         <?php endif ?>
+        <?php if ($listing->total > 0): ?>
+            <a class="btn btn-sm btn-quiet<?= $select ? ' active' : '' ?>"
+               href="<?= esc($path . '?' . http_build_query(($select ? [] : ['select' => '1']) + $filters->query())) ?>"><?= icon('check') ?><?= esc(lang($select ? 'Browse.select.done' : 'Browse.select.start')) ?></a>
+        <?php endif ?>
         <nav class="btn-group" aria-label="<?= esc(lang('Browse.list.view'), 'attr') ?>">
             <?php foreach (['grid' => 'grid', 'list' => 'rows'] as $choice => $label): ?>
                 <a class="btn btn-sm btn-quiet<?= $view === $choice ? ' active' : '' ?>" <?= $view === $choice ? 'aria-current="true"' : '' ?>
@@ -150,12 +157,26 @@ $streams = [
         <?php else: ?>
             <p class="pms-panel text-center"><?= esc(lang('Browse.list.noResults')) ?></p>
         <?php endif ?>
+    <?php elseif ($select): ?>
+        <form method="post" action="<?= esc($path . '/watched?' . http_build_query($filters->query() + ['page' => $listing->page]), 'attr') ?>">
+            <?= csrf_field() ?>
+            <div class="pms-select-bar d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-quiet" data-select-all><?= esc(lang('Browse.select.all')) ?></button>
+                <button type="submit" class="btn btn-primary" name="value" value="1"><?= icon('check') ?><?= esc(lang('Browse.select.watched')) ?></button>
+                <button type="submit" class="btn btn-quiet" name="value" value="0"><?= icon('close') ?><?= esc(lang('Browse.select.unwatched')) ?></button>
+            </div>
+            <div class="pms-grid">
+                <?php foreach ($cards as $card): ?>
+                    <?= view('Modules\Browse\Views\card', ['card' => $card, 'quick' => false, 'select' => true], ['saveData' => false]) ?>
+                <?php endforeach ?>
+            </div>
+        </form>
     <?php elseif ($view === 'list'): ?>
         <?= view('Modules\Browse\Views\rows', ['cards' => $cards], ['saveData' => false]) ?>
     <?php else: ?>
         <div class="pms-grid">
             <?php foreach ($cards as $card): ?>
-                <?= view('Modules\Browse\Views\card', ['card' => $card, 'quick' => false], ['saveData' => false]) ?>
+                <?= view('Modules\Browse\Views\card', ['card' => $card, 'quick' => false, 'select' => false], ['saveData' => false]) ?>
             <?php endforeach ?>
         </div>
     <?php endif ?>

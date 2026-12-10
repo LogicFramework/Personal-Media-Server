@@ -206,7 +206,8 @@ html:has(> body.pms-has-dock) {
 
 .pms-bottomnav {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     background: var(--pms-surface);
     border-block-start: 1px solid var(--bs-border-color);
     padding-block-end: env(safe-area-inset-bottom);
@@ -364,7 +365,24 @@ html:has(> body.pms-has-dock) {
     aspect-ratio: 2 / 3;
 }
 
-.pms-card-title,
+.pms-card-select {
+    position: relative;
+    cursor: pointer;
+}
+
+.pms-card-check {
+    position: absolute;
+    inset-block-start: .375rem;
+    inset-inline-end: .375rem;
+    z-index: 1;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+}
+
+.pms-card-select:has(:checked) .pms-art {
+    box-shadow: 0 0 0 3px var(--pms-accent);
+}
+
 .pms-card-meta {
     display: block;
     white-space: nowrap;
@@ -373,8 +391,14 @@ html:has(> body.pms-has-dock) {
 }
 
 .pms-card-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
     margin-block-start: .375rem;
     font-size: .875rem;
+    line-height: 1.3;
 }
 
 .pms-card-meta {
@@ -1128,22 +1152,158 @@ summary {
     display: flex;
 }
 
+/* A title without a poster shows its name in the tile */
+.pms-art-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    padding: .5rem .625rem;
+    color: #fff;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.pms-hero.pms-hero-plain {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 1.25rem;
+    min-block-size: 0;
+}
+
+.pms-hero-poster {
+    inline-size: clamp(6rem, 22vw, 10rem);
+}
+
+/* Poster and name stand on the lower, faded part of the backdrop */
+.pms-heading-row {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-block-end: 1rem;
+}
+
+.pms-heading-text {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.pms-heading-art .pms-backdrop {
+    aspect-ratio: 21 / 9;
+    max-block-size: 22rem;
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.pms-heading-art .pms-heading-row {
+    margin-block-start: -3.5rem;
+    padding-inline: 1rem;
+}
+
+.pms-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: .5rem;
+}
+
+.pms-cta > .btn {
+    min-inline-size: 14rem;
+}
+
+.pms-watched {
+    max-inline-size: 22rem;
+}
+
+.pms-watched .pms-progress {
+    block-size: .375rem;
+}
+
+.pms-seasons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: .25rem;
+    white-space: nowrap;
+}
+
+.pms-live button[type="submit"]:not([name]) {
+    display: none;
+}
+
 .pms-detail .pms-actions .btn {
     inline-size: 100%;
 }
 
 @media (max-width: 575.98px) {
-    .pms-poster-page { inline-size: 6rem; }
+    .pms-poster-page { inline-size: 6.5rem; }
+    .pms-heading-art .pms-backdrop { aspect-ratio: 16 / 9; }
+    .pms-heading-art .pms-heading-row { padding-inline: 0; }
+    .pms-cta > * { flex: 1 1 100%; }
 }
 
-.pms-still {
-    flex: 0 0 min(100%, 12rem);
-    align-self: flex-start;
-    aspect-ratio: 16 / 9;
+/* On the narrowest screens the mark alone stands for the name */
+@media (max-width: 399.98px) {
+    .pms-brand .text-truncate {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 .pms-episode {
+    display: flex;
+    align-items: flex-start;
+    gap: .875rem;
     padding-block: .875rem;
+}
+
+.pms-episode-lead {
+    flex: none;
+    min-inline-size: 2.75rem;
+}
+
+.pms-still {
+    display: flex;
+    inline-size: clamp(6rem, 24vw, 11rem);
+    aspect-ratio: 16 / 9;
+}
+
+.pms-still .pms-play-mark {
+    inset-block-end: .375rem;
+}
+
+.pms-episode-text {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.pms-episode-seen h3 {
+    color: var(--bs-secondary-color);
+}
+
+.pms-episode-marks {
+    display: flex;
+    flex: none;
+    gap: .375rem;
+}
+
+.pms-round {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.btn.pms-round {
+    --bs-btn-border-radius: 50%;
 }
 
 .pms-episode:target {

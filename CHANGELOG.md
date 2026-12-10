@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-10: Movie and show lists have a selection mode: tick several titles, or all on the page, and mark them watched or unwatched at once. A show is marked with all its episodes; watched titles stay in the library.
 - 2026-12-10: Fixed before release: the player page failed (HTTP 500) on an installation reached over plain HTTP such as `http://localhost`, because the new playback cookie was always `Secure`; the setup page of the production image now shows the command of `compose.prod.yaml` instead of the development one.
 - 2026-12-10: Google Cast (stage 1, Default Media Receiver): off by default, switched on in *Admin → Settings*; Cast button and remote view in the player with seek, volume, audio and subtitle switching, progress and next episode; posters and shifted subtitles reach the TV by playback grant. Not tested on a Cast device.
 - 2026-12-10: Optional video conversion (PLY-03), off by default: an administrator switches it on with a password and a CPU warning; H.264 + AAC over HLS, one at a time, with picture subtitles drawn into the video (PLY-07). VAAPI and NVENC can be chosen, with software fallback (not verified on hardware). HDR and 4K are not converted. Database migration required.
@@ -105,6 +106,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-10: Interface refresh. Episodes are compact rows with play on the left and the watched mark on the right; a name that only repeats the number is not shown twice. On a title page the poster and name stand on the faded backdrop and the actions are one row. A title without a poster shows its name in the tile, and a featured title without a backdrop takes less room. Card names use two lines; on very narrow screens the header keeps only the mark; *Apply* is hidden when the filters apply themselves.
 - 2026-12-10: A show page lists the newest first: the latest season is on the left and opens by default, specials last, and in a season the last episode is at the top. Playing the next episode is unchanged.
 - 2026-12-10: Faster responses (time to first byte): a module is asked only for the files it can hold (`App\Autoload\ModuleFileLocator`), instead of every helper, language file and configuration being looked for in every module on every request. No cache. On the development stack the median fell from about 320 ms to 170 ms on the sign-in page and from 210 ms to 150 ms on `/ping`; with the code on a Linux file system the gain is small.
 - 2026-12-10: Player: links back to the movie or show page and names the title and episode.

@@ -12,6 +12,17 @@ initRemote();
 initActivity();
 initFinders();
 
+// "Select all" of a list in selection mode; the results may be replaced by the live search.
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-select-all]');
+
+    if (button) {
+        const boxes = [...button.form.querySelectorAll('input[name="ids[]"]')];
+        const all = boxes.every((box) => box.checked);
+        boxes.forEach((box) => { box.checked = !all; });
+    }
+});
+
 // Only the player page needs the player.
 if (document.querySelector('[data-player]')) {
     import('./player/player.js').then(({ initPlayer }) => initPlayer());

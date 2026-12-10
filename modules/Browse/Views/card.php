@@ -1,13 +1,15 @@
 <?php
 /**
  * Poster card of a movie or show. Variables: $card, $quick (play at once, with a
- * link to the page below).
+ * link to the page below) and, optionally, $select (a checkbox instead of the
+ * link, for marking several at once).
  */
 
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\TitleKind;
 
-$plays = $quick && $card->playFileId !== null;
+$select = $select ?? false;
+$plays  = $quick && $card->playFileId !== null;
 $meta  = array_filter([
     $card->episode,
     match (true) {
@@ -18,13 +20,18 @@ $meta  = array_filter([
 ], static fn (?string $part): bool => $part !== null && $part !== '');
 ?>
 <div>
-    <a class="pms-card" href="<?= $plays ? '/play/' . $card->playFileId : esc($card->url) ?>"
-       <?php if ($plays): ?>aria-label="<?= esc(lang($card->percent === null ? 'Browse.playTitle' : 'Browse.resumeTitle', [trim($card->name . ' ' . $card->episode)]), 'attr') ?>"<?php endif ?>>
+    <?php if ($select): ?>
+        <label class="pms-card pms-card-select">
+            <input class="form-check-input pms-card-check" type="checkbox" name="ids[]" value="<?= $card->id ?>">
+    <?php else: ?>
+        <a class="pms-card" href="<?= $plays ? '/play/' . $card->playFileId : esc($card->url) ?>"
+           <?php if ($plays): ?>aria-label="<?= esc(lang($card->percent === null ? 'Browse.playTitle' : 'Browse.resumeTitle', [trim($card->name . ' ' . $card->episode)]), 'attr') ?>"<?php endif ?>>
+    <?php endif ?>
         <span class="pms-art pms-art-<?= $card->id % 8 + 1 ?>">
             <?php if ($card->poster !== null): ?>
                 <img src="<?= esc($card->poster, 'attr') ?>" alt="" loading="lazy" decoding="async">
             <?php else: ?>
-                <?= icon($card->kind === TitleKind::Movie ? 'movie' : 'tv') ?>
+                <span class="pms-art-name" aria-hidden="true" dir="auto"><?= esc($card->name) ?></span>
             <?php endif ?>
             <?php if ($card->state === WatchState::Watched): ?>
                 <span class="pms-badge"><?= icon('check') ?><span class="visually-hidden"><?= esc(lang('Browse.watched')) ?></span></span>
@@ -40,7 +47,7 @@ $meta  = array_filter([
         </span>
         <span class="pms-card-title" dir="auto"><?= esc($card->name) ?></span>
         <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?></span>
-    </a>
+    <?= $select ? '</label>' : '</a>' ?>
     <?php if ($plays): ?>
         <a class="pms-card-more" href="<?= esc($card->url) ?>">
             <?= esc(lang('Browse.details')) ?><span class="visually-hidden" dir="auto"> <?= esc(trim($card->name . ' ' . $card->episode)) ?></span>

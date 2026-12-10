@@ -44,13 +44,15 @@ class ListController extends BrowseController
             $none = true;
         }
 
-        $view    = $filters->view ?? ($profile->viewMode === 'list' ? 'list' : 'grid');
+        // Selection mode: the cards carry checkboxes, so it is always the grid.
+        $select  = $this->query('select') === '1';
+        $view    = $select ? 'grid' : ($filters->view ?? ($profile->viewMode === 'list' ? 'list' : 'grid'));
         $listing = $list->page($actor, $profile->id, $kind, $filters);
         $cards   = service('titleCards');
         $recent  = [];
 
         // The newest first, above the whole collection, while nothing is narrowed.
-        if ($filters->isPlain() && $listing->page === 1 && $listing->pages > 1) {
+        if (! $select && $filters->isPlain() && $listing->page === 1 && $listing->pages > 1) {
             $recent = $cards->of($actor, $profile->id, service('catalogBrowser')->first(
                 $actor,
                 new BrowseQuery([$kind], enabledOnly: true, sort: BrowseSort::Added),
@@ -69,6 +71,7 @@ class ListController extends BrowseController
             'cards'   => $cards->of($actor, $profile->id, $listing->titles, $view === 'list'),
             'recent'  => $recent,
             'none'    => $none,
+            'select'  => $select,
         ]);
     }
 }

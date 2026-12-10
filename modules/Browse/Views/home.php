@@ -6,10 +6,12 @@
     <?= view('components/empty', ['symbol' => 'movie', 'heading' => lang('App.home.title'), 'text' => lang('Browse.home.empty'), 'setup' => true], ['saveData' => false]) ?>
 <?php else: ?>
     <?php $card = $featured['card'] ?>
-    <section class="pms-hero pms-art pms-art-<?= $card->id % 8 + 1 ?>" aria-labelledby="featured">
+    <section class="pms-hero pms-art pms-art-<?= $card->id % 8 + 1 ?><?= $featured['backdrop'] === null ? ' pms-hero-plain' : '' ?>" aria-labelledby="featured">
         <?php if ($featured['backdrop'] !== null): ?>
             <img src="<?= esc($featured['backdrop'], 'attr') ?>" alt="">
             <span class="pms-scrim"></span>
+        <?php elseif ($card->poster !== null): ?>
+            <span class="pms-art pms-poster pms-hero-poster"><img src="<?= esc($card->poster, 'attr') ?>" alt=""></span>
         <?php endif ?>
         <div class="pms-hero-text align-self-start">
             <h1 id="featured" class="text-break" dir="auto"><?= esc($card->name) ?></h1>

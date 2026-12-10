@@ -17,7 +17,7 @@
 | Themes | Dark by default, light available |
 | Typography | System fonts; nothing is downloaded |
 | Icons | Own SVG sprite, `public/assets/icons.svg`; no icon library |
-| Artwork | Fixed 2:3 posters and 16:9 featured art; a flat colored tile stands in when there is none |
+| Artwork | Fixed 2:3 posters and 16:9 featured art; a flat colored tile with the title's name stands in when there is none |
 
 ## Navigation
 
@@ -61,10 +61,12 @@ Admin is built as pages under the account menu with a row of section links: Over
 
 Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and history, and About, reached from the profile menu. Where they differ from the table above:
 
-- *Unwatched* is a state choice (any, unwatched, in progress, watched) beside the search field; library, genre, year, sort and order sit in a folding *Filters and sorting* section at every width. *Apply* works without JavaScript; with it the results follow each change.
+- *Unwatched* is a state choice (any, unwatched, in progress, watched) beside the search field; library, genre, year, sort and order sit in a folding *Filters and sorting* section at every width. *Apply* is there for browsers without JavaScript; with it the results follow each change and the button is hidden.
 - The *Recently added* row stands above a list only while it has more than one page and nothing is filtered.
 - *Continue and next up* cards play at once and carry a *Details* link below. *Surprise me* offers only titles with a file that can be played.
 - A movie page has *Play* or *Resume* for the browser player. *Play on TV* is offered in the player ([Casting](#casting)), not here, and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each. The player of an episode has *Previous episode* and *Next episode* buttons beside the play button, shown only when such an episode is in the library.
+- *Select* on the movie and show lists puts a checkbox on every card (the grid, one page of 60 at a time) with *Select all on this page*, *Mark as watched* and *Mark as unwatched*; the filters stay, so one can narrow first.
+- On title pages the poster and name overlap the faded backdrop and the main actions share one row. Episodes are compact rows: play (or the still) on the left, name, length and progress, the watched mark on the right; files fold under each.
 - A show page lists the newest first (latest season open, specials last, last episode on top), plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
 - The lists also filter by resolution, audio language and subtitle language; one file must match all of them. *Continue and next up* cards have *Remove*. Title pages offer *Rescan library* and *Refresh metadata* to those allowed. Library managers also have *Libraries* in the navigation.
 
