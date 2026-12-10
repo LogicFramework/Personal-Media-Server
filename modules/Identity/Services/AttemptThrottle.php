@@ -10,7 +10,8 @@ use Modules\Identity\Config\Identity;
 /**
  * Limits password guessing per client address, per username from one address
  * and, much higher, per username from everywhere: a stranger who knows a name
- * cannot lock its owner out from one address.
+ * cannot lock its owner out from one address. Also limits connecting a device
+ * with a code.
  */
 class AttemptThrottle
 {
@@ -46,6 +47,49 @@ class AttemptThrottle
     }
 
     /**
+     * Counts one new pairing of an address, or refuses it.
+     *
+     * @throws IdentityException
+     */
+    public function hitPairingStart(string $address): void
+    {
+        $this->consume(
+            'pairing_start_' . hash('sha256', $address),
+            $this->config->pairingStartsPerAddress,
+            $this->config->pairingStartWindowSeconds,
+        );
+    }
+
+    /**
+     * Counts one poll for a pairing's token, or refuses it.
+     *
+     * @throws IdentityException
+     */
+    public function hitPairingPoll(string $address): void
+    {
+        $this->consume(
+            'pairing_poll_' . hash('sha256', $address),
+            $this->config->pairingPollsPerAddress,
+            $this->config->pairingPollWindowSeconds,
+        );
+    }
+
+    /**
+     * Refuses an account that has typed too many wrong pairing codes; counts nothing.
+     *
+     * @throws IdentityException
+     */
+    public function checkUserCode(int $userId): void
+    {
+        $this->consume('pairing_code_' . $userId, $this->config->wrongUserCodesPerAccount, cost: 0);
+    }
+
+    public function countWrongUserCode(int $userId): void
+    {
+        $this->throttler->check('pairing_code_' . $userId, $this->config->wrongUserCodesPerAccount, $this->config->attemptWindowSeconds);
+    }
+
+    /**
      * Forgets the failures of a username after a correct password.
      * The address keeps counting, so one valid account does not allow guessing others.
      */
@@ -56,9 +100,9 @@ class AttemptThrottle
         }
     }
 
-    private function consume(string $key, int $capacity): void
+    private function consume(string $key, int $capacity, ?int $seconds = null, int $cost = 1): void
     {
-        if (! $this->throttler->check($key, $capacity, $this->config->attemptWindowSeconds)) {
+        if (! $this->throttler->check($key, $capacity, $seconds ?? $this->config->attemptWindowSeconds, $cost)) {
             throw IdentityException::tooManyAttempts($this->throttler->getTokenTime());
         }
     }

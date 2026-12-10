@@ -16,6 +16,8 @@ final class DeviceRoutes
     /** Method and path, without the leading slash. */
     private const ANONYMOUS = [
         ['POST', 'api/v1/devices'],
+        ['POST', 'api/v1/devices/pair'],
+        ['POST', 'api/v1/devices/pair/token'],
     ];
 
     public static function isAnonymous(IncomingRequest $request): bool

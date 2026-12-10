@@ -134,7 +134,7 @@ abstract class IdentityTestCase extends CIUnitTestCase
      */
     protected function freshServices(): void
     {
-        foreach (['auth', 'security', 'response', 'redirectresponse', 'renderer', 'signIn', 'firstSetup', 'accounts', 'profiles', 'activeProfile', 'clientContext', 'devices', 'language'] as $name) {
+        foreach (['auth', 'security', 'response', 'redirectresponse', 'renderer', 'signIn', 'firstSetup', 'accounts', 'profiles', 'activeProfile', 'clientContext', 'devices', 'pairing', 'language'] as $name) {
             Services::resetSingle($name);
         }
     }

@@ -93,6 +93,17 @@ final class IdentityException extends RuntimeException
         return new self('not_found', 404, lang('Identity.error.deviceNotFound'));
     }
 
+    public static function pairingDenied(): self
+    {
+        return new self('access_denied', 403, lang('Identity.error.pairingDenied'));
+    }
+
+    /** A pairing code that ran out, was used or never existed. */
+    public static function pairingExpired(): self
+    {
+        return new self('expired', 410, lang('Identity.error.pairingExpired'));
+    }
+
     public static function pinRequired(): self
     {
         return new self('pin_required', 403, lang('Identity.error.pinRequired'));

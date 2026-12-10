@@ -135,6 +135,8 @@ return [
         'ownAccount'           => 'Nu puteți face asta propriului cont.',
         'profileNotFound'      => 'Nu există un astfel de profil.',
         'deviceNotFound'       => 'Nu există un astfel de dispozitiv.',
+        'pairingDenied'        => 'Conectarea acestui dispozitiv a fost refuzată.',
+        'pairingExpired'       => 'Codul a expirat. Ia-o de la capăt pe dispozitiv.',
         'profileName'          => 'Introdu un nume de cel mult {0} caractere.',
         'profileNameTaken'     => 'Ai deja un profil cu acest nume.',
         'avatar'               => 'Alege unul dintre avataruri.',

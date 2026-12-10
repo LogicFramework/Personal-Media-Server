@@ -51,26 +51,7 @@ class DeviceService
      */
     public function create(User $account, string $name, string $platform, bool $paired, ?string $address): IssuedDevice
     {
-        $name   = trim($name);
-        $errors = [];
-
-        if (
-            $name === ''
-            || ! mb_check_encoding($name, 'UTF-8')
-            || mb_strlen($name) > self::NAME_MAX_LENGTH
-            || preg_match('/\p{Cc}/u', $name) === 1
-        ) {
-            $errors['name'] = lang('Identity.error.deviceName', [self::NAME_MAX_LENGTH]);
-        }
-
-        if (! in_array($platform, self::PLATFORMS, true)) {
-            $errors['platform'] = lang('Identity.error.platform');
-        }
-
-        if ($errors !== []) {
-            throw IdentityException::invalid($errors);
-        }
-
+        $name  = $this->checkDetails($name, $platform);
         $scope = $paired || in_array($platform, self::VIEW_ONLY_PLATFORMS, true) ? self::SCOPE_VIEW : self::SCOPE_FULL;
         $now   = Time::now();
 
@@ -106,6 +87,38 @@ class DeviceService
             Device::fromRow($this->rows()->where('devices.id', $id)->get()->getRowArray()),
             $token['raw_token'],
         );
+    }
+
+    /**
+     * Whether a device may be called and be what the app says.
+     *
+     * @return string the name, trimmed
+     *
+     * @throws IdentityException
+     */
+    public function checkDetails(string $name, string $platform): string
+    {
+        $name   = trim($name);
+        $errors = [];
+
+        if (
+            $name === ''
+            || ! mb_check_encoding($name, 'UTF-8')
+            || mb_strlen($name) > self::NAME_MAX_LENGTH
+            || preg_match('/\p{Cc}/u', $name) === 1
+        ) {
+            $errors['name'] = lang('Identity.error.deviceName', [self::NAME_MAX_LENGTH]);
+        }
+
+        if (! in_array($platform, self::PLATFORMS, true)) {
+            $errors['platform'] = lang('Identity.error.platform');
+        }
+
+        if ($errors !== []) {
+            throw IdentityException::invalid($errors);
+        }
+
+        return $name;
     }
 
     /**

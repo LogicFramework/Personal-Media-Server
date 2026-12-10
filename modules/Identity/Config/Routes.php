@@ -37,6 +37,9 @@ $routes->group('api/v1', ['namespace' => 'Modules\Identity\Controllers\Api'], st
 
     // Anonymous (Filters\DeviceRoutes): an app trades a username and password for a token.
     $routes->post('devices', 'DeviceController::create');
+    // Anonymous too: a television asks for a code and polls until someone approves it.
+    $routes->post('devices/pair', 'DeviceController::pair');
+    $routes->post('devices/pair/token', 'DeviceController::pairToken');
     $routes->get('devices', 'DeviceController::index');
     $routes->delete('devices/(:num)', 'DeviceController::delete/$1');
 

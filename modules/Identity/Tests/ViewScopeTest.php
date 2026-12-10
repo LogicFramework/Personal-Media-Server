@@ -59,6 +59,8 @@ final class ViewScopeTest extends DeviceTestCase
     private const ANONYMOUS = [
         'POST api/v1/auth/login',
         'POST api/v1/devices',
+        'POST api/v1/devices/pair',
+        'POST api/v1/devices/pair/token',
     ];
 
     private User $ana;

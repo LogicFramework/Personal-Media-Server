@@ -6,8 +6,11 @@ namespace Modules\Identity\Controllers\Api;
 
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\Device;
 use Modules\Identity\Services\IdentityException;
+use Modules\Identity\Services\IssuedDevice;
+use Modules\Identity\Services\PairingState;
 
 /**
  * The apps and televisions of the signed-in account, and signing in with a token.
@@ -23,14 +26,45 @@ class DeviceController extends ApiController
             $account = service('signIn')->verifyCredentials($this->text($body, 'username'), $this->text($body, 'password'), $address);
             $issued  = service('devices')->create($account, $this->text($body, 'name'), $this->text($body, 'platform'), false, $address);
 
+            return $this->issued(201, $issued, $account);
+        });
+    }
+
+    /** Anonymous: a code for a television to show. */
+    public function pair(): ResponseInterface
+    {
+        return $this->handle(function (): ResponseInterface {
+            $body    = $this->body();
+            $pairing = service('pairing')->start($this->text($body, 'name'), $this->text($body, 'platform'), $this->request->getIPAddress());
+
             return $this->response
                 ->setStatusCode(201)
                 ->setHeader('Cache-Control', 'no-store')
                 ->setJSON([
-                    'token'   => $issued->token,
-                    'device'  => $this->summary($issued->device),
-                    'account' => $this->describeAccount($account),
+                    'device_code'      => $pairing->deviceCode,
+                    'user_code'        => $pairing->userCode,
+                    'verification_url' => site_url('pair'),
+                    'expires_in'       => $pairing->expiresIn,
+                    'interval'         => $pairing->interval,
                 ]);
+        });
+    }
+
+    /** Anonymous: the television asks whether its code has been approved. */
+    public function pairToken(): ResponseInterface
+    {
+        return $this->handle(function (): ResponseInterface {
+            $result = service('pairing')->redeem($this->text($this->body(), 'device_code'), $this->request->getIPAddress());
+
+            return match ($result) {
+                PairingState::Pending => $this->response
+                    ->setStatusCode(202)
+                    ->setHeader('Cache-Control', 'no-store')
+                    ->setJSON(['status' => 'authorization_pending']),
+                PairingState::Denied  => throw IdentityException::pairingDenied(),
+                PairingState::Expired => throw IdentityException::pairingExpired(),
+                default               => $this->issued(200, $result, auth()->getProvider()->findById($result->device->userId)),
+            };
         });
     }
 
@@ -68,6 +102,19 @@ class DeviceController extends ApiController
 
             return $this->noContent();
         });
+    }
+
+    /** The one answer that carries a token. */
+    private function issued(int $status, IssuedDevice $issued, User $account): ResponseInterface
+    {
+        return $this->response
+            ->setStatusCode($status)
+            ->setHeader('Cache-Control', 'no-store')
+            ->setJSON([
+                'token'   => $issued->token,
+                'device'  => $this->summary($issued->device),
+                'account' => $this->describeAccount($account),
+            ]);
     }
 
     private function iso(Time $time): string

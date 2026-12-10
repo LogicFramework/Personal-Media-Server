@@ -135,6 +135,8 @@ return [
         'ownAccount'           => 'You cannot do this to your own account.',
         'profileNotFound'      => 'There is no such profile.',
         'deviceNotFound'       => 'There is no such device.',
+        'pairingDenied'        => 'Connecting this device was refused.',
+        'pairingExpired'       => 'The code has expired. Start again on the device.',
         'profileName'          => 'Enter a name of up to {0} characters.',
         'profileNameTaken'     => 'You already have a profile with this name.',
         'avatar'               => 'Choose one of the avatars.',

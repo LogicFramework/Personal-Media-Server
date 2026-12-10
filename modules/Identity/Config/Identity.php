@@ -36,6 +36,19 @@ class Identity extends BaseConfig
     public int $attemptsPerAddress = 20;
     public int $attemptWindowSeconds = 300;
 
+    /** Pairing codes one address may ask for. */
+    public int $pairingStartsPerAddress = 10;
+
+    public int $pairingStartWindowSeconds = 600;
+
+    /** Polls of waiting televisions from one address. */
+    public int $pairingPollsPerAddress = 120;
+
+    public int $pairingPollWindowSeconds = 60;
+
+    /** Wrong pairing codes one account may type per attemptWindowSeconds. */
+    public int $wrongUserCodesPerAccount = 10;
+
     /** Wrong PINs before a profile is locked. */
     public int $pinMaxAttempts = 5;
 

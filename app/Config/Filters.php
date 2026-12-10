@@ -90,7 +90,7 @@ class Filters extends BaseFilters
             // Deny by default: every route needs a signed-in account unless listed here
             // or in DeviceRoutes (a method and path, as for POST api/v1/devices).
             // Static files are served by Nginx and never reach PHP.
-            'account' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'api/v1/auth/login']],
+            'account' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'api/v1/auth/login', 'api/v1/devices/pair', 'api/v1/devices/pair/token']],
             // Streaming requests carry a grant token instead of cookies.
             'csrf' => ['except' => ['ping', 'stream/*']],
             // 'invalidchars',

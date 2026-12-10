@@ -14,6 +14,7 @@ use Modules\Identity\Services\AuditLog;
 use Modules\Identity\Services\ClientContext;
 use Modules\Identity\Services\DeviceService;
 use Modules\Identity\Services\FirstSetup;
+use Modules\Identity\Services\PairingService;
 use Modules\Identity\Services\ProfileService;
 use Modules\Identity\Services\SignInService;
 
@@ -47,6 +48,21 @@ class Services extends BaseService
         }
 
         return new DeviceService(db_connect(), static::signIn(), static::auditLog(), config(AuthToken::class));
+    }
+
+    public static function pairing(bool $getShared = true): PairingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('pairing');
+        }
+
+        return new PairingService(
+            db_connect(),
+            static::devices(),
+            static::signIn(),
+            new AttemptThrottle(service('throttler'), config(Identity::class)),
+            static::auditLog(),
+        );
     }
 
     /**
