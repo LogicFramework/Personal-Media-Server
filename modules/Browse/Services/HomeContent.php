@@ -61,9 +61,13 @@ class HomeContent
                 $entry['kind'] === 'resume' ? WatchState::Partial : WatchState::Unwatched,
                 $percent,
                 $minutesLeft,
+                durationMs: $entry['duration_ms'],
                 playFileId: $entry['media_file_id'],
                 episode: $show === null ? null : lang('Browse.code', [$title['season_number'], $title['episode_number']]),
                 dismissId: $top,
+                positionMs: $entry['position_ms'],
+                seasonNumber: $title['season_number'],
+                episodeNumber: $title['episode_number'],
             );
         }
 

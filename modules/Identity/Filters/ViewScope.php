@@ -23,6 +23,7 @@ final class ViewScope
             'profiles',
             'devices',
             'continue-watching|history|favorites|watchlist',
+            'libraries|titles|genres|years',
             'titles/' . self::ID . '/(?:state|next)',
             'playback/' . self::SESSION,
             'files/' . self::ID . '/subtitle-search',

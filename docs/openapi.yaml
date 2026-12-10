@@ -3097,6 +3097,456 @@
         }
       }
     },
+    "/api/v1/libraries": {
+      "get": {
+        "operationId": "listLibraries",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Libraries of the account",
+        "description": "Needs a selected profile. Its own libraries and those shared with it; every library for an administrator.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Libraries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Library"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/titles": {
+      "get": {
+        "operationId": "listTitles",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Movies or shows",
+        "description": "Needs a selected profile. The titles, order and filtering of the web lists. Apart from `kind`, an unusable value is ignored. A page past the end is empty.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "description": "Movies or shows",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a name or original name; longer texts also with typos",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unwatched",
+                "partial",
+                "watched"
+              ]
+            }
+          },
+          {
+            "name": "library",
+            "in": "query",
+            "description": "Id of a library",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "description": "Id of a genre",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "4k",
+                "1080p",
+                "720p",
+                "sd"
+              ]
+            }
+          },
+          {
+            "name": "audio_lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}$"
+            }
+          },
+          {
+            "name": "sub_lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}$"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "year",
+                "added",
+                "rating",
+                "played"
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "name": "reverse",
+            "in": "query",
+            "description": "`1` turns the order around",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Card"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`, `errors.kind`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/genres": {
+      "get": {
+        "operationId": "listGenres",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Genres to filter by",
+        "description": "Needs a selected profile. Those of the movies or shows the account may see, all in one page.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "description": "Movies or shows",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Genres",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Genre"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`, `errors.kind`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/years": {
+      "get": {
+        "operationId": "listYears",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Years to filter by",
+        "description": "Needs a selected profile. Those of the movies or shows the account may see, newest first, all in one page.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "description": "Movies or shows",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "show"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Years",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`, `errors.kind`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stream/{token}/progress": {
       "post": {
         "operationId": "reportProgress",
@@ -4344,6 +4794,164 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "Library": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "enabled"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movies",
+              "shows",
+              "mixed"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Nothing plays from a disabled library"
+          }
+        }
+      },
+      "Card": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "year",
+          "poster",
+          "state",
+          "percent",
+          "position_ms",
+          "duration_ms",
+          "remaining_episodes",
+          "resolution",
+          "media_file_id",
+          "season_number",
+          "episode_number",
+          "show_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "show",
+              "episode"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Of the movie or show, also for an episode"
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "poster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "percent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Watched share of a partly watched movie or episode"
+          },
+          "position_ms": {
+            "type": "integer",
+            "description": "Where to resume; 0 when not partly watched"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "remaining_episodes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Of a show"
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "media_file_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The file a quick play opens"
+          },
+          "season_number": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "episode_number": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "show_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The show of an episode"
+          }
+        }
+      },
+      "Genre": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
           }
         }
       }

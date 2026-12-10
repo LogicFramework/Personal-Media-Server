@@ -71,6 +71,7 @@ class Cards
                 $file?->file->durationMs ?? $title->runtimeMs,
                 $file === null ? null : ($sizes[$file->file->id] ?? null),
                 $file?->file->id,
+                positionMs: $state->positionMs,
             );
         }, $titles);
     }

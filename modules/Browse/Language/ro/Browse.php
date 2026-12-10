@@ -135,4 +135,8 @@ return [
         'markedUnwatched' => 'Marcate ca nevăzute: {0, number, integer}',
         'none' => 'Nu ați selectat nimic.',
     ],
+    'error' => [
+        'notFound' => 'Nu a fost găsit.',
+        'kind'     => 'Indicați tipul: movie sau show.',
+    ],
 ];

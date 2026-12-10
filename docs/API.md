@@ -93,7 +93,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 Everything else is `403 forbidden`.
 
-Catalog and administration endpoints for tokens do not exist yet (planned as stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)); pictures have [signed addresses](#signed-picture-addresses).
+Of the [catalog](#catalog-api), libraries, title lists and filter choices exist; the other catalog endpoints and the administration endpoints for tokens do not yet (stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)). Pictures have [signed addresses](#signed-picture-addresses).
 
 **CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
 
@@ -114,21 +114,34 @@ Web pages (profile), limited to the visible libraries:
 
 `/about` (account) shows the license, the components and the TMDB attribution.
 
-`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. A Cast device gets the poster of a title through its grant instead (`/stream/{token}/poster`). The other endpoints below are not built yet; the web pages read the same data from the services.
+`GET /images/{id}` (profile) delivers local artwork through Nginx, with `Cache-Control: private, max-age=86400`; an image of a title the account may not see answers `404`. A Cast device gets the poster of a title through its grant instead (`/stream/{token}/poster`).
+
+### Catalog API
+
+JSON for apps and televisions: the same services, visibility and filtering as the web pages. Image fields are [signed addresses](#signed-picture-addresses) or `null`.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/libraries` | profile | Visible libraries: `id`, `name`, `kind` (`movies`, `shows`, `mixed`), `enabled`; paginated |
+| GET | `/api/v1/titles?kind=` | profile | Movies (`movie`) or shows (`show`) as cards; paginated. `q`, `state`, `library`, `year`, `genre`, `resolution`, `audio_lang`, `sub_lang`, `sort` and `reverse` as on `/movies`; an unusable value is ignored |
+| GET | `/api/v1/genres?kind=` | profile | `id`, `name` of the genres to filter by; one page holding all |
+| GET | `/api/v1/years?kind=` | profile | The years to filter by, newest first; one page holding all |
+
+`kind` is required on the last three: anything but `movie` or `show` is `422 validation_failed` with `errors.kind`. A page past the end of `titles` is empty; the web list shows its last page instead.
+
+A card is `{ "id", "kind", "name", "year", "poster", "state", "percent", "position_ms", "duration_ms", "remaining_episodes", "resolution", "media_file_id", "season_number", "episode_number", "show_id" }`. `position_ms` is `0` unless partly watched. In these lists `resolution` and `media_file_id` are `null`, as in the web grid.
 
 ### Signed picture addresses
 
 `GET /artwork/{signed}` (also `HEAD`; anonymous) delivers one picture for apps and televisions. The API gives the address; the client uses it as it is. No session, cookie or CSRF token is used and an `Authorization` header is not looked at: the value in the path is the credential. It works for 24 to 48 hours (the same value all day, UTC) while the account it was made for may see the picture; afterwards, ask the API again. `200` carries `Content-Type` (`image/jpeg` or `image/png`) and `Cache-Control: private, max-age=` at most `86400` and never past the expiry. Anything else, an altered, expired or foreign address included, is `404`. `OPTIONS` answers `204`. Without `encryption.key` the server gives no addresses.
 
+Not built yet; the web pages read the same data from the services:
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v1/libraries` | profile | Visible libraries |
-| GET | `/api/v1/titles` | profile | Filters: `kind`, `library`, `genre`, `year`, `state`, `resolution`, `audio_lang`, `sub_lang`; `sort` = `name`, `year`, `added`, `rating`, `played`; `order` |
 | GET | `/api/v1/titles/{id}` | profile | Details, files, tracks, credits, profile state |
 | GET | `/api/v1/titles/{id}/children` | profile | Seasons or episodes |
 | GET | `/api/v1/search?q=` | profile | Titles and people |
-| GET | `/api/v1/genres` | profile | |
-| GET | `/images/{id}` | profile or valid grant | Cached artwork |
 
 ## Activity
 

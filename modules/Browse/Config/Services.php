@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Browse\Config;
 
 use CodeIgniter\Config\BaseService;
+use Modules\Browse\Services\ApiPresenter;
 use Modules\Browse\Services\CollectionCards;
 use Modules\Browse\Services\CollectionPages;
 use Modules\Browse\Services\Cards;
@@ -15,6 +16,15 @@ use Modules\Browse\Services\TitlePages;
 
 class Services extends BaseService
 {
+    public static function apiPresenter(bool $getShared = true): ApiPresenter
+    {
+        if ($getShared) {
+            return static::getSharedInstance('apiPresenter');
+        }
+
+        return new ApiPresenter(service('titleArtwork'));
+    }
+
     public static function titleCards(bool $getShared = true): Cards
     {
         if ($getShared) {

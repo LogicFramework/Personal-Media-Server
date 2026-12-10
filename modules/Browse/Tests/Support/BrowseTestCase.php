@@ -35,7 +35,7 @@ abstract class BrowseTestCase extends ActivityTestCase
         foreach (
             [
             'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview',
-            'titleCards', 'titleList', 'homeContent', 'titlePages', 'searchResults', 'catalogCollections', 'collectionCards',
+            'titleCards', 'titleList', 'homeContent', 'apiPresenter', 'titlePages', 'searchResults', 'catalogCollections', 'collectionCards',
             'collectionPages',
             ] as $name
         ) {

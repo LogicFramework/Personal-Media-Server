@@ -33,9 +33,24 @@ class TitleList
     ) {
     }
 
-    public function page(Actor $actor, int $profileId, TitleKind $kind, ListFilters $filters): TitleListing
+    public function page(
+        Actor $actor,
+        int $profileId,
+        TitleKind $kind,
+        ListFilters $filters,
+        int $perPage = CatalogBrowser::PAGE_SIZE,
+    ): TitleListing {
+        return $this->browser->page($actor, $this->query($profileId, $kind, $filters), $filters->page, $perPage);
+    }
+
+    /**
+     * The genres of the movies or shows the account may see.
+     *
+     * @return array<int, string> name by genre id
+     */
+    public function genres(Actor $actor, TitleKind $kind): array
     {
-        return $this->browser->page($actor, $this->query($profileId, $kind, $filters), $filters->page);
+        return $this->facts->genresAmong($this->browser->matchedIds($actor, $kind));
     }
 
     /**
@@ -55,7 +70,7 @@ class TitleList
         return [
             'libraries' => $libraries,
             'years'     => $this->browser->years($actor, $kind),
-            'genres'    => $this->facts->genresAmong($this->browser->matchedIds($actor, $kind)),
+            'genres'    => $this->genres($actor, $kind),
         ] + $this->browser->streamChoices($actor, $kind);
     }
 

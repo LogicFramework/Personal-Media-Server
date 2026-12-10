@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-11: Apps and televisions can list the libraries, movies and shows of an account, with the filters and order of the web lists, and the genres and years to filter by (`GET /api/v1/libraries`, `titles`, `genres`, `years`).
 - 2026-12-11: `docs/openapi.yaml` (OpenAPI 3.1) describes the `/api/v1` operations, and a test fails while a route is missing from it. Web apps of other origins can read `Retry-After`.
 - 2026-12-10: Fixed before release: backups leave out devices, pairing codes and device tokens, so apps and televisions sign in again after a restore, like browsers, and a removed device does not come back; `/pair` no longer fails (HTTP 500) on a code that is not UTF-8; device names may contain U+200C and U+200D (Persian, joined emoji).
 - 2026-12-10: Server support for apps and televisions (no app yet): a token per device, sign-in with a password or, for a television, a code approved on the new `/pair` page; televisions and paired devices can only watch. Devices are listed and removed on the account page, by administrators and through the API. The API allows web apps of other origins (CORS, without cookies) and `GET /api/v1/server` identifies the server. Database migration required. Catalog, artwork and administration endpoints for apps are not built yet.

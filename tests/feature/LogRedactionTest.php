@@ -60,7 +60,20 @@ final class LogRedactionTest extends CIUnitTestCase
         $this->assertSame(1, preg_match('/map \$request_uri \$pms_cors_origin \{(.*?)^\}/ms', $config, $map));
 
         // Nginx drops the header PHP sends when it delivers the file.
-        $this->assertMatchesRegularExpression('#^\s*"~\^/artwork/"\s+"\*";\r?$#m', $map[1]);
+        $this->assertSame(1, preg_match('#^\s*"~(\^/artwork/[^"]+)"\s+"\*";\r?$#m', $map[1], $rule));
+
+        // A signed address and nothing else that merely starts like one.
+        foreach (
+            [
+                '/artwork/pmsa_1_2_3_ab'             => 1,
+                '/artwork/pmsa_1_2_3_ab?x=1'         => 1,
+                '/artwork/'                          => 0,
+                '/artwork/pmsa_1_2_3_ab/../../login' => 0,
+                '/artwork/..%2flogin'                => 0,
+            ] as $uri => $allowed
+        ) {
+            $this->assertSame($allowed, preg_match('#' . $rule[1] . '#', $uri), $uri);
+        }
         $this->assertMatchesRegularExpression('/^\s*default\s+"";\r?$/m', $map[1]);
     }
 

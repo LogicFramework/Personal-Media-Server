@@ -21,6 +21,9 @@ final readonly class Card
      * @param int|null    $playFileId  the file a quick play opens; null when nothing is offered
      * @param string|null $episode     "S1 · E2" and the like, for an episode
      * @param int|null    $dismissId   the movie or show to take off "Continue watching"; null elsewhere
+     * @param int         $positionMs  where a partly watched movie or episode resumes; 0 otherwise
+     * @param int|null    $seasonNumber  of an episode in "Continue watching"
+     * @param int|null    $episodeNumber of the same
      */
     public function __construct(
         public int $id,
@@ -38,6 +41,9 @@ final readonly class Card
         public ?int $playFileId = null,
         public ?string $episode = null,
         public ?int $dismissId = null,
+        public int $positionMs = 0,
+        public ?int $seasonNumber = null,
+        public ?int $episodeNumber = null,
     ) {
     }
 

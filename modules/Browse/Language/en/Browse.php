@@ -135,4 +135,8 @@ return [
         'markedUnwatched' => 'Marked as unwatched: {0, number, integer}',
         'none' => 'Nothing was selected.',
     ],
+    'error' => [
+        'notFound' => 'This was not found.',
+        'kind'     => 'Give the kind: movie or show.',
+    ],
 ];

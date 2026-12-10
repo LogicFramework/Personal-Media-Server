@@ -17,6 +17,9 @@ use Modules\Identity\Services\Proof;
 
 abstract class ApiController extends BaseController
 {
+    private const PER_PAGE     = 50;
+    private const MAX_PER_PAGE = 200;
+
     /**
      * The JSON object in the request body; empty when there is none.
      *
@@ -105,6 +108,37 @@ abstract class ApiController extends BaseController
 
             return $response;
         }
+    }
+
+    /**
+     * The page of a list asked for (docs/API.md); an unusable value is as if not given.
+     *
+     * @return array{int, int} the page, from 1, and how many a page holds
+     */
+    protected function paging(): array
+    {
+        return [
+            $this->number($this->request->getGet('page')) ?? 1,
+            min(self::MAX_PER_PAGE, $this->number($this->request->getGet('per_page')) ?? self::PER_PAGE),
+        ];
+    }
+
+    /**
+     * @param list<mixed> $data  what this page holds
+     * @param int         $total of the whole list
+     */
+    protected function paged(array $data, int $page, int $perPage, int $total): ResponseInterface
+    {
+        return $this->response->setJSON([
+            'data' => $data,
+            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
+        ]);
+    }
+
+    /** A positive whole number from the query string, or null. */
+    protected function number(mixed $value): ?int
+    {
+        return is_string($value) && preg_match('/^[1-9]\d{0,8}$/D', $value) === 1 ? (int) $value : null;
     }
 
     protected function noContent(): ResponseInterface

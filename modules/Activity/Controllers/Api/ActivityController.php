@@ -22,9 +22,6 @@ use Modules\Library\Services\Actor;
  */
 class ActivityController extends ApiController
 {
-    private const PER_PAGE     = 50;
-    private const MAX_PER_PAGE = 200;
-
     public function continueWatching(): ResponseInterface
     {
         return $this->page(
@@ -166,20 +163,10 @@ class ActivityController extends ApiController
      */
     private function page(Closure $list): ResponseInterface
     {
-        $page    = $this->number($this->request->getGet('page')) ?? 1;
-        $perPage = min(self::MAX_PER_PAGE, $this->number($this->request->getGet('per_page')) ?? self::PER_PAGE);
-        $result  = $list($page, $perPage);
+        [$page, $perPage] = $this->paging();
+        $result           = $list($page, $perPage);
 
-        return $this->response->setJSON([
-            'data' => $result['data'],
-            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $result['total']],
-        ]);
-    }
-
-    /** A positive whole number from the query string, or null. */
-    private function number(mixed $value): ?int
-    {
-        return is_string($value) && preg_match('/^[1-9]\d{0,8}$/D', $value) === 1 ? (int) $value : null;
+        return $this->paged($result['data'], $page, $perPage, $result['total']);
     }
 
     /**

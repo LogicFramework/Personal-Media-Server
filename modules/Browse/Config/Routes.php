@@ -28,3 +28,11 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
 $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
     $routes->post('titles/(:num)/refresh', 'TitleController::refresh/$1');
 });
+
+// The same for apps (docs/API.md).
+$routes->group('api/v1', ['namespace' => 'Modules\Browse\Controllers\Api', 'filter' => 'profile'], static function (RouteCollection $routes): void {
+    $routes->get('libraries', 'LibraryController::index');
+    $routes->get('genres', 'LibraryController::genres');
+    $routes->get('years', 'LibraryController::years');
+    $routes->get('titles', 'TitleController::index');
+});
