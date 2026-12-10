@@ -116,6 +116,15 @@ class SignInService
     }
 
     /**
+     * Sessions and device tokens of the account made at or before this moment
+     * are over; 0 when none were ended.
+     */
+    public function revokedAt(int $userId): int
+    {
+        return (int) service('settings')->get(Identity::class . '.sessionsRevokedAt', 'user:' . $userId);
+    }
+
+    /**
      * @throws IdentityException
      */
     public function verifyPassword(User $user, #[SensitiveParameter] string $password, string $address): void
@@ -143,11 +152,6 @@ class SignInService
     public function isPasswordRecentlyConfirmed(): bool
     {
         return Time::now()->getTimestamp() - (int) session(self::CONFIRMED) <= $this->config->passwordConfirmationSeconds;
-    }
-
-    private function revokedAt(int $userId): int
-    {
-        return (int) service('settings')->get(Identity::class . '.sessionsRevokedAt', 'user:' . $userId);
     }
 
     private function authenticator(): Session

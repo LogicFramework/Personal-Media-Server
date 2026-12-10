@@ -150,5 +150,7 @@ return [
         'usernameTaken'        => 'This username is already in use.',
         'role'                 => 'The role must be admin or member.',
         'json'                 => 'The request body must be a JSON object.',
+        'deviceName'           => 'Enter a device name of at most {0} characters.',
+        'platform'             => 'The platform must be android, ios, google_tv, webos or tizen.',
     ],
 ];

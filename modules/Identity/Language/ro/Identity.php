@@ -150,5 +150,7 @@ return [
         'usernameTaken'        => 'Acest nume de utilizator este deja folosit.',
         'role'                 => 'Rolul trebuie să fie admin sau member.',
         'json'                 => 'Corpul cererii trebuie să fie un obiect JSON.',
+        'deviceName'           => 'Introdu un nume de dispozitiv de cel mult {0} caractere.',
+        'platform'             => 'Platforma trebuie să fie android, ios, google_tv, webos sau tizen.',
     ],
 ];

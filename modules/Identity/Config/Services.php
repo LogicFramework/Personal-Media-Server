@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\Identity\Config;
 
 use CodeIgniter\Config\BaseService;
+use Config\AuthToken;
 use Modules\Identity\Models\ProfileModel;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\ActiveProfile;
 use Modules\Identity\Services\AttemptThrottle;
 use Modules\Identity\Services\AuditLog;
+use Modules\Identity\Services\DeviceService;
 use Modules\Identity\Services\FirstSetup;
 use Modules\Identity\Services\ProfileService;
 use Modules\Identity\Services\SignInService;
@@ -35,6 +37,15 @@ class Services extends BaseService
             new AttemptThrottle(service('throttler'), config(Identity::class)),
             config(Identity::class),
         );
+    }
+
+    public static function devices(bool $getShared = true): DeviceService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('devices');
+        }
+
+        return new DeviceService(db_connect(), static::signIn(), static::auditLog(), config(AuthToken::class));
     }
 
     public static function firstSetup(bool $getShared = true): FirstSetup

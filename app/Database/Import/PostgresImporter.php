@@ -19,7 +19,10 @@ use RuntimeException;
 final class PostgresImporter
 {
     /** Migrations written after the PostgreSQL schema was frozen; they exist only on SQLite. */
-    private const LATER_MIGRATIONS = ['2026-12-09-130000', '2026-12-14-100000', '2026-12-15-100000', '2026-12-16-000001'];
+    private const LATER_MIGRATIONS = ['2026-12-09-130000', '2026-12-14-100000', '2026-12-15-100000', '2026-12-16-000001', '2026-12-17-000001'];
+
+    /** Tables created by those migrations: PostgreSQL has none of them, so they start empty. */
+    private const LATER_TABLES = ['devices'];
 
     /** Tables of the removed external sources module: they stay behind in PostgreSQL, with their migrations. */
     private const REMOVED_TABLES = [
@@ -52,7 +55,7 @@ final class PostgresImporter
 
             try {
                 foreach ($tables as $table) {
-                    $report[] = in_array($table, self::SKIPPED, true)
+                    $report[] = in_array($table, [...self::SKIPPED, ...self::LATER_TABLES], true)
                         ? new ImportedTable($table, 0, 0, true)
                         : $this->copy($postgres, $sqlite, $table);
                 }
@@ -102,7 +105,7 @@ final class PostgresImporter
             throw new RuntimeException('PostgreSQL has tables the SQLite database does not: ' . implode(', ', $missing));
         }
 
-        foreach ($tables as $table) {
+        foreach (array_diff($tables, self::LATER_TABLES) as $table) {
             if (! isset($source[$table])) {
                 throw new RuntimeException("PostgreSQL has no table {$table}; is it fully migrated?");
             }

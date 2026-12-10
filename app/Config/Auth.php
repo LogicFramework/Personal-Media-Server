@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Config;
 
+use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Config\Auth as ShieldAuth;
 
@@ -15,6 +16,7 @@ class Auth extends ShieldAuth
 {
     public array $authenticators = [
         'session' => Session::class,
+        'tokens'  => AccessTokens::class,
     ];
 
     public array $authenticationChain = ['session'];
