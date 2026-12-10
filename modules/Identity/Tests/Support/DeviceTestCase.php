@@ -67,6 +67,12 @@ abstract class DeviceTestCase extends IdentityTestCase
         }
     }
 
+    protected function assertProblem(TestResponse $response, int $status, string $code): void
+    {
+        $response->assertStatus($status);
+        $this->assertSame($code, $this->json($response)['code']);
+    }
+
     protected function issue(User $account, string $platform = 'android', string $name = 'Phone'): IssuedDevice
     {
         $issued = service('devices')->create($account, $name, $platform, false, '10.0.0.7');

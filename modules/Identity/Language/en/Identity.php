@@ -128,6 +128,7 @@ return [
         'invalidPassword'      => 'The account password is not correct.',
         'tooManyAttempts'      => 'Too many attempts. Try again in {0} seconds.',
         'forbidden'            => 'This area is for administrators.',
+        'viewOnly'             => 'This device can only watch.',
         'confirmationRequired' => 'Confirm your password to continue.',
         'profileRequired'      => 'Choose a profile to continue.',
         'accountNotFound'      => 'There is no such account.',

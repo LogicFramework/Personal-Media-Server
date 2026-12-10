@@ -128,6 +128,7 @@ return [
         'invalidPassword'      => 'Parola contului nu este corectă.',
         'tooManyAttempts'      => 'Prea multe încercări. Încearcă din nou peste {0} secunde.',
         'forbidden'            => 'Zona aceasta este pentru administratori.',
+        'viewOnly'             => 'De pe acest dispozitiv se poate doar viziona.',
         'confirmationRequired' => 'Confirmă parola ca să continui.',
         'profileRequired'      => 'Alege un profil ca să continui.',
         'accountNotFound'      => 'Acest cont nu există.',

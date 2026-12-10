@@ -55,6 +55,13 @@ class DeviceController extends ApiController
     public function delete(int $id): ResponseInterface
     {
         return $this->handle(function () use ($id): ResponseInterface {
+            $current = service('clientContext')->device();
+
+            // A view device may sign itself out, nothing more.
+            if ($current !== null && $current->isView() && $current->id !== $id) {
+                throw IdentityException::viewOnly();
+            }
+
             if (! service('devices')->revoke((int) $this->account()->id, $id, $this->request->getIPAddress())) {
                 throw IdentityException::deviceNotFound();
             }

@@ -77,6 +77,12 @@ final class IdentityException extends RuntimeException
         return new self('forbidden', 403, lang('Identity.error.forbidden'));
     }
 
+    /** What a television or a paired device may not do. */
+    public static function viewOnly(): self
+    {
+        return new self('forbidden', 403, lang('Identity.error.viewOnly'));
+    }
+
     public static function profileNotFound(): self
     {
         return new self('not_found', 404, lang('Identity.error.profileNotFound'));

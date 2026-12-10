@@ -16,7 +16,7 @@ use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
  * judged by the token alone. It never falls back to the session cookie, and
  * keeps its state on the device row. Other Authorization schemes, such as
  * Basic from a reverse proxy, leave the cookie session as it is. HTML pages
- * never accept a token.
+ * never accept a token. A view device reaches only the routes of ViewScope.
  */
 class DeviceToken implements FilterInterface
 {
@@ -46,6 +46,11 @@ class DeviceToken implements FilterInterface
         }
 
         [$account, $device] = $signedIn;
+
+        // The path and method the router matched, so no other spelling passes.
+        if ($device->isView() && ! ViewScope::allows($request->getMethod(), trim($request->getPath(), '/'))) {
+            return Problem::response(403, 'forbidden', lang('Identity.error.viewOnly'));
+        }
 
         service('clientContext')->useDevice($device);
 

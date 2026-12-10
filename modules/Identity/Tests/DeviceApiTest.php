@@ -393,10 +393,4 @@ final class DeviceApiTest extends DeviceTestCase
 
         $this->fail('The device is gone.');
     }
-
-    private function assertProblem(TestResponse $response, int $status, string $code): void
-    {
-        $response->assertStatus($status);
-        $this->assertSame($code, $this->json($response)['code']);
-    }
 }
