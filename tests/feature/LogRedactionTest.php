@@ -48,7 +48,8 @@ final class LogRedactionTest extends CIUnitTestCase
             return $uri;
         };
 
-        foreach ([
+        foreach (
+            [
             '/pair?code=BCDF-GHJK'           => '/pair?code=[redacted]',
             '/pair?code=bcdf+ghjk'           => '/pair?code=[redacted]',
             '/pair/?code=BCDFGHJK'           => '/pair/?code=[redacted]',
@@ -59,7 +60,8 @@ final class LogRedactionTest extends CIUnitTestCase
             // Nothing else changes.
             '/pair'                          => '/pair',
             '/search?code=BCDF-GHJK'         => '/search?code=BCDF-GHJK',
-        ] as $uri => $expected) {
+            ] as $uri => $expected
+        ) {
             $this->assertSame($expected, $logged($uri), $uri);
         }
     }

@@ -23,7 +23,7 @@ use SensitiveParameter;
  */
 class DeviceService
 {
-    /** Event, with the account id and the device id: a device's token was revoked. */
+    /** Event, with a DeviceRevoked: a device's token was revoked. */
     public const REVOKED = 'device.revoked';
 
     public const SCOPE_VIEW = 'view';
@@ -213,7 +213,7 @@ class DeviceService
         }
 
         // For what else belongs to the device, such as playback grants.
-        Events::trigger(self::REVOKED, $userId, $deviceId);
+        Events::trigger(self::REVOKED, new DeviceRevoked($userId, $deviceId));
 
         return true;
     }

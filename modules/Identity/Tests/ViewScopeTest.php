@@ -128,7 +128,8 @@ final class ViewScopeTest extends DeviceTestCase
     {
         $this->assertTrue(ViewScope::allows('GET', 'api/v1/playback/0f8a2c1e-1111-4222-8333-444455556666'));
 
-        foreach ([
+        foreach (
+            [
             ['get', 'api/v1/me'],
             ['HEAD', 'api/v1/me'],
             ['POST', 'api/v1/me'],
@@ -144,7 +145,8 @@ final class ViewScopeTest extends DeviceTestCase
             ['PATCH', 'api/v1/profiles/7x'],
             ['GET', 'api/v1/playback/a%2Fseek'],
             ['GET', 'api/v1/playback/..'],
-        ] as [$method, $path]) {
+            ] as [$method, $path]
+        ) {
             $this->assertFalse(ViewScope::allows($method, $path), $method . ' ' . $path);
         }
     }

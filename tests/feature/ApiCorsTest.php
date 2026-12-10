@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Tests\feature;
+
 use CodeIgniter\Test\TestResponse;
 use Modules\Identity\Tests\Support\IdentityTestCase;
 

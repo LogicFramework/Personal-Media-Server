@@ -10,6 +10,7 @@ use CodeIgniter\Shield\Entities\User;
 use Config\Services;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Device;
+use Modules\Identity\Services\DeviceRevoked;
 use Modules\Identity\Services\DeviceService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\IssuedDevice;
@@ -169,7 +170,7 @@ final class DeviceServiceTest extends IdentityTestCase
             Events::removeListener(DeviceService::REVOKED, $listener);
         }
 
-        $this->assertSame([[(int) $this->ana->id, $issued->device->id]], $revoked);
+        $this->assertEquals([[new DeviceRevoked((int) $this->ana->id, $issued->device->id)]], $revoked);
         $this->assertNull($devices->authenticate($issued->token));
         $this->assertNull($devices->authenticate('made-up-token'));
         $this->assertNull($devices->authenticate(''));

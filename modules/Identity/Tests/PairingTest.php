@@ -144,12 +144,14 @@ final class PairingTest extends DeviceTestCase
         $plain   = str_replace('-', '', $pairing->userCode);
         $this->signInAna();
 
-        foreach ([
+        foreach (
+            [
             $pairing->userCode,
             $plain,
             strtolower($pairing->userCode),
             ' ' . strtolower(substr($plain, 0, 4)) . ' ' . substr($plain, 4) . ' ',
-        ] as $typed) {
+            ] as $typed
+        ) {
             $this->assertSame(['name' => 'Living room', 'platform' => 'webos'], service('pairing')->find($typed), $typed);
         }
 
