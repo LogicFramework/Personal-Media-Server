@@ -133,6 +133,7 @@ return [
         'accountNotFound'      => 'Acest cont nu există.',
         'ownAccount'           => 'Nu puteți face asta propriului cont.',
         'profileNotFound'      => 'Nu există un astfel de profil.',
+        'deviceNotFound'       => 'Nu există un astfel de dispozitiv.',
         'profileName'          => 'Introdu un nume de cel mult {0} caractere.',
         'profileNameTaken'     => 'Ai deja un profil cu acest nume.',
         'avatar'               => 'Alege unul dintre avataruri.',

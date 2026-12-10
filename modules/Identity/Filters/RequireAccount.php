@@ -11,13 +11,18 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * Global filter: refuses anonymous and expired sessions.
+ * Global filter: refuses anonymous and expired sessions. The routes an app uses
+ * to get a token are open (DeviceRoutes).
  */
 class RequireAccount implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        if (! $request instanceof IncomingRequest || service('signIn')->currentUser() !== null) {
+        if (
+            ! $request instanceof IncomingRequest
+            || DeviceRoutes::isAnonymous($request)
+            || service('signIn')->currentUser() !== null
+        ) {
             return null;
         }
 

@@ -133,6 +133,7 @@ return [
         'accountNotFound'      => 'There is no such account.',
         'ownAccount'           => 'You cannot do this to your own account.',
         'profileNotFound'      => 'There is no such profile.',
+        'deviceNotFound'       => 'There is no such device.',
         'profileName'          => 'Enter a name of up to {0} characters.',
         'profileNameTaken'     => 'You already have a profile with this name.',
         'avatar'               => 'Choose one of the avatars.',

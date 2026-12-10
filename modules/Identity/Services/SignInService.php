@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Identity\Services;
 
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\LoginModel;
 use Modules\Identity\Config\Identity;
 use SensitiveParameter;
 
@@ -31,11 +33,7 @@ class SignInService
      */
     public function signIn(string $username, #[SensitiveParameter] string $password, string $address): User
     {
-        $username = mb_strtolower(trim($username));
-
-        if ($username === '' || mb_strlen($username) > 30 || $password === '' || strlen($password) > 255) {
-            throw IdentityException::invalidCredentials();
-        }
+        $username = $this->normalize($username, $password);
 
         $this->throttle->hit($username, $address);
 
@@ -48,64 +46,132 @@ class SignInService
         $this->throttle->clear($username, $address);
 
         $now = Time::now()->getTimestamp();
-        session()->set([self::STARTED => $now, self::SEEN => $now]);
+        $this->context()->set([self::STARTED => $now, self::SEEN => $now]);
 
         return $authenticator->getUser();
     }
 
     /**
+     * Checks a username and password without signing in, for an app that asks
+     * for a token. Throttled and recorded in auth_logins like signIn().
+     *
+     * @throws IdentityException
+     */
+    public function verifyCredentials(string $username, #[SensitiveParameter] string $password, string $address): User
+    {
+        $username = $this->normalize($username, $password);
+
+        $this->throttle->hit($username, $address);
+
+        $result = $this->authenticator()->check(['username' => $username, 'password' => $password]);
+        /** @var User|null $user */
+        $user = $result->isOK() ? $result->extraInfo() : null;
+        // A banned account is told nothing more than a wrong password.
+        $accepted = $user !== null && ! $user->isBanned();
+
+        model(LoginModel::class)->recordLoginAttempt(
+            Session::ID_TYPE_USERNAME,
+            $username,
+            $accepted,
+            $address,
+            (string) service('request')->getUserAgent(),
+            $user?->id,
+        );
+
+        if ($user === null || ! $accepted) {
+            throw IdentityException::invalidCredentials();
+        }
+
+        $this->throttle->clear($username, $address);
+
+        return $user;
+    }
+
+    /**
      * The signed-in account, after enforcing bans and the idle and absolute timeouts.
+     * For a device: the account of its token, which the device filter checked.
      */
     public function currentUser(): ?User
     {
+        $device = $this->context()->device();
+
+        if ($device !== null) {
+            $user = $this->tokens()->getUser();
+
+            // Ended during this request, for instance by a ban.
+            if ($user === null || $user->isBanned() || $device->createdAt <= $this->revokedAt((int) $user->id)) {
+                return null;
+            }
+
+            return $user;
+        }
+
         $authenticator = $this->authenticator();
 
         if (! $authenticator->loggedIn()) {
             return null;
         }
 
-        $user = $authenticator->getUser();
-        $now  = Time::now()->getTimestamp();
+        $user    = $authenticator->getUser();
+        $now     = Time::now()->getTimestamp();
+        $context = $this->context();
 
         // A session without timestamps was not created here and counts as expired.
         if (
             $user->isBanned()
-            || $now - (int) session(self::STARTED) > $this->config->sessionAbsoluteSeconds
-            || $now - (int) session(self::SEEN) > $this->config->sessionIdleSeconds
-            || (int) session(self::STARTED) <= $this->revokedAt((int) $user->id)
+            || $now - (int) $context->get(self::STARTED) > $this->config->sessionAbsoluteSeconds
+            || $now - (int) $context->get(self::SEEN) > $this->config->sessionIdleSeconds
+            || (int) $context->get(self::STARTED) <= $this->revokedAt((int) $user->id)
         ) {
             $this->signOut();
 
             return null;
         }
 
-        session()->set(self::SEEN, $now);
+        $context->set([self::SEEN => $now]);
 
         return $user;
     }
 
     /**
      * Ends the session. Shield fires the "logout" event, which other modules
-     * use to revoke what belongs to the account's session.
+     * use to revoke what belongs to the account's session. A device signing
+     * out is revoked, with its token.
      */
     public function signOut(): void
     {
-        $this->authenticator()->logout();
+        $device = $this->context()->device();
+
+        if ($device === null) {
+            $this->authenticator()->logout();
+
+            return;
+        }
+
+        service('devices')->revoke($device->userId, $device->id, service('request')->getIPAddress());
+        $this->tokens()->logout();
     }
 
     /**
      * Ends every session the account has now, on all devices, at its next
-     * request. When it is the account making this request, this session stays.
+     * request. When it is the account making this request in a browser, this
+     * session stays; a device token of the account ends too.
      */
     public function revokeSessions(int $userId): void
     {
         $now = Time::now()->getTimestamp();
         service('settings')->set(Identity::class . '.sessionsRevokedAt', $now, 'user:' . $userId);
 
+        $context = $this->context();
+
+        if ($context->device() !== null) {
+            return;
+        }
+
         $authenticator = $this->authenticator();
 
         if ($authenticator->loggedIn() && (int) $authenticator->getUser()->id === $userId) {
-            session()->set(self::STARTED, $now + 1);
+            $context->set([self::STARTED => $now + 1]);
         }
     }
 
@@ -145,13 +211,29 @@ class SignInService
     {
         $this->verifyPassword($user, $password, $address);
 
-        session()->regenerate(true);
-        session()->set(self::CONFIRMED, Time::now()->getTimestamp());
+        $context = $this->context();
+        $context->renew();
+        $context->set([self::CONFIRMED => Time::now()->getTimestamp()]);
     }
 
+    /** Per browser session, or per device. */
     public function isPasswordRecentlyConfirmed(): bool
     {
-        return Time::now()->getTimestamp() - (int) session(self::CONFIRMED) <= $this->config->passwordConfirmationSeconds;
+        return Time::now()->getTimestamp() - (int) $this->context()->get(self::CONFIRMED) <= $this->config->passwordConfirmationSeconds;
+    }
+
+    /**
+     * @throws IdentityException
+     */
+    private function normalize(string $username, #[SensitiveParameter] string $password): string
+    {
+        $username = mb_strtolower(trim($username));
+
+        if ($username === '' || mb_strlen($username) > 30 || $password === '' || strlen($password) > 255) {
+            throw IdentityException::invalidCredentials();
+        }
+
+        return $username;
     }
 
     private function authenticator(): Session
@@ -160,5 +242,20 @@ class SignInService
         $authenticator = auth('session')->getAuthenticator();
 
         return $authenticator;
+    }
+
+    /** Also keeps the token authenticator selected for the rest of a device's request. */
+    private function tokens(): AccessTokens
+    {
+        /** @var AccessTokens $authenticator */
+        $authenticator = auth('tokens')->getAuthenticator();
+
+        return $authenticator;
+    }
+
+    /** Reached at call time: the context belongs to the request, not to this service. */
+    private function context(): ClientContext
+    {
+        return service('clientContext');
     }
 }

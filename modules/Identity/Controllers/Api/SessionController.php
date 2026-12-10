@@ -6,7 +6,6 @@ namespace Modules\Identity\Controllers\Api;
 
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
-use Modules\Identity\Services\AccountService;
 
 class SessionController extends ApiController
 {
@@ -55,16 +54,19 @@ class SessionController extends ApiController
 
     private function describe(User $user): ResponseInterface
     {
-        return $this->response->setJSON([
-            'account' => [
-                'id'       => (int) $user->id,
-                'username' => $user->username,
-                'role'     => $user->inGroup(AccountService::ROLE_ADMIN)
-                    ? AccountService::ROLE_ADMIN
-                    : AccountService::ROLE_MEMBER,
-            ],
-            'profile'    => service('activeProfile')->current($user)?->toPublicArray(),
-            'csrf_token' => csrf_hash(),
-        ]);
+        $description = [
+            'account' => $this->describeAccount($user),
+            'profile' => service('activeProfile')->current($user)?->toPublicArray(),
+        ];
+        $device = service('clientContext')->device();
+
+        // A device sends its token instead of a CSRF token, and must not open a session.
+        if ($device === null) {
+            $description['csrf_token'] = csrf_hash();
+        } else {
+            $description['device'] = $this->summary($device);
+        }
+
+        return $this->response->setJSON($description);
     }
 }

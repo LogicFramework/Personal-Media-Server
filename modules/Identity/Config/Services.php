@@ -11,6 +11,7 @@ use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\ActiveProfile;
 use Modules\Identity\Services\AttemptThrottle;
 use Modules\Identity\Services\AuditLog;
+use Modules\Identity\Services\ClientContext;
 use Modules\Identity\Services\DeviceService;
 use Modules\Identity\Services\FirstSetup;
 use Modules\Identity\Services\ProfileService;
@@ -46,6 +47,18 @@ class Services extends BaseService
         }
 
         return new DeviceService(db_connect(), static::signIn(), static::auditLog(), config(AuthToken::class));
+    }
+
+    /**
+     * The session or the device of this request; shared, so that every service sees the same one.
+     */
+    public static function clientContext(bool $getShared = true): ClientContext
+    {
+        if ($getShared) {
+            return static::getSharedInstance('clientContext');
+        }
+
+        return new ClientContext();
     }
 
     public static function firstSetup(bool $getShared = true): FirstSetup

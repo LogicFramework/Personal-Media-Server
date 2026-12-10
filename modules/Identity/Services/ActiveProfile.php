@@ -9,8 +9,8 @@ use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Config\Identity;
 
 /**
- * The profile selected for this session. It lives in the server session only;
- * no request parameter can name it.
+ * The profile selected for this session, or for this device. It lives in the
+ * server session or on the device row only; no request parameter can name it.
  */
 class ActiveProfile
 {
@@ -28,7 +28,7 @@ class ActiveProfile
      */
     public function current(User $account): ?Profile
     {
-        $state = session(self::SESSION_KEY);
+        $state = $this->context()->get(self::SESSION_KEY);
 
         if (! is_array($state) || $state['user_id'] !== (int) $account->id) {
             return null;
@@ -63,7 +63,7 @@ class ActiveProfile
      */
     public function sessionLocale(): ?string
     {
-        $state = session(self::SESSION_KEY);
+        $state = $this->context()->get(self::SESSION_KEY);
 
         return is_array($state) ? ($state['locale'] ?? null) : null;
     }
@@ -73,8 +73,13 @@ class ActiveProfile
      */
     public function activate(Profile $profile): void
     {
-        session()->regenerate(true);
+        $this->context()->renew();
         $this->store($profile);
+
+        // An app keeps its own selection; the cookie is a browser's.
+        if ($this->context()->device() !== null) {
+            return;
+        }
 
         if ($profile->hasPin()) {
             $this->remember('', 1);
@@ -88,7 +93,7 @@ class ActiveProfile
      */
     public function refresh(Profile $profile): void
     {
-        $state = session(self::SESSION_KEY);
+        $state = $this->context()->get(self::SESSION_KEY);
 
         if (is_array($state) && $state['profile_id'] === $profile->id) {
             $this->activate($profile);
@@ -96,10 +101,15 @@ class ActiveProfile
     }
 
     /**
-     * Selects the profile this device remembers, if it is the account's and has no PIN.
+     * Selects the profile this browser remembers, if it is the account's and has no PIN.
+     * An app's request has no such cookie to trust.
      */
     public function restoreRemembered(User $account): ?Profile
     {
+        if ($this->context()->device() !== null) {
+            return null;
+        }
+
         $id = service('request')->getCookie(self::COOKIE);
 
         if (! is_string($id) || ! ctype_digit($id)) {
@@ -123,7 +133,7 @@ class ActiveProfile
 
     public function clear(): void
     {
-        session()->remove(self::SESSION_KEY);
+        $this->context()->remove(self::SESSION_KEY);
     }
 
     /**
@@ -143,13 +153,19 @@ class ActiveProfile
 
     private function store(Profile $profile): void
     {
-        session()->set(self::SESSION_KEY, [
+        $this->context()->set([self::SESSION_KEY => [
             'user_id'    => $profile->userId,
             'profile_id' => $profile->id,
             'locale'     => $profile->locale,
             'pin_mark'   => $this->pinMark($profile),
             'seen_at'    => Time::now()->getTimestamp(),
-        ]);
+        ]]);
+    }
+
+    /** Reached at call time: the context belongs to the request, not to this service. */
+    private function context(): ClientContext
+    {
+        return service('clientContext');
     }
 
     private function pinMark(Profile $profile): string

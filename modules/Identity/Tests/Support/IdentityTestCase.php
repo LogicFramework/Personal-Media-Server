@@ -94,11 +94,12 @@ abstract class IdentityTestCase extends CIUnitTestCase
 
     /**
      * @param array<string, mixed>|null $body
+     * @param array<string, string>     $headers added to those of a browser
      */
-    protected function api(string $method, string $path, ?array $body = null): TestResponse
+    protected function api(string $method, string $path, ?array $body = null, array $headers = []): TestResponse
     {
         $this->session['csrf_test_name'] ??= self::TOKEN;
-        $this->headers     = ['X-CSRF-TOKEN' => $this->session['csrf_test_name'], 'Content-Type' => 'application/json'];
+        $this->headers     = $headers + ['X-CSRF-TOKEN' => $this->session['csrf_test_name'], 'Content-Type' => 'application/json'];
         $this->requestBody = $body === null ? '' : json_encode($body, JSON_THROW_ON_ERROR);
 
         return $this->send($method, $path);
@@ -133,7 +134,7 @@ abstract class IdentityTestCase extends CIUnitTestCase
      */
     protected function freshServices(): void
     {
-        foreach (['auth', 'security', 'response', 'redirectresponse', 'renderer', 'signIn', 'firstSetup', 'accounts', 'profiles', 'activeProfile', 'language'] as $name) {
+        foreach (['auth', 'security', 'response', 'redirectresponse', 'renderer', 'signIn', 'firstSetup', 'accounts', 'profiles', 'activeProfile', 'clientContext', 'devices', 'language'] as $name) {
             Services::resetSingle($name);
         }
     }

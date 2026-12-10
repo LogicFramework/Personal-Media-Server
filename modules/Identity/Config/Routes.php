@@ -35,6 +35,11 @@ $routes->group('api/v1', ['namespace' => 'Modules\Identity\Controllers\Api'], st
     $routes->post('auth/confirm', 'SessionController::confirm');
     $routes->get('me', 'SessionController::me');
 
+    // Anonymous (Filters\DeviceRoutes): an app trades a username and password for a token.
+    $routes->post('devices', 'DeviceController::create');
+    $routes->get('devices', 'DeviceController::index');
+    $routes->delete('devices/(:num)', 'DeviceController::delete/$1');
+
     $routes->get('profiles', 'ProfileController::index');
     $routes->post('profiles', 'ProfileController::create');
     $routes->patch('profiles/(:num)', 'ProfileController::update/$1');

@@ -82,6 +82,11 @@ final class IdentityException extends RuntimeException
         return new self('not_found', 404, lang('Identity.error.profileNotFound'));
     }
 
+    public static function deviceNotFound(): self
+    {
+        return new self('not_found', 404, lang('Identity.error.deviceNotFound'));
+    }
+
     public static function pinRequired(): self
     {
         return new self('pin_required', 403, lang('Identity.error.pinRequired'));

@@ -13,6 +13,7 @@ use CodeIgniter\Filters\PageCache;
 use CodeIgniter\Filters\PerformanceMetrics;
 use CodeIgniter\Filters\SecureHeaders;
 use Modules\Identity\Filters\ApplyLocale;
+use Modules\Identity\Filters\DeviceToken;
 use Modules\Identity\Filters\RequireAccount;
 use Modules\Identity\Filters\RequireAdmin;
 use Modules\Identity\Filters\RequireProfile;
@@ -31,6 +32,7 @@ class Filters extends BaseFilters
     public array $aliases = [
         'account'       => RequireAccount::class,
         'admin'         => RequireAdmin::class,
+        'device'        => DeviceToken::class,
         'locale'        => ApplyLocale::class,
         'profile'       => RequireProfile::class,
         'csrf'          => Csrf::class,
@@ -80,9 +82,13 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            // First, so that every later message is in the visitor's language.
+            // First: a request with a device token is judged by the token alone, and
+            // keeps its profile and language on the device instead of in a session.
+            'device' => ['except' => ['ping', 'stream/*']],
+            // Then, so that every later message is in the visitor's language.
             'locale' => ['except' => ['ping', 'stream/*']],
-            // Deny by default: every route needs a signed-in account unless listed here.
+            // Deny by default: every route needs a signed-in account unless listed here
+            // or in DeviceRoutes (a method and path, as for POST api/v1/devices).
             // Static files are served by Nginx and never reach PHP.
             'account' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'api/v1/auth/login']],
             // Streaming requests carry a grant token instead of cookies.

@@ -21,7 +21,9 @@ class ApplyLocale implements FilterInterface
             return null;
         }
 
-        $locale = service('activeProfile')->sessionLocale() ?? $request->getLocale();
+        // The routes an app uses to get a token must not open a session.
+        $locale = DeviceRoutes::isAnonymous($request) ? null : service('activeProfile')->sessionLocale();
+        $locale ??= $request->getLocale();
 
         $request->setLocale($locale);
         service('language')->setLocale($request->getLocale());

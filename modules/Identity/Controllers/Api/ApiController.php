@@ -10,6 +10,8 @@ use Closure;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Services\AccountService;
+use Modules\Identity\Services\Device;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\Proof;
 
@@ -61,6 +63,28 @@ abstract class ApiController extends BaseController
     {
         // The global filter guarantees a signed-in account.
         return auth()->user();
+    }
+
+    /**
+     * @return array{id: int, username: string, role: string}
+     */
+    protected function describeAccount(User $user): array
+    {
+        return [
+            'id'       => (int) $user->id,
+            'username' => (string) $user->username,
+            'role'     => $user->inGroup(AccountService::ROLE_ADMIN)
+                ? AccountService::ROLE_ADMIN
+                : AccountService::ROLE_MEMBER,
+        ];
+    }
+
+    /**
+     * @return array{id: int, name: string, platform: string, scope: string}
+     */
+    protected function summary(Device $device): array
+    {
+        return ['id' => $device->id, 'name' => $device->name, 'platform' => $device->platform, 'scope' => $device->scope];
     }
 
     /**
