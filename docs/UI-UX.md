@@ -65,7 +65,7 @@ Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and h
 - The *Recently added* row stands above a list only while it has more than one page and nothing is filtered.
 - *Continue and next up* cards play at once and carry a *Details* link below. *Surprise me* offers only titles with a file that can be played.
 - A movie page has *Play* or *Resume* for the browser player. *Play on TV* is offered in the player ([Casting](#casting)), not here, and audio and subtitles are chosen in the player. Cast members show initials, not portraits, and lead to a search for the name. Files are listed with a play button each. The player of an episode has *Previous episode* and *Next episode* buttons beside the play button, shown only when such an episode is in the library.
-- A show page plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
+- A show page lists the newest first (latest season open, specials last, last episode on top), plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
 - The lists also filter by resolution, audio language and subtitle language; one file must match all of them. *Continue and next up* cards have *Remove*. Title pages offer *Rescan library* and *Refresh metadata* to those allowed. Library managers also have *Libraries* in the navigation.
 
 **Player (2026-12-10).** The back link leads to the movie or show page and the heading names the title and episode. It has a speed menu, a picture-in-picture button and system media controls, and remembers volume and subtitle delay. *My account*, in the profile menu, changes the password.

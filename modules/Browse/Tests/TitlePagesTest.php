@@ -125,17 +125,24 @@ final class TitlePagesTest extends BrowseTestCase
         $this->watchAs($this->ana);
         $address = "titles/{$show['id']}";
 
+        // The latest season opens first; the specials come after the seasons.
         $page = $this->page($address);
         $this->assertStringContainsString(esc(lang('Browse.title.next.start', [lang('Browse.code', [1, 1])])), $page);
-        $this->assertStringContainsString('id="episode-' . $show['episodes']['1x2'] . '"', $page);
+        $this->assertStringContainsString('Second Spring', $page);
+        $this->assertSame([2, 1, 0], $this->seasonOrder($page));
+
+        // In a season the newest episode is the first of the list.
+        $page = $this->page("{$address}?season=1");
         $this->assertStringNotContainsString('Second Spring', $page);
-        $this->assertStringContainsString(lang('Catalog.specials'), $page);
-        $this->assertStringContainsString('Second Spring', $this->page("{$address}?season=2"));
+        $this->assertLessThan(
+            strpos($page, 'id="episode-' . $show['episodes']['1x1'] . '"'),
+            strpos($page, 'id="episode-' . $show['episodes']['1x2'] . '"'),
+        );
 
         $this->watch($show['files']['1x1'], 590_000);
         $this->watch($show['files']['1x2'], 590_000);
 
-        // The show goes on in the second season, which is then the one shown.
+        // The next episode to watch is offered above the list.
         $page = $this->page($address);
         $this->assertStringContainsString(esc(lang('Browse.title.next.next', [lang('Browse.code', [2, 1])])), $page);
         $this->assertStringContainsString('Second Spring', $page);
@@ -145,6 +152,14 @@ final class TitlePagesTest extends BrowseTestCase
         $this->visit("titles/{$show['seasons'][2]}")->assertRedirectTo(site_url("{$address}?season=2#episodes"));
         $this->visit("titles/{$show['episodes']['2x1']}")
             ->assertRedirectTo(site_url("{$address}?season=2#episode-{$show['episodes']['2x1']}"));
+    }
+
+    /** @return list<int> the season numbers of the show page's tabs, in order */
+    private function seasonOrder(string $page): array
+    {
+        preg_match_all('/\?season=(\d+)#episodes/', $page, $found);
+
+        return array_map(intval(...), $found[1]);
     }
 
     public function testTheBrowsingPagesSpeakBothLanguages(): void

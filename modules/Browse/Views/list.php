@@ -14,7 +14,9 @@ $languages = static function (array $codes) use ($locale): array {
     $names = [];
 
     foreach ($codes as $code) {
-        $names[$code] = mb_ucfirst((string) Locale::getDisplayLanguage($code, $locale));
+        // mb_ucfirst() needs PHP 8.4; this project also runs on 8.3.
+        $name         = (string) Locale::getDisplayLanguage($code, $locale);
+        $names[$code] = mb_strtoupper(mb_substr($name, 0, 1)) . mb_substr($name, 1);
     }
 
     asort($names, SORT_LOCALE_STRING);

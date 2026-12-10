@@ -105,6 +105,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-10: A show page lists the newest first: the latest season is on the left and opens by default, specials last, and in a season the last episode is at the top. Playing the next episode is unchanged.
 - 2026-12-10: Faster responses (time to first byte): a module is asked only for the files it can hold (`App\Autoload\ModuleFileLocator`), instead of every helper, language file and configuration being looked for in every module on every request. No cache. On the development stack the median fell from about 320 ms to 170 ms on the sign-in page and from 210 ms to 150 ms on `/ping`; with the code on a Linux file system the gain is small.
 - 2026-12-10: Player: links back to the movie or show page and names the title and episode.
 - 2026-12-10: Signing out ends only that browser's playback sessions; password change, disable, delete and ending all sessions still end all of them. Ended sessions are deleted after 3 days, and one account cannot take every stream slot (`streams.maxStreamsPerAccount`).

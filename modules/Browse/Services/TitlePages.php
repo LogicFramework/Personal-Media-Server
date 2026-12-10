@@ -66,7 +66,10 @@ class TitlePages
     }
 
     /**
-     * @param int|null $season the season asked for; otherwise the one the show goes on in
+     * Newest first: whoever follows a show looks for what was added last. The
+     * latest season comes first and opens by default, specials last.
+     *
+     * @param int|null $season the season asked for; otherwise the latest one
      *
      * @return array<string, mixed>|null null when no episode has a file
      */
@@ -80,9 +83,12 @@ class TitlePages
 
         $next = $this->viewing->upNext($actor, $profileId, $show->id);
 
+        // Season 0 holds the specials, so descending numbers leave it last.
+        $numbers = array_keys($seasons);
+        rsort($numbers);
+
         if ($season === null || ! isset($seasons[$season])) {
-            $nextSeason = $next === null ? null : (int) $next['title']->seasonNumber;
-            $season     = $nextSeason !== null && isset($seasons[$nextSeason]) ? $nextSeason : array_key_first($seasons);
+            $season = $numbers[0];
         }
 
         $ids     = array_map(static fn (array $row): int => $row['episode']->id, $seasons[$season]);
@@ -102,10 +108,10 @@ class TitlePages
 
         return $this->common($profileId, $show) + [
             'enabled'     => $enabled,
-            'numbers'     => array_keys($seasons),
+            'numbers'     => $numbers,
             'season'      => $season,
             'seasonId'    => $seasonId,
-            'episodes'    => $seasons[$season],
+            'episodes'    => array_reverse($seasons[$season]),
             'progress'    => $this->viewing->progressOf($profileId, $ids),
             'play'        => $play,
             'stills'      => $this->artwork->urls($ids, Artwork::STILL),
