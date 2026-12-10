@@ -61,6 +61,9 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/devices',
         'POST api/v1/devices/pair',
         'POST api/v1/devices/pair/token',
+        'GET api/v1/server',
+        // The CORS preflight of any API address.
+        'OPTIONS api/(.*)',
     ];
 
     private User $ana;

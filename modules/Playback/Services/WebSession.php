@@ -14,6 +14,9 @@ use Config\Cookie;
  * ends only its own sessions. A random cookie of its own: the sign-in session
  * rotates its id, and Shield empties it before it announces a sign-out. Only
  * the hash of the value is stored.
+ *
+ * A device has no cookie: its sessions carry a hash of its id instead, so that
+ * revoking it ends only its own.
  */
 final class WebSession
 {
@@ -22,9 +25,20 @@ final class WebSession
     private const PATTERN  = '/^[0-9a-f]{64}$/D';
     private const LIFETIME = 31_536_000;
 
-    /** The hash of the browser that sent the request, or null when it has none. */
+    public static function ofDevice(int $deviceId): string
+    {
+        return hash('sha256', 'device:' . $deviceId);
+    }
+
+    /** The hash of the device or browser that sent the request, or null for a browser without one. */
     public static function of(RequestInterface $request): ?string
     {
+        $device = service('clientContext')->device();
+
+        if ($device !== null) {
+            return self::ofDevice($device->id);
+        }
+
         $value = $request instanceof IncomingRequest
             ? $request->getCookie(config(Cookie::class)->prefix . self::COOKIE)
             : null;
@@ -32,7 +46,7 @@ final class WebSession
         return is_string($value) && preg_match(self::PATTERN, $value) === 1 ? hash('sha256', $value) : null;
     }
 
-    /** As of(), giving the browser its cookie first when it has none. */
+    /** As of(), giving a browser its cookie first when it has none. */
     public static function remember(RequestInterface $request, ResponseInterface $response): string
     {
         $known = self::of($request);

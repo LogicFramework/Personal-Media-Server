@@ -18,6 +18,7 @@ final class AccessTest extends IdentityTestCase
     private const PUBLIC_ROUTES = [
         'GET ping', 'GET login', 'POST login', 'GET setup', 'POST setup', 'POST api/v1/auth/login',
         'POST api/v1/devices', 'POST api/v1/devices/pair', 'POST api/v1/devices/pair/token',
+        'GET api/v1/server',
     ];
 
     public function testEveryRegisteredRouteRefusesAnonymousVisitors(): void

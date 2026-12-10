@@ -77,6 +77,7 @@ The server-side profiles follow this table, with these choices:
 | Library disabled | Next request: refused and revoked |
 | Folder taken away from the owner (this also disables the library) | Next request: refused and revoked, also if the library is later enabled again without the folder |
 | Account banned; password or PIN changed | Next request: refused and revoked |
+| App or television removed, or signed out | Its grants are revoked at once; those of other devices and browsers keep playing |
 | Sign-out, including session timeout | All grants of the **account** are revoked at once, also those started on its other devices |
 | Profile, account or catalog entry deleted | The session row is deleted with it |
 | File missing, moved, or its disk unavailable | Refused, not revoked: it works again if the same path returns before the grant expires. Its owner can still read and stop the session; seek answers `file_missing`. A moved file needs a new session |

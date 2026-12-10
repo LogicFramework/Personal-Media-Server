@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Filters\ApiCors;
 use App\Filters\Csrf;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -31,6 +32,7 @@ class Filters extends BaseFilters
      */
     public array $aliases = [
         'account'       => RequireAccount::class,
+        'apicors'       => ApiCors::class,
         'admin'         => RequireAdmin::class,
         'device'        => DeviceToken::class,
         'locale'        => ApplyLocale::class,
@@ -67,6 +69,7 @@ class Filters extends BaseFilters
         'after' => [
             'pagecache',   // Web Page Caching
             'performance', // Performance Metrics
+            'apicors',     // Also on refusals of the filters before the route
         ],
     ];
 
@@ -88,7 +91,8 @@ class Filters extends BaseFilters
             // Then, so that every later message is in the visitor's language.
             'locale' => ['except' => ['ping', 'stream/*']],
             // Deny by default: every route needs a signed-in account unless listed here
-            // or in DeviceRoutes (a method and path, as for POST api/v1/devices).
+            // or in DeviceRoutes (a method and path, as for POST api/v1/devices;
+            // GET api/v1/server and the CORS preflight are there too).
             // Static files are served by Nginx and never reach PHP.
             'account' => ['except' => ['ping', 'stream/*', 'login', 'setup', 'api/v1/auth/login']],
             // Streaming requests carry a grant token instead of cookies.

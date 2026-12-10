@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Test\TestResponse;
+use Modules\Identity\Tests\Support\IdentityTestCase;
+
+/**
+ * Web apps on televisions have another origin than the server: the API allows
+ * them, without cookies. `/server` lets an app check the address typed in.
+ *
+ * @internal
+ */
+final class ApiCorsTest extends IdentityTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // With an account, /login is a page and not a redirect to the first setup.
+        $this->createAccount('ana');
+    }
+
+    public function testPreflightNeedsNoSignIn(): void
+    {
+        foreach (['api/v1/me', 'api/v1/profiles/7', 'api/v1/playback'] as $path) {
+            $response = $this->send('OPTIONS', $path);
+
+            $response->assertStatus(204);
+            $this->assertHeader($response, 'Access-Control-Allow-Origin', '*');
+            $this->assertHeader($response, 'Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept-Language');
+            $this->assertHeader($response, 'Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+            $response->assertHeaderMissing('Access-Control-Allow-Credentials');
+        }
+    }
+
+    public function testErrorsCarryCorsHeaders(): void
+    {
+        $response = $this->send('GET', 'api/v1/me');
+
+        $response->assertStatus(401);
+        $this->assertHeader($response, 'Access-Control-Allow-Origin', '*');
+        $response->assertHeaderMissing('Access-Control-Allow-Credentials');
+        // Only a preflight says what may be sent.
+        $response->assertHeaderMissing('Access-Control-Allow-Methods');
+    }
+
+    public function testPagesCarryNone(): void
+    {
+        $response = $this->send('GET', 'login');
+
+        $response->assertStatus(200);
+        $response->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
+    public function testServerAnswersAnonymouslyWithoutAVersion(): void
+    {
+        // An app may still send the token of a device that was removed.
+        $this->headers = ['Authorization' => 'Bearer nonsense'];
+        $response      = $this->send('GET', 'api/v1/server');
+
+        $response->assertStatus(200);
+        $this->assertSame(['product' => 'pms', 'api' => 1], $this->json($response));
+        $this->assertHeader($response, 'Access-Control-Allow-Origin', '*');
+        $this->assertSame([], $response->response()->getCookies());
+    }
+
+    private function assertHeader(TestResponse $response, string $name, string $value): void
+    {
+        $this->assertSame($value, $response->response()->getHeaderLine($name), $name);
+    }
+}

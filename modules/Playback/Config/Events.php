@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CodeIgniter\Events\Events;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Services\DeviceService;
 use Modules\Playback\Config\Services;
 use Modules\Playback\Services\WebSession;
 
@@ -16,4 +17,9 @@ Events::on('logout', static function (User $user): void {
     if ($webSession !== null) {
         Services::grants()->revokeWebSession((int) $user->id, $webSession);
     }
+});
+
+// A removed or signed-out device loses the sessions it started, and only those.
+Events::on(DeviceService::REVOKED, static function (int $userId, int $deviceId): void {
+    Services::grants()->revokeWebSession($userId, WebSession::ofDevice($deviceId));
 });

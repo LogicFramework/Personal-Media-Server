@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filters;
+
+use App\Support\Problem;
+use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+
+/**
+ * Required after filter: lets web apps of another origin (webOS, Tizen) use the
+ * API. No credentials are allowed, so a browser sends no cookie and shows no
+ * answer to a request that had one; such an app signs in with a token. As a
+ * required filter it also covers the refusals of the filters before it.
+ * /stream sends its own headers (StreamController, and Nginx for the files).
+ */
+class ApiCors implements FilterInterface
+{
+    public function before(RequestInterface $request, $arguments = null)
+    {
+        return null;
+    }
+
+    public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
+    {
+        if (! $request instanceof IncomingRequest || ! Problem::isApiRequest($request)) {
+            return null;
+        }
+
+        $response->setHeader('Access-Control-Allow-Origin', '*');
+
+        if (strtoupper($request->getMethod()) === 'OPTIONS') {
+            $response
+                ->setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept-Language')
+                ->setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        }
+
+        return null;
+    }
+}
