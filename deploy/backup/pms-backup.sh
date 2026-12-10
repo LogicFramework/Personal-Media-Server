@@ -22,8 +22,9 @@
 set -eu
 umask 077
 
-# Not restored: sign-ins and playback grants that ended after a backup must not come back.
-TRANSIENT_TABLES="ci_sessions playback_sessions"
+# Not restored: sign-ins, playback grants and devices that ended after a backup must not come back.
+# The access tokens of the devices are rows of auth_identities, deleted apart (backup).
+TRANSIENT_TABLES="ci_sessions playback_sessions devices device_pairings"
 FILES="database.sqlite uploads.tar.gz config.tar.gz manifest.txt"
 
 WORK=''
@@ -136,6 +137,12 @@ sqlite_run() {
             echo $row[0], "\n";
         }
     ' "$@"
+}
+
+# copy_delete <file> <table> [where]: deletes the rows from a copy; an older database may lack the table.
+copy_delete() {
+    [ "$(sqlite_run "$1" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '$2'")" = 0 ] \
+        || sqlite_run "$1" "DELETE FROM $2${3:+ WHERE $3}" || die "emptying $2 failed"
 }
 
 # A SQLite file that opens, is intact and keeps its foreign keys.
@@ -272,8 +279,10 @@ backup() {
     # A consistent snapshot while the application writes (a read transaction of the WAL).
     sqlite_run "$database" "VACUUM INTO '$PARTIAL/database.sqlite'" || die 'copying the SQLite file failed'
     for table in $TRANSIENT_TABLES; do
-        [ "$(sqlite_run "$PARTIAL/database.sqlite" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '$table'")" = 0 ]             || sqlite_run "$PARTIAL/database.sqlite" "DELETE FROM $table" || die "emptying $table failed"
+        copy_delete "$PARTIAL/database.sqlite" "$table"
     done
+    # Only the device tokens: the passwords in the same table are the accounts.
+    copy_delete "$PARTIAL/database.sqlite" auth_identities "type = 'access_token'"
     # One self-contained file; the application switches WAL on when it opens it.
     sqlite_run "$PARTIAL/database.sqlite" 'PRAGMA journal_mode = DELETE' > /dev/null || die 'finishing the copy failed'
     sqlite_run "$PARTIAL/database.sqlite" 'VACUUM' || die 'finishing the copy failed'
@@ -420,7 +429,7 @@ restore() {
     say 'uploads restored'
     [ -z "$STAGED_SUBTITLES" ] || place_subtitles
     say 'configuration not touched: it is in config.tar.gz if needed'
-    say 'next: php spark migrate --all, then start the services; everyone signs in again'
+    say 'next: php spark migrate --all, then start the services; everyone signs in again, apps and televisions too'
 }
 
 # Unpacked beside the current folder, before anything current is touched.

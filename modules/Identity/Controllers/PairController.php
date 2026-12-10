@@ -20,7 +20,8 @@ class PairController extends BaseController
     public function show(): string
     {
         $code    = $this->request->getGet('code');
-        $code    = is_string($code) ? $code : '';
+        // The view cannot print bytes that are not text.
+        $code    = is_string($code) && mb_check_encoding($code, 'UTF-8') ? $code : '';
         $pairing = null;
         $problem = null;
 

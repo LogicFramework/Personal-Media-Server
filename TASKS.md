@@ -169,6 +169,6 @@ PostgreSQL leaves the application. Work in this order; each task is its own pull
 
 Design: [client API](docs/superpowers/specs/2026-12-10-client-api-design.md). The apps are not part of it.
 
-- [x] **T13.1** Devices. **AC:** token per device with pairing, `view` and `full` scopes, `/pair` and device lists, CORS, `/api/v1/server`; tests pass. *Done: see CHANGELOG and [API](docs/API.md#devices-and-pairing). Not tried: a full round trip with a signed-in browser on the running stack, and any real app or television. Open: backups keep device tokens, so a restore revives removed devices; unknown API addresses and uncaught 500s carry no CORS headers.*
+- [x] **T13.1** Devices. **AC:** token per device with pairing, `view` and `full` scopes, `/pair` and device lists, CORS, `/api/v1/server`; tests pass. *Done: see CHANGELOG and [API](docs/API.md#devices-and-pairing). Not tried: a full round trip with a signed-in browser on the running stack, and any real app or television. Open: unknown API addresses and uncaught 500s carry no CORS headers.*
 - [ ] **T13.2** Viewing: catalog, home, search, collections, signed artwork addresses, `docs/openapi.yaml`.
 - [ ] **T13.3** Administration API.

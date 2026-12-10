@@ -101,6 +101,24 @@ final class DeviceServiceTest extends IdentityTestCase
         $this->assertSame(60, mb_strlen($this->issue($this->ana, name: str_repeat('ă', 60))->device->name));
     }
 
+    public function testJoinersInANameAreAcceptedAndOtherInvisibleCharactersAreNot(): void
+    {
+        // Persian is written with U+200C inside words; U+200D joins emoji.
+        foreach (["\u{06AF}\u{0648}\u{0634}\u{06CC} \u{0645}\u{0646}\u{200C}\u{0647}\u{0627}", "TV \u{1F468}\u{200D}\u{1F4BB}"] as $name) {
+            $this->assertSame($name, service('devices')->checkDetails($name, 'android'));
+        }
+
+        // A reordering or invisible character, and a name nobody could see.
+        foreach (["Phone\u{202E}", "Pho\u{200B}ne", "\u{200C}", " \u{200D} \u{200C} "] as $name) {
+            try {
+                service('devices')->checkDetails($name, 'android');
+                $this->fail('Accepted ' . bin2hex($name));
+            } catch (IdentityException $e) {
+                $this->assertSame(['name'], array_keys($e->errors));
+            }
+        }
+    }
+
     public function testTheTokenAuthenticatesItsAccountAndDevice(): void
     {
         $issued = $this->issue($this->ana);

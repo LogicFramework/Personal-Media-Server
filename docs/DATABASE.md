@@ -323,7 +323,7 @@ A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A 
 
 Sessions use CI4's database handler (`ci_sessions`).
 
-Backups contain every table, but no rows of `ci_sessions` and `playback_sessions` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. `devices`, `device_pairings` and the access tokens in `auth_identities` are **not** excluded, so a restore brings back devices removed after the backup. Restore replaces objects in schema `public` only.
+Backups contain every table, but no rows of `ci_sessions`, `playback_sessions`, `devices` and `device_pairings`, and no access tokens of `auth_identities` ([DEPLOYMENT](DEPLOYMENT.md#backups)). A new table holding revocable credentials must be added to that exclusion. Restore replaces objects in schema `public` only.
 
 ## Open points
 

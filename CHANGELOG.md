@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-10: Fixed before release: backups leave out devices, pairing codes and device tokens, so apps and televisions sign in again after a restore, like browsers, and a removed device does not come back; `/pair` no longer fails (HTTP 500) on a code that is not UTF-8; device names may contain U+200C and U+200D (Persian, joined emoji).
 - 2026-12-10: Server support for apps and televisions (no app yet): a token per device, sign-in with a password or, for a television, a code approved on the new `/pair` page; televisions and paired devices can only watch. Devices are listed and removed on the account page, by administrators and through the API. The API allows web apps of other origins (CORS, without cookies) and `GET /api/v1/server` identifies the server. Database migration required. Catalog, artwork and administration endpoints for apps are not built yet.
 - 2026-12-10: Movie and show lists have a selection mode: tick several titles, or all on the page, and mark them watched or unwatched at once. A show is marked with all its episodes; watched titles stay in the library.
 - 2026-12-10: Fixed before release: the player page failed (HTTP 500) on an installation reached over plain HTTP such as `http://localhost`, because the new playback cookie was always `Secure`; the setup page of the production image now shows the command of `compose.prod.yaml` instead of the development one.

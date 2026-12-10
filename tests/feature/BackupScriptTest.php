@@ -249,6 +249,29 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertSame(1, $writer->querySingle('SELECT count(*) FROM ci_sessions'));
     }
 
+    public function testABackupHoldsNoDeviceNorItsToken(): void
+    {
+        $db = new SQLite3($this->database);
+        $db->exec('CREATE TABLE auth_identities (id INTEGER PRIMARY KEY, type TEXT)');
+        $db->exec('CREATE TABLE devices (id INTEGER PRIMARY KEY, identity_id INTEGER REFERENCES auth_identities(id) ON DELETE CASCADE)');
+        $db->exec('CREATE TABLE device_pairings (id INTEGER PRIMARY KEY)');
+        $db->exec("INSERT INTO auth_identities (id, type) VALUES (1, 'email_password'), (2, 'access_token')");
+        $db->exec('INSERT INTO devices (identity_id) VALUES (2)');
+        $db->exec('INSERT INTO device_pairings (id) VALUES (1)');
+
+        [$status, $output] = $this->script(['backup']);
+        $this->assertSame(0, $status, $output);
+
+        $copy = new SQLite3($this->backups()[0] . '/database.sqlite', SQLITE3_OPEN_READONLY);
+        $this->assertSame(0, $copy->querySingle('SELECT count(*) FROM devices'));
+        $this->assertSame(0, $copy->querySingle('SELECT count(*) FROM device_pairings'));
+        // Passwords stay; only the tokens go.
+        $this->assertSame('email_password', $copy->querySingle('SELECT group_concat(type) FROM auth_identities'));
+        // The live database keeps its devices signed in.
+        $this->assertSame(1, $db->querySingle('SELECT count(*) FROM devices'));
+        $this->assertSame(2, $db->querySingle('SELECT count(*) FROM auth_identities'));
+    }
+
     public function testSqliteRestoreReplacesTheFileAndKeepsTheOldOne(): void
     {
         $database = $this->database;

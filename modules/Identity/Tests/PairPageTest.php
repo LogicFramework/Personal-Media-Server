@@ -101,6 +101,16 @@ final class PairPageTest extends DeviceTestCase
         $this->assertSame(lang('Identity.pair.unknown'), $this->session['error']);
     }
 
+    public function testACodeThatIsNotTextIsNoCode(): void
+    {
+        $this->actingAs($this->ana);
+
+        $page = $this->body($this->visit('pair?code=%FF'));
+
+        $this->assertStringContainsString('name="code"', $page);
+        $this->assertStringNotContainsString('role="alert"', $page);
+    }
+
     public function testTooManyWrongCodesAreExplained(): void
     {
         $pairing = $this->start();

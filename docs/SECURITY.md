@@ -29,7 +29,7 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 - Pairing: codes are stored hashed and expire after 10 minutes; the television's code is 256 bits, the typed one 8 of 28 characters. 10 new codes per address in 10 minutes, at most 100 waiting, 120 polls per address per minute, 10 wrong codes per account in 5 minutes. Approval needs a signed-in browser, shows the device's name and platform, and warns before connecting; the token is `view` only and is given once.
 - Added and removed devices and approved or refused codes are audited (`device.added`, `device.revoked`, `device.pairing_approved`, `device.pairing_denied`). Ending by password change, disabling or disuse writes no event of its own.
 - The code in `/pair?code=…` is redacted in the Nginx **access** log only. Error log lines quote the request and can still contain it (it is useless after 10 minutes, and approving it needs a sign-in).
-- Backups keep device tokens' hashes: a [restore](DEPLOYMENT.md#backups) brings back the devices of that moment, also ones removed since. Check the device lists afterwards.
+- Backups hold no devices, pairing codes or device tokens: after a [restore](DEPLOYMENT.md#backups) apps and televisions sign in again, like browsers, so a removed device does not come back.
 
 ## Profiles and PIN
 

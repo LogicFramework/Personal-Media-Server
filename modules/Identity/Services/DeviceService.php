@@ -100,13 +100,15 @@ class DeviceService
     {
         $name   = trim($name);
         $errors = [];
+        // U+200C and U+200D belong to words (Persian) and emoji, but show nothing by themselves.
+        $visible = str_replace(["\u{200C}", "\u{200D}"], '', $name);
 
         if (
-            $name === ''
+            trim($visible) === ''
             || ! mb_check_encoding($name, 'UTF-8')
             || mb_strlen($name) > self::NAME_MAX_LENGTH
             // Controls, format (invisible, reordering), private and unassigned characters.
-            || preg_match('/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/u', $name) === 1
+            || preg_match('/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/u', $visible) === 1
         ) {
             $errors['name'] = lang('Identity.error.deviceName', [self::NAME_MAX_LENGTH]);
         }
