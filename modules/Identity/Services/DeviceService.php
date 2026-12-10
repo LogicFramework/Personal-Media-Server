@@ -12,6 +12,7 @@ use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Entities\User;
 use Config\Auth;
 use Config\AuthToken;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 /**
@@ -209,12 +210,109 @@ class DeviceService
             ->update(['state' => json_encode((object) $state, JSON_THROW_ON_ERROR)]);
     }
 
+    /**
+     * Sets keys of a device's state in one statement, leaving the other keys as
+     * the row has them now: requests of one device run in parallel.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function setState(int $deviceId, array $values): void
+    {
+        if ($values === []) {
+            return;
+        }
+
+        $this->updateState($deviceId, $this->assignments($values), '');
+    }
+
+    public function removeState(int $deviceId, string $key): void
+    {
+        $this->db->query(
+            'UPDATE ' . $this->db->escapeIdentifiers($this->db->prefixTable('devices'))
+            . ' SET state = json_remove(state, ?) WHERE id = ?',
+            [$this->path($key), $deviceId],
+        );
+    }
+
+    /**
+     * Sets fields of the object under a state key, only while the fields in
+     * $match still hold these values on the row.
+     *
+     * @param array<string, int|string> $match
+     * @param array<string, mixed>      $values
+     *
+     * @return bool whether the row still matched
+     */
+    public function updateStateIf(int $deviceId, string $key, array $match, array $values): bool
+    {
+        $conditions = '';
+        $binds      = [];
+
+        foreach ($match as $field => $value) {
+            $conditions .= ' AND json_extract(state, ?) = ?';
+            array_push($binds, $this->path($key, $field), $value);
+        }
+
+        $sets = [];
+
+        foreach ($values as $field => $value) {
+            $sets[$this->path($key, $field)] = $value;
+        }
+
+        return $this->updateState($deviceId, $this->assignments($sets, false), $conditions, $binds);
+    }
+
     /** Devices with the last use of their token. */
     private function rows(): BaseBuilder
     {
         return $this->db->table('devices')
             ->select('devices.*, identity.last_used_at')
             ->join($this->identities() . ' identity', 'identity.id = devices.identity_id');
+    }
+
+    /**
+     * @param array{0: string, 1: list<mixed>} $assignments json_set arguments and their binds
+     * @param list<mixed>                      $binds       for $conditions
+     */
+    private function updateState(int $deviceId, array $assignments, string $conditions, array $binds = []): bool
+    {
+        $this->db->query(
+            'UPDATE ' . $this->db->escapeIdentifiers($this->db->prefixTable('devices'))
+            . ' SET state = json_set(state' . $assignments[0] . ') WHERE id = ?' . $conditions,
+            [...$assignments[1], $deviceId, ...$binds],
+        );
+
+        return $this->db->affectedRows() > 0;
+    }
+
+    /**
+     * @param array<string, mixed> $values by state key, or by path when $keys is false
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private function assignments(array $values, bool $keys = true): array
+    {
+        $sql   = '';
+        $binds = [];
+
+        foreach ($values as $name => $value) {
+            $sql .= ', ?, json(?)';
+            array_push($binds, $keys ? $this->path($name) : $name, json_encode($value, JSON_THROW_ON_ERROR));
+        }
+
+        return [$sql, $binds];
+    }
+
+    /** A JSON path to a state key, or to a field of the object under it. */
+    private function path(string $key, ?string $field = null): string
+    {
+        foreach ([$key, $field ?? 'x'] as $name) {
+            if (preg_match('/\A[a-z_]+\z/', $name) !== 1) {
+                throw new InvalidArgumentException('A device state key is lowercase letters and underscores.');
+            }
+        }
+
+        return '$.' . $key . ($field === null ? '' : '.' . $field);
     }
 
     private function identities(): string

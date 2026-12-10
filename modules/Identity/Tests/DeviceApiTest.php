@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Tests;
 
+use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Config\Auth;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\TestResponse;
 use Config\AuthToken;
+use LogicException;
 use Modules\Identity\Services\AccountService;
+use Modules\Identity\Services\Device;
 use Modules\Identity\Services\IssuedDevice;
 use Modules\Identity\Tests\Support\DeviceTestCase;
 
@@ -254,6 +257,67 @@ final class DeviceApiTest extends DeviceTestCase
         $this->assertProblem($this->anonymous('GET', 'api/v1/devices'), 401, 'unauthenticated');
     }
 
+    public function testAStaleRequestDoesNotRestoreTheProfileSelectedBefore(): void
+    {
+        $own   = $this->createProfile($this->ana, 'Ana', '1234');
+        $kids  = $this->createProfile($this->ana, 'Kids');
+        $token = $this->issue($this->ana)->token;
+
+        $this->bearer($token, 'POST', "api/v1/profiles/{$own->id}/select", ['pin' => '1234'])->assertStatus(200);
+        $stale = $this->startRequest($token);
+        $this->bearer($token, 'POST', "api/v1/profiles/{$kids->id}/select")->assertStatus(200);
+
+        $this->finishRequest($stale);
+
+        $this->assertSame($kids->id, $this->json($this->bearer($token, 'GET', 'api/v1/me'))['profile']['id']);
+    }
+
+    public function testAStaleRequestDoesNotWipeAPasswordConfirmation(): void
+    {
+        $own    = $this->createProfile($this->ana, 'Ana', '1234');
+        $issued = $this->issue($this->ana);
+        $token  = $issued->token;
+
+        $this->bearer($token, 'POST', "api/v1/profiles/{$own->id}/select", ['pin' => '1234'])->assertStatus(200);
+        $this->travel(1700);
+        $stale = $this->startRequest($token);
+        $this->bearer($token, 'POST', 'api/v1/auth/confirm', ['password' => self::PASSWORD])->assertStatus(204);
+        $this->travel(101);
+        // The PIN profile has been idle too long: this request locks it again.
+        $this->assertProblem($this->bearer($token, 'GET', 'api/v1/continue-watching'), 403, 'profile_required');
+
+        $this->finishRequest($stale);
+
+        $this->assertNull($this->json($this->bearer($token, 'GET', 'api/v1/me'))['profile']);
+        $this->assertTrue($this->isConfirmedOn($issued));
+    }
+
+    public function testAnyBearerSchemeIsATokenRequest(): void
+    {
+        $this->actingAs($this->ana);
+
+        foreach (['Bearer', 'Bearer ', "Bearer\tnonsense", 'bearer nonsense'] as $header) {
+            $this->assertProblem($this->api('GET', 'api/v1/me', null, ['Authorization' => $header]), 401, 'unauthenticated');
+        }
+
+        $token = $this->issue($this->ana)->token;
+        $this->api('GET', 'api/v1/me', null, ['Authorization' => "Bearer\t" . $token])->assertStatus(200);
+    }
+
+    public function testADeviceRequestCannotSwitchToTheSessionAuthenticator(): void
+    {
+        $this->replay($this->startRequest($this->issue($this->ana)->token));
+
+        try {
+            service('signIn')->verifyCredentials('ana', self::PASSWORD, '10.0.0.7');
+            $this->fail('The session authenticator was used for a device.');
+        } catch (LogicException) {
+        }
+
+        $this->assertInstanceOf(AccessTokens::class, auth()->getAuthenticator());
+        $this->assertSame((int) $this->ana->id, (int) auth()->user()->id);
+    }
+
     public function testAFailedTokenIsNotRecorded(): void
     {
         $this->assertSame(Auth::RECORD_LOGIN_ATTEMPT_NONE, config(AuthToken::class)->recordLoginAttempt);
@@ -262,6 +326,41 @@ final class DeviceApiTest extends DeviceTestCase
         auth('tokens')->getAuthenticator()->attempt(['token' => 'nonsense-token']);
 
         $this->assertSame(0, db_connect()->table('auth_token_logins')->countAllResults());
+    }
+
+    /**
+     * Authenticates like the device filter, as a request that then waits.
+     *
+     * @return array{0: User, 1: Device}
+     */
+    private function startRequest(string $token): array
+    {
+        $this->freshServices();
+        $signedIn = service('devices')->authenticate($token);
+        $this->assertNotNull($signedIn);
+
+        return $signedIn;
+    }
+
+    /**
+     * Continues a waiting request through the profile filter.
+     *
+     * @param array{0: User, 1: Device} $request
+     */
+    private function finishRequest(array $request): void
+    {
+        $this->replay($request);
+        service('activeProfile')->current($request[0]);
+    }
+
+    /**
+     * @param array{0: User, 1: Device} $request
+     */
+    private function replay(array $request): void
+    {
+        $this->freshServices();
+        service('clientContext')->useDevice($request[1]);
+        auth()->setAuthenticator('tokens')->getAuthenticator()->login($request[0]);
     }
 
     /**

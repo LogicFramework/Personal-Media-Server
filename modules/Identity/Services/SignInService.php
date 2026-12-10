@@ -9,6 +9,7 @@ use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\LoginModel;
+use LogicException;
 use Modules\Identity\Config\Identity;
 use SensitiveParameter;
 
@@ -236,8 +237,16 @@ class SignInService
         return $username;
     }
 
+    /**
+     * Asking Shield for the session authenticator selects it for the rest of the
+     * request, so auth()->user() would answer with the cookie's account.
+     */
     private function authenticator(): Session
     {
+        if ($this->context()->device() !== null) {
+            throw new LogicException('A device request never uses the session authenticator.');
+        }
+
         /** @var Session $authenticator */
         $authenticator = auth('session')->getAuthenticator();
 

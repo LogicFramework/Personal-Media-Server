@@ -20,26 +20,26 @@ use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
  */
 class DeviceToken implements FilterInterface
 {
-    private const SCHEME = 'Bearer ';
-
     public function before(RequestInterface $request, $arguments = null)
     {
         if (! $request instanceof IncomingRequest || ! Problem::isApiRequest($request)) {
             return null;
         }
 
-        $header = $request->getHeaderLine('Authorization');
-
+        // Any Bearer scheme is a token request, even with an empty or malformed
+        // token: it must never fall back to the cookie session.
         if (
-            strncasecmp($header, self::SCHEME, strlen(self::SCHEME)) !== 0
+            preg_match('/\ABearer(?:[ \t]+(.*))?\z/is', $request->getHeaderLine('Authorization'), $matches) !== 1
             || DeviceRoutes::isAnonymous($request)
             || trim($request->getPath(), '/') === 'api/v1/auth/login'
         ) {
             return null;
         }
 
+        $token = trim($matches[1] ?? '');
+
         // Before the alias is set: authenticate() selects the default authenticator again.
-        $signedIn = service('devices')->authenticate(trim(substr($header, strlen(self::SCHEME))));
+        $signedIn = $token === '' ? null : service('devices')->authenticate($token);
 
         if ($signedIn === null) {
             return Problem::response(401, 'unauthenticated', lang('Identity.error.unauthenticated'));

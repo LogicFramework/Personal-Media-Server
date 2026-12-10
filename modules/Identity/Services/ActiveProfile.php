@@ -52,7 +52,13 @@ class ActiveProfile
             return null;
         }
 
-        $this->store($profile);
+        // Only while it is still the selection: a request that started before
+        // another profile was selected, or before a lock, must not restore it.
+        $this->context()->updateIf(
+            self::SESSION_KEY,
+            ['profile_id' => $profile->id, 'pin_mark' => $state['pin_mark']],
+            ['locale' => $profile->locale, 'seen_at' => Time::now()->getTimestamp()],
+        );
 
         return $profile;
     }
