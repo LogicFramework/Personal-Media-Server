@@ -85,7 +85,8 @@ class PairingService
 
     /**
      * What asks to be connected with this code, for the signed-in account to
-     * look at. A wrong code counts against that account.
+     * look at. A wrong code counts against that account; without one nothing
+     * is looked up.
      *
      * @return array{name: string, platform: string}|null
      *
@@ -93,8 +94,13 @@ class PairingService
      */
     public function find(#[SensitiveParameter] string $userCode): ?array
     {
-        $account = auth()->user();
-        $row     = $this->waiting($account === null ? null : (int) $account->id, $userCode);
+        $account = $this->signIn->currentUser();
+
+        if ($account === null) {
+            return null;
+        }
+
+        $row = $this->waiting((int) $account->id, $userCode);
 
         return $row === null ? null : ['name' => $row['name'], 'platform' => $row['platform']];
     }
@@ -120,6 +126,7 @@ class PairingService
         $this->db->table('device_pairings')
             ->where('id', $row['id'])
             ->where('status', self::PENDING)
+            ->where('expires_at >', Time::now()->getTimestamp())
             ->update([
                 'status'     => $approve ? self::APPROVED : self::DENIED,
                 'user_id'    => $userId,
@@ -172,6 +179,7 @@ class PairingService
         $this->db->table('device_pairings')
             ->where('id', $row['id'])
             ->where('status', self::APPROVED)
+            ->where('expires_at >', Time::now()->getTimestamp())
             ->delete();
 
         if ($this->db->affectedRows() !== 1) {
@@ -200,11 +208,9 @@ class PairingService
      *
      * @throws IdentityException
      */
-    private function waiting(?int $userId, #[SensitiveParameter] string $userCode): ?array
+    private function waiting(int $userId, #[SensitiveParameter] string $userCode): ?array
     {
-        if ($userId !== null) {
-            $this->throttle->checkUserCode($userId);
-        }
+        $this->throttle->checkUserCode($userId);
 
         // As people type it: any case, with or without the hyphen or spaces.
         $code = strtoupper((string) preg_replace('/[\s-]+/', '', $userCode));
@@ -215,7 +221,7 @@ class PairingService
             ->get()
             ->getRowArray();
 
-        if ($row === null && $userId !== null) {
+        if ($row === null) {
             $this->throttle->countWrongUserCode($userId);
         }
 

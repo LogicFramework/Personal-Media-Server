@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Tests;
 
+use CodeIgniter\Events\Events;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\TestResponse;
 use Modules\Identity\Services\AccountService;
@@ -53,6 +55,7 @@ final class PairingTest extends DeviceTestCase
         $this->seeInDatabase('audit_events', ['event' => 'device.pairing_approved', 'user_id' => $this->ana->id, 'ip' => '10.0.0.7']);
         // Decided once: neither answer can be changed.
         $this->assertFalse(service('pairing')->decide($this->ana, $pairing['user_code'], false, '10.0.0.7'));
+        $this->signInAna();
         $this->assertNull(service('pairing')->find($pairing['user_code']));
 
         $response = $this->poll($pairing['device_code']);
@@ -101,6 +104,7 @@ final class PairingTest extends DeviceTestCase
 
         $this->assertProblem($this->poll($late->deviceCode), 410, 'expired');
         $this->assertProblem($this->poll($approved->deviceCode), 410, 'expired');
+        $this->signInAna();
         $this->assertNull(service('pairing')->find($late->userCode));
         $this->assertFalse(service('pairing')->decide($this->ana, $late->userCode, true, self::ADDRESS));
         $this->assertProblem($this->poll('never-issued'), 410, 'expired');
@@ -138,6 +142,7 @@ final class PairingTest extends DeviceTestCase
     {
         $pairing = $this->start();
         $plain   = str_replace('-', '', $pairing->userCode);
+        $this->signInAna();
 
         foreach ([
             $pairing->userCode,
@@ -155,7 +160,7 @@ final class PairingTest extends DeviceTestCase
     {
         $pairing = $this->start();
         // As on the web page, where the account is signed in.
-        auth()->login($this->ana);
+        $this->signInAna();
 
         // Looking a code up and deciding it count together.
         for ($i = 0; $i < 5; $i++) {
@@ -174,6 +179,53 @@ final class PairingTest extends DeviceTestCase
 
         $this->travel(301);
         $this->assertFalse(service('pairing')->decide($this->ana, 'BBBB-BBBB', true, self::ADDRESS));
+    }
+
+    public function testNothingIsLookedUpWithoutASignedInAccount(): void
+    {
+        $pairing = $this->start();
+
+        // Misses of nobody would not be counted, so guessing would have no end.
+        $this->assertNull(service('pairing')->find($pairing->userCode));
+
+        $this->signInAna();
+        $this->assertNotNull(service('pairing')->find($pairing->userCode));
+    }
+
+    public function testACodeThatExpiresWhileItIsDecidedIsNotDecided(): void
+    {
+        $pairing = $this->start();
+
+        $decided = $this->expiringAfterRead('user_code_hash', fn (): bool => service('pairing')
+            ->decide($this->ana, $pairing->userCode, true, self::ADDRESS));
+
+        $this->assertFalse($decided);
+        $this->seeInDatabase('device_pairings', ['status' => 'pending']);
+        $this->dontSeeInDatabase('audit_events', ['event' => 'device.pairing_approved']);
+    }
+
+    public function testACodeThatExpiresWhileItIsRedeemedGivesNothing(): void
+    {
+        $pairing = $this->start();
+        $this->assertTrue(service('pairing')->decide($this->ana, $pairing->userCode, true, self::ADDRESS));
+
+        $result = $this->expiringAfterRead('device_code_hash', fn (): IssuedDevice|PairingState => service('pairing')
+            ->redeem($pairing->deviceCode, self::ADDRESS));
+
+        $this->assertSame(PairingState::Expired, $result);
+        $this->assertSame(0, db_connect()->table('devices')->countAllResults());
+    }
+
+    public function testOnlyTheTwoPostRoutesAreOpen(): void
+    {
+        // Routes someone might add later on the same paths need an account.
+        $this->withRoutes([
+            ['GET', 'api/v1/devices/pair', static fn (): string => 'open'],
+            ['DELETE', 'api/v1/devices/pair/token', static fn (): string => 'open'],
+        ]);
+
+        $this->assertProblem($this->anonymous('GET', 'api/v1/devices/pair'), 401, 'unauthenticated');
+        $this->assertProblem($this->anonymous('DELETE', 'api/v1/devices/pair/token'), 401, 'unauthenticated');
     }
 
     public function testCodesAreStoredHashed(): void
@@ -222,6 +274,12 @@ final class PairingTest extends DeviceTestCase
     public function testStartRefusesABadDevice(): void
     {
         $this->assertProblem($this->startOverHttp(['name' => ' ', 'platform' => 'webos']), 422, 'validation_failed');
+
+        // Invisible, reordering, private and unassigned characters would let a name pass for another.
+        foreach (["TV\u{202E}", "T\u{200B}V", "TV\u{E000}", "TV\u{0378}", "TV\u{0007}"] as $name) {
+            $this->assertProblem($this->startOverHttp(['name' => $name, 'platform' => 'webos']), 422, 'validation_failed');
+        }
+
         $this->assertProblem($this->startOverHttp(['name' => 'TV', 'platform' => 'windows']), 422, 'validation_failed');
         $this->assertSame(0, db_connect()->table('device_pairings')->countAllResults());
     }
@@ -258,6 +316,33 @@ final class PairingTest extends DeviceTestCase
 
         // Only these methods are open.
         $this->assertProblem($this->anonymous('GET', 'api/v1/devices'), 401, 'unauthenticated');
+    }
+
+    /** Signs the account in as on the web page that looks codes up. */
+    private function signInAna(): void
+    {
+        service('signIn')->signIn('ana', self::PASSWORD, self::ADDRESS);
+    }
+
+    /**
+     * Runs an action whose pairing expires right after it has been read.
+     *
+     * @param string $column the column the reading query looks the pairing up by
+     */
+    private function expiringAfterRead(string $column, callable $action): mixed
+    {
+        $expire = static function (object $query) use ($column): void {
+            if (str_starts_with($query->getQuery(), 'SELECT') && str_contains($query->getQuery(), $column)) {
+                Time::setTestNow(Time::now()->addSeconds(601));
+            }
+        };
+        Events::on('DBQuery', $expire);
+
+        try {
+            return $action();
+        } finally {
+            Events::removeListener('DBQuery', $expire);
+        }
     }
 
     private function start(): Pairing

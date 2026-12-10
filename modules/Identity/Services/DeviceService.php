@@ -105,7 +105,8 @@ class DeviceService
             $name === ''
             || ! mb_check_encoding($name, 'UTF-8')
             || mb_strlen($name) > self::NAME_MAX_LENGTH
-            || preg_match('/\p{Cc}/u', $name) === 1
+            // Controls, format (invisible, reordering), private and unassigned characters.
+            || preg_match('/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/u', $name) === 1
         ) {
             $errors['name'] = lang('Identity.error.deviceName', [self::NAME_MAX_LENGTH]);
         }
