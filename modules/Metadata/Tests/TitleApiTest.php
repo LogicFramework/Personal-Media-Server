@@ -248,7 +248,7 @@ final class TitleApiTest extends CorrectionTestCase
         $token = $this->app($this->admin);
         $path  = "admin/titles/{$title}";
 
-        // What is not given, or is no text, stays and is not locked.
+        // What is not given, or is null, stays and is not locked.
         $this->asApp($token, 'PATCH', $path, [])->assertStatus(204);
         $this->asApp($token, 'PATCH', $path, ['overview' => null])->assertStatus(204);
         $this->assertSame('[]', $this->movie('Star Wars')['locked_fields']);
@@ -280,6 +280,48 @@ final class TitleApiTest extends CorrectionTestCase
         $this->assertFalse($this->read200($token, $path . '/match')['title']['match_locked']);
         $this->assertSame(['edit', 'edit', 'edit', 'edit', 'no_record', 'automatic'], array_column($this->corrections(), 'action'));
         $this->assertSame([$title], array_values(array_unique(array_column($this->corrections(), 'title_id'))));
+    }
+
+    public function testAnEditHandsOverOnlyWhatTheAppGave(): void
+    {
+        $this->film('Star Wars (1977).mkv');
+        $this->films();
+        $title = (int) $this->movie('Star Wars')['id'];
+        $token = $this->app($this->admin);
+        $asked = [];
+
+        // A value read before the write would undo what a metadata job wrote in
+        // between, and lock the field.
+        $this->edits = $this->createMock(CatalogCorrection::class);
+        $this->edits->method('edit')->willReturnCallback(
+            static function (int $id, ?string $name, ?string $overview) use (&$asked): void {
+                $asked[] = [$id, $name, $overview];
+            },
+        );
+
+        foreach ([['name' => 'A New Hope'], ['overview' => 'Mine.'], []] as $body) {
+            $this->asApp($token, 'PATCH', "admin/titles/{$title}", $body)->assertStatus(204);
+        }
+
+        $this->assertSame([[$title, 'A New Hope', null], [$title, null, 'Mine.'], [$title, null, null]], $asked);
+    }
+
+    public function testADescriptionThatIsNoTextIsRefused(): void
+    {
+        $this->film('Star Wars (1977).mkv');
+        $this->films();
+        $title = (int) $this->movie('Star Wars')['id'];
+        $token = $this->app($this->admin);
+
+        foreach ([5, 0, true, false, ['Mine.'], ['text' => 'Mine.']] as $overview) {
+            $response = $this->asApp($token, 'PATCH', "admin/titles/{$title}", ['name' => 'A New Hope', 'overview' => $overview]);
+
+            $this->assertProblem($response, 422, 'validation_failed');
+            $this->assertSame(['overview'], array_keys($this->json($response)['errors']), json_encode($overview));
+        }
+
+        $this->assertSame('[]', $this->movie('Star Wars')['locked_fields']);
+        $this->assertSame([], $this->corrections());
     }
 
     public function testRefresh(): void

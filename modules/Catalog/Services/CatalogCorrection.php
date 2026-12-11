@@ -149,13 +149,13 @@ class CatalogCorrection
     }
 
     /**
-     * Keeps the name and description a person wrote. A field left as it was is
-     * not locked.
+     * Keeps the name and description a person wrote. A field left as it was, or
+     * given as null, is not written and not locked.
      */
-    public function edit(int $titleId, string $name, string $overview): void
+    public function edit(int $titleId, ?string $name, ?string $overview): void
     {
-        $name     = $this->text($name, self::MAX_NAME);
-        $overview = $this->text($overview, self::MAX_OVERVIEW);
+        $name     = $name === null ? null : $this->text($name, self::MAX_NAME);
+        $overview = $overview === null ? null : $this->text($overview, self::MAX_OVERVIEW);
 
         if ($name === '') {
             throw new CorrectionException('name');
@@ -164,13 +164,13 @@ class CatalogCorrection
         $this->inLibraryOf($titleId, function (Title $title) use ($name, $overview): void {
             $values = $fields = [];
 
-            if ($name !== $title->name) {
+            if ($name !== null && $name !== $title->name) {
                 $key    = TitleKey::of($name);
                 $values = ['name' => $name, 'sort_name' => $key, 'search_name' => $key];
                 $fields = ['name'];
             }
 
-            if ($overview !== $this->text((string) $title->overview, self::MAX_OVERVIEW)) {
+            if ($overview !== null && $overview !== $this->text((string) $title->overview, self::MAX_OVERVIEW)) {
                 $values['overview'] = $overview === '' ? null : $overview;
                 $fields[]           = 'overview';
             }

@@ -9515,7 +9515,7 @@
           "administration"
         ],
         "summary": "Name and describe a title",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). A field that is changed is locked against lookups. A field that is not given, or an `overview` that is no string, stays as it is.",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). A field that is changed is locked against lookups. A field that is not given, or an `overview` that is `null`, stays as it is; an `overview` of another type than a string is refused.",
         "security": [
           {
             "deviceToken": []
@@ -9550,7 +9550,10 @@
                     "description": "At most 500 characters are kept"
                   },
                   "overview": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "description": "At most 4000 characters are kept; empty removes the description"
                   }
                 }

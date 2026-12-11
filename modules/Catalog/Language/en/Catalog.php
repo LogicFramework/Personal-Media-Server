@@ -57,6 +57,7 @@ return [
             'taken'        => 'Another title of this library already is that record.',
             'merge'        => 'These two titles cannot be merged.',
             'name'         => 'Enter a name.',
+            'overview'     => 'The description has to be a text.',
             'year'         => 'That is not a usable year.',
             'part'         => 'The part is a number from 1 to 999.',
             'numbers'      => 'Enter the season and the episode numbers.',

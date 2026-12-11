@@ -128,9 +128,12 @@ class TitleReview
     }
 
     /**
+     * @param string|null $name     null leaves the name as it is
+     * @param string|null $overview null leaves the description as it is
+     *
      * @throws CorrectionException
      */
-    public function edit(int $actorId, int $titleId, string $name, string $overview, ?string $address): void
+    public function edit(int $actorId, int $titleId, ?string $name, ?string $overview, ?string $address): void
     {
         $this->edits->edit($titleId, $name, $overview);
         $this->record($actorId, 'edit', $titleId, $address);

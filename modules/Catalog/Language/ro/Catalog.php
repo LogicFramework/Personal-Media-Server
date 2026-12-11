@@ -57,6 +57,7 @@ return [
             'taken'        => 'Alt titlu din această bibliotecă este deja acea înregistrare.',
             'merge'        => 'Aceste două titluri nu pot fi unite.',
             'name'         => 'Introduceți un nume.',
+            'overview'     => 'Descrierea trebuie să fie un text.',
             'year'         => 'Anul nu este valid.',
             'part'         => 'Partea este un număr între 1 și 999.',
             'numbers'      => 'Introduceți sezonul și numerele episoadelor.',

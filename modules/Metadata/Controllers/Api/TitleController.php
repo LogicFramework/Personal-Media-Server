@@ -8,6 +8,7 @@ use App\Support\Problem;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Catalog\Controllers\Api\CorrectionApiController;
+use Modules\Catalog\Services\CorrectionException;
 use Modules\Catalog\Services\Title;
 use Modules\Metadata\Data\SearchResult;
 use Modules\Metadata\Exceptions\MetadataException;
@@ -175,12 +176,18 @@ class TitleController extends CorrectionApiController
         return $this->onTitle($id, function (Title $title): ResponseInterface {
             $body = $this->body();
 
+            $overview = $body['overview'] ?? null;
+
+            if ($overview !== null && ! is_string($overview)) {
+                throw new CorrectionException('overview');
+            }
+
             // What is not given stays as it is, and so is not locked.
             service('titleReview')->edit(
                 $this->actor()->userId,
                 $title->id,
-                array_key_exists('name', $body) ? $this->text($body, 'name') : $title->name,
-                is_string($body['overview'] ?? null) ? $body['overview'] : (string) $title->overview,
+                array_key_exists('name', $body) ? $this->text($body, 'name') : null,
+                $overview,
                 $this->request->getIPAddress(),
             );
 
