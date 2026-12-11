@@ -31,7 +31,7 @@ class Cors extends BaseConfig
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin
          *
          * E.g.:
-         *   - ['http://localhost:8080']
+         *   - ['http://localhost:7890']
          *   - ['https://www.example.com']
          */
         'allowedOrigins' => [],

@@ -97,7 +97,7 @@ if (-not $known -and [Environment]::UserInteractive -and -not [Console]::IsInput
 
 $port = Get-Setting 'PMS_HTTP_PORT'
 if (-not $port) {
-    $port = Find-FreePort 8080
+    $port = Find-FreePort 7890
     Save-Setting 'PMS_HTTP_PORT' $port
 }
 if (-not (Get-Setting 'PMS_HTTPS_PORT')) { Save-Setting 'PMS_HTTPS_PORT' (Find-FreePort 8443) }

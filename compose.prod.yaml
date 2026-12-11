@@ -30,7 +30,7 @@ services:
       # Local only by default. For other devices on the network: PMS_BIND=0.0.0.0 with
       # PMS_TLS_INTERNAL=true and PMS_TLS_DOMAIN=<this computer's address>. For the internet:
       # PMS_TLS_DOMAIN=<host name>, PMS_HTTP_PORT=80 and PMS_HTTPS_PORT=443 (docs/DEPLOYMENT.md).
-      - "${PMS_BIND:-127.0.0.1}:${PMS_HTTP_PORT:-8080}:80"
+      - "${PMS_BIND:-127.0.0.1}:${PMS_HTTP_PORT:-7890}:80"
       - "${PMS_BIND:-127.0.0.1}:${PMS_HTTPS_PORT:-8443}:443"
     # Everything in .env, so that the other pms_*, metadata_* and activity_* settings and
     # PMS_BACKUP_KEEP arrive too (docs/DEPLOYMENT.md). What is listed below wins over it.
@@ -43,7 +43,7 @@ services:
       # The address devices use, with the trailing slash. Sign-in needs HTTPS (or localhost). Left
       # empty it is https://<PMS_TLS_DOMAIN>/ or http://localhost:<PMS_HTTP_PORT>/.
       PMS_BASE_URL: ${PMS_BASE_URL:-}
-      PMS_HTTP_PORT: ${PMS_HTTP_PORT:-8080}
+      PMS_HTTP_PORT: ${PMS_HTTP_PORT:-7890}
       PMS_HTTPS_PORT: ${PMS_HTTPS_PORT:-8443}
       # HTTPS from the image (Caddy, Let's Encrypt): the public host name, optionally an e-mail for
       # expiry notices, or your own certificate files inside the container instead. On a home

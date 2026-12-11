@@ -47,7 +47,7 @@ elif [ -n "${PMS_TLS_DOMAIN:-}" ]; then
             ;;
     esac
 else
-    BASE_URL="http://localhost:${PMS_HTTP_PORT:-8080}/"
+    BASE_URL="http://localhost:${PMS_HTTP_PORT:-7890}/"
 fi
 case "$BASE_URL" in */) ;; *) BASE_URL="$BASE_URL/" ;; esac
 

@@ -65,7 +65,7 @@ fi
 
 port=$(setting PMS_HTTP_PORT)
 if [ -z "$port" ]; then
-    port=$(free_port 8080)
+    port=$(free_port 7890)
     save PMS_HTTP_PORT "$port"
 fi
 [ -n "$(setting PMS_HTTPS_PORT)" ] || save PMS_HTTPS_PORT "$(free_port 8443)"

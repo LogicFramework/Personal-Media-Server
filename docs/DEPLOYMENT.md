@@ -91,16 +91,16 @@ git clone <repository> pms && cd pms
 powershell -ExecutionPolicy Bypass -File .\install.ps1        # Windows
 ```
 
-The script asks for the media folder and whether other devices on the network should reach the server ([HTTPS on the home network](#https-on-the-home-network)), writes both to `.env` with free ports (from 8080 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the address and the setup code. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
+The script asks for the media folder and whether other devices on the network should reach the server ([HTTPS on the home network](#https-on-the-home-network)), writes both to `.env` with free ports (from 7890 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the address and the setup code. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
 
-Then open the address in `PMS_BASE_URL` (default `http://localhost:8080/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
+Then open the address in `PMS_BASE_URL` (default `http://localhost:7890/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
 
 | Setting (`.env`) | Meaning |
 |---|---|
 | `PMS_MEDIA_PATH` | **Required.** The folder with the movies and shows, mounted read-only at `/media/main` (add the library folder `/media/main` in the interface). |
 | `PMS_MEDIA_PATH_2`, `_3`, `_4` | Optional further folders, also read-only ([More media folders](#more-media-folders)). |
 | `PMS_BASE_URL` | The address devices use, with the trailing slash. Sign-in needs HTTPS (a browser also accepts `http://localhost`). |
-| `PMS_HTTP_PORT`, `PMS_HTTPS_PORT`, `PMS_BIND` | Ports (default 8080 and 8443) and address they listen on (default `127.0.0.1`: this computer only). Other devices need HTTPS, because sign-in cookies are `Secure`: see [HTTPS on the home network](#https-on-the-home-network), [HTTPS in the image](#https-in-the-image), or put a reverse proxy with HTTPS in front. |
+| `PMS_HTTP_PORT`, `PMS_HTTPS_PORT`, `PMS_BIND` | Ports (default 7890 and 8443) and address they listen on (default `127.0.0.1`: this computer only). Other devices need HTTPS, because sign-in cookies are `Secure`: see [HTTPS on the home network](#https-on-the-home-network), [HTTPS in the image](#https-in-the-image), or put a reverse proxy with HTTPS in front. |
 | `PMS_TLS_DOMAIN`, `PMS_TLS_INTERNAL`, `PMS_TLS_EMAIL`, `PMS_TLS_CERT`, `PMS_TLS_KEY` | HTTPS from the image itself, below. |
 | `PMS_TMDB_TOKEN` | TMDB token. Optional: it can be typed on *Admin → Setup*, which stores it encrypted; one set here wins. |
 | `PMS_BACKUP_PATH`, `PMS_BACKUP_KEEP` | Where the daily backups go (default: the `backups` volume) and how many are kept (14). |
@@ -199,11 +199,11 @@ For more than four, add an untracked file such as `compose.media.yaml` that moun
 Setup:
 
 1. Copy `.env.example` to `.env`.
-2. Optionally set `PMS_HTTP_PORT` (default 8080) and `PMS_MEDIA_PATH`.
+2. Optionally set `PMS_HTTP_PORT` (default 7890) and `PMS_MEDIA_PATH`.
 3. Run `docker compose up -d --build --wait`.
 4. Run `docker compose exec -u www-data php php spark migrate --all`.
 5. Create the first administrator: open the site (it sends you to `/setup`) and type the code that `docker compose exec -u www-data php php spark pms:setup:code` prints, or use the command line: `docker compose exec -u www-data php php spark pms:user:create <name> --admin` (add `--password-stdin` and `-T` to pipe the password; without `--admin` the account is a member). Reset a password with `spark shield:user password -n <name>`, which shows the typed text.
-6. Open `http://localhost:8080` and sign in.
+6. Open `http://localhost:7890` and sign in.
 
 Check the stack with `docker compose exec -u www-data php php spark pms:doctor` ([Health check](#health-check)).
 
