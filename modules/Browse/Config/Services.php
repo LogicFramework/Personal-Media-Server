@@ -11,6 +11,7 @@ use Modules\Browse\Services\CollectionPages;
 use Modules\Browse\Services\Cards;
 use Modules\Browse\Services\HomeContent;
 use Modules\Browse\Services\SearchResults;
+use Modules\Browse\Services\TitleDocuments;
 use Modules\Browse\Services\TitleList;
 use Modules\Browse\Services\TitlePages;
 
@@ -83,6 +84,23 @@ class Services extends BaseService
             service('viewing'),
             service('fileMatching'),
             service('catalogCollections'),
+        );
+    }
+
+    public static function titleDocuments(bool $getShared = true): TitleDocuments
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleDocuments');
+        }
+
+        return new TitleDocuments(
+            service('catalog'),
+            service('titlePages'),
+            service('viewing'),
+            service('profileLists'),
+            service('mediaDetails'),
+            service('titleArtwork'),
+            service('apiPresenter'),
         );
     }
 

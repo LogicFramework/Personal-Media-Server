@@ -84,7 +84,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 **Scopes.** A `full` device may call every `/api/v1` route the account may. A `view` device may only:
 
-- read `me`, `profiles`, `devices`, the activity lists, title `state` and `next`;
+- read `me`, `profiles`, `devices`, the activity lists, the catalog, title `state` and `next`;
 - select profiles, with the PIN only (a `password` is `403 forbidden`);
 - create, read, seek and stop its playback sessions; search and download subtitles;
 - set and clear watched, favorites and watchlist;
@@ -93,7 +93,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 Everything else is `403 forbidden`.
 
-Of the [catalog](#catalog-api), libraries, title lists and filter choices exist; the other catalog endpoints and the administration endpoints for tokens do not yet (stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)). Pictures have [signed addresses](#signed-picture-addresses).
+Of the [catalog](#catalog-api), libraries, title lists, filter choices, title details and children exist; search and the administration endpoints for tokens do not yet (stages 2 and 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)). Pictures have [signed addresses](#signed-picture-addresses).
 
 **CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
 
@@ -126,10 +126,23 @@ JSON for apps and televisions: the same services, visibility and filtering as th
 | GET | `/api/v1/titles?kind=` | profile | Movies (`movie`) or shows (`show`) as cards; paginated. `q`, `state`, `library`, `year`, `genre`, `resolution`, `audio_lang`, `sub_lang`, `sort` and `reverse` as on `/movies`; an unusable value is ignored |
 | GET | `/api/v1/genres?kind=` | profile | `id`, `name` of the genres to filter by; one page holding all |
 | GET | `/api/v1/years?kind=` | profile | The years to filter by, newest first; one page holding all |
+| GET | `/api/v1/titles/{id}` | profile | One movie, show, season or episode: facts, files and tracks, credits, the profile's state |
+| GET | `/api/v1/titles/{id}/children` | profile | The seasons of a show or the episodes of a season; paginated |
 
 `kind` is required on the last three: anything but `movie` or `show` is `422 validation_failed` with `errors.kind`. A page past the end of `titles` is empty; the web list shows its last page instead.
 
 A card is `{ "id", "kind", "name", "year", "poster", "state", "percent", "position_ms", "duration_ms", "remaining_episodes", "resolution", "media_file_id", "season_number", "episode_number", "show_id" }`. `position_ms` is `0` unless partly watched. In these lists `resolution` and `media_file_id` are `null`, as in the web grid.
+
+**Details** depend on `kind`. A title the account may not see is `404 not_found`, and so is one without a file, which has no page either. A title of a disabled library answers with `enabled: false` and nothing to play.
+
+- **Movie:** `id`, `kind`, `name`, `original_name`, `year`, `release_date`, `overview`, `rating`, `content_rating`, `duration_ms`, `resolution`, `poster`, `backdrop`, `genres` (`id`, `name`), `cast` (`name`, `character`), `directors`, `collection` (`id`, `name`, or null), `enabled`, `state`, `favorite`, `watchlist`, `files`. `state` is the [state](#activity) without `title_id`.
+- **Show:** the same without `duration_ms`, `resolution`, `collection` and `files`. `state` is `state`, `episodes`, `watched`, `partial`. It adds `up_next`: `title`, `media_file_id`, `position_ms`, `kind` (`resume`, `next`, `start`, `again`), or null when nothing can be played.
+- **Season:** `id`, `kind`, `season_number` (0 for specials), `show` (`id`, `name`, `year`), `enabled`, `state` as of a show.
+- **Episode:** `id`, `kind`, `name`, `season_number`, `episode_number`, `show`, `overview`, `release_date`, `duration_ms`, `still`, `enabled`, `state` as of a movie, `files`.
+
+A **file** is `id`, `name` (never a path), `status`, `duration_ms`, `part`, `version`, `video` (`codec`, `width`, `height`, `hdr_format`, or null), `audio` (`index`, `codec`, `channels`, `language`, `label`, `default`) and `subtitles` (`id`, `language`, `forced`, `sdh`, `format`). `index` and the subtitle `id` are what `POST /api/v1/playback` takes as `audio_stream_index` and `subtitle_id`.
+
+**Children** of a show are its seasons with files, specials last: `id`, `kind`, `season_number`, `state`, `episodes`, `watched`, `partial`. Of a season, its episodes with files, the first first: `id`, `kind`, `name`, `season_number`, `episode_number`, `overview`, `duration_ms`, `still`, `state`, `position_ms`, `media_file_id` (null when nothing can be played). A movie or episode has none.
 
 ### Signed picture addresses
 
@@ -139,8 +152,6 @@ Not built yet; the web pages read the same data from the services:
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v1/titles/{id}` | profile | Details, files, tracks, credits, profile state |
-| GET | `/api/v1/titles/{id}/children` | profile | Seasons or episodes |
 | GET | `/api/v1/search?q=` | profile | Titles and people |
 
 ## Activity

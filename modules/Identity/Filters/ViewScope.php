@@ -24,7 +24,7 @@ final class ViewScope
             'devices',
             'continue-watching|history|favorites|watchlist',
             'libraries|titles|genres|years',
-            'titles/' . self::ID . '/(?:state|next)',
+            'titles/' . self::ID . '(?:/(?:children|state|next))?',
             'playback/' . self::SESSION,
             'files/' . self::ID . '/subtitle-search',
             'subtitle-downloads/' . self::ID,

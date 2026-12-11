@@ -3367,6 +3367,191 @@
         }
       }
     },
+    "/api/v1/titles/{id}": {
+      "get": {
+        "operationId": "getTitle",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "One title",
+        "description": "Needs a selected profile. What the title page of a movie or show holds, and the same for a season or episode. `404` also for a title without a file.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Title id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "By `kind` of the title",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MovieDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ShowDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SeasonDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EpisodeDetails"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/titles/{id}/children": {
+      "get": {
+        "operationId": "listTitleChildren",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "The seasons of a show or the episodes of a season",
+        "description": "Needs a selected profile. Seasons with files, specials last; episodes with files, the first first. A movie or episode has none. A page past the end is empty.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Title id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/SeasonChild"
+                          },
+                          {
+                            "$ref": "#/components/schemas/EpisodeChild"
+                          }
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/genres": {
       "get": {
         "operationId": "listGenres",
@@ -4952,6 +5137,856 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "OwnState": {
+        "type": "object",
+        "description": "`FileState` without `title_id`",
+        "required": [
+          "state",
+          "position_ms",
+          "duration_ms",
+          "media_file_id",
+          "play_count",
+          "last_played_at"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "position_ms": {
+            "type": "integer",
+            "description": "Where to resume; 0 unless partial"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "media_file_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "`null` when nothing can be played now"
+          },
+          "play_count": {
+            "type": "integer"
+          },
+          "last_played_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "Totals": {
+        "type": "object",
+        "description": "`SetState` without `title_id`",
+        "required": [
+          "state",
+          "episodes",
+          "watched",
+          "partial"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "episodes": {
+            "type": "integer"
+          },
+          "watched": {
+            "type": "integer"
+          },
+          "partial": {
+            "type": "integer"
+          }
+        }
+      },
+      "ShowRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "year"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "File": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "duration_ms",
+          "part",
+          "version",
+          "video",
+          "audio",
+          "subtitles"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string",
+            "description": "Base name, never a path"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "missing",
+              "error"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "part": {
+            "type": "integer"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "video": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "codec",
+                  "width",
+                  "height",
+                  "hdr_format"
+                ],
+                "properties": {
+                  "codec": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "height": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "hdr_format": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "hdr10",
+                      "hlg",
+                      "dolby_vision",
+                      null
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "codec",
+                "channels",
+                "language",
+                "label",
+                "default"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "description": "What `POST /api/v1/playback` takes as `audio_stream_index`"
+                },
+                "codec": {
+                  "type": "string"
+                },
+                "channels": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "language": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "default": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "subtitles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "language",
+                "forced",
+                "sdh",
+                "format"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "What `POST /api/v1/playback` takes as `subtitle_id`"
+                },
+                "language": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "forced": {
+                  "type": "boolean"
+                },
+                "sdh": {
+                  "type": "boolean"
+                },
+                "format": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "MovieDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "original_name",
+          "year",
+          "release_date",
+          "overview",
+          "rating",
+          "content_rating",
+          "duration_ms",
+          "resolution",
+          "poster",
+          "backdrop",
+          "genres",
+          "cast",
+          "directors",
+          "collection",
+          "enabled",
+          "state",
+          "favorite",
+          "watchlist",
+          "files"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "original_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "release_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "content_rating": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "poster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "backdrop": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Genre"
+            }
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "character"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "character": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "collection": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OwnState"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "watchlist": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            }
+          }
+        }
+      },
+      "ShowDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "original_name",
+          "year",
+          "release_date",
+          "overview",
+          "rating",
+          "content_rating",
+          "poster",
+          "backdrop",
+          "genres",
+          "cast",
+          "directors",
+          "enabled",
+          "state",
+          "favorite",
+          "watchlist",
+          "up_next"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "show"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "original_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "release_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "content_rating": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "poster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "backdrop": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Genre"
+            }
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "character"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "character": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "watchlist": {
+            "type": "boolean"
+          },
+          "up_next": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "title",
+                  "media_file_id",
+                  "position_ms",
+                  "kind"
+                ],
+                "properties": {
+                  "title": {
+                    "$ref": "#/components/schemas/TitleRef"
+                  },
+                  "media_file_id": {
+                    "type": "integer"
+                  },
+                  "position_ms": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "resume",
+                      "next",
+                      "start",
+                      "again"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SeasonDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "season_number",
+          "show",
+          "enabled",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "season"
+            ]
+          },
+          "season_number": {
+            "type": "integer",
+            "description": "0 for specials"
+          },
+          "show": {
+            "$ref": "#/components/schemas/ShowRef"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        }
+      },
+      "EpisodeDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "season_number",
+          "episode_number",
+          "show",
+          "overview",
+          "release_date",
+          "duration_ms",
+          "still",
+          "enabled",
+          "state",
+          "files"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "episode"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty when not known"
+          },
+          "season_number": {
+            "type": "integer"
+          },
+          "episode_number": {
+            "type": "integer"
+          },
+          "show": {
+            "$ref": "#/components/schemas/ShowRef"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "still": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OwnState"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            }
+          }
+        }
+      },
+      "SeasonChild": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "season_number",
+          "state",
+          "episodes",
+          "watched",
+          "partial"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "season"
+            ]
+          },
+          "season_number": {
+            "type": "integer",
+            "description": "0 for specials"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "episodes": {
+            "type": "integer"
+          },
+          "watched": {
+            "type": "integer"
+          },
+          "partial": {
+            "type": "integer"
+          }
+        }
+      },
+      "EpisodeChild": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "season_number",
+          "episode_number",
+          "overview",
+          "duration_ms",
+          "still",
+          "state",
+          "position_ms",
+          "media_file_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "episode"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty when not known"
+          },
+          "season_number": {
+            "type": "integer"
+          },
+          "episode_number": {
+            "type": "integer"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "still": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "position_ms": {
+            "type": "integer",
+            "description": "Where to resume; 0 unless partial"
+          },
+          "media_file_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "`null` when nothing can be played now"
           }
         }
       }

@@ -35,4 +35,6 @@ $routes->group('api/v1', ['namespace' => 'Modules\Browse\Controllers\Api', 'filt
     $routes->get('genres', 'LibraryController::genres');
     $routes->get('years', 'LibraryController::years');
     $routes->get('titles', 'TitleController::index');
+    $routes->get('titles/(:num)', 'TitleController::show/$1');
+    $routes->get('titles/(:num)/children', 'TitleController::children/$1');
 });

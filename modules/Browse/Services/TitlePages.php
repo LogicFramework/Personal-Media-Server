@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Services;
 
+use Modules\Activity\Services\Rules\Progress;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\Catalog;
@@ -75,28 +76,79 @@ class TitlePages
      */
     public function show(Actor $actor, int $profileId, Title $show, ?int $season): ?array
     {
+        $overview = $this->overview($actor, $profileId, $show);
+
+        if ($overview === null) {
+            return null;
+        }
+
+        $number = $season !== null && in_array($season, $overview['numbers'], true) ? $season : $overview['numbers'][0];
+        $found  = $this->episodes($actor, $profileId, $show, $number);
+
+        if ($found === null) {
+            return null;
+        }
+
+        $found['episodes'] = array_reverse($found['episodes']);
+
+        return $overview + $found + [
+            'season'      => $number,
+            'seasonState' => $this->viewing->state($actor, $profileId, $found['seasonId']),
+        ];
+    }
+
+    /**
+     * What a show is, without the episodes of any season.
+     *
+     * @return array<string, mixed>|null as common(), with `enabled`, `numbers` (of the seasons, newest
+     *                                   first, specials last), `state` and `next`; null when no episode has a file
+     */
+    public function overview(Actor $actor, int $profileId, Title $show): ?array
+    {
         $seasons = $this->catalog->seasonsOf($show);
 
         if ($seasons === []) {
             return null;
         }
 
-        $next = $this->viewing->upNext($actor, $profileId, $show->id);
-
         // Season 0 holds the specials, so descending numbers leave it last.
         $numbers = array_keys($seasons);
         rsort($numbers);
 
-        if ($season === null || ! isset($seasons[$season])) {
-            $season = $numbers[0];
+        return $this->common($profileId, $show) + [
+            'enabled' => $this->enabled($actor, $show->id),
+            'numbers' => $numbers,
+            'state'   => $this->viewing->state($actor, $profileId, $show->id),
+            'next'    => $this->viewing->upNext($actor, $profileId, $show->id),
+        ];
+    }
+
+    /**
+     * One season of a show, the first episode first.
+     *
+     * @return array{
+     *     seasonId: int,
+     *     enabled: bool,
+     *     episodes: list<array{episode: Title, files: list<TitleFile>}>,
+     *     progress: array<int, Progress>,
+     *     play: array<int, int>,
+     *     stills: array<int, string>
+     * }|null null for a season without files; `play` holds the file each episode that can be played now plays
+     */
+    public function episodes(Actor $actor, int $profileId, Title $show, int $season): ?array
+    {
+        $episodes = $this->catalog->seasonsOf($show)[$season] ?? null;
+
+        if ($episodes === null) {
+            return null;
         }
 
-        $ids     = array_map(static fn (array $row): int => $row['episode']->id, $seasons[$season]);
+        $ids     = array_map(static fn (array $row): int => $row['episode']->id, $episodes);
         $enabled = $this->enabled($actor, $show->id);
         $last    = $this->viewing->lastFiles($profileId, $ids);
         $play    = [];
 
-        foreach ($enabled ? $seasons[$season] : [] as ['episode' => $episode, 'files' => $entries]) {
+        foreach ($enabled ? $episodes : [] as ['episode' => $episode, 'files' => $entries]) {
             foreach ($entries as $entry) {
                 if ($entry->file->status === 'present' && (! isset($play[$episode->id]) || $entry->file->id === ($last[$episode->id] ?? null))) {
                     $play[$episode->id] = $entry->file->id;
@@ -104,20 +156,13 @@ class TitlePages
             }
         }
 
-        $seasonId = $this->catalog->seasonIds($show)[$season];
-
-        return $this->common($profileId, $show) + [
-            'enabled'     => $enabled,
-            'numbers'     => $numbers,
-            'season'      => $season,
-            'seasonId'    => $seasonId,
-            'episodes'    => array_reverse($seasons[$season]),
-            'progress'    => $this->viewing->progressOf($profileId, $ids),
-            'play'        => $play,
-            'stills'      => $this->artwork->urls($ids, Artwork::STILL),
-            'seasonState' => $this->viewing->state($actor, $profileId, $seasonId),
-            'state'       => $this->viewing->state($actor, $profileId, $show->id),
-            'next'        => $next,
+        return [
+            'seasonId' => $this->catalog->seasonIds($show)[$season],
+            'enabled'  => $enabled,
+            'episodes' => $episodes,
+            'progress' => $this->viewing->progressOf($profileId, $ids),
+            'play'     => $play,
+            'stills'   => $this->artwork->urls($ids, Artwork::STILL),
         ];
     }
 

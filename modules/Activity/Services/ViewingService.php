@@ -9,6 +9,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Activity\Repositories\ProgressRepository;
+use Modules\Activity\Services\Rules\AggregateState;
 use Modules\Activity\Services\Rules\ContinueEntry;
 use Modules\Activity\Services\Rules\ContinueWatching;
 use Modules\Activity\Services\Rules\Episode;
@@ -255,13 +256,41 @@ class ViewingService
             ? $this->aggregator->season($show, (int) $title->seasonNumber, $progress)
             : $this->aggregator->show($show, $progress);
 
+        return ['title_id' => $titleId] + $this->totals($aggregate);
+    }
+
+    /** @return array{state: string, episodes: int, watched: int, partial: int} */
+    private function totals(AggregateState $aggregate): array
+    {
         return [
-            'title_id' => $titleId,
             'state'    => $aggregate->state->value,
             'episodes' => $aggregate->total,
             'watched'  => $aggregate->watched,
             'partial'  => $aggregate->partial,
         ];
+    }
+
+    /**
+     * The state of every season of a show, working the show out once; what
+     * state() says about one season.
+     *
+     * @return array<int, array{state: string, episodes: int, watched: int, partial: int}> by season number
+     *
+     * @throws ActivityException
+     */
+    public function seasonStates(Actor $actor, int $profileId, int $showId): array
+    {
+        $this->sets->visible($actor, $showId);
+
+        $show     = $this->sets->shows([$showId], $profileId)[$showId]['episodes'] ?? new ShowEpisodes($showId, []);
+        $progress = $this->progress->of($profileId, $show->titleIds());
+        $states   = [];
+
+        foreach (array_unique(array_column($show->episodes, 'seasonNumber')) as $number) {
+            $states[$number] = $this->totals($this->aggregator->season($show, $number, $progress));
+        }
+
+        return $states;
     }
 
     /**
