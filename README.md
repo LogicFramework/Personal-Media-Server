@@ -10,7 +10,16 @@ A lightweight, self-hosted application for organizing and streaming a personal m
 
 ## Install
 
-You need [Docker](https://docs.docker.com/get-docker/) and a folder with your movies and shows (PMS only reads it).
+You need [Docker](https://docs.docker.com/get-docker/), Git and a folder with your movies and shows (PMS only reads it).
+
+Get the code:
+
+```bash
+git clone https://github.com/LogicFramework/Personal-Media-Server.git personal-media-server
+cd personal-media-server
+```
+
+Then run the installer for your system.
 
 Windows:
 
@@ -30,7 +39,20 @@ The script asks for the media folder and whether phones, TVs and other computers
 2. Add a library: pick the folder, give it a name. It is scanned right away and then once a day.
 3. Optionally paste your free TMDB token for posters and details (*Admin → Setup*).
 
-Run the same script again to update after `git pull`. A backup is made every day, and before an upgrade changes the database. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
+A backup is made every day, and before an upgrade changes the database. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
+
+## Update
+
+In the folder you installed from:
+
+```bash
+git pull
+./install.sh
+```
+
+On Windows run `install.ps1` instead of `./install.sh`. The script keeps your answers from `.env`, rebuilds the image and restarts the services; database migrations run at start, and a backup is made first when any are waiting. Your media, accounts, profiles and watch history stay as they are.
+
+To roll back, check out the previous revision (`git checkout <revision>`), run the script again and restore the backup made before the upgrade ([Backups](docs/DEPLOYMENT.md#backups)).
 
 ## Development quick start
 
