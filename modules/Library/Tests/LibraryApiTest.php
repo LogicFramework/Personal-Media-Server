@@ -31,6 +31,9 @@ final class LibraryApiTest extends SessionTestCase
         ['PUT', 'libraries/{id}/sharing', ['everyone' => false, 'accounts' => []]],
         ['POST', 'libraries/{id}/purge-missing', null],
         ['DELETE', 'libraries/{id}', null],
+        ['GET', 'libraries/browse', null],
+        ['POST', 'libraries/{id}/folders', ['root' => 'main', 'path' => 'bob/films']],
+        ['DELETE', 'libraries/{id}/folders/{folder}', ['delete_entries' => true]],
     ];
 
     private const KEYS = ['id', 'name', 'kind', 'enabled', 'scan_interval_minutes', 'owner', 'shared_with_everyone', 'group', 'can_manage'];
@@ -340,7 +343,9 @@ final class LibraryApiTest extends SessionTestCase
     {
         $this->watchAs($this->ana);
 
-        foreach ($this->writes() as [$method, $path, $body]) {
+        $create = ['POST', 'libraries', ['name' => 'More', 'kind' => 'movies', 'root' => 'main', 'path' => 'bob/films']];
+
+        foreach ([$create, ...$this->writes()] as [$method, $path, $body]) {
             $response = $this->api($method, 'api/v1/' . $path, $body, ['X-CSRF-TOKEN' => 'wrong']);
             $this->assertProblem($response, 403, 'csrf_invalid');
         }
@@ -436,9 +441,10 @@ final class LibraryApiTest extends SessionTestCase
     private function routes(?string $id = null): array
     {
         $id ??= (string) $this->films->id;
+        $folder = (string) service('libraries')->folders($this->films->id)[0]->id;
 
         return array_map(
-            static fn (array $route): array => [$route[0], str_replace('{id}', $id, $route[1]), $route[2]],
+            static fn (array $route): array => [$route[0], str_replace(['{id}', '{folder}'], [$id, $folder], $route[1]), $route[2]],
             self::ROUTES,
         );
     }
@@ -456,6 +462,7 @@ final class LibraryApiTest extends SessionTestCase
     private function assertUnchanged(): void
     {
         $this->seeInDatabase('libraries', ['id' => $this->films->id, 'name' => 'Films of anamaria', 'kind' => 'movies', 'enabled' => 1]);
+        $this->assertSame(['ana/films'], array_column(service('libraries')->folders($this->films->id), 'relativePath'));
         $this->assertSame(1, $this->db->table('libraries')->countAllResults());
         $this->assertSame(0, $this->scansQueued());
         $this->assertSame([], $this->audited('library.deleted'));

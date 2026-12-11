@@ -244,35 +244,15 @@ class LibraryController extends WebController
      */
     private function picker(string $view, string $address, ?int $restrictedTo, array $data): ResponseInterface|string
     {
-        $access = service('libraryAccess');
-        $query  = $this->folderQuery();
-        $folder = null;
-        $starts = $access->startingPoints($restrictedTo);
+        $query = $this->folderQuery();
 
-        // With one place to start there is nothing to choose. If it cannot be opened, the page
-        // stays as it is: sending the browser back to itself would loop.
-        $opened = $query['root'] === '' && count($starts) === 1;
-
-        if ($opened) {
-            $query = ['root' => $starts[0]['root'], 'path' => $starts[0]['path']];
+        try {
+            $picker = service('libraryAccess')->picker($restrictedTo, $query['root'], $query['path']);
+        } catch (LibraryException $e) {
+            return $this->failed($address, $e->getMessage());
         }
 
-        if ($query['root'] !== '') {
-            try {
-                $folder = $access->browse($restrictedTo, $query['root'], $query['path']);
-            } catch (LibraryException $e) {
-                if (! $opened) {
-                    return $this->failed($address, $e->getMessage());
-                }
-            }
-        }
-
-        return view($view, $data + [
-            'address'  => $address,
-            'folder'   => $folder,
-            'starts'   => $starts,
-            'hasRoots' => $access->hasMediaRoots(),
-        ]);
+        return view($view, $data + $picker + ['address' => $address]);
     }
 
     /**

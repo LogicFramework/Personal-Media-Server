@@ -103,6 +103,12 @@ final class ViewScopeTest extends DeviceTestCase
         'PUT api/v1/libraries/{id}/sharing',
         'POST api/v1/libraries/{id}/purge-missing',
         'DELETE api/v1/libraries/{id}',
+        'GET api/v1/libraries/browse',
+        'POST api/v1/libraries/{id}/folders',
+        'DELETE api/v1/libraries/{id}/folders/{id}',
+        'GET api/v1/admin/folders',
+        'POST api/v1/admin/folders',
+        'DELETE api/v1/admin/folders/{id}',
     ];
 
     /** A token is not looked at here, whatever its scope. */

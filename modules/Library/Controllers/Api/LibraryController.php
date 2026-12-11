@@ -43,17 +43,42 @@ class LibraryController extends ManagementController
         ]);
     }
 
+    /**
+     * The folder picker: for a library (`library_id`), as its owner is limited;
+     * otherwise for a new library or, for an administrator, for folder access.
+     */
+    public function browse(): ResponseInterface
+    {
+        return $this->handle(function (): ResponseInterface {
+            $actor  = $this->actor();
+            $access = service('libraryAccess');
+            $id     = $this->query('library_id');
+
+            if ($id !== '') {
+                $restrictedTo = $access->restrictedOwner($access->manage($actor, ctype_digit($id) ? $this->id($id) : 0));
+            } elseif ($access->canCreate($actor)) {
+                $restrictedTo = $actor->isAdmin ? null : $actor->userId;
+            } else {
+                throw new LibraryException('notGranted');
+            }
+
+            $picker = $access->picker($restrictedTo, $this->query('root'), $this->query('path'));
+
+            return $this->response->setJSON([
+                'has_media_roots' => $picker['hasRoots'],
+                'starts'          => $picker['starts'],
+                'folder'          => $picker['folder'],
+            ]);
+        });
+    }
+
     public function create(): ResponseInterface
     {
         return $this->handle(function (): ResponseInterface {
             $body = $this->body();
             $kind = LibraryKind::tryFrom($this->text($body, 'kind')) ?? throw new LibraryException('kind');
 
-            // An empty path is the whole media root, so nothing else may be taken for one.
-            if (! is_string($body['path'] ?? null)) {
-                throw new LibraryException('folder');
-            }
-
+            $path  = $this->folderPath($body);
             $actor = $this->actor();
 
             ['library' => $library, 'scanning' => $scanning] = service('libraryAccess')->createAndScan(
@@ -62,7 +87,7 @@ class LibraryController extends ManagementController
                 $kind,
                 array_key_exists('scan_interval_minutes', $body) ? $this->interval($body['scan_interval_minutes']) : self::DEFAULT_INTERVAL,
                 $this->text($body, 'root'),
-                $body['path'],
+                $path,
             );
 
             return $this->response->setStatusCode(201)->setJSON(
@@ -113,10 +138,7 @@ class LibraryController extends ManagementController
 
             if ($manages) {
                 $details += [
-                    'folders' => array_map(
-                        static fn (LibraryFolder $folder): array => ['id' => $folder->id, 'root' => $folder->rootKey, 'path' => $folder->relativePath],
-                        $overview['folders'],
-                    ),
+                    'folders'            => array_map($this->describeFolder(...), $overview['folders']),
                     'shared_with'        => $access->sharedWith($actor, $library->id),
                     'shareable_accounts' => $access->shareCandidates($actor, $library),
                 ];
@@ -167,6 +189,37 @@ class LibraryController extends ManagementController
             $kind = LibraryKind::tryFrom($this->text($this->body(), 'kind')) ?? throw new LibraryException('kind');
 
             return $this->response->setJSON(['changed' => service('libraryAccess')->changeKind($this->actor(), $library->id, $kind)]);
+        });
+    }
+
+    public function addFolder(string $id): ResponseInterface
+    {
+        return $this->change($id, function (Library $library): ResponseInterface {
+            $body   = $this->body();
+            $folder = service('libraryAccess')->addFolder(
+                $this->actor(),
+                $library->id,
+                $this->text($body, 'root'),
+                $this->folderPath($body),
+            );
+
+            return $this->response->setStatusCode(201)->setJSON($this->describeFolder($folder));
+        });
+    }
+
+    /** Deleting the folder's catalog entries too takes a JSON `true` and the password. */
+    public function removeFolder(string $id, string $folderId): ResponseInterface
+    {
+        return $this->change($id, function (Library $library) use ($folderId): ResponseInterface {
+            $deleteEntries = ($this->body()['delete_entries'] ?? null) === true;
+
+            if ($deleteEntries) {
+                $this->confirmed();
+            }
+
+            service('libraryAccess')->removeFolder($this->actor(), $library->id, $this->id($folderId), $deleteEntries);
+
+            return $this->noContent();
         });
     }
 
@@ -253,6 +306,22 @@ class LibraryController extends ManagementController
             'group'                 => $access->groupOf($actor, $library),
             'can_manage'            => $access->canManage($actor, $library),
         ];
+    }
+
+    /**
+     * @return array{id: int, root: string, path: string}
+     */
+    private function describeFolder(LibraryFolder $folder): array
+    {
+        return ['id' => $folder->id, 'root' => $folder->rootKey, 'path' => $folder->relativePath];
+    }
+
+    /** A value of the query string; one that is not text counts as empty. */
+    private function query(string $name): string
+    {
+        $value = $this->request->getGet($name);
+
+        return is_string($value) ? $value : '';
     }
 
     /**

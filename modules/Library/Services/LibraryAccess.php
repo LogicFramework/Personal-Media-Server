@@ -178,13 +178,15 @@ class LibraryAccess
     /**
      * @throws LibraryException
      */
-    public function addFolder(Actor $actor, int $libraryId, string $rootKey, string $path): void
+    public function addFolder(Actor $actor, int $libraryId, string $rootKey, string $path): LibraryFolder
     {
         $library = $this->manage($actor, $libraryId);
         $folder  = $this->allowedFolder($this->restrictedOwner($library), $rootKey, $path);
 
-        $this->service->addFolder($libraryId, $folder->rootKey, $folder->relativePath);
-        $this->record('library.folder_added', $actor, ['library_id' => $libraryId, 'folder' => $folder->rootKey . ':' . $folder->relativePath]);
+        $added = $this->service->addFolder($libraryId, $folder->rootKey, $folder->relativePath);
+        $this->record('library.folder_added', $actor, ['library_id' => $libraryId, 'folder' => $added->label()]);
+
+        return $added;
     }
 
     /**
@@ -446,6 +448,41 @@ class LibraryAccess
     }
 
     /**
+     * What the folder picker shows. With an empty root and exactly one place to
+     * start, that one is opened, and `folder` is null if it cannot be.
+     *
+     * @param int|null $restrictedTo the account whose grants limit the folders
+     *
+     * @return array{starts: list<array{root: string, path: string}>, folder: array{root: string, path: string, parent: string|null, children: list<string>}|null, hasRoots: bool}
+     *
+     * @throws LibraryException when the folder asked for by name is refused
+     */
+    public function picker(?int $restrictedTo, string $rootKey, string $path): array
+    {
+        $starts = $this->startingPoints($restrictedTo);
+        $folder = null;
+
+        // With one place to start there is nothing to choose.
+        $opened = $rootKey === '' && count($starts) === 1;
+
+        if ($opened) {
+            ['root' => $rootKey, 'path' => $path] = $starts[0];
+        }
+
+        if ($rootKey !== '') {
+            try {
+                $folder = $this->browse($restrictedTo, $rootKey, $path);
+            } catch (LibraryException $e) {
+                if (! $opened) {
+                    throw $e;
+                }
+            }
+        }
+
+        return ['starts' => $starts, 'folder' => $folder, 'hasRoots' => $this->hasMediaRoots()];
+    }
+
+    /**
      * The sub-folders of a folder the picker may show. Only lists directories.
      *
      * @return array{root: string, path: string, parent: string|null, children: list<string>}
@@ -572,8 +609,11 @@ class LibraryAccess
      */
     private function resolve(string $rootKey, string $path): ResolvedFolder
     {
-        return $this->roots->resolveFolder($rootKey, trim($path, '/'))
+        $folder = $this->roots->resolveFolder($rootKey, trim($path, '/'))
             ?? throw new LibraryException($this->roots->rootProblem($rootKey)->value ?? 'folder');
+
+        // A name that is not text cannot be stored or sent to anyone.
+        return mb_check_encoding($folder->relativePath, 'UTF-8') ? $folder : throw new LibraryException('folder');
     }
 
     private function disableWithoutFolders(int $userId): int

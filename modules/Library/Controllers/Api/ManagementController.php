@@ -55,6 +55,19 @@ abstract class ManagementController extends ApiController
         }
     }
 
+    /**
+     * The folder a body names. An empty one is the whole media root, so
+     * nothing else may be taken for it.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @throws LibraryException
+     */
+    protected function folderPath(array $body): string
+    {
+        return is_string($body['path'] ?? null) ? $body['path'] : throw new LibraryException('folder');
+    }
+
     /** An id from an address; 0, which nothing has, for one too long to be an id. */
     protected function id(string $value): int
     {
