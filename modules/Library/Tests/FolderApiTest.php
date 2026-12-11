@@ -146,8 +146,40 @@ final class FolderApiTest extends SessionTestCase
         $this->assertSame('ana', $picker['folder']['path']);
 
         // The administrator still sees it, and so can take it away.
-        $grants = $this->read200($this->app($this->admin), 'admin/folders')['grants'];
+        $token  = $this->app($this->admin);
+        $grants = $this->read200($token, 'admin/folders')['grants'];
         $this->assertSame(['ana', 'bad?'], array_column($grants, 'path'));
+
+        $this->confirm($token);
+        $revoked = $this->asApp($token, 'DELETE', 'admin/folders/' . $grants[1]['id']);
+
+        $revoked->assertStatus(200);
+        $this->assertSame(['ana'], array_column($this->read200($token, 'admin/folders')['grants'], 'path'));
+        $this->assertSame('main:bad?', json_decode($this->audited('folder.revoked')[0]['context'], true)['folder']);
+    }
+
+    public function testAPathTooLongForTheDiskIsRefusedUnread(): void
+    {
+        $token  = $this->app($this->ana);
+        $folder = 'libraries/' . $this->films->id . '/folders';
+        // Every part of a path is looked up, so a long one would hold the server up.
+        $long = ['ana' . str_repeat('/a', 3000), 'ana' . str_repeat('/', 4094), 'bob' . str_repeat('/a', 3000)];
+
+        foreach ($long as $path) {
+            $this->assertProblem($this->asApp($token, 'POST', $folder, ['root' => 'main', 'path' => $path]), 422, 'folder');
+        }
+
+        $query = http_build_query(['root' => 'main', 'path' => $long[1]]);
+        $this->assertProblem($this->asApp($token, 'GET', 'libraries/browse?' . $query), 422, 'folder');
+
+        // 4096 bytes are still read.
+        $query = http_build_query(['root' => 'main', 'path' => 'ana' . str_repeat('/', 4093)]);
+        $this->assertSame('ana', $this->read200($token, 'libraries/browse?' . $query)['folder']['path']);
+
+        $administrator = $this->app($this->admin);
+        $this->confirm($administrator);
+        $body = ['account_id' => (int) $this->bob->id, 'root' => 'main', 'path' => 'bob' . str_repeat('/', 4094)];
+        $this->assertProblem($this->asApp($administrator, 'POST', 'admin/folders', $body), 422, 'folder');
     }
 
     public function testWithoutAGrantThereIsNoPicker(): void

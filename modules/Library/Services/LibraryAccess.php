@@ -33,6 +33,9 @@ class LibraryAccess
     /** File names shown on one page of a library. */
     public const LISTING_LIMIT = 100;
 
+    /** Longest folder path looked up, in bytes: what Linux accepts as one path. */
+    private const MAX_PATH = 4096;
+
     public function __construct(
         private readonly LibraryService $service,
         private readonly LibraryRepository $libraries,
@@ -328,7 +331,7 @@ class LibraryAccess
             throw new LibraryException('unknownAccount');
         }
 
-        $folder = $this->resolve($rootKey, $path);
+        $folder = $this->allowedFolder(null, $rootKey, $path);
 
         if (! $this->access->insertGrant($userId, $folder->rootKey, $folder->relativePath)) {
             throw new LibraryException('grantExists');
@@ -356,7 +359,9 @@ class LibraryAccess
             return $this->disableWithoutFolders($grant->userId);
         });
 
-        $this->record('folder.revoked', $actor, ['account' => $grant->userId, 'folder' => $grant->label(), 'disabled' => $disabled]);
+        // A stored path may not be text, which the log cannot hold.
+        $folder = mb_scrub($grant->label(), 'UTF-8');
+        $this->record('folder.revoked', $actor, ['account' => $grant->userId, 'folder' => $folder, 'disabled' => $disabled]);
 
         return $disabled;
     }
@@ -589,6 +594,11 @@ class LibraryAccess
      */
     private function allowedFolder(?int $restrictedTo, string $rootKey, string $path): ResolvedFolder
     {
+        // Before anything is read: every part of a path is looked up on disk.
+        if (strlen($path) > self::MAX_PATH) {
+            throw new LibraryException('folder');
+        }
+
         if ($restrictedTo === null) {
             return $this->resolve($rootKey, $path);
         }
@@ -629,8 +639,17 @@ class LibraryAccess
             $prefix = ltrim($prefix . '/' . $segment, '/');
             $path   = $this->roots->configuredPath($rootKey, $prefix);
 
-            // Suppressed: outside open_basedir this warns, which would end the request.
-            if ($path === null || ! @is_link($path)) {
+            if ($path === null) {
+                break;
+            }
+
+            // Suppressed: outside open_basedir these warn, which would end the request.
+            if (! @is_link($path)) {
+                // Nothing lies below what does not exist.
+                if (! @file_exists($path)) {
+                    break;
+                }
+
                 continue;
             }
 
