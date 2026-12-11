@@ -389,6 +389,13 @@ return [
     'settings' => [
         'title' => 'Setări',
         'help' => 'Modificările se aplică imediat redărilor noi și supervizorului de redare în aproximativ 10 secunde.',
+        'api' => [
+            'unknown' => 'Nu există o astfel de setare.',
+            'empty' => 'Trimiteți cel puțin o setare.',
+            'wholeNumber' => 'Introduceți un număr întreg.',
+            'yesOrNo' => 'Introduceți true sau false.',
+            'text' => 'Introduceți un text.',
+        ],
         'cast' => [
             'title' => 'Google Cast',
             'help' => 'Afișează un buton Cast în player. Browserul încarcă atunci scriptul Cast al Google de pe gstatic.com, iar televizorul ia videoclipul de pe acest server printr-o adresă temporară de redare. Oprirea încheie redările Cast în curs.',

@@ -5,14 +5,8 @@ declare(strict_types=1);
 namespace Modules\Admin\Controllers;
 
 use CodeIgniter\HTTP\RedirectResponse;
-use Config\Pms;
 use Modules\Admin\Config\Services;
 use Modules\Admin\Services\ServerSettings;
-use Modules\Library\Support\MediaRoots;
-use Modules\Playback\Config\Services as Playback;
-use Modules\Playback\Services\Decision\CastDevice;
-use Modules\Playback\Services\TranscodeSettings;
-use Modules\Playback\Services\VideoEncoder;
 
 /**
  * Limits an administrator can change while the server runs (ADM-01).
@@ -23,34 +17,12 @@ class SettingsController extends AdminController
 
     public function index(): string
     {
-        $config = config(Pms::class);
-        $roots  = new MediaRoots($config->mediaRoots);
-        $typed  = session('old_settings');
-        $video  = TranscodeSettings::current();
+        $overview = Services::serverSettings()->overview();
+        $typed    = session('old_settings');
+        // What was typed into a refused form comes back.
+        $overview['values'] = (is_array($typed) ? $typed : []) + $overview['values'];
 
-        return $this->page('settings', 'settings', lang('Admin.settings.title'), [
-            'fields' => ServerSettings::FIELDS,
-            'values' => (is_array($typed) ? $typed : []) + Services::serverSettings()->values(),
-            'roots'  => array_map(
-                static fn (int|string $key): string => $key . ': ' . $roots->configuredPath((string) $key, ''),
-                $roots->keys(),
-            ),
-            'cachePath' => $config->cachePath,
-            'transcode' => [
-                'enabled'   => $video->enabled,
-                'maxHeight' => $video->maxHeight,
-                'heights'   => TranscodeSettings::HEIGHTS,
-                'encoder'   => $video->encoder->value,
-                'encoders'  => array_column(VideoEncoder::cases(), 'value'),
-            ],
-            'cast'      => [
-                'enabled' => Playback::castSupport()->enabled(),
-                'device'  => Playback::castSupport()->device()->value,
-                'devices' => array_column(CastDevice::cases(), 'value'),
-                'problem' => Playback::castSupport()->problem(),
-                'baseUrl' => Playback::castSupport()->baseUrl(),
-            ],
-        ]);
+        return $this->page('settings', 'settings', lang('Admin.settings.title'), ['fields' => ServerSettings::FIELDS] + $overview);
     }
 
     public function save(): RedirectResponse

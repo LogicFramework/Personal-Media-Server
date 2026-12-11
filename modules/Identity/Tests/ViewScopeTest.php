@@ -74,6 +74,11 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/admin/jobs/{id}/cancel',
         'GET api/v1/admin/playback-sessions',
         'DELETE api/v1/admin/playback-sessions/{id}',
+        'GET api/v1/admin/settings',
+        'PATCH api/v1/admin/settings',
+        'PUT api/v1/admin/settings/cast',
+        'PUT api/v1/admin/settings/transcoding',
+        'POST api/v1/admin/settings/reset',
         'GET api/v1/admin/health',
         'POST api/v1/admin/health',
     ];

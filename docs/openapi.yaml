@@ -4870,6 +4870,384 @@
           }
         }
       }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "tags": [
+          "administration"
+        ],
+        "summary": "The settings in force and the values they allow",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The settings in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSettings",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Change some of the limits",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). What is not sent stays as it is; one refused value saves nothing. The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "max_streams": {
+                    "type": "integer"
+                  },
+                  "stream_idle_seconds": {
+                    "type": "integer"
+                  },
+                  "completed_cache_minutes": {
+                    "type": "integer"
+                  },
+                  "grant_idle_hours": {
+                    "type": "integer"
+                  },
+                  "grant_lifetime_hours": {
+                    "type": "integer"
+                  },
+                  "cache_limit_gib": {
+                    "type": "integer"
+                  },
+                  "cache_hard_limit_gib": {
+                    "type": "integer"
+                  }
+                },
+                "minProperties": 1,
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/cast": {
+      "put": {
+        "operationId": "updateCastSettings",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Switch casting on or off and choose the device",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Both members are required. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Switching casting off ends running casts.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled",
+                  "device"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "device": {
+                    "type": "string",
+                    "enum": [
+                      "chromecast_google_tv",
+                      "google_tv_streamer"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/transcoding": {
+      "put": {
+        "operationId": "updateTranscodingSettings",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Switch video conversion on or off and say how it is done",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). All members are required. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Switching conversion off ends the sessions that convert video.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled",
+                  "max_height",
+                  "encoder"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "max_height": {
+                    "type": "integer",
+                    "enum": [
+                      720,
+                      1080
+                    ]
+                  },
+                  "encoder": {
+                    "type": "string",
+                    "enum": [
+                      "software",
+                      "vaapi",
+                      "nvenc"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/reset": {
+      "post": {
+        "operationId": "resetSettings",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Return every setting to the server's configuration",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The settings in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7804,6 +8182,277 @@
                 }
               }
             }
+          }
+        }
+      },
+      "SettingValues": {
+        "type": "object",
+        "required": [
+          "max_streams",
+          "stream_idle_seconds",
+          "completed_cache_minutes",
+          "grant_idle_hours",
+          "grant_lifetime_hours",
+          "cache_limit_gib",
+          "cache_hard_limit_gib"
+        ],
+        "properties": {
+          "max_streams": {
+            "type": "integer"
+          },
+          "stream_idle_seconds": {
+            "type": "integer"
+          },
+          "completed_cache_minutes": {
+            "type": "integer"
+          },
+          "grant_idle_hours": {
+            "type": "integer"
+          },
+          "grant_lifetime_hours": {
+            "type": "integer"
+          },
+          "cache_limit_gib": {
+            "type": "integer"
+          },
+          "cache_hard_limit_gib": {
+            "type": "integer"
+          }
+        },
+        "description": "In the units each name says"
+      },
+      "SettingRanges": {
+        "type": "object",
+        "required": [
+          "max_streams",
+          "stream_idle_seconds",
+          "completed_cache_minutes",
+          "grant_idle_hours",
+          "grant_lifetime_hours",
+          "cache_limit_gib",
+          "cache_hard_limit_gib"
+        ],
+        "properties": {
+          "max_streams": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "stream_idle_seconds": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "completed_cache_minutes": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "grant_idle_hours": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "grant_lifetime_hours": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "cache_limit_gib": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "cache_hard_limit_gib": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "required": [
+          "values",
+          "ranges",
+          "transcoding",
+          "cast",
+          "media_roots",
+          "cache_path"
+        ],
+        "properties": {
+          "values": {
+            "$ref": "#/components/schemas/SettingValues"
+          },
+          "ranges": {
+            "$ref": "#/components/schemas/SettingRanges"
+          },
+          "transcoding": {
+            "type": "object",
+            "required": [
+              "enabled",
+              "max_height",
+              "heights",
+              "encoder",
+              "encoders"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "max_height": {
+                "type": "integer",
+                "enum": [
+                  720,
+                  1080
+                ]
+              },
+              "heights": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "encoder": {
+                "type": "string",
+                "enum": [
+                  "software",
+                  "vaapi",
+                  "nvenc"
+                ]
+              },
+              "encoders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "cast": {
+            "type": "object",
+            "required": [
+              "enabled",
+              "device",
+              "devices",
+              "problem",
+              "base_url"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "device": {
+                "type": "string",
+                "enum": [
+                  "chromecast_google_tv",
+                  "google_tv_streamer"
+                ]
+              },
+              "devices": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "problem": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "insecure",
+                  "local",
+                  "private",
+                  null
+                ],
+                "description": "Why casting cannot work, or `null`"
+              },
+              "base_url": {
+                "type": "string",
+                "description": "The address the television is given"
+              }
+            }
+          },
+          "media_roots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "`key: path`"
+            }
+          },
+          "cache_path": {
+            "type": "string"
           }
         }
       }

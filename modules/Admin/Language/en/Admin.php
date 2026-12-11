@@ -389,6 +389,13 @@ return [
     'settings' => [
         'title' => 'Settings',
         'help' => 'Changes apply to new playback at once and to the stream supervisor within about 10 seconds.',
+        'api' => [
+            'unknown' => 'There is no such setting.',
+            'empty' => 'Send at least one setting.',
+            'wholeNumber' => 'Give a whole number.',
+            'yesOrNo' => 'Give true or false.',
+            'text' => 'Give text.',
+        ],
         'cast' => [
             'title' => 'Google Cast',
             'help' => 'Shows a Cast button on the player. The browser then loads Google’s Cast script from gstatic.com, and the television fetches the video from this server with a temporary playback address. Switching it off ends running casts.',

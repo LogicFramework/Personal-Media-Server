@@ -61,6 +61,12 @@ $routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 
     $routes->get('playback-sessions', 'StreamController::index');
     $routes->delete('playback-sessions/(:segment)', 'StreamController::stop/$1');
 
+    $routes->get('settings', 'SettingsController::index');
+    $routes->patch('settings', 'SettingsController::update');
+    $routes->put('settings/cast', 'SettingsController::updateCast');
+    $routes->put('settings/transcoding', 'SettingsController::updateTranscoding');
+    $routes->post('settings/reset', 'SettingsController::reset');
+
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
 });
