@@ -188,6 +188,38 @@ Then choose the encoder in *Settings* and run the health check: `h264_vaapi` or 
 
 Not tested yet: a real library, real playback and TMDB from inside this image **(validate)**; the check above ran on an empty media folder.
 
+### Behind another reverse proxy (aaPanel, Nginx Proxy Manager, plain Nginx)
+
+Point the proxy at `http://<server>:<PMS_HTTP_PORT>` (default 7890, plain HTTP; the HTTPS port is for clients, not for a proxy). With the default `PMS_BIND=127.0.0.1` only the same computer reaches the port: for a proxy on another machine set `PMS_BIND` to the LAN address or `0.0.0.0`.
+
+**Do not let the proxy buffer or cache `/stream/`.** Nginx delivers the media itself (X-Accel-Redirect); a proxy in front that buffers the response, or caches it, delays the first byte and playback starts late even on a fast line. Measured on a live installation (2026-12-11): the time to first byte of `/stream/…/file` dropped after buffering was switched off for that path. Put this in the proxy's configuration, above the general `location /` (in aaPanel: *Website → Setting → Reverse proxy → Config file*, and check it survives later edits made in the panel):
+
+```nginx
+location ^~ /stream/ {
+    proxy_pass http://192.168.1.5:7890;        # the same address as in location /
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Range $http_range;
+    proxy_set_header If-Range $http_if_range;
+
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+}
+```
+
+To measure: `curl.exe -s -o NUL -r 0-1048575 -w "ttfb=%{time_starttransfer}s code=%{http_code}\n" <stream address>` once against the server directly and once through the proxy; the two should be close.
+
+Other points:
+
+- A proxy that sends plain HTTP to the HTTPS port (`connection reset by peer` in its log) or the old default port 8080 (`connection refused`) has the wrong upstream.
+- Behind Cloudflare, free plans restrict video through the proxy; a stream that starts late or is cut (`upstream prematurely closed connection`) is a reason to try the host name with the proxy switched off (DNS only) **(validate)**. Certificate issuance by file challenge also fails when `/.well-known/acme-challenge/` is not served from the proxy's site root; use DNS validation instead.
+
 ### More media folders
 
 Set `PMS_MEDIA_PATH_2` (and `_3`, `_4`) in `.env` to further folders and run `docker compose -f compose.prod.yaml up -d`. Each is mounted read-only at `/media/media2` (and so on) and appears in the folder picker as the root `media2`. Removing the setting makes that root unavailable; nothing in the catalog is deleted for that. The unused slots are empty Docker volumes that the application does not see.

@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-11: `docs/DEPLOYMENT.md` explains how to put another reverse proxy (aaPanel, Nginx) in front: upstream port, and no buffering or caching on `/stream/`, which made playback start late.
 - 2026-12-11: Saving or removing the TMDB token on *Admin → Setup* no longer asks for the account password (administrator and CSRF checks remain; the change is still audited).
 - 2026-12-11: The default port is now 7890 for development, production and the all-in-one image (was 8080); `PMS_HTTP_PORT` still overrides it, and an existing `.env` keeps its value. The installers pick 7890 first, then the next free port.
 - 2026-12-11: New look, "Evening": a blurred picture of the title colors the page behind it (home, movie and show pages; a soft glow elsewhere), the home title is larger with a light heading, cards lift on hover, buttons and the active menu entry are pills, and panels and the bottom bar are frosted. Colors stay graphite and amber; no new files, fonts or scripts. Not yet checked on every page or on a phone.
