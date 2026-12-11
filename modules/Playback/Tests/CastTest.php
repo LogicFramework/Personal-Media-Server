@@ -245,7 +245,9 @@ final class CastTest extends ActivityTestCase
         $maps     = (string) file_get_contents(ROOTPATH . 'deploy/nginx/pms-http.conf');
         $internal = (string) file_get_contents(ROOTPATH . 'deploy/nginx/pms-internal.conf');
 
-        $this->assertSame(1, preg_match('/map \$request_uri \$pms_cors_origin \{\s*"~\^\/stream\/" "\*";\s*"~\^\/artwork\/pmsa_[^"]*" "\*";\s*default\s+"";\s*\}/', $maps));
+        // The picture rule to the letter: a wider one would open other addresses.
+        $artwork = preg_quote('"~^/artwork/pmsa_[0-9a-f_]+(\?.*)?$" "*";', '/');
+        $this->assertSame(1, preg_match('/map \$request_uri \$pms_cors_origin \{\s*"~\^\/stream\/" "\*";\s*' . $artwork . '\s*default\s+"";\s*\}/', $maps));
         $this->assertStringContainsString('add_header Access-Control-Allow-Origin $pms_cors_origin always;', $internal);
         $this->assertStringNotContainsString('Access-Control-Allow-Origin "*"', $internal);
     }

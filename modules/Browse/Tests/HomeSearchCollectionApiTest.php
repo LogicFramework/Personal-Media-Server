@@ -189,6 +189,27 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
         }
     }
 
+    public function testProgressInALostLibraryLeavesTheHome(): void
+    {
+        $own    = $this->movie('Amber');
+        $theirs = $this->movie('Birch', $this->bobs);
+        $share  = fn (array $accounts) => service('libraryAccess')->share($this->actorOf($this->bob), $this->bobs->id, false, $accounts);
+        $share([(int) $this->ana->id]);
+        $this->watchAs($this->ana);
+        $this->watch($theirs['file'], 200_000);
+        $token = $this->device($this->ana);
+
+        $home = $this->read200($token, 'home');
+        $this->assertSame([$theirs['id']], array_column($home['continue'], 'id'));
+        $this->assertSame($theirs['id'], $home['featured']['title']['id']);
+
+        $share([]);
+
+        $home = $this->read200($token, 'home');
+        $this->assertSame([], $home['continue']);
+        $this->assertSame($own['id'], $home['featured']['title']['id']);
+    }
+
     public function testRefusals(): void
     {
         $id         = $this->collection('Stones', [$this->movie('Amber')['id']]);

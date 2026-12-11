@@ -5382,7 +5382,7 @@
       },
       "Card": {
         "type": "object",
-        "description": "A movie, show or episode in a list. `resolution` and `media_file_id` are `null` in `/titles`, in `recent` of `/home` and in `/search`; `resolution` is also `null` in `continue`. In lists `duration_ms` is the runtime of the title and may be `null` while `position_ms` is above 0: take the progress from `percent`.",
+        "description": "A movie, show or episode in a list. `resolution` and `media_file_id` are `null` in `/titles`, in `recent` of `/home` and in `/search`; `resolution` is also `null` in `continue`. `duration_ms` is the runtime of the title in `/titles`, in `recent` of `/home` and in `/search`; in `continue` and in the items of a collection it is the duration of the file that plays (for a collection item the runtime when no file can be played). It may be `null` while `position_ms` is above 0: take the progress from `percent`.",
         "required": [
           "id",
           "kind",

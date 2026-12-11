@@ -19,6 +19,8 @@ final class AccessTest extends IdentityTestCase
         'GET ping', 'GET login', 'POST login', 'GET setup', 'POST setup', 'POST api/v1/auth/login',
         'POST api/v1/devices', 'POST api/v1/devices/pair', 'POST api/v1/devices/pair/token',
         'GET api/v1/server',
+        // The address is its own credential: a signature.
+        'GET artwork/1',
     ];
 
     public function testEveryRegisteredRouteRefusesAnonymousVisitors(): void
@@ -30,8 +32,8 @@ final class AccessTest extends IdentityTestCase
             foreach (array_keys($collection->getRoutes($verb, false)) as $pattern) {
                 $path = str_replace(['([0-9]+)', '([^/]+)'], '1', (string) $pattern);
 
-                // Streaming and picture addresses carry their own credential: a grant token, a signature.
-                if (! in_array("{$verb} {$path}", self::PUBLIC_ROUTES, true) && ! str_starts_with($path, 'stream/') && ! str_starts_with($path, 'artwork/')) {
+                // Streaming addresses carry their own credential: a grant token.
+                if (! in_array("{$verb} {$path}", self::PUBLIC_ROUTES, true) && ! str_starts_with($path, 'stream/')) {
                     $routes[] = [$verb, $path];
                 }
             }
