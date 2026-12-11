@@ -117,6 +117,7 @@ final class SettingsApiTest extends AdminTestCase
                 [['max_streams' => 3, 'nonsense' => 1], ['nonsense']],
                 [['maxStreams' => 3], ['maxStreams']],
                 [[], ['body']],
+                [[1], ['body']],
             ] as [$body, $fields]
         ) {
             $response = $this->write($token, 'PATCH', 'settings', $body);

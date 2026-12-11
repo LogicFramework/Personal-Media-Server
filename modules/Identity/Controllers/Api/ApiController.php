@@ -9,6 +9,7 @@ use App\Support\Problem;
 use Closure;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Device;
@@ -39,7 +40,8 @@ abstract class ApiController extends BaseController
             $body = null;
         }
 
-        if (! is_array($body)) {
+        // A list is no object either; an empty one cannot be told from {}.
+        if (! is_array($body) || ($body !== [] && array_is_list($body))) {
             throw IdentityException::invalid(['body' => lang('Identity.error.json')]);
         }
 
@@ -88,6 +90,24 @@ abstract class ApiController extends BaseController
     protected function summary(Device $device): array
     {
         return ['id' => $device->id, 'name' => $device->name, 'platform' => $device->platform, 'scope' => $device->scope];
+    }
+
+    /**
+     * A device as its account and an administrator see it in a list.
+     *
+     * @param int|null $currentId the device that asks
+     *
+     * @return array{id: int, name: string, platform: string, scope: string, created_at: string, last_used_at: string|null, current: bool}
+     */
+    protected function describeDevice(Device $device, ?int $currentId): array
+    {
+        $utc = static fn (int $epoch): string => gmdate('Y-m-d\TH:i:s\Z', $epoch);
+
+        return $this->summary($device) + [
+            'created_at'   => $utc($device->createdAt),
+            'last_used_at' => $device->lastUsedAt === null ? null : $utc(Time::parse($device->lastUsedAt)->getTimestamp()),
+            'current'      => $device->id === $currentId,
+        ];
     }
 
     /**

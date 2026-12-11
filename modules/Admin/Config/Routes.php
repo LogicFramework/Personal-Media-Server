@@ -52,6 +52,20 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
 $routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
     $routes->get('overview', 'OverviewController::index');
 
+    $routes->get('users', 'UserController::index');
+    $routes->post('users', 'UserController::create');
+    $routes->get('users/(:num)', 'UserController::show/$1');
+    $routes->put('users/(:num)/role', 'UserController::role/$1');
+    $routes->put('users/(:num)/password', 'UserController::password/$1');
+    $routes->post('users/(:num)/disable', 'UserController::disable/$1');
+    $routes->post('users/(:num)/enable', 'UserController::enable/$1');
+    $routes->delete('users/(:num)', 'UserController::delete/$1');
+    $routes->delete('users/(:num)/devices/(:num)', 'UserController::removeDevice/$1/$2');
+    $routes->post('users/(:num)/profiles', 'UserController::createProfile/$1');
+    $routes->patch('users/(:num)/profiles/(:num)', 'UserController::renameProfile/$1/$2');
+    $routes->delete('users/(:num)/profiles/(:num)/pin', 'UserController::removePin/$1/$2');
+    $routes->delete('users/(:num)/profiles/(:num)', 'UserController::deleteProfile/$1/$2');
+
     $routes->get('jobs', 'JobController::index');
     $routes->get('scans', 'JobController::scans');
     $routes->get('activity', 'JobController::activity');

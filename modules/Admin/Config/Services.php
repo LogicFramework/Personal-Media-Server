@@ -24,6 +24,7 @@ use Modules\Admin\Health\Doctor;
 use Modules\Admin\Health\DirectoryFixer;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
+use Modules\Admin\Services\AccountAdministration;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\JobControl;
@@ -43,6 +44,20 @@ use Psr\Log\NullLogger;
 
 class Services extends BaseService
 {
+    public static function accountAdministration(bool $getShared = true): AccountAdministration
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountAdministration');
+        }
+
+        return new AccountAdministration(
+            service('accounts'),
+            service('libraries'),
+            service('libraryAccess'),
+            PlaybackServices::grants(),
+        );
+    }
+
     /** CLI only: it runs external programs. */
     public static function doctor(bool $getShared = true): Doctor
     {

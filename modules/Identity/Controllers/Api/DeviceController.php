@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Identity\Controllers\Api;
 
 use CodeIgniter\HTTP\ResponseInterface;
-use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\Device;
 use Modules\Identity\Services\IdentityException;
@@ -72,11 +71,7 @@ class DeviceController extends ApiController
     {
         $current = service('clientContext')->device()?->id;
         $devices = array_map(
-            fn (Device $device): array => $this->summary($device) + [
-                'created_at'   => $this->iso(Time::createFromTimestamp($device->createdAt)),
-                'last_used_at' => $device->lastUsedAt === null ? null : $this->iso(Time::parse($device->lastUsedAt)),
-                'current'      => $device->id === $current,
-            ],
+            fn (Device $device): array => $this->describeDevice($device, $current),
             service('devices')->forAccount((int) $this->account()->id),
         );
 
@@ -115,10 +110,5 @@ class DeviceController extends ApiController
                 'device'  => $this->summary($issued->device),
                 'account' => $this->describeAccount($account),
             ]);
-    }
-
-    private function iso(Time $time): string
-    {
-        return $time->setTimezone('UTC')->format('Y-m-d\TH:i:s\Z');
     }
 }

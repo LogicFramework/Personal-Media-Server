@@ -8,12 +8,10 @@ use Closure;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Admin\Config\Services;
 use Modules\Identity\Config\Identity;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
-use Modules\Library\Services\Actor;
-use Modules\Library\Services\Library;
-use Modules\Playback\Config\Services as PlaybackServices;
 
 /**
  * Accounts and their profiles (ADM-01). Every change needs a recently entered
@@ -63,7 +61,7 @@ class UserController extends AdminController
             'isSelf'    => $id === $this->actorId(),
             'profiles'  => service('profiles')->list($user),
             'avatars'   => config(Identity::class)->avatars,
-            'libraries' => $this->librariesOf($id),
+            'libraries' => Services::accountAdministration()->librariesOf($id),
             'devices'   => service('devices')->forAccount($id),
         ]);
     }
@@ -71,27 +69,18 @@ class UserController extends AdminController
     public function role(int $id): RedirectResponse
     {
         return $this->change($id, function () use ($id): string {
-            $role    = $this->field('role');
-            $changed = service('accounts')->setRole($this->actorId(), $id, $role, $this->address());
+            $disabled = Services::accountAdministration()->setRole($this->actorId(), $id, $this->field('role'), $this->address());
 
-            if ($changed && $role === AccountService::ROLE_MEMBER) {
-                // A member keeps only libraries built from folders given to them.
-                $disabled = service('libraryAccess')->disableUngranted(new Actor($this->actorId(), true), $id);
-
-                if ($disabled > 0) {
-                    return lang('Admin.users.roleSavedDisabled', [(string) $disabled]);
-                }
-            }
-
-            return lang('Admin.users.roleSaved');
+            return $disabled > 0
+                ? lang('Admin.users.roleSavedDisabled', [(string) $disabled])
+                : lang('Admin.users.roleSaved');
         });
     }
 
     public function password(int $id): RedirectResponse
     {
         return $this->change($id, function () use ($id): string {
-            service('accounts')->setPassword($this->actorId(), $id, $this->newPassword(), $this->address());
-            PlaybackServices::grants()->revokeAccount($id, 'password_reset');
+            Services::accountAdministration()->setPassword($this->actorId(), $id, $this->newPassword(), $this->address());
 
             return lang('Admin.users.passwordSaved');
         });
@@ -100,8 +89,7 @@ class UserController extends AdminController
     public function disable(int $id): RedirectResponse
     {
         return $this->change($id, function () use ($id): string {
-            service('accounts')->disable($this->actorId(), $id, $this->address());
-            PlaybackServices::grants()->revokeAccount($id, 'account_disabled');
+            Services::accountAdministration()->disable($this->actorId(), $id, $this->address());
 
             return lang('Admin.users.wasDisabled');
         });
@@ -119,11 +107,7 @@ class UserController extends AdminController
     public function delete(int $id): RedirectResponse
     {
         return $this->change($id, function () use ($id): string {
-            if ($this->librariesOf($id) !== []) {
-                throw IdentityException::invalid(['account' => lang('Admin.users.ownsLibraries')]);
-            }
-
-            service('accounts')->delete($this->actorId(), $id, $this->address());
+            Services::accountAdministration()->delete($this->actorId(), $id, $this->address());
 
             return lang('Admin.users.deleted');
         }, self::ADDRESS);
@@ -232,16 +216,5 @@ class UserController extends AdminController
         } catch (IdentityException $e) {
             throw PageNotFoundException::forPageNotFound($e->getMessage());
         }
-    }
-
-    /**
-     * @return list<Library>
-     */
-    private function librariesOf(int $userId): array
-    {
-        return array_values(array_filter(
-            service('libraries')->all(),
-            static fn (Library $library): bool => $library->ownerUserId === $userId,
-        ));
     }
 }
