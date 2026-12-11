@@ -11,8 +11,9 @@ Two surfaces: server-rendered pages for the web UI, and a JSON API under `/api/v
 - Profile context comes from the server session, or from the device of the token, never from a request parameter. Where this document says *session* about the selected profile or password confirmation, a device has its own.
 - Pagination: `?page=1&per_page=50` (max 200). Responses: `{ "data": [...], "meta": { "page", "per_page", "total" } }`.
 - Errors use `application/problem+json`: `{ "type", "title", "status", "code", "detail", "errors": {} }`. `code` is stable and translatable.
+- A JSON request body is an object. Where a body is read, anything else, a non-empty list included, is `422 validation_failed` with `errors.body`; no body counts as an empty object.
 - Objects the caller may not access return `404`.
-- Filesystem paths are returned only to administrators.
+- Absolute filesystem paths of the server (health details, the cache path) are returned only to administrators. The [library routes](#library-api) also answer accounts that are not: they give paths relative to a media root or to a library folder, as the web pages show them. The message of a library's last scan, shown to who manages it as on the web, can name files and folders.
 
 Access levels: **anon**, **account** (signed in), **profile** (profile selected), **admin** (admin role with recent password confirmation for sensitive actions).
 
@@ -93,7 +94,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 Everything else is `403 forbidden`.
 
-The [catalog](#catalog-api) is complete for viewing; pictures have [signed addresses](#signed-picture-addresses). Of the [administration API](#administration-api-apiv1admin-admin) for tokens, jobs, streams and health exist; the rest does not yet (stage 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)).
+A `full` device finds the [catalog](#catalog-api) for viewing, the [libraries](#library-api) of its account and, for an administrator, the [administration API](#administration-api-apiv1admin-admin). Pictures have [signed addresses](#signed-picture-addresses). First-run setup, the TMDB token, approving a pairing code and changing one's own password stay on the web.
 
 **CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
 
@@ -336,7 +337,7 @@ A player starting a title reads `GET /api/v1/titles/{id}/state`, creates the ses
 
 ## Library pages
 
-HTML pages with form posts; they need a selected profile. Ownership rules: [SECURITY](SECURITY.md#libraries). The JSON endpoints below are not built yet.
+HTML pages with form posts; they need a selected profile. Ownership rules: [SECURITY](SECURITY.md#libraries). The pages under `/admin/…` have their JSON counterparts in the [administration API](#administration-api-apiv1admin-admin).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -354,6 +355,33 @@ HTML pages with form posts; they need a selected profile. Ownership rules: [SECU
 | POST | `/admin/titles/{id}/match`, `/merge`, `/no-record`, `/automatic`, `/edit` | Choose a record (`tmdb_id`), merge into `into`, no record, withdraw corrections, keep a typed name and description |
 | GET | `/admin/files`, `/admin/files/{id}` | Administrator: files to look at and ignored ones; one file |
 | POST | `/admin/files/{id}/movie`, `/episodes`, `/ignore`, `/recognize` | Say what a file is, ignore it, or hand it back to recognition |
+
+### Library API
+
+The same actions for apps, by the same rules. Every route needs a selected profile (`403 profile_required`); a `view` device gets `403 forbidden`. *c*: the password has to be confirmed first ([how](#administration-api-apiv1admin-admin)).
+
+An account sees its own libraries and those shared with it, administrators all of them. A library the account may not see is `404 not_found`; a change to one it only has shared with it is `403 forbidden`. An account that is not an administrator uses only folders given to it ([SECURITY](SECURITY.md#libraries)); outside them the answer is `403 not_granted`, whether or not anything is there.
+
+| Method | Path | *c* | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/libraries/manage` | | The libraries as their management shows them; **paginated** (follow `meta.total`), with `can_create` beside `data` and `meta` |
+| GET | `/api/v1/libraries/browse?library_id=&root=&path=` | | Folder picker: `has_media_roots`, `starts` (`root`, `path`), `folder` (`root`, `path`, `parent`, `children` as paths, at most 500) or `null`. With `library_id` limited as the library's owner is |
+| POST | `/api/v1/libraries` | | Create and scan: `name`, `kind` (`movies`, `shows`, `mixed`), `root`, `path`, optional `scan_interval_minutes` (default 1440, `null` for manual scans only). `201` the library with `scanning` |
+| GET | `/api/v1/libraries/{id}?q=&page=` | | One library (below) |
+| PATCH | `/api/v1/libraries/{id}` | | `name`, `scan_interval_minutes`, `enabled`; what is not sent stays. Answers the library |
+| POST | `/api/v1/libraries/{id}/scan` | | Optional `accept_empty`: ids of folders emptied on purpose. `202` `{ "queued" }`, `false` when a scan was already waiting or running (send the confirmation again then) |
+| POST | `/api/v1/libraries/titles/{id}/scan` | | Scan the library of a movie or show (a season or episode stands for its show). `202` `{ "queued" }` |
+| PUT | `/api/v1/libraries/{id}/kind` | | `kind`. `{ "changed" }` |
+| POST | `/api/v1/libraries/{id}/folders` | | `root`, `path` (`""` is the whole media root, so it has to be sent). `201` `id`, `root`, `path` |
+| DELETE | `/api/v1/libraries/{id}/folders/{folder}` | see below | `204`. Optional body `{ "delete_entries": true }` removes the folder's catalog entries too and takes *c*; anything but a JSON `true` keeps them (`409 folder_has_entries` when there are some). No file is touched |
+| PUT | `/api/v1/libraries/{id}/sharing` | *c* | Replaces the sharing, so both are required: `everyone` (boolean), `accounts` (ids). `204` |
+| POST | `/api/v1/libraries/{id}/purge-missing` | *c* | `{ "removed" }` |
+| DELETE | `/api/v1/libraries/{id}` | *c* | Deletes the library and its catalog entries, not its files. `204` |
+
+- A **library** is `id`, `name`, `kind`, `enabled`, `scan_interval_minutes`, `owner` (`id`, `username`, or `null`), `shared_with_everyone`, `group` (`own`, `shared`, `server`), `can_manage`.
+- **One library** adds `counts` (`present`, `missing`, `error`), `scanning`, `last_run` (`status`, `started_at`, `message`; the message only for who manages) and `files`: `data` of `id`, `path` (relative to its folder, shown to everyone who sees the library, as on the web), `status`, `playable`, with its own `meta`, 100 per page; `q` filters by a part of the path. Who manages it also gets `folders` (`id`, `root`, `path`), `shared_with` (account ids) and `shareable_accounts`.
+- Codes: `forbidden`, `not_granted` (403); `name_taken`, `overlap`, `scan_active`, `disabled`, `folder_has_entries` (409); `validation_failed`, `name`, `kind`, `interval`, `folder`, `folder_unreadable`, `unknown_root`, `root_missing`, `root_blocked`, `root_unreadable`, `unknown_account` (422).
+- `folder` also covers a path longer than 4096 bytes and a folder whose name is not valid UTF-8; the picker does not offer such folders. Below a link that leads out of a given folder the answer is `not_granted` (here and on the web).
 
 ## Administration pages (`/admin`, admin)
 
@@ -378,12 +406,18 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 
 ## Administration API (`/api/v1/admin`, admin)
 
-For apps with a `full` token and for the browser. Every route needs the `admin` role and a selected profile (`403 forbidden`, `403 profile_required`); a `view` device gets `403 forbidden`. Changes are audited as on the [pages](#administration-pages-admin-admin).
+For apps with a `full` token and for the browser (with CSRF). Every route needs the `admin` role and a selected profile (`403 forbidden`, `403 profile_required`); a `view` device gets `403 forbidden`. Changes are audited as on the [pages](#administration-pages-admin-admin).
+
+**Confirmation (*c*).** Where the table says *c*, the password has to have been confirmed with `POST /api/v1/auth/confirm` `{ "password" }` in the last 15 minutes, per device or browser session; otherwise `403 password_confirmation_required`. These routes take no password of the one acting in their body. The library routes marked *c* work the same way.
+
+Paths below are relative to `/api/v1/admin`. Lists are paginated unless they say *one page*.
+
+### Server, jobs, streams and health
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/overview` | `setup_open`, `accounts`, `streams` (in use), `waiting` and `failed` jobs, `problems` (failed health checks; `null` before the first check) |
-| GET | `/jobs?status=&page=&per_page=` | Jobs, newest first: `id`, `type`, `name`, `details`, `status`, `progress`, `attempts`, `max_attempts`, `cancel_requested`, `error`, `created_at`, `updated_at`. `meta.counts` holds the number of every status; an unknown `status` gives all |
+| GET | `/jobs?status=` | Jobs, newest first: `id`, `type`, `name`, `details`, `status`, `progress`, `attempts`, `max_attempts`, `cancel_requested`, `error`, `created_at`, `updated_at`. `meta.counts` holds the number of every status; an unknown `status` gives all |
 | GET | `/scans` | The 20 newest scans with their counts; one page |
 | GET | `/activity` | Processes, running and waiting jobs, recent ones, library progress; with `?glance=1` only `state` and `summary`. `no-store` |
 | POST | `/jobs/{id}/retry`, `/jobs/{id}/cancel` | `204`; `404 not_found`; `409 job_not_retriable` or `job_not_cancellable` |
@@ -392,7 +426,73 @@ For apps with a `full` token and for the browser. Every route needs the `admin` 
 | GET | `/health` | `checked_at` (`null` before the first check), `requested`, `worker_connected`, `results` (`status`, `name`, `detail`) |
 | POST | `/health` | Ask the worker for a check: `202` with `queued`, `false` when one is already waiting or running |
 
-Not built yet: settings, accounts, libraries and folders, files, review and titles.
+### Settings
+
+Every write answers the settings, as `GET` does.
+
+| Method | Path | *c* | Purpose |
+|---|---|---|---|
+| GET | `/settings` | | `values`, `ranges` (`min`, `max`), `transcoding` (`enabled`, `max_height`, `heights`, `encoder`, `encoders`), `cast` (`enabled`, `device`, `devices`, `problem`, `base_url`), `media_roots`, `cache_path` |
+| PATCH | `/settings` | *c* | Any of `max_streams`, `stream_idle_seconds`, `completed_cache_minutes`, `grant_idle_hours`, `grant_lifetime_hours`, `cache_limit_gib`, `cache_hard_limit_gib`, as whole numbers; at least one. What is not sent stays |
+| PUT | `/settings/cast` | *c* | `enabled` (boolean) and `device`, both required |
+| PUT | `/settings/transcoding` | *c* | `enabled` (boolean), `max_height` (number) and `encoder`, all required |
+| POST | `/settings/reset` | *c* | Restore the configured values |
+
+A refused value is `422 validation_failed` with `errors` by field; a body that leaves out a required part changes nothing.
+
+### Accounts
+
+| Method | Path | *c* | Purpose |
+|---|---|---|---|
+| GET | `/users` | | `id`, `username`, `role`, `disabled` |
+| GET | `/users/{id}` | | The same with `is_self`, `profiles`, `libraries` (`id`, `name`) and `devices` (as in [the device list](#devices-and-pairing)) |
+| POST | `/users` | *c* | `username`, `password`, `role` (`admin`, `member`). `201` the account |
+| PUT | `/users/{id}/role` | *c* | `role`. `{ "disabled_libraries" }` |
+| PUT | `/users/{id}/password` | *c* | `password`. `204`; the devices, sessions and streams of the account end |
+| POST | `/users/{id}/disable`, `/users/{id}/enable` | *c* | `204` |
+| DELETE | `/users/{id}` | *c* | `204`; `422` while the account owns libraries |
+| DELETE | `/users/{id}/devices/{device}` | *c* | Remove a device: `204` |
+| POST | `/users/{id}/profiles` | *c* | `name`, `avatar`. `201` the profile |
+| PATCH | `/users/{id}/profiles/{profile}` | *c* | `name`. The profile |
+| DELETE | `/users/{id}/profiles/{profile}`, `/users/{id}/profiles/{profile}/pin` | *c* | Delete the profile, or remove its PIN: `204` |
+
+On one's own account `role`, `password`, `disable`, `enable` and delete are `403 own_account`: an app cannot change its own password, which would end its token (the web page `/account` does that). Unknown accounts, profiles and devices are `404 not_found`.
+
+### Folder access
+
+| Method | Path | *c* | Purpose |
+|---|---|---|---|
+| GET | `/folders` | | `grants` (`id`, `account_id`, `username`, `root`, `path`) and `accounts` (`id`, `username` of the members); not paginated |
+| POST | `/folders` | *c* | `account_id`, `root`, `path` (`""` is the whole media root). `204`; `409 grant_exists`; `422` as for [library folders](#library-api) and `unknown_account` |
+| DELETE | `/folders/{id}` | *c* | `{ "disabled_libraries" }`: libraries no longer covered are disabled, nothing is deleted |
+
+### Files
+
+What a file is (REC-06). The choice stays through later scans; the file itself is never changed. No confirmation, as on the web.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/files?state=` | Files to look at (`review`, the default) or `ignored`: `id`, `library_id`, `library_name`, `path`, `status`, `state`. `meta.counts` holds both numbers |
+| GET | `/files/{id}` | The same with `library_kind`, `folder`, `parsed` (`kind`, `title`, `year`, `season`, `episodes`, `part`, or `null`) and `played_by` |
+| POST | `/files/{id}/movie` | `name`, optional `year` and `part` (default 1). `{ "title_id" }` |
+| POST | `/files/{id}/episodes` | `name`, `season`, `episodes` (list of numbers), optional `year`. `{ "title_id" }` |
+| POST | `/files/{id}/ignore`, `/files/{id}/recognize` | Ignore it, or hand it back to recognition: `204` |
+
+### Titles
+
+Which record a movie or show is (REC-05, REC-06). Seasons and episodes are `404 not_found`, except for `refresh`. No confirmation.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/review` | Movies and shows waiting for a record: `id`, `kind`, `name`, `year`, `reason`, `candidates` (`tmdb_id`, `name`, `original_name`, `year`, `overview`) |
+| GET | `/titles?q=` | Movies and shows by a part of the name, matched or not; at most 50 in all, nothing without `q`. `id`, `kind`, `name`, `year`, `state`, `match_locked`, `tmdb_id`, `reason` |
+| GET | `/titles/{id}/match` | `title` (with `overview`), `files` (`id`, `name`), `reason`, `candidates`, `can_search` |
+| GET | `/titles/{id}/search?q=&year=` | Records TMDB has for a text, by default the title's name; one page. `409 tmdb_not_configured`, `502 metadata_unavailable` |
+| POST | `/titles/{id}/match` | `tmdb_id`. `204`; `409 taken` with `title_id`, the title that already is that record |
+| POST | `/titles/{id}/merge` | `into`: give the files to that title. `{ "title_id" }` |
+| POST | `/titles/{id}/no-record`, `/titles/{id}/automatic` | No record, or withdraw all corrections: `204` |
+| PATCH | `/titles/{id}` | `name`, `overview`: a changed field is locked against lookups. A field not sent, or an `overview` of `null`, stays; an empty `overview` removes the description; an empty `name`, or one that is no string, and an `overview` of another type are `422 validation_failed`. `204` |
+| POST | `/titles/{id}/refresh` | Look the movie or show up again: `202`; `404` without a TMDB token, `409 nothing_to_refresh` |
 
 An unauthenticated `GET /ping` returns only `204` for container health checks.
 

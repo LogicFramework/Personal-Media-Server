@@ -240,4 +240,4 @@ Likelihood and impact: H/M/L.
 - **Errors:** external failures degrade a feature, never the catalog.
 - **i18n:** `lang()` for all strings, including those passed to JavaScript; UTC storage, localized display.
 - **Testing:** PHPUnit through CI4; SQLite files for database tests (one per parallel run); fixtures for GuessIt and TMDB; tiny generated media samples for FFmpeg integration tests.
-- **Native and TV apps:** consume `/api/v1`; token authentication added 2026-12-10 (ADR-20). The apps are not part of this project; catalog and artwork endpoints for them were added 2026-12-11 ([API](API.md#catalog-api)); administration endpoints are not built yet.
+- **Native and TV apps:** consume `/api/v1`; token authentication added 2026-12-10 (ADR-20). The apps are not part of this project; catalog and artwork endpoints ([API](API.md#catalog-api)) and library and administration endpoints ([API](API.md#administration-api-apiv1admin-admin)) for them were added 2026-12-11.

@@ -135,7 +135,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 
 ## 5. Out of scope (for 1.0)
 
-Content discovery or recommendations; downloading or acquiring media; live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps (the server's API serves them, see ARCHITECTURE ADR-20: devices exist since 2026-12-10, catalog and administration endpoints are planned; the apps themselves stay out of scope); subtitle downloading; OCR of image subtitles; HDR tone mapping.
+Content discovery or recommendations; downloading or acquiring media; live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps (the server's API serves them, see ARCHITECTURE ADR-20: devices exist since 2026-12-10, catalog and administration endpoints since 2026-12-11; the apps themselves stay out of scope); subtitle downloading; OCR of image subtitles; HDR tone mapping.
 
 ## 6. Open questions and accepted defaults
 
