@@ -14,6 +14,7 @@
 | Element | Decision |
 |---|---|
 | Colors | Graphite surfaces with one amber accent; both defined as CSS variables in `public/assets/css/app.css` |
+| Evening look (owner's decision, 2026-12-11) | The picture of the title on show is blurred behind the page (`.pms-ambient`, filled by the `ambient` section of the layout; a soft glow without a picture), headings of the featured title and sections use a light weight, buttons and the active menu entry are pills, panels and the bottom bar are frosted. Nothing changes by itself: the picture is the one of the title the page is about. No script and no extra download beyond the picture already shown |
 | Themes | Dark by default, light available |
 | Typography | System fonts; nothing is downloaded |
 | Icons | Own SVG sprite, `public/assets/icons.svg`; no icon library |

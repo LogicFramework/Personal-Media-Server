@@ -46,6 +46,8 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
     <script type="module" src="/assets/js/app.js"></script>
 </head>
 <body class="<?= $hasNav ? 'pms-has-dock' : '' ?>">
+    <?php // Evening backdrop: a blurred picture of the title on show, else a soft glow. Decoration only. ?>
+    <div class="pms-ambient" aria-hidden="true"><?= $this->renderSection('ambient') ?></div>
     <a class="visually-hidden-focusable d-inline-block p-2" href="#content"><?= esc(lang('App.nav.skip')) ?></a>
     <header class="pms-header">
         <div class="container d-flex align-items-center gap-3 py-2">

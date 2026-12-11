@@ -1,6 +1,11 @@
 <?php /** Variables: $featured, $continue, $recent. */ ?>
 <?= $this->extend('layouts/main') ?>
 
+<?php $ambient = $featured['card']->poster ?? $featured['backdrop'] ?? null ?>
+<?php if ($ambient !== null): ?>
+    <?= $this->section('ambient') ?><img src="<?= esc($ambient, 'attr') ?>" alt="" decoding="async"><?= $this->endSection() ?>
+<?php endif ?>
+
 <?= $this->section('content') ?>
 <?php if ($featured === null): ?>
     <?= view('components/empty', ['symbol' => 'movie', 'heading' => lang('App.home.title'), 'text' => lang('Browse.home.empty'), 'setup' => true], ['saveData' => false]) ?>

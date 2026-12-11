@@ -8,6 +8,10 @@ $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
 ?>
 <?= $this->extend('layouts/main') ?>
 
+<?php if (($poster ?? $backdrop ?? null) !== null): ?>
+    <?= $this->section('ambient') ?><img src="<?= esc($poster ?? $backdrop, 'attr') ?>" alt="" decoding="async"><?= $this->endSection() ?>
+<?php endif ?>
+
 <?= $this->section('content') ?>
 <article class="pms-detail">
     <?= view('Modules\Browse\Views\heading', ['item' => $item, 'nav' => $nav, 'poster' => $poster, 'backdrop' => $backdrop, 'facts' => []], ['saveData' => false]) ?>
