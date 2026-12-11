@@ -126,7 +126,7 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 ## Secrets
 
 - `.env` outside version control; `.env.example` holds placeholders only.
-- TMDB credentials stay server side. Since 2026-12-09 an administrator may type the token on *Admin → Setup* (password confirmation, CSRF): it is checked with TMDB, stored in the settings table encrypted with the installation key, never written to a page, log or audit record; a token in `.env` takes precedence.
+- TMDB credentials stay server side. Since 2026-12-09 an administrator may type the token on *Admin → Setup* (CSRF; no password confirmation, by the owner's decision of 2026-12-11): it is checked with TMDB, stored in the settings table encrypted with the installation key, never written to a page, log or audit record; a token in `.env` takes precedence.
 - Encryption key generated per installation; file permissions `600`/`640`.
 - Backups hold password and PIN hashes, history and `.env`: unencrypted, owner-only, never under a media root or the application directory. Restores omit sessions and playback grants ([DEPLOYMENT](DEPLOYMENT.md#backups)).
 

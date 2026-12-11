@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-11: Saving or removing the TMDB token on *Admin → Setup* no longer asks for the account password (administrator and CSRF checks remain; the change is still audited).
 - 2026-12-11: The default port is now 7890 for development, production and the all-in-one image (was 8080); `PMS_HTTP_PORT` still overrides it, and an existing `.env` keeps its value. The installers pick 7890 first, then the next free port.
 - 2026-12-11: New look, "Evening": a blurred picture of the title colors the page behind it (home, movie and show pages; a soft glow elsewhere), the home title is larger with a light heading, cards lift on hover, buttons and the active menu entry are pills, and panels and the bottom bar are frosted. Colors stay graphite and amber; no new files, fonts or scripts. Not yet checked on every page or on a phone.
 - 2026-12-11: Fixed before release: an administrator who owns a library and deletes their own account through the API gets `403 own_account` instead of `422`; the home screen of apps and the web no longer fails (HTTP 500) when a library is hidden while it is being built.

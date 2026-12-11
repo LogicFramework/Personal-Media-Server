@@ -29,7 +29,7 @@ class SetupController extends AdminController
     public function saveTmdb(): RedirectResponse
     {
         $token = trim(mb_substr($this->field('tmdb_token'), 0, 1001));
-        $error = $this->unconfirmed() ?? Services::tmdbSetup()->save($this->actorId(), $token, $this->address());
+        $error = Services::tmdbSetup()->save($this->actorId(), $token, $this->address());
 
         if ($error !== null) {
             // The token is never put back into the page.
@@ -41,10 +41,6 @@ class SetupController extends AdminController
 
     public function removeTmdb(): RedirectResponse
     {
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed(self::ADDRESS, $refusal);
-        }
-
         Services::tmdbSetup()->remove($this->actorId(), $this->address());
 
         return $this->done(self::ADDRESS, lang('Admin.setup.tmdb.removed'));

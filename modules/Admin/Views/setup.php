@@ -36,13 +36,11 @@ $steps = [
                         <p class="form-text" id="tmdb-help">
                             <?= esc(lang('Admin.setup.tmdb.help')) ?>
                         </p>
-                        <?= $needsPassword ? view('Modules\Library\Views\libraries\password', ['prefix' => 'tmdb'], ['saveData' => false]) : '' ?>
                         <button class="btn btn-primary btn-sm" type="submit"><?= esc(lang('Admin.setup.tmdb.save')) ?></button>
                     </form>
                     <?php if ($tokenSaved): ?>
                         <form method="post" action="/admin/setup/tmdb/remove" class="mt-2">
                             <?= csrf_field() ?>
-                            <?= $needsPassword ? view('Modules\Library\Views\libraries\password', ['prefix' => 'tmdbRemove'], ['saveData' => false]) : '' ?>
                             <button class="btn btn-outline-danger btn-sm" type="submit"><?= esc(lang('Admin.setup.tmdb.remove')) ?></button>
                         </form>
                     <?php endif ?>
