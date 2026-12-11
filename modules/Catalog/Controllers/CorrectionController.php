@@ -53,29 +53,33 @@ class CorrectionController extends BaseController
 
     public function movie(string $id): RedirectResponse|ResponseInterface
     {
-        return $this->apply($id, 'movie', fn (int $file): string => '/admin/titles/' . service('catalogCorrection')->assignMovie(
+        return $this->apply($id, fn (int $file): string => '/admin/titles/' . service('fileCorrections')->movie(
+            (int) auth()->id(),
             $file,
             $this->field('name'),
             $this->optional('year'),
             $this->optional('part') ?? 1,
+            $this->request->getIPAddress(),
         ) . '/match');
     }
 
     public function episodes(string $id): RedirectResponse|ResponseInterface
     {
-        return $this->apply($id, 'episodes', fn (int $file): string => '/admin/titles/' . service('catalogCorrection')->assignEpisodes(
+        return $this->apply($id, fn (int $file): string => '/admin/titles/' . service('fileCorrections')->episodes(
+            (int) auth()->id(),
             $file,
             $this->field('name'),
             $this->optional('year'),
             $this->optional('season') ?? -1,
             $this->numbers($this->field('episodes')),
+            $this->request->getIPAddress(),
         ) . '/match');
     }
 
     public function ignore(string $id): RedirectResponse|ResponseInterface
     {
-        return $this->apply($id, 'ignore', static function (int $file): string {
-            service('catalogCorrection')->ignore($file);
+        return $this->apply($id, function (int $file): string {
+            service('fileCorrections')->ignore((int) auth()->id(), $file, $this->request->getIPAddress());
 
             return '/admin/files/' . $file;
         });
@@ -83,8 +87,8 @@ class CorrectionController extends BaseController
 
     public function again(string $id): RedirectResponse|ResponseInterface
     {
-        return $this->apply($id, 'recognize_again', static function (int $file): string {
-            service('catalogCorrection')->recognizeAgain($file);
+        return $this->apply($id, function (int $file): string {
+            service('fileCorrections')->recognizeAgain((int) auth()->id(), $file, $this->request->getIPAddress());
 
             return '/admin/files/' . $file;
         });
@@ -93,7 +97,7 @@ class CorrectionController extends BaseController
     /**
      * @param callable(int): string $work returns the address to continue at
      */
-    private function apply(string $id, string $action, callable $work): RedirectResponse|ResponseInterface
+    private function apply(string $id, callable $work): RedirectResponse|ResponseInterface
     {
         $file = $this->number($id);
 
@@ -106,13 +110,6 @@ class CorrectionController extends BaseController
 
             return redirect()->to('/admin/files/' . $file)->withInput()->with('error', $e->getMessage());
         }
-
-        service('auditLog')->record(
-            'catalog.corrected',
-            (int) auth()->id(),
-            address: $this->request->getIPAddress(),
-            context: ['action' => $action, 'file_id' => $file],
-        );
 
         return redirect()->to($next)->with('message', lang('Catalog.correction.saved'));
     }

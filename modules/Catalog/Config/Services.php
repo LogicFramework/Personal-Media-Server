@@ -18,6 +18,7 @@ use Modules\Catalog\Services\CatalogCollections;
 use Modules\Catalog\Services\CatalogCorrection;
 use Modules\Catalog\Services\CatalogLinker;
 use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\FileCorrections;
 use Modules\Catalog\Services\NoArtwork;
 
 class Services extends BaseService
@@ -58,6 +59,15 @@ class Services extends BaseService
         $db = Database::connect();
 
         return new CatalogCorrection(new TitleRepository($db), new TitleMetadataRepository($db), service('fileMatching'));
+    }
+
+    public static function fileCorrections(bool $getShared = true): FileCorrections
+    {
+        if ($getShared) {
+            return static::getSharedInstance('fileCorrections');
+        }
+
+        return new FileCorrections(static::catalogCorrection(), service('auditLog'));
     }
 
     public static function catalogLinker(bool $getShared = true): CatalogLinker

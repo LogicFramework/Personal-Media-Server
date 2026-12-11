@@ -19,4 +19,15 @@ final class CorrectionException extends RuntimeException
     {
         parent::__construct(lang('Catalog.correction.errors.' . $errorCode));
     }
+
+    /** The field of an API request that the refusal is about. */
+    public function field(): string
+    {
+        return match ($this->errorCode) {
+            'record'  => 'tmdb_id',
+            'merge'   => 'into',
+            'numbers' => 'episodes',
+            default   => $this->errorCode,
+        };
+    }
 }

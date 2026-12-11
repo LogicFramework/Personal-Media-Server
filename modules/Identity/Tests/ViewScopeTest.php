@@ -109,6 +109,12 @@ final class ViewScopeTest extends DeviceTestCase
         'GET api/v1/admin/folders',
         'POST api/v1/admin/folders',
         'DELETE api/v1/admin/folders/{id}',
+        'GET api/v1/admin/files',
+        'GET api/v1/admin/files/{id}',
+        'POST api/v1/admin/files/{id}/movie',
+        'POST api/v1/admin/files/{id}/episodes',
+        'POST api/v1/admin/files/{id}/ignore',
+        'POST api/v1/admin/files/{id}/recognize',
     ];
 
     /** A token is not looked at here, whatever its scope. */

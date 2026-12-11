@@ -14,3 +14,13 @@ $routes->group('admin/files', ['namespace' => 'Modules\Catalog\Controllers', 'fi
     $routes->post('(:num)/ignore', 'CorrectionController::ignore/$1');
     $routes->post('(:num)/recognize', 'CorrectionController::again/$1');
 });
+
+// The same for apps (docs/API.md).
+$routes->group('api/v1/admin/files', ['namespace' => 'Modules\Catalog\Controllers\Api', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'FileController::index');
+    $routes->get('(:num)', 'FileController::show/$1');
+    $routes->post('(:num)/movie', 'FileController::movie/$1');
+    $routes->post('(:num)/episodes', 'FileController::episodes/$1');
+    $routes->post('(:num)/ignore', 'FileController::ignore/$1');
+    $routes->post('(:num)/recognize', 'FileController::recognize/$1');
+});
