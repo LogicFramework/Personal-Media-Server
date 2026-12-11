@@ -184,6 +184,18 @@ final class UserApiTest extends AdminTestCase
         $this->send200($token, 'overview');
     }
 
+    public function testDeletingOneselfIsRefusedAsOnesOwnAccountEvenWithLibraries(): void
+    {
+        $this->media->file('root/keeper/films/film.mp4');
+        $this->libraryOf($this->admin, 'keeper', 'keeper/films');
+        $token = $this->confirmedApp();
+
+        $this->assertProblem($this->write($token, 'DELETE', 'users/' . $this->admin->id), 403, 'own_account');
+
+        $this->assertNotNull($this->account((int) $this->admin->id));
+        $this->assertSame([], $this->audited('account.deleted'));
+    }
+
     public function testAPasswordResetEndsThatAccountsDevicesAndGrants(): void
     {
         $this->watchAs($this->ana);

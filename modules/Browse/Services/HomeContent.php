@@ -57,7 +57,8 @@ class HomeContent
                 $title['id'],
                 TitleKind::from($title['kind']),
                 $show['name'] ?? $title['name'],
-                $show === null ? $found[$title['id']]->title->releaseYear() : null,
+                // The library may have been hidden since the entries were read.
+                $show === null ? (($found[$title['id']] ?? null)?->title->releaseYear() ?? $title['year']) : null,
                 '/titles/' . $top . ($show === null ? '' : '?season=' . $title['season_number'] . '#episode-' . $title['id']),
                 $posters[$top] ?? null,
                 $entry['kind'] === 'resume' ? WatchState::Partial : WatchState::Unwatched,

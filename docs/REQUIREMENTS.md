@@ -128,7 +128,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 | NFR-04 | Fast browsing. | List and search pages under 300 ms server time with 20,000 files. |
 | NFR-05 | Fast incremental scan. | A no-change scan of 20,000 files under 5 minutes on local disk. |
 | NFR-06 | Privacy. | No telemetry or analytics. Outbound traffic limited to TMDB and, only when casting is enabled, Google's Cast SDK. |
-| NFR-07 | No search engine indexing, no anonymous content. | Sign-in required for everything except the sign-in page and static assets. |
+| NFR-07 | No search engine indexing, no anonymous content. | Sign-in required for everything except the sign-in page, first-run setup (closed once an account exists), static assets, the health ping, the bearer addresses (playback grants and [signed picture addresses](API.md#signed-picture-addresses)) and the anonymous API routes of [API](API.md): browser sign-in, server identification, device sign-in and pairing, and CORS preflights. |
 | NFR-08 | Internationalization ready. | All UI strings in language files; layout works right-to-left. |
 | NFR-09 | Portability. | Same code and Nginx include in the development stack and the all-in-one image. |
 | NFR-10 | Quality. | Automated tests for authorization, PIN, scanning safety, recognition mapping, playback decision and progress rules. |

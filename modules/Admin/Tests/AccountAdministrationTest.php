@@ -169,6 +169,19 @@ final class AccountAdministrationTest extends AdminTestCase
         $this->assertNotNull($this->account($ana));
     }
 
+    public function testDeletingOneselfWithLibrariesNamesTheLibrariesOnThePage(): void
+    {
+        $this->media->file('root/keeper/films/film.mp4');
+        $this->libraryOf($this->admin, 'keeper', 'keeper/films');
+        $this->watchAs($this->admin);
+        $self = (int) $this->admin->id;
+
+        $this->confirmed("admin/users/{$self}/delete");
+
+        $this->assertStringContainsString(lang('Admin.users.ownsLibraries'), $this->flashed('error'));
+        $this->assertNotNull($this->account($self));
+    }
+
     public function testDeletesAnAccountWithItsProfiles(): void
     {
         $this->watchAs($this->admin);

@@ -124,6 +124,11 @@ class UserController extends ManagementController
     public function delete(string $id): ResponseInterface
     {
         return $this->change($id, function (User $user): ResponseInterface {
+            // Said before the libraries one owns, which the web page names first.
+            if ((int) $user->id === (int) $this->account()->id) {
+                throw IdentityException::ownAccount();
+            }
+
             Services::accountAdministration()->delete((int) $this->account()->id, (int) $user->id, $this->request->getIPAddress());
 
             return $this->noContent();

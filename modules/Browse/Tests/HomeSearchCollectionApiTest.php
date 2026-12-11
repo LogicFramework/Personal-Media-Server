@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Tests;
 
+use Modules\Browse\Services\Card;
+use Modules\Browse\Services\HomeContent;
 use Modules\Browse\Tests\Support\ApiTestCase;
+use Modules\Catalog\Services\Catalog;
 
 /**
  * The home screen, the search and the collections as an app reads them: what
@@ -50,6 +53,22 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
         $this->assertSame($amber['file'], $featured['media_file_id']);
         $this->assertSame('A quiet evening.', $featured['overview']);
         $this->assertStringStartsWith('/artwork/pmsa_', $featured['backdrop']);
+    }
+
+    public function testALibraryHiddenWhileHomeIsBuiltKeepsTheCardAndItsYear(): void
+    {
+        $amber = $this->movie('Amber');
+        $this->describe($amber['id'], ['year' => 1998]);
+        $this->watchAs($this->ana);
+        $this->watch($amber['file'], 200_000);
+        // The library is gone by the second query.
+        $gone = $this->createStub(Catalog::class);
+        $gone->method('contexts')->willReturn([]);
+        $home = new HomeContent(service('catalogBrowser'), $gone, service('titleArtwork'), service('viewing'), service('titleCards'));
+
+        $cards = $home->continueRow($this->actorOf($this->ana), $this->profiles[(int) $this->ana->id]->id);
+
+        $this->assertSame([[$amber['id'], 1998]], array_map(static fn (Card $card): array => [$card->id, $card->year], $cards));
     }
 
     public function testAnEmptyHome(): void
