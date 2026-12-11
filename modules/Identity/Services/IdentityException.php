@@ -77,6 +77,11 @@ final class IdentityException extends RuntimeException
         return new self('forbidden', 403, lang('Identity.error.forbidden'));
     }
 
+    public static function confirmationRequired(): self
+    {
+        return new self('password_confirmation_required', 403, lang('Identity.error.confirmationRequired'));
+    }
+
     /** What a television or a paired device may not do. */
     public static function viewOnly(): self
     {

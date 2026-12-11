@@ -19,7 +19,7 @@ abstract class AdminTestCase extends SessionTestCase
     {
         parent::freshServices();
 
-        foreach (['settings', 'serverSettings', 'healthReports', 'setupChecklist', 'streamMonitor', 'jobMonitor', 'scanHistory'] as $name) {
+        foreach (['settings', 'serverSettings', 'healthReports', 'setupChecklist', 'streamMonitor', 'jobMonitor', 'scanHistory', 'overview', 'jobControl', 'activity'] as $name) {
             Services::resetSingle($name);
         }
     }

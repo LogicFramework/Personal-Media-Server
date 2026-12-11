@@ -26,6 +26,8 @@ use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
+use Modules\Admin\Services\JobControl;
+use Modules\Admin\Services\Overview;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Admin\Services\SetupChecklist;
 use Modules\Admin\Services\TmdbSetup;
@@ -127,6 +129,30 @@ class Services extends BaseService
         );
     }
 
+    public static function overview(bool $getShared = true): Overview
+    {
+        if ($getShared) {
+            return static::getSharedInstance('overview');
+        }
+
+        return new Overview(
+            static::setupChecklist(),
+            static::healthReports(),
+            service('jobMonitor'),
+            service('accounts'),
+            PlaybackServices::streamMonitor(),
+        );
+    }
+
+    public static function jobControl(bool $getShared = true): JobControl
+    {
+        if ($getShared) {
+            return static::getSharedInstance('jobControl');
+        }
+
+        return new JobControl(service('jobQueue'), service('jobMonitor'), static::activity(), service('auditLog'));
+    }
+
     /** The health result recorded by the worker; safe for PHP-FPM. */
     public static function setupChecklist(bool $getShared = true): SetupChecklist
     {
@@ -143,7 +169,7 @@ class Services extends BaseService
             return static::getSharedInstance('healthReports');
         }
 
-        return new HealthReports(Database::connect(), service('jobQueue'));
+        return new HealthReports(Database::connect(), service('jobQueue'), service('auditLog'));
     }
 
     public static function serverSettings(bool $getShared = true): ServerSettings

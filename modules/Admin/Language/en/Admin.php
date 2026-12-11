@@ -340,6 +340,7 @@ return [
         ],
     ],
     'jobs' => [
+        'unknown' => 'There is no such job.',
         'title' => 'Jobs and scans',
         'filter' => 'Filter by state',
         'all' => 'All',

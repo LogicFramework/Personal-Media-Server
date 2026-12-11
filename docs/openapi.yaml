@@ -4190,6 +4190,686 @@
           }
         }
       }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "getAdminOverview",
+        "tags": [
+          "administration"
+        ],
+        "summary": "The server at a glance",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "get": {
+        "operationId": "listJobs",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Background jobs, newest first",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "An unknown value gives all",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "running",
+                "done",
+                "failed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Job"
+                      }
+                    },
+                    "meta": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Meta"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "counts"
+                          ],
+                          "properties": {
+                            "counts": {
+                              "type": "object",
+                              "description": "Number of jobs by status, every status included",
+                              "additionalProperties": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/scans": {
+      "get": {
+        "operationId": "listScans",
+        "tags": [
+          "administration"
+        ],
+        "summary": "The 20 newest scans",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). One page holding all.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Scan"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/activity": {
+      "get": {
+        "operationId": "getActivity",
+        "tags": [
+          "administration"
+        ],
+        "summary": "What the server is doing now",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Not cached (`Cache-Control: no-store`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "glance",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everything, or with `glance=1` the state and one line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Activity"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ActivityGlance"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/{id}/retry": {
+      "post": {
+        "operationId": "retryJob",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Retry a failed or cancelled job",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `job_not_retriable`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelJob",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Cancel a waiting or running job",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `job_not_cancellable`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/playback-sessions": {
+      "get": {
+        "operationId": "listActiveStreams",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Playback sessions of everyone that can still be used",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). One page holding all, the one heard from last first.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ActiveStream"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/playback-sessions/{id}": {
+      "delete": {
+        "operationId": "stopStream",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Stop a playback session",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Session id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Stopped"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "administration"
+        ],
+        "summary": "The health check the worker recorded",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The last check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "requestHealthCheck",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Ask the worker for a health check",
+        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Nothing runs during the request.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "`queued` is `false` when a check was already waiting or running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "queued"
+                  ],
+                  "properties": {
+                    "queued": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6603,6 +7283,526 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Person"
+            }
+          }
+        }
+      },
+      "Overview": {
+        "type": "object",
+        "required": [
+          "setup_open",
+          "accounts",
+          "streams",
+          "waiting",
+          "failed",
+          "problems"
+        ],
+        "properties": {
+          "setup_open": {
+            "type": "boolean",
+            "description": "First-run setup is not complete; it is finished on the web"
+          },
+          "accounts": {
+            "type": "integer"
+          },
+          "streams": {
+            "type": "integer",
+            "description": "Playback sessions in use"
+          },
+          "waiting": {
+            "type": "integer",
+            "description": "Jobs queued or running"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Failed jobs"
+          },
+          "problems": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Failed checks of the last health check; `null` before the first one"
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "name",
+          "details",
+          "status",
+          "progress",
+          "attempts",
+          "max_attempts",
+          "cancel_requested",
+          "error",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the job does, translated"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "max_attempts": {
+            "type": "integer"
+          },
+          "cancel_requested": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Scan": {
+        "type": "object",
+        "required": [
+          "id",
+          "library_id",
+          "library_name",
+          "kind",
+          "status",
+          "started_at",
+          "files_seen",
+          "files_added",
+          "files_changed",
+          "files_moved",
+          "files_missing",
+          "errors",
+          "message"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "library_id": {
+            "type": "integer"
+          },
+          "library_name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "incremental"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "incomplete",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "files_seen": {
+            "type": "integer"
+          },
+          "files_added": {
+            "type": "integer"
+          },
+          "files_changed": {
+            "type": "integer"
+          },
+          "files_moved": {
+            "type": "integer"
+          },
+          "files_missing": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ActivityGlance": {
+        "type": "object",
+        "required": [
+          "state",
+          "summary"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "working",
+              "attention"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "Activity": {
+        "type": "object",
+        "required": [
+          "state",
+          "summary",
+          "processes",
+          "running",
+          "waiting",
+          "waiting_by",
+          "recent",
+          "libraries"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "working",
+              "attention"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "processes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "detail",
+                "status"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "running": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "progress",
+                "running_for",
+                "last_sign",
+                "doing",
+                "quiet",
+                "stalled"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "progress": {
+                  "type": "integer"
+                },
+                "running_for": {
+                  "type": "string",
+                  "description": "Duration in words"
+                },
+                "last_sign": {
+                  "type": "string",
+                  "description": "Time since the last sign of life, in words"
+                },
+                "doing": {
+                  "type": "string"
+                },
+                "quiet": {
+                  "type": "boolean"
+                },
+                "stalled": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "waiting_by": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "count"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "status",
+                "ago",
+                "took",
+                "error"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "ago": {
+                  "type": "string"
+                },
+                "took": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "files",
+                "read",
+                "matched",
+                "review",
+                "errors",
+                "missing"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                },
+                "read": {
+                  "type": "integer"
+                },
+                "matched": {
+                  "type": "integer"
+                },
+                "review": {
+                  "type": "integer"
+                },
+                "errors": {
+                  "type": "integer"
+                },
+                "missing": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ActiveStream": {
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "profile",
+          "file",
+          "target",
+          "mode",
+          "status",
+          "started_at",
+          "seen_at",
+          "in_use"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for a command-line trial"
+          },
+          "profile": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "`root:relative/path`"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "cast"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "remux",
+              "audio_transcode",
+              "video_transcode"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for Direct Play"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "in_use": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "checked_at",
+          "requested",
+          "worker_connected",
+          "results"
+        ],
+        "properties": {
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`null` before the first check"
+          },
+          "requested": {
+            "type": "boolean",
+            "description": "A check is waiting or running"
+          },
+          "worker_connected": {
+            "type": "boolean"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "status",
+                "name",
+                "detail"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "warning",
+                    "failed",
+                    "skipped"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
             }
           }
         }

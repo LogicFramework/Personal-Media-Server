@@ -47,3 +47,20 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
 });
+
+// The same for an app (docs/API.md): the filters answer with problem documents.
+$routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->get('overview', 'OverviewController::index');
+
+    $routes->get('jobs', 'JobController::index');
+    $routes->get('scans', 'JobController::scans');
+    $routes->get('activity', 'JobController::activity');
+    $routes->post('jobs/(:num)/retry', 'JobController::retry/$1');
+    $routes->post('jobs/(:num)/cancel', 'JobController::cancel/$1');
+
+    $routes->get('playback-sessions', 'StreamController::index');
+    $routes->delete('playback-sessions/(:segment)', 'StreamController::stop/$1');
+
+    $routes->get('health', 'HealthController::index');
+    $routes->post('health', 'HealthController::run');
+});

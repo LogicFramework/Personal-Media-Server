@@ -10,6 +10,7 @@ use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\Status;
 use Modules\Admin\Health\Text;
 use Modules\Admin\Jobs\HealthCheckJob;
+use Modules\Identity\Services\AuditLog;
 use Modules\Jobs\Services\JobQueue;
 use Modules\Jobs\Services\PushResult;
 use Modules\Jobs\Config\Jobs;
@@ -27,6 +28,7 @@ class HealthReports
     public function __construct(
         private readonly BaseConnection $db,
         private readonly JobQueue $queue,
+        private readonly AuditLog $audit,
     ) {
     }
 
@@ -78,6 +80,22 @@ class HealthReports
     public function request(): PushResult
     {
         return $this->queue->push(HealthCheckJob::TYPE, priority: 10, maxAttempts: 1, dedupeKey: self::REQUEST_KEY);
+    }
+
+    /**
+     * A check an administrator asks for, which is recorded.
+     *
+     * @return bool false when one was already waiting or running
+     */
+    public function requestBy(int $actorId, ?string $address): bool
+    {
+        if (! $this->request()->created) {
+            return false;
+        }
+
+        $this->audit->record('health.requested', $actorId, address: $address);
+
+        return true;
     }
 
     public function isRequested(): bool

@@ -25,12 +25,8 @@ class HealthController extends AdminController
 
     public function run(): RedirectResponse
     {
-        if (! Services::healthReports()->request()->created) {
-            return $this->done('/admin/health', lang('Admin.health.already'));
-        }
+        $queued = Services::healthReports()->requestBy($this->actorId(), $this->address());
 
-        service('auditLog')->record('health.requested', $this->actorId(), address: $this->address());
-
-        return $this->done('/admin/health', lang('Admin.health.queued'));
+        return $this->done('/admin/health', lang($queued ? 'Admin.health.queued' : 'Admin.health.already'));
     }
 }

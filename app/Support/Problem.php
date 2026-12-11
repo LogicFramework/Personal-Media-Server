@@ -21,8 +21,9 @@ final class Problem
 
     /**
      * @param array<string, string> $errors Messages keyed by field name
+     * @param array<string, mixed>  $extra  further members of the body; the standard ones win
      */
-    public static function response(int $status, string $code, string $detail, array $errors = []): ResponseInterface
+    public static function response(int $status, string $code, string $detail, array $errors = [], array $extra = []): ResponseInterface
     {
         return service('response', null, false)
             ->setStatusCode($status)
@@ -33,7 +34,7 @@ final class Problem
                 'code'   => $code,
                 'detail' => $detail,
                 'errors' => (object) $errors,
-            ], JSON_THROW_ON_ERROR))
+            ] + $extra, JSON_THROW_ON_ERROR))
             ->setHeader('Content-Type', 'application/problem+json; charset=UTF-8')
             ->setHeader('Cache-Control', 'no-store');
     }

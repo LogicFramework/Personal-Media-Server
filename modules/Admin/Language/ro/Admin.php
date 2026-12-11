@@ -340,6 +340,7 @@ return [
         ],
     ],
     'jobs' => [
+        'unknown' => 'Nu există o astfel de sarcină.',
         'title' => 'Sarcini și scanări',
         'filter' => 'Filtrează după stare',
         'all' => 'Toate',

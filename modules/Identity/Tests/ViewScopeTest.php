@@ -66,6 +66,16 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/auth/confirm',
         'POST api/v1/profiles',
         'DELETE api/v1/profiles/{id}',
+        'GET api/v1/admin/overview',
+        'GET api/v1/admin/jobs',
+        'GET api/v1/admin/scans',
+        'GET api/v1/admin/activity',
+        'POST api/v1/admin/jobs/{id}/retry',
+        'POST api/v1/admin/jobs/{id}/cancel',
+        'GET api/v1/admin/playback-sessions',
+        'DELETE api/v1/admin/playback-sessions/{id}',
+        'GET api/v1/admin/health',
+        'POST api/v1/admin/health',
     ];
 
     /** A token is not looked at here, whatever its scope. */

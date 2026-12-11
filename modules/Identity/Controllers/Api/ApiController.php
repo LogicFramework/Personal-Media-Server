@@ -124,14 +124,15 @@ abstract class ApiController extends BaseController
     }
 
     /**
-     * @param list<mixed> $data  what this page holds
-     * @param int         $total of the whole list
+     * @param list<mixed>          $data  what this page holds
+     * @param int                  $total of the whole list
+     * @param array<string, mixed> $meta  what else is said about the list
      */
-    protected function paged(array $data, int $page, int $perPage, int $total): ResponseInterface
+    protected function paged(array $data, int $page, int $perPage, int $total, array $meta = []): ResponseInterface
     {
         return $this->response->setJSON([
             'data' => $data,
-            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total],
+            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total] + $meta,
         ]);
     }
 

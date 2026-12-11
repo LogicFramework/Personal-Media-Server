@@ -7,7 +7,6 @@ namespace Modules\Admin\Controllers;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
-use Modules\Jobs\Services\Job;
 use Modules\Jobs\Services\JobStatus;
 
 /**
@@ -25,24 +24,16 @@ class JobController extends AdminController
         $page   = $this->request->getGet('page');
         $page   = is_string($page) && ctype_digit($page) ? max(1, min(100000, (int) $page)) : 1;
 
-        $counts = service('jobMonitor')->counts();
-        $total  = $status === null ? array_sum($counts) : $counts[$status->value];
-
-        $activity = service('activity');
-        $names    = $activity->libraryNames();
-        $jobs     = array_map(static fn (array $entry): array => $entry + [
-            'name'    => $activity->jobName($entry['job']->type),
-            'details' => $activity->jobDetails($entry['job']->payload, $names),
-        ], service('jobMonitor')->page($status, $page, self::PER_PAGE));
+        $list = service('jobControl')->page($status, $page, self::PER_PAGE);
 
         return $this->page('jobs', 'jobs', lang('Admin.jobs.title'), [
-            'jobs'    => $jobs,
-            'counts'  => $counts,
+            'jobs'    => $list['jobs'],
+            'counts'  => $list['counts'],
             'status'  => $status,
             'number'  => $page,
-            'hasMore' => $page * self::PER_PAGE < $total,
+            'hasMore' => $page * self::PER_PAGE < $list['total'],
             'scans'   => service('scanHistory')->recent(self::SCANS),
-            'activity' => $activity->snapshot(),
+            'activity' => service('activity')->snapshot(),
         ]);
     }
 
@@ -70,37 +61,19 @@ class JobController extends AdminController
 
     public function retry(int $id): RedirectResponse
     {
-        $job = $this->find($id);
-
-        if (! service('jobQueue')->retry($id)) {
-            return $this->failed('/admin/jobs', lang('Admin.jobs.notRetried'));
-        }
-
-        $this->record('job.retried', $job);
-
-        return $this->done('/admin/jobs', lang('Admin.jobs.retried'));
+        return match (service('jobControl')->retry($this->actorId(), $id, $this->address())) {
+            null    => throw PageNotFoundException::forPageNotFound(),
+            false   => $this->failed('/admin/jobs', lang('Admin.jobs.notRetried')),
+            default => $this->done('/admin/jobs', lang('Admin.jobs.retried')),
+        };
     }
 
     public function cancel(int $id): RedirectResponse
     {
-        $job = $this->find($id);
-
-        if (! service('jobQueue')->cancel($id)) {
-            return $this->failed('/admin/jobs', lang('Admin.jobs.notCancelled'));
-        }
-
-        $this->record('job.cancelled', $job);
-
-        return $this->done('/admin/jobs', lang('Admin.jobs.cancelled'));
-    }
-
-    private function find(int $id): Job
-    {
-        return service('jobQueue')->find($id) ?? throw PageNotFoundException::forPageNotFound();
-    }
-
-    private function record(string $event, Job $job): void
-    {
-        service('auditLog')->record($event, $this->actorId(), address: $this->address(), context: ['job' => $job->id, 'type' => $job->type]);
+        return match (service('jobControl')->cancel($this->actorId(), $id, $this->address())) {
+            null    => throw PageNotFoundException::forPageNotFound(),
+            false   => $this->failed('/admin/jobs', lang('Admin.jobs.notCancelled')),
+            default => $this->done('/admin/jobs', lang('Admin.jobs.cancelled')),
+        };
     }
 }

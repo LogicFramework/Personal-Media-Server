@@ -93,7 +93,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 Everything else is `403 forbidden`.
 
-The [catalog](#catalog-api) is complete for viewing; pictures have [signed addresses](#signed-picture-addresses). The administration endpoints for tokens do not exist yet (stage 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)).
+The [catalog](#catalog-api) is complete for viewing; pictures have [signed addresses](#signed-picture-addresses). Of the [administration API](#administration-api-apiv1admin-admin) for tokens, jobs, streams and health exist; the rest does not yet (stage 3 of the [client API design](superpowers/specs/2026-12-10-client-api-design.md)).
 
 **CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
 
@@ -376,26 +376,23 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | POST | `/admin/settings/reset` | Restore the configured values (*password*) |
 | GET, POST | `/admin/health` | Recorded health check; ask the worker for a new one |
 
-## Administration API (`/api/v1/admin`, admin; not built yet)
+## Administration API (`/api/v1/admin`, admin)
+
+For apps with a `full` token and for the browser. Every route needs the `admin` role and a selected profile (`403 forbidden`, `403 profile_required`); a `view` device gets `403 forbidden`. Changes are audited as on the [pages](#administration-pages-admin-admin).
 
 | Method | Path | Purpose |
 |---|---|---|
-| CRUD | `/libraries`, `/libraries/{id}/folders` | Libraries and folders |
-| GET | `/browse?root=&path=` | Folder picker limited to media roots |
-| POST | `/libraries/{id}/scan` | Start a scan |
-| GET | `/scans` | Scan results |
-| GET | `/review` | Files needing attention |
-| GET | `/tmdb/search?q=&kind=&year=` | Candidate matches |
-| POST | `/files/{id}/match` | Assign title or episodes |
-| POST | `/files/{id}/ignore` | Ignore |
-| PATCH | `/titles/{id}` | Edit and lock fields |
-| POST | `/titles/{id}/refresh` | Refresh metadata |
-| POST | `/missing/purge` | Remove confirmed missing entries |
-| GET, POST | `/jobs`, `/jobs/{id}/retry`, `/jobs/{id}/cancel` | Jobs |
-| GET, DELETE | `/playback-sessions`, `/playback-sessions/{id}` | Active streams |
-| CRUD | `/users` | Accounts |
-| GET, PATCH | `/settings` | Settings |
-| GET | `/health` | Dependency and storage checks |
+| GET | `/overview` | `setup_open`, `accounts`, `streams` (in use), `waiting` and `failed` jobs, `problems` (failed health checks; `null` before the first check) |
+| GET | `/jobs?status=&page=&per_page=` | Jobs, newest first: `id`, `type`, `name`, `details`, `status`, `progress`, `attempts`, `max_attempts`, `cancel_requested`, `error`, `created_at`, `updated_at`. `meta.counts` holds the number of every status; an unknown `status` gives all |
+| GET | `/scans` | The 20 newest scans with their counts; one page |
+| GET | `/activity` | Processes, running and waiting jobs, recent ones, library progress; with `?glance=1` only `state` and `summary`. `no-store` |
+| POST | `/jobs/{id}/retry`, `/jobs/{id}/cancel` | `204`; `404 not_found`; `409 job_not_retriable` or `job_not_cancellable` |
+| GET | `/playback-sessions` | Sessions that can still be used: `id`, `username`, `profile`, `file`, `target`, `mode`, `status`, `started_at`, `seen_at`, `in_use`; one page |
+| DELETE | `/playback-sessions/{id}` | Revoke a session: `204`; `404 not_found` |
+| GET | `/health` | `checked_at` (`null` before the first check), `requested`, `worker_connected`, `results` (`status`, `name`, `detail`) |
+| POST | `/health` | Ask the worker for a check: `202` with `queued`, `false` when one is already waiting or running |
+
+Not built yet: settings, accounts, libraries and folders, files, review and titles.
 
 An unauthenticated `GET /ping` returns only `204` for container health checks.
 
