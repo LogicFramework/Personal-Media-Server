@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Tests;
 
-use Modules\Browse\Tests\Support\BrowseTestCase;
+use Modules\Browse\Tests\Support\ApiTestCase;
 
 /**
  * Taking a movie or show off "Continue watching": for one profile, without
@@ -12,7 +12,7 @@ use Modules\Browse\Tests\Support\BrowseTestCase;
  *
  * @internal
  */
-final class ContinueRemovalTest extends BrowseTestCase
+final class ContinueRemovalTest extends ApiTestCase
 {
     public function testARemovedTitleReturnsWhenPlayedAgain(): void
     {
@@ -61,6 +61,46 @@ final class ContinueRemovalTest extends BrowseTestCase
         $this->assertSubmitNotFound("titles/{$secret['id']}/continue/remove", []);
         $this->assertSubmitNotFound('titles/999999/continue/remove', []);
         $this->assertSame(1, $this->db->table('playback_progress')->where('continue_hidden', 1)->countAllResults());
+    }
+
+    public function testTheApiRemovesATitle(): void
+    {
+        $amber = $this->movie('Amber');
+        $show  = $this->show('Going', ['1x1', '1x2']);
+        $this->watchAs($this->ana);
+        $this->watch($amber['file'], 200_000);
+        $this->watch($show['files']['1x1'], 590_000);
+        $token = $this->device($this->ana);
+
+        // By an episode, the whole show is taken off.
+        $this->bearer($token, 'DELETE', "api/v1/titles/{$show['episodes']['1x2']}/continue")->assertStatus(204);
+        $this->bearer($token, 'DELETE', "api/v1/titles/{$amber['id']}/continue")->assertStatus(204);
+
+        $this->assertSame([], $this->json($this->bearer($token, 'GET', 'api/v1/continue-watching'))['data']);
+        $this->assertCount(2, $this->progressRows());
+    }
+
+    public function testTheApiRefusesAHiddenTitle(): void
+    {
+        $secret = $this->movie('Dune', $this->bobs);
+        $token  = $this->device($this->ana);
+
+        foreach ([$secret['id'], 999999, str_repeat('9', 30)] as $id) {
+            $this->assertProblem($this->bearer($token, 'DELETE', "api/v1/titles/{$id}/continue"), 404, 'not_found');
+        }
+    }
+
+    public function testACookieRequestStillNeedsCsrf(): void
+    {
+        $amber = $this->movie('Amber');
+        $this->watchAs($this->ana);
+        $this->watch($amber['file'], 200_000);
+
+        $this->assertProblem($this->send('DELETE', "api/v1/titles/{$amber['id']}/continue"), 403, 'csrf_invalid');
+        $this->assertSame([[$amber['id'], 'resume']], $this->entries());
+
+        $this->api('DELETE', "api/v1/titles/{$amber['id']}/continue")->assertStatus(204);
+        $this->assertSame([], $this->entries());
     }
 
     /** @return list<array{int, string}> movie or show id and kind of the continue list */

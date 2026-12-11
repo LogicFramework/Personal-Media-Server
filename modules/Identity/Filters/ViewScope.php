@@ -24,6 +24,7 @@ final class ViewScope
             'devices',
             'continue-watching|history|favorites|watchlist',
             'libraries|titles|genres|years',
+            'home|search|collections(?:/' . self::ID . ')?',
             'titles/' . self::ID . '(?:/(?:children|state|next))?',
             'playback/' . self::SESSION,
             'files/' . self::ID . '/subtitle-search',
@@ -40,7 +41,7 @@ final class ViewScope
         'PATCH'  => ['profiles/' . self::ID],
         'DELETE' => [
             'devices/' . self::ID,
-            'titles/' . self::ID . '/(?:watched|favorite|watchlist)',
+            'titles/' . self::ID . '/(?:watched|favorite|watchlist|continue)',
             'playback/' . self::SESSION,
         ],
     ];

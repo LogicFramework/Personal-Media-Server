@@ -10,6 +10,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->group('api/v1', ['namespace' => 'Modules\Activity\Controllers\Api', 'filter' => 'profile'], static function (RouteCollection $routes): void {
     $routes->get('continue-watching', 'ActivityController::continueWatching');
     $routes->get('history', 'ActivityController::history');
+    $routes->delete('titles/(:num)/continue', 'ActivityController::removeFromContinue/$1');
     $routes->get('titles/(:num)/state', 'ActivityController::state/$1');
     $routes->get('titles/(:num)/next', 'ActivityController::next/$1');
     $routes->put('titles/(:num)/watched', 'ActivityController::markWatched/$1');

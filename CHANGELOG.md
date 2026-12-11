@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-11: Apps and televisions can show the home screen, search, open collections and take a title off *Continue watching* (`GET /api/v1/home`, `search`, `collections`, `collections/{id}`, `DELETE titles/{id}/continue`). Their pictures are signed addresses (`/artwork/…`) that work without a sign-in for 24 to 48 hours; the server needs `encryption.key` to give them (the all-in-one image generates it). **Nginx needs the new configuration files (`deploy/nginx/`) and a reload, otherwise picture addresses reach the access log unredacted.** A movie in *Continue watching* now shows the same year as in the lists. Not tried with a real app or television.
 - 2026-12-11: Apps and televisions can open a movie, show, season or episode, with its files, audio and subtitle tracks, credits and the profile's state, and list the seasons of a show and the episodes of a season (`GET /api/v1/titles/{id}`, `titles/{id}/children`).
 - 2026-12-11: Apps and televisions can list the libraries, movies and shows of an account, with the filters and order of the web lists, and the genres and years to filter by (`GET /api/v1/libraries`, `titles`, `genres`, `years`).
 - 2026-12-11: `docs/openapi.yaml` (OpenAPI 3.1) describes the `/api/v1` operations, and a test fails while a route is missing from it. Web apps of other origins can read `Retry-After`.

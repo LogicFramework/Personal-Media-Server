@@ -48,6 +48,19 @@ class ApiPresenter
         ];
     }
 
+    /** @return array<string, mixed> */
+    public function collection(CollectionCard $card, int $accountId): array
+    {
+        return [
+            'id'      => $card->id,
+            'name'    => $card->name,
+            'poster'  => $this->image($card->poster, $accountId),
+            'state'   => $card->state->value,
+            'movies'  => $card->parts,
+            'watched' => $card->watched,
+        ];
+    }
+
     /**
      * A title by name only.
      *

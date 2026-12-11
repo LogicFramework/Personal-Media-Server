@@ -43,7 +43,9 @@ class HomeContent
         $entries = $this->viewing->continueLatest($actor, $profileId, self::ROW);
         $tops    = array_map(static fn (array $e): int => $e['title']['show']['id'] ?? $e['title']['id'], $entries);
         $posters = $this->artwork->urls($tops, Artwork::POSTER);
-        $cards   = [];
+        // The year of a movie card is the one the lists show.
+        $found = $this->catalog->contexts($actor, array_map(static fn (array $e): int => $e['title']['id'], $entries));
+        $cards = [];
 
         foreach ($entries as $index => $entry) {
             $title                   = $entry['title'];
@@ -55,7 +57,7 @@ class HomeContent
                 $title['id'],
                 TitleKind::from($title['kind']),
                 $show['name'] ?? $title['name'],
-                $show === null ? $title['year'] : null,
+                $show === null ? $found[$title['id']]->title->releaseYear() : null,
                 '/titles/' . $top . ($show === null ? '' : '?season=' . $title['season_number'] . '#episode-' . $title['id']),
                 $posters[$top] ?? null,
                 $entry['kind'] === 'resume' ? WatchState::Partial : WatchState::Unwatched,

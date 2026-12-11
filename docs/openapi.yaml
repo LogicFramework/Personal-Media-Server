@@ -3860,6 +3860,336 @@
           }
         }
       }
+    },
+    "/api/v1/home": {
+      "get": {
+        "operationId": "getHome",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "The home screen",
+        "description": "Needs a selected profile. The rows and the large title of the web home page.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "search",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Search collections, titles and people",
+        "description": "Needs a selected profile. By title, original title and actor, forgiving accents and typos, as the web search. Under 2 characters every list is empty.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collections": {
+      "get": {
+        "operationId": "listCollections",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Collections of movies",
+        "description": "Needs a selected profile. Those with a movie that has a file in a library the account may see, by name. A page past the end is empty.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Part of a name; accents and typos forgiven"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Collection"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collections/{id}": {
+      "get": {
+        "operationId": "getCollection",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "One collection with its movies",
+        "description": "Needs a selected profile. Only the movies the account may see are listed and counted.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Collection id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/titles/{id}/continue": {
+      "delete": {
+        "operationId": "removeFromContinue",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Take off *Continue watching*",
+        "description": "Needs a selected profile. Takes the movie or show of the title off the profile's list until it is played again; what was watched stays.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Title id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done, also when nothing changed"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4479,20 +4809,38 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "examples": [
+              [
+                "mp4",
+                "webm"
+              ]
+            ]
           },
           "video": {
             "type": "array",
             "items": {
               "type": "string",
               "description": "`codec[:profile[:max level]]`"
-            }
+            },
+            "examples": [
+              [
+                "h264:high:5.1",
+                "hevc:main:5.1"
+              ]
+            ]
           },
           "audio": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "examples": [
+              [
+                "aac",
+                "opus"
+              ]
+            ]
           },
           "max_height": {
             "type": [
@@ -4654,7 +5002,7 @@
               "string",
               "null"
             ],
-            "description": "`null` for images and for text that cannot be converted"
+            "description": "Relative to the server. `null` for images and for text that cannot be converted"
           },
           "burn_in": {
             "type": "boolean",
@@ -4702,7 +5050,7 @@
           },
           "url": {
             "type": "string",
-            "description": "Relative to the server; carries the grant token"
+            "description": "Relative to the server; carries the grant token. An HLS address may answer `503` with `Retry-After` while the stream is starting: ask again"
           },
           "content_type": {
             "type": "string"
@@ -4879,7 +5227,16 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "enum": [
+              "unauthorized",
+              "rate_limited",
+              "unavailable",
+              "invalid_response",
+              "not_configured",
+              null
+            ],
+            "description": "Why `status` is `failed`"
           },
           "results": {
             "type": "array",
@@ -4944,7 +5301,19 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "enum": [
+              "unauthorized",
+              "rate_limited",
+              "unavailable",
+              "invalid_response",
+              "not_configured",
+              "no_subtitle_file",
+              "invalid_subtitle",
+              "interrupted",
+              null
+            ],
+            "description": "Why `status` is `failed`"
           },
           "subtitle": {
             "oneOf": [
@@ -5013,6 +5382,7 @@
       },
       "Card": {
         "type": "object",
+        "description": "A movie, show or episode in a list. `resolution` and `media_file_id` are `null` in `/titles`, in `recent` of `/home` and in `/search`; `resolution` is also `null` in `continue`. In lists `duration_ms` is the runtime of the title and may be `null` while `position_ms` is above 0: take the progress from `percent`.",
         "required": [
           "id",
           "kind",
@@ -5987,6 +6357,253 @@
               "null"
             ],
             "description": "`null` when nothing can be played now"
+          }
+        }
+      },
+      "Featured": {
+        "type": "object",
+        "description": "The one large title: the first of `continue`, otherwise of `recent`",
+        "required": [
+          "title",
+          "media_file_id",
+          "backdrop",
+          "overview"
+        ],
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/Card"
+          },
+          "media_file_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The file to play; `null` when nothing can be played"
+          },
+          "backdrop": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Of the movie or show"
+          }
+        }
+      },
+      "Home": {
+        "type": "object",
+        "required": [
+          "featured",
+          "continue",
+          "recent"
+        ],
+        "properties": {
+          "featured": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Featured"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "continue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "description": "Continue watching and next up, latest first; at most 20"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "description": "Newest movies and shows; at most 20"
+          }
+        }
+      },
+      "Collection": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "poster",
+          "state",
+          "movies",
+          "watched"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "poster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "movies": {
+            "type": "integer",
+            "description": "Movies of it the account may see"
+          },
+          "watched": {
+            "type": "integer",
+            "description": "Of them watched to the end"
+          }
+        }
+      },
+      "CollectionDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "overview",
+          "poster",
+          "backdrop",
+          "state",
+          "movies",
+          "watched",
+          "next",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "poster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "backdrop": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unwatched",
+              "partial",
+              "watched"
+            ]
+          },
+          "movies": {
+            "type": "integer"
+          },
+          "watched": {
+            "type": "integer"
+          },
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Card"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first movie not watched to the end that can be played"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "description": "The movies in release order, with `resolution` and `media_file_id`"
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "required": [
+          "name",
+          "titles"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "titles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleRef"
+            }
+          }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "required": [
+          "collections",
+          "movies",
+          "shows",
+          "episodes",
+          "people"
+        ],
+        "properties": {
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Collection"
+            }
+          },
+          "movies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            }
+          },
+          "shows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            }
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleRef"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
           }
         }
       }

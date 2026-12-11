@@ -112,6 +112,15 @@ class ActivityController extends ApiController
         });
     }
 
+    public function removeFromContinue(string $titleId): ResponseInterface
+    {
+        return $this->activity(function () use ($titleId): ResponseInterface {
+            Services::watchProgress()->removeFromContinue($this->actor(), $this->profile()->id, (int) $titleId);
+
+            return $this->noContent();
+        });
+    }
+
     private function listed(ProfileList $list): ResponseInterface
     {
         return $this->page(function (int $page, int $perPage) use ($list): array {

@@ -30,8 +30,8 @@ final class AccessTest extends IdentityTestCase
             foreach (array_keys($collection->getRoutes($verb, false)) as $pattern) {
                 $path = str_replace(['([0-9]+)', '([^/]+)'], '1', (string) $pattern);
 
-                // Streaming routes are authorized by their grant token.
-                if (! in_array("{$verb} {$path}", self::PUBLIC_ROUTES, true) && ! str_starts_with($path, 'stream/')) {
+                // Streaming and picture addresses carry their own credential: a grant token, a signature.
+                if (! in_array("{$verb} {$path}", self::PUBLIC_ROUTES, true) && ! str_starts_with($path, 'stream/') && ! str_starts_with($path, 'artwork/')) {
                     $routes[] = [$verb, $path];
                 }
             }

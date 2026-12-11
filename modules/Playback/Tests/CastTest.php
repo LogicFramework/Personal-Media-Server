@@ -240,12 +240,12 @@ final class CastTest extends ActivityTestCase
     }
 
     /** The shared include must not open the signed-in deliveries to other origins. */
-    public function testNginxAddsCorsOnlyToWhatCameThroughAStreamAddress(): void
+    public function testNginxAddsCorsOnlyToWhatCameThroughAStreamOrPictureAddress(): void
     {
         $maps     = (string) file_get_contents(ROOTPATH . 'deploy/nginx/pms-http.conf');
         $internal = (string) file_get_contents(ROOTPATH . 'deploy/nginx/pms-internal.conf');
 
-        $this->assertSame(1, preg_match('/map \$request_uri \$pms_cors_origin \{\s*"~\^\/stream\/" "\*";\s*default\s+"";\s*\}/', $maps));
+        $this->assertSame(1, preg_match('/map \$request_uri \$pms_cors_origin \{\s*"~\^\/stream\/" "\*";\s*"~\^\/artwork\/pmsa_[^"]*" "\*";\s*default\s+"";\s*\}/', $maps));
         $this->assertStringContainsString('add_header Access-Control-Allow-Origin $pms_cors_origin always;', $internal);
         $this->assertStringNotContainsString('Access-Control-Allow-Origin "*"', $internal);
     }

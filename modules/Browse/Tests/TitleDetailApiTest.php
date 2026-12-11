@@ -193,6 +193,8 @@ final class TitleDetailApiTest extends ApiTestCase
     {
         $movie = $this->movie('Amber');
         $show  = $this->show('Going', ['1x1', '1x2']);
+        // The file says how long an episode is before the source does.
+        $this->describe($show['episodes']['1x1'], ['runtime_ms' => 1_500_000]);
         $token = $this->device($this->ana);
         $this->db->table('libraries')->where('id', $this->films->id)->update(['enabled' => false]);
 
@@ -207,6 +209,8 @@ final class TitleDetailApiTest extends ApiTestCase
             [null, null],
             array_column($this->read200($token, "titles/{$show['seasons'][1]}/children")['data'], 'media_file_id'),
         );
+        $this->assertSame(600_000, $this->read200($token, "titles/{$show['episodes']['1x1']}")['duration_ms']);
+        $this->assertSame(600_000, $this->read200($token, "titles/{$show['seasons'][1]}/children")['data'][0]['duration_ms']);
     }
 
     public function testHiddenAndUnknownTitlesAre404(): void

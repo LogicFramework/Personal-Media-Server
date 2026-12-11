@@ -31,6 +31,10 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => ['p
 
 // The same for apps (docs/API.md).
 $routes->group('api/v1', ['namespace' => 'Modules\Browse\Controllers\Api', 'filter' => 'profile'], static function (RouteCollection $routes): void {
+    $routes->get('home', 'HomeController::index');
+    $routes->get('search', 'SearchController::index');
+    $routes->get('collections', 'CollectionController::index');
+    $routes->get('collections/(:num)', 'CollectionController::show/$1');
     $routes->get('libraries', 'LibraryController::index');
     $routes->get('genres', 'LibraryController::genres');
     $routes->get('years', 'LibraryController::years');

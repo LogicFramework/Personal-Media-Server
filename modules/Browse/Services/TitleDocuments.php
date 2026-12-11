@@ -204,7 +204,7 @@ class TitleDocuments
             'show'           => $this->showOf($show),
             'overview'       => $episode->overview,
             'release_date'   => $episode->releaseDate,
-            'duration_ms'    => $state['duration_ms'] ?? $episode->runtimeMs ?? $files[0]->file->durationMs,
+            'duration_ms'    => $state['duration_ms'] ?? $files[0]->file->durationMs ?? $episode->runtimeMs,
             'still'          => $this->presenter->image($still, $actor->userId),
             'enabled'        => $this->catalog->contexts($actor, [$episode->id])[$episode->id]->enabled,
             'state'          => $this->own($state),
