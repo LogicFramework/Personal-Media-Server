@@ -64,7 +64,7 @@ abstract class CorrectionTestCase extends IdentityTestCase
 
         $names = [
             'libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogBrowser', 'catalogLinker', 'catalogCorrection',
-            'titleCorrections', 'fileCorrections', 'fileMatching', 'libraryScanner', 'reviewQueue', 'catalogMetadata',
+            'titleCorrections', 'fileCorrections', 'fileMatching', 'libraryScanner', 'reviewQueue', 'catalogMetadata', 'titleReview',
         ];
 
         foreach ($names as $name) {

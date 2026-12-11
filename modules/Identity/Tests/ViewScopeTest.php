@@ -115,6 +115,17 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/admin/files/{id}/episodes',
         'POST api/v1/admin/files/{id}/ignore',
         'POST api/v1/admin/files/{id}/recognize',
+        'GET api/v1/admin/review',
+        'GET api/v1/admin/titles',
+        'GET api/v1/admin/titles/{id}/match',
+        'GET api/v1/admin/titles/{id}/search',
+        'POST api/v1/admin/titles/{id}/match',
+        'POST api/v1/admin/titles/{id}/merge',
+        'POST api/v1/admin/titles/{id}/no-record',
+        'POST api/v1/admin/titles/{id}/automatic',
+        'PATCH api/v1/admin/titles/{id}',
+        'POST api/v1/admin/titles/{id}/refresh',
+        'POST api/v1/libraries/titles/{id}/scan',
     ];
 
     /** A token is not looked at here, whatever its scope. */

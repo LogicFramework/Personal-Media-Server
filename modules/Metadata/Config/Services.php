@@ -23,6 +23,7 @@ use Modules\Metadata\Services\Matching\TitleMatcher;
 use Modules\Metadata\Services\MetadataProvider;
 use Modules\Metadata\Services\Review\ReviewQueue;
 use Modules\Metadata\Services\Review\TitleCorrections;
+use Modules\Metadata\Services\Review\TitleReview;
 use Modules\Metadata\Services\Sync\MetadataRetention;
 use Modules\Metadata\Services\Sync\MetadataSync;
 use Modules\Metadata\Services\TitleFacts;
@@ -82,6 +83,23 @@ class Services extends BaseService
             static::metadataRepository(),
             new ImageRepository(Database::connect()),
             static::artworkStore(),
+        );
+    }
+
+    public static function titleReview(bool $getShared = true): TitleReview
+    {
+        if ($getShared) {
+            return static::getSharedInstance('titleReview');
+        }
+
+        return new TitleReview(
+            service('catalog'),
+            service('catalogBrowser'),
+            service('catalogCorrection'),
+            static::titleCorrections(),
+            service('catalogMetadata'),
+            service('auditLog'),
+            config(Metadata::class),
         );
     }
 

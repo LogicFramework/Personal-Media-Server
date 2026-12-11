@@ -11,8 +11,6 @@ use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\LibraryException;
-use Modules\Metadata\Config\Metadata;
-use Modules\Metadata\Jobs\FetchRequest;
 
 /**
  * The page of a movie or show. A season or episode leads to its place on the
@@ -52,7 +50,7 @@ class TitleController extends BrowseController
             'nav'     => $isShow ? 'shows' : 'movies',
             'correct' => $actor->isAdmin,
             'rescan'  => $this->mayScan($actor, $title),
-            'refresh' => $actor->isAdmin && $this->hasMetadata(),
+            'refresh' => $actor->isAdmin && service('titleReview')->canRefresh(),
         ]);
     }
 
@@ -83,15 +81,15 @@ class TitleController extends BrowseController
     {
         $top = $this->topOf($this->actor(), $id);
 
-        if (! $this->hasMetadata()) {
+        $review = service('titleReview');
+
+        if (! $review->canRefresh()) {
             throw PageNotFoundException::forPageNotFound();
         }
 
-        if (! service('catalogMetadata')->requestRefresh($top->id)) {
+        if (! $review->refresh($top)) {
             return redirect()->to('/titles/' . $top->id)->with('error', lang('Browse.title.refreshNothing'));
         }
-
-        FetchRequest::push();
 
         return redirect()->to('/titles/' . $top->id)->with('message', lang('Browse.title.refreshQueued'));
     }
@@ -116,14 +114,6 @@ class TitleController extends BrowseController
         }
 
         return false;
-    }
-
-    private function hasMetadata(): bool
-    {
-        /** @var Metadata $config */
-        $config = config(Metadata::class);
-
-        return $config->token() !== '';
     }
 
     /** Where a title is found on the page of its movie or show. */

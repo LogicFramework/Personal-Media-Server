@@ -21,3 +21,16 @@ $routes->group('admin', ['namespace' => 'Modules\Metadata\Controllers', 'filter'
     $routes->post('titles/(:num)/automatic', 'ReviewController::automatic/$1');
     $routes->post('titles/(:num)/edit', 'ReviewController::edit/$1');
 });
+
+// The same for apps (docs/API.md).
+$routes->group('api/v1/admin', ['namespace' => 'Modules\Metadata\Controllers\Api', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->get('review', 'TitleController::review');
+    $routes->get('titles', 'TitleController::index');
+    $routes->get('titles/(:num)/match', 'TitleController::show/$1');
+    $routes->get('titles/(:num)/search', 'TitleController::search/$1');
+    $routes->post('titles/(:num)/match', 'TitleController::choose/$1');
+    $routes->post('titles/(:num)/merge', 'TitleController::merge/$1');
+    $routes->post('titles/(:num)/no-record', 'TitleController::withoutRecord/$1');
+    $routes->post('titles/(:num)/automatic', 'TitleController::automatic/$1');
+    $routes->patch('titles/(:num)', 'TitleController::edit/$1');
+});

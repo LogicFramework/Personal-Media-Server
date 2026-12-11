@@ -41,4 +41,10 @@ $routes->group('api/v1', ['namespace' => 'Modules\Browse\Controllers\Api', 'filt
     $routes->get('titles', 'TitleController::index');
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('titles/(:num)/children', 'TitleController::children/$1');
+    // Who may scan is decided by LibraryAccess.
+    $routes->post('libraries/titles/(:num)/scan', 'TitleActionController::scan/$1');
+});
+
+$routes->group('api/v1/admin', ['namespace' => 'Modules\Browse\Controllers\Api', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->post('titles/(:num)/refresh', 'TitleActionController::refresh/$1');
 });
