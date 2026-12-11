@@ -3168,6 +3168,138 @@
             }
           }
         }
+      },
+      "post": {
+        "operationId": "createLibrary",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Create a library with its first folder",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). For administrators and accounts that were given a folder. The library is scanned at once; `scanning` is false when the scan was refused.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "kind",
+                  "root",
+                  "path"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "shows",
+                      "mixed"
+                    ]
+                  },
+                  "scan_interval_minutes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 5,
+                    "maximum": 525600,
+                    "description": "Minutes between automatic scans; absent means once a day, `null` manual scans only",
+                    "default": 1440
+                  },
+                  "root": {
+                    "type": "string",
+                    "description": "Key of a media root"
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "Folder below the root, `/` separated; empty for the whole root"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ManagedLibrary"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "scanning"
+                      ],
+                      "properties": {
+                        "scanning": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `name_taken`, `overlap`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `folder`, `interval`, `kind`, `name`, `root_blocked`, `root_missing`, `root_unreadable`, `unknown_root`, `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/titles": {
@@ -6346,6 +6478,777 @@
           },
           "403": {
             "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/manage": {
+      "get": {
+        "operationId": "listManagedLibraries",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Libraries, with what the account may do with each",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Every library the account may see, disabled ones included. `can_create` says whether it may create one.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Libraries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta",
+                    "can_create"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ManagedLibrary"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "can_create": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{id}": {
+      "get": {
+        "operationId": "getLibrary",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "One library with its files and last scan",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). A library the account may not see is `404`. `folders`, `shared_with`, `shareable_accounts` and the scan message are for the owner and administrators.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a file's path; only the first 100 characters count",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLibrary",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Change a library",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. What the body does not name stays as it is.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "scan_interval_minutes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 5,
+                    "maximum": 525600,
+                    "description": "Minutes between automatic scans; `null` for manual scans only"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedLibrary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `name_taken`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `interval`, `name`, `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLibrary",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Delete a library",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Its catalog entries are deleted; media files are not touched.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{id}/scan": {
+      "post": {
+        "operationId": "scanLibrary",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Scan a library now",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. `accept_empty` names folders that were emptied on purpose; their files are then marked missing. `queued` is false when a scan was already queued or running, and the confirmation then has to be given again.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accept_empty": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Folder ids of this library"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Asked for",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "queued"
+                  ],
+                  "properties": {
+                    "queued": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `disabled`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{id}/kind": {
+      "put": {
+        "operationId": "changeLibraryKind",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Change what a library holds",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. Every file is read again. `changed` is false when the library already is of this kind.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "shows",
+                      "mixed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "changed"
+                  ],
+                  "properties": {
+                    "changed": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `disabled`, `scan_active`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `kind`, `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{id}/sharing": {
+      "put": {
+        "operationId": "shareLibrary",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Say who else sees a library",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Replaces the sharing, so both properties are required.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "everyone",
+                  "accounts"
+                ],
+                "properties": {
+                  "everyone": {
+                    "type": "boolean"
+                  },
+                  "accounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Account ids, see `shareable_accounts`"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `unknown_account`, `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{id}/purge-missing": {
+      "post": {
+        "operationId": "purgeMissingFiles",
+        "tags": [
+          "libraries"
+        ],
+        "summary": "Remove the entries of missing files",
+        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Their data is removed with them; this cannot be undone.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Library id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "removed"
+                  ],
+                  "properties": {
+                    "removed": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9643,6 +10546,252 @@
             "type": "string"
           }
         }
+      },
+      "ManagedLibrary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "enabled",
+          "scan_interval_minutes",
+          "owner",
+          "shared_with_everyone",
+          "group",
+          "can_manage"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movies",
+              "shows",
+              "mixed"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "scan_interval_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 5,
+            "maximum": 525600,
+            "description": "Minutes between automatic scans; `null` for manual scans only"
+          },
+          "owner": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "`null` for a library of the server",
+            "required": [
+              "id",
+              "username"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "username": {
+                "type": "string"
+              }
+            }
+          },
+          "shared_with_everyone": {
+            "type": "boolean"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "own",
+              "shared",
+              "server"
+            ]
+          },
+          "can_manage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LibraryDetails": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ManagedLibrary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "counts",
+              "scanning",
+              "last_run",
+              "files"
+            ],
+            "properties": {
+              "counts": {
+                "type": "object",
+                "required": [
+                  "present",
+                  "missing",
+                  "error"
+                ],
+                "properties": {
+                  "present": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "missing": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "error": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "scanning": {
+                "type": "boolean",
+                "description": "A scan is queued or running"
+              },
+              "last_run": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "status",
+                  "started_at",
+                  "message"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "running",
+                      "completed",
+                      "incomplete",
+                      "failed",
+                      "cancelled"
+                    ]
+                  },
+                  "started_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "message": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "`null` for who may not manage the library"
+                  }
+                }
+              },
+              "files": {
+                "type": "object",
+                "required": [
+                  "data",
+                  "meta"
+                ],
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "path",
+                        "status",
+                        "playable"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "Below the library folder"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "present",
+                            "missing",
+                            "error"
+                          ]
+                        },
+                        "playable": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "meta": {
+                    "$ref": "#/components/schemas/Meta"
+                  }
+                }
+              },
+              "folders": {
+                "type": "array",
+                "description": "Managers only",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "root",
+                    "path"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "root": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "shared_with": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "description": "Managers only: accounts it is shared with one by one"
+              },
+              "shareable_accounts": {
+                "type": "array",
+                "description": "Managers only: whom it can be shared with",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "username"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "username": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     }
   }

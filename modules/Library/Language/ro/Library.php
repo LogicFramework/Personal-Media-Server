@@ -28,6 +28,10 @@ return [
         'unknownGrant'     => 'Accesul la folder nu există.',
         'unknownAccount'   => 'Contul nu există.',
     ],
+    'api' => [
+        'yesOrNo' => 'Introduceți true sau false.',
+        'ids'     => 'Introduceți o listă de identificatori numerici.',
+    ],
     'web' => [
         'play'               => 'Redă',
         'playFile'           => 'Redă {0}',

@@ -95,7 +95,7 @@ $password = static fn (string $prefix): string => $needsPassword
                     <span class="me-auto text-break" dir="auto"><?= esc($file['relative_path']) ?></span>
                     <?php if ($file['status'] !== 'present'): ?>
                         <span class="pms-tag pms-tag-warning align-self-start"><?= esc(lang('Library.web.statuses.' . $file['status'])) ?></span>
-                    <?php elseif ($library->enabled && (int) $file['is_read'] === 1): ?>
+                    <?php elseif ($file['playable']): ?>
                         <a class="btn btn-sm btn-quiet align-self-start flex-shrink-0" href="/play/<?= (int) $file['id'] ?>"
                            aria-label="<?= esc(lang('Library.web.playFile', [$file['relative_path']]), 'attr') ?>"><?= icon('play') ?><span class="d-none d-sm-inline"><?= esc(lang('Library.web.play')) ?></span></a>
                     <?php endif ?>

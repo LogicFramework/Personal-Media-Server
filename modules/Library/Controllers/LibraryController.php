@@ -7,7 +7,6 @@ namespace Modules\Library\Controllers;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Library\Recognition\LibraryKind;
-use Modules\Library\Services\Library;
 use Modules\Library\Services\LibraryException;
 
 /**
@@ -23,12 +22,7 @@ class LibraryController extends WebController
         $groups = ['own' => [], 'shared' => [], 'server' => []];
 
         foreach ($access->visible($actor) as $library) {
-            $group = match (true) {
-                $library->ownerUserId === $actor->userId => 'own',
-                $library->ownerUserId === null && $actor->isAdmin => 'server',
-                default => 'shared',
-            };
-            $groups[$group][] = $library;
+            $groups[$access->groupOf($actor, $library)][] = $library;
         }
 
         return view('Modules\Library\Views\libraries\index', [
@@ -66,7 +60,7 @@ class LibraryController extends WebController
                 throw new LibraryException('kind');
             }
 
-            $library = service('libraryAccess')->create(
+            ['library' => $library, 'scanning' => $scanning] = service('libraryAccess')->createAndScan(
                 $this->actor(),
                 $this->field('name'),
                 $kind,
@@ -78,14 +72,8 @@ class LibraryController extends WebController
             return $this->failed($back, $e->getMessage())->with('old_name', mb_substr($this->field('name'), 0, 100))->withCookies();
         }
 
-        try {
-            service('libraryAccess')->scan($this->actor(), $library->id);
-        } catch (LibraryException $e) {
-            // The library exists; it can be scanned from its page.
-            return $this->done('/libraries/' . $library->id, lang('Library.web.created'));
-        }
-
-        return $this->done('/libraries/' . $library->id, lang('Library.web.createdScanning'));
+        // Without a scan the library exists all the same; it can be scanned from its page.
+        return $this->done('/libraries/' . $library->id, lang($scanning ? 'Library.web.createdScanning' : 'Library.web.created'));
     }
 
     public function show(int $id): ResponseInterface|string
@@ -95,8 +83,7 @@ class LibraryController extends WebController
 
         try {
             $library  = $access->view($actor, $id);
-            $search   = $this->request->getGet('q');
-            $search   = is_string($search) && mb_check_encoding($search, 'UTF-8') ? trim(mb_substr($search, 0, 100)) : '';
+            $search   = $access::searchTerm($this->request->getGet('q'));
             $page     = $this->request->getGet('page');
             $page     = is_string($page) && ctype_digit($page) ? min(1_000_000, (int) $page) : 1;
             $overview = $access->overview($actor, $id, $search, $page);
@@ -111,7 +98,7 @@ class LibraryController extends WebController
                 'kinds'         => [LibraryKind::Mixed, LibraryKind::Movies, LibraryKind::Shows],
                 'manages'       => $manages,
                 'owners'        => $this->usernames(),
-                'accounts'      => $manages ? $this->accountsToShareWith($library) : [],
+                'accounts'      => $manages ? $access->shareCandidates($actor, $library) : [],
                 'sharedWith'    => $manages ? $access->sharedWith($actor, $id) : [],
                 'needsPassword' => ! service('signIn')->isPasswordRecentlyConfirmed(),
             ]);
@@ -310,17 +297,5 @@ class LibraryController extends WebController
     private function usernames(): array
     {
         return array_column(service('accounts')->all(), 'username', 'id');
-    }
-
-    /**
-     * @return list<array{id: int, username: string, isAdmin: bool}> Everyone but the owner and
-     *                                                               administrators, who see everything anyway.
-     */
-    private function accountsToShareWith(Library $library): array
-    {
-        return array_values(array_filter(
-            service('accounts')->all(),
-            static fn (array $account): bool => ! $account['isAdmin'] && $account['id'] !== $library->ownerUserId,
-        ));
     }
 }

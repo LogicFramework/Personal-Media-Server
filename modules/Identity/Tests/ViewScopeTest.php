@@ -94,6 +94,15 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/admin/settings/reset',
         'GET api/v1/admin/health',
         'POST api/v1/admin/health',
+        'GET api/v1/libraries/manage',
+        'POST api/v1/libraries',
+        'GET api/v1/libraries/{id}',
+        'PATCH api/v1/libraries/{id}',
+        'POST api/v1/libraries/{id}/scan',
+        'PUT api/v1/libraries/{id}/kind',
+        'PUT api/v1/libraries/{id}/sharing',
+        'POST api/v1/libraries/{id}/purge-missing',
+        'DELETE api/v1/libraries/{id}',
     ];
 
     /** A token is not looked at here, whatever its scope. */

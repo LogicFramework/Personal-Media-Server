@@ -28,6 +28,10 @@ return [
         'unknownGrant'     => 'There is no such folder access.',
         'unknownAccount'   => 'There is no such account.',
     ],
+    'api' => [
+        'yesOrNo' => 'Send true or false.',
+        'ids'     => 'Send a list of numeric ids.',
+    ],
     'web' => [
         'play'               => 'Play',
         'playFile'           => 'Play {0}',

@@ -169,6 +169,7 @@ final class UserApiTest extends AdminTestCase
                 ['PUT', $self . '/role', ['role' => 'member']],
                 ['PUT', $self . '/password', ['password' => self::NEW_PASSWORD]],
                 ['POST', $self . '/disable', null],
+                ['POST', $self . '/enable', null],
                 ['DELETE', $self, null],
             ] as [$method, $path, $body]
         ) {

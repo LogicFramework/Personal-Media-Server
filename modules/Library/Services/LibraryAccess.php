@@ -108,6 +108,60 @@ class LibraryAccess
     }
 
     /**
+     * A new library, with its first scan asked for.
+     *
+     * @return array{library: Library, scanning: bool} scanning is false when the scan was
+     *                                                 refused; the library exists anyway
+     *
+     * @throws LibraryException when no library was created
+     */
+    public function createAndScan(Actor $actor, string $name, LibraryKind $kind, ?int $interval, string $rootKey, string $path): array
+    {
+        $library = $this->create($actor, $name, $kind, $interval, $rootKey, $path);
+
+        try {
+            $this->scan($actor, $library->id);
+        } catch (LibraryException) {
+            return ['library' => $library, 'scanning' => false];
+        }
+
+        return ['library' => $library, 'scanning' => true];
+    }
+
+    /**
+     * Where a visible library is listed for an account: "own", "shared" or, for
+     * an administrator, "server".
+     */
+    public function groupOf(Actor $actor, Library $library): string
+    {
+        return match (true) {
+            $library->ownerUserId === $actor->userId        => 'own',
+            $library->ownerUserId === null && $actor->isAdmin => 'server',
+            default                                           => 'shared',
+        };
+    }
+
+    /**
+     * @return list<array{id: int, username: string}> everyone but the owner and administrators,
+     *                                                who see everything anyway
+     *
+     * @throws LibraryException
+     */
+    public function shareCandidates(Actor $actor, Library $library): array
+    {
+        $library  = $this->manage($actor, $library->id);
+        $accounts = array_filter(
+            $this->accounts->all(),
+            static fn (array $account): bool => ! $account['isAdmin'] && $account['id'] !== $library->ownerUserId,
+        );
+
+        return array_values(array_map(
+            static fn (array $account): array => ['id' => $account['id'], 'username' => $account['username']],
+            $accounts,
+        ));
+    }
+
+    /**
      * @throws LibraryException
      */
     public function update(Actor $actor, int $libraryId, string $name, ?int $interval, bool $enabled): void
@@ -328,7 +382,7 @@ class LibraryAccess
     /**
      * What the page of one library shows.
      *
-     * @param string $search part of a file's path, "" for every file
+     * @param string $search part of a file's path, "" for every file; see searchTerm()
      * @param int    $page   from 1; brought into the pages there are
      *
      * @return array{counts: array<string, int>, files: list<array<string, mixed>>, matching: int, page: int, pages: int, folders: list<LibraryFolder>, lastRun: array<string, mixed>|null, scanning: bool}
@@ -337,7 +391,7 @@ class LibraryAccess
      */
     public function overview(Actor $actor, int $libraryId, string $search = '', int $page = 1): array
     {
-        $this->view($actor, $libraryId);
+        $library = $this->view($actor, $libraryId);
 
         $matching = $this->files->countListed($libraryId, $search);
         $pages    = max(1, (int) ceil($matching / self::LISTING_LIMIT));
@@ -345,7 +399,13 @@ class LibraryAccess
 
         return [
             'counts'   => $this->files->statusCounts($libraryId),
-            'files'    => $this->files->listing($libraryId, self::LISTING_LIMIT, ($page - 1) * self::LISTING_LIMIT, $search),
+            'files'    => array_map(
+                // Playable: on disk, read by a scan, and in a library that is enabled.
+                static fn (array $file): array => $file + [
+                    'playable' => $library->enabled && $file['status'] === 'present' && (int) $file['is_read'] === 1,
+                ],
+                $this->files->listing($libraryId, self::LISTING_LIMIT, ($page - 1) * self::LISTING_LIMIT, $search),
+            ),
             'matching' => $matching,
             'page'     => $page,
             'pages'    => $pages,
@@ -353,6 +413,12 @@ class LibraryAccess
             'lastRun'  => $this->libraries->runs($libraryId, 1)[0] ?? null,
             'scanning' => $this->queue->isActive(ScanLibraryJob::TYPE . ':' . $libraryId),
         ];
+    }
+
+    /** What a request asks to filter the files by, as overview() takes it. */
+    public static function searchTerm(mixed $value): string
+    {
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') ? trim(mb_substr($value, 0, 100)) : '';
     }
 
     /** Whether pms.mediaRoots names at least one usable entry. */

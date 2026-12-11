@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Library\Controllers\Api;
 
+use App\Support\Problem;
+use Closure;
+use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Identity\Controllers\Api\ApiController;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
+use Modules\Library\Services\LibraryException;
 
 /**
  * What managing libraries and the server through the API shares
@@ -16,6 +20,22 @@ use Modules\Library\Services\Actor;
  */
 abstract class ManagementController extends ApiController
 {
+    /**
+     * Also turns a refusal about libraries into a problem document.
+     *
+     * @param Closure(): ResponseInterface $action
+     */
+    protected function handle(Closure $action): ResponseInterface
+    {
+        return parent::handle(static function () use ($action): ResponseInterface {
+            try {
+                return $action();
+            } catch (LibraryException $e) {
+                return Problem::response($e->status(), $e->apiCode(), $e->getMessage());
+            }
+        });
+    }
+
     protected function actor(): Actor
     {
         $account = $this->account();
