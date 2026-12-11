@@ -26,6 +26,8 @@ final class FolderApiTest extends SessionTestCase
         mkdir($this->root . '/ana/films/.hidden');
         // A link in a granted folder that leads out of it is neither offered nor opened.
         symlink($this->root . '/bob', $this->root . '/ana/escape');
+        symlink($this->root . '/nowhere', $this->root . '/ana/dangling');
+        symlink($this->root . '/ana/films', $this->root . '/ana/shortcut');
         $token = $this->app($this->ana);
 
         $picker = $this->read200($token, 'libraries/browse');
@@ -34,7 +36,7 @@ final class FolderApiTest extends SessionTestCase
             [
                 'has_media_roots' => true,
                 'starts'          => [['root' => 'main', 'path' => 'ana']],
-                'folder'          => ['root' => 'main', 'path' => 'ana', 'parent' => null, 'children' => ['ana/films']],
+                'folder'          => ['root' => 'main', 'path' => 'ana', 'parent' => null, 'children' => ['ana/films', 'ana/shortcut']],
             ],
             $picker,
         );
@@ -57,6 +59,12 @@ final class FolderApiTest extends SessionTestCase
                 ['main', 'nowhere'],
                 ['main', 'ana/escape'],
                 ['main', 'ana/escape/films'],
+                // Whether something exists behind a link that leaves the grant is not said.
+                ['main', 'ana/escape/nothing'],
+                ['main', 'ana/escape/films/nothing'],
+                ['main', 'ana/./escape/nothing'],
+                ['main', 'ana/dangling'],
+                ['main', 'ana/dangling/nothing'],
                 ['main', ''],
                 ['other', 'ana'],
             ] as [$root, $path]
@@ -65,6 +73,12 @@ final class FolderApiTest extends SessionTestCase
             $response = $this->asApp($token, 'GET', 'libraries/browse?' . http_build_query(['root' => $root, 'path' => $path]));
             $this->assertProblem($response, 403, 'not_granted');
             $details[] = $this->json($response)['detail'];
+        }
+
+        // Inside the grant a folder that is not there is said to be so.
+        foreach (['ana/nothing', 'ana/films/nothing', 'ana/shortcut/nothing', "ana/\0x"] as $path) {
+            $query = http_build_query(['root' => 'main', 'path' => $path]);
+            $this->assertProblem($this->asApp($token, 'GET', 'libraries/browse?' . $query), 422, 'folder');
         }
 
         $encoded = http_build_query(['root' => 'main', 'path' => 'ana/films']);
@@ -110,6 +124,30 @@ final class FolderApiTest extends SessionTestCase
 
         $this->assertSame(['ana/films'], $this->read200($token, 'libraries/browse')['folder']['children']);
         $this->assertProblem($this->asApp($token, 'GET', 'libraries/browse?root=main&path=ana/%FF'), 422, 'folder');
+    }
+
+    public function testTheOnlyStartThatCannotBeOpenedIsStillAnswered(): void
+    {
+        rmdir($this->root . '/ana/films');
+        rmdir($this->root . '/ana');
+
+        $this->assertSame(
+            ['has_media_roots' => true, 'starts' => [['root' => 'main', 'path' => 'ana']], 'folder' => null],
+            $this->read200($this->app($this->ana), 'libraries/browse'),
+        );
+    }
+
+    public function testAStoredGrantThatIsNotTextDoesNotBreakTheLists(): void
+    {
+        $this->db->table('account_folders')->insert(['user_id' => (int) $this->ana->id, 'root_key' => 'main', 'relative_path' => "bad\xFF"]);
+
+        $picker = $this->read200($this->app($this->ana), 'libraries/browse');
+        $this->assertSame([['root' => 'main', 'path' => 'ana']], $picker['starts']);
+        $this->assertSame('ana', $picker['folder']['path']);
+
+        // The administrator still sees it, and so can take it away.
+        $grants = $this->read200($this->app($this->admin), 'admin/folders')['grants'];
+        $this->assertSame(['ana', 'bad?'], array_column($grants, 'path'));
     }
 
     public function testWithoutAGrantThereIsNoPicker(): void

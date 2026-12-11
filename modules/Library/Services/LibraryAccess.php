@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Services;
 
+use Closure;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\AuditLog;
 use Modules\Jobs\Services\JobQueue;
@@ -441,10 +442,16 @@ class LibraryAccess
             return array_map(static fn (string $key): array => ['root' => $key, 'path' => ''], $this->roots->keys());
         }
 
-        return array_map(
-            static fn (FolderGrant $g): array => ['root' => $g->rootKey, 'path' => $g->relativePath],
+        // A stored path that is not text can neither be opened nor sent to anyone.
+        $grants = array_filter(
             $this->access->grants($restrictedTo),
+            static fn (FolderGrant $g): bool => mb_check_encoding($g->relativePath, 'UTF-8'),
         );
+
+        return array_values(array_map(
+            static fn (FolderGrant $g): array => ['root' => $g->rootKey, 'path' => $g->relativePath],
+            $grants,
+        ));
     }
 
     /**
@@ -596,12 +603,45 @@ class LibraryAccess
             $folder = $this->resolve($rootKey, $path);
         } catch (LibraryException $e) {
             // Outside the granted folders, do not even say whether something exists.
-            $asked = trim($path, '/');
+            $asked    = trim($path, '/');
+            $segments = explode('/', $asked);
+            $within   = $covered($rootKey, $asked) && ! in_array('..', $segments, true)
+                && ! $this->leaves($rootKey, $segments, $covered);
 
-            throw $covered($rootKey, $asked) && ! in_array('..', explode('/', $asked), true) ? $e : new LibraryException('notGranted');
+            throw $within ? $e : new LibraryException('notGranted');
         }
 
         return $covered($folder->rootKey, $folder->relativePath) ? $folder : throw new LibraryException('notGranted');
+    }
+
+    /**
+     * Whether a link on the way to a folder does not provably stay in the
+     * granted folders. What lies behind such a link may not be told apart.
+     *
+     * @param list<string>                  $segments of the path asked for
+     * @param Closure(string, string): bool $covered
+     */
+    private function leaves(string $rootKey, array $segments, Closure $covered): bool
+    {
+        $prefix = '';
+
+        foreach ($segments as $segment) {
+            $prefix = ltrim($prefix . '/' . $segment, '/');
+            $path   = $this->roots->configuredPath($rootKey, $prefix);
+
+            // Suppressed: outside open_basedir this warns, which would end the request.
+            if ($path === null || ! @is_link($path)) {
+                continue;
+            }
+
+            $target = $this->roots->resolveFolder($rootKey, $prefix);
+
+            if ($target === null || ! $covered($target->rootKey, $target->relativePath)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

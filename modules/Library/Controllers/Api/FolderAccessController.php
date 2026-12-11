@@ -27,7 +27,8 @@ class FolderAccessController extends ManagementController
                     'account_id' => $grant->userId,
                     'username'   => $usernames[$grant->userId] ?? '',
                     'root'       => $grant->rootKey,
-                    'path'       => $grant->relativePath,
+                    // Listed even if it is not text, so that it can be taken away.
+                    'path' => mb_scrub($grant->relativePath, 'UTF-8'),
                 ], $grants),
                 'accounts' => array_map(
                     static fn (array $a): array => ['id' => $a['id'], 'username' => $a['username']],
