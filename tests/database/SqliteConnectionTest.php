@@ -186,6 +186,19 @@ final class SqliteConnectionTest extends CIUnitTestCase
         $this->assertSame('a', $db->table('k')->get()->getRow()->name);
     }
 
+    public function testTheWordReturningInsideAValueIsOnlyText(): void
+    {
+        $db = $this->connect();
+        $db->query('CREATE TABLE k (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)');
+        $db->query("INSERT INTO k (name) VALUES ('a')");
+
+        $db->query('UPDATE k SET name = ? WHERE id = 1', ["A soldier returning home. Don't stop"]);
+        $this->assertSame("A soldier returning home. Don't stop", $db->table('k')->get()->getRow()->name);
+
+        $row = $db->query('INSERT INTO k (name) VALUES (?) RETURNING id, name', ['Returning DO UPDATE returning'])->getRowArray();
+        $this->assertSame(['id' => 2, 'name' => 'Returning DO UPDATE returning'], $row);
+    }
+
     public function testTheConfiguredGroupUsesThisDriver(): void
     {
         $config = new Database();

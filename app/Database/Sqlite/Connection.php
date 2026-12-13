@@ -72,17 +72,22 @@ class Connection extends BaseConnection
      */
     protected function execute(string $sql)
     {
-        if (preg_match('/^\s*(WITH\s.+\s)?(INSERT|UPDATE|DELETE|REPLACE)\s.*\sRETURNING\s/is', $sql) !== 1) {
+        // Bound values are already inside the text: a title whose description says "returning
+        // home" must not look like the clause. Only what stands outside the quotes is read; the
+        // masked copy has the same length, so positions found in it hold for the real statement.
+        $shape = self::withoutLiterals($sql);
+
+        if (preg_match('/^\s*(WITH\s.+\s)?(INSERT|UPDATE|DELETE|REPLACE)\s.*\sRETURNING\s/is', $shape) !== 1) {
             return parent::execute($sql);
         }
 
         $insert = '/^\s*INSERT\s+(?:OR\s+\w+\s+)?INTO\s+("?[\w.]+"?)\s(.*?)\sRETURNING\s+([^;]+?);?\s*$/is';
 
-        if (preg_match($insert, $sql, $m) !== 1 || preg_match('/\bDO\s+UPDATE\b/i', $m[2]) === 1) {
+        if (preg_match($insert, $shape, $m) !== 1 || preg_match('/\bDO\s+UPDATE\b/i', $m[2]) === 1) {
             throw new DatabaseException('RETURNING cannot be used with the SQLite3 extension: it runs the statement twice.');
         }
 
-        $done = parent::execute(substr($sql, 0, (int) strripos($sql, 'RETURNING')));
+        $done = parent::execute(substr($sql, 0, (int) strripos($shape, 'RETURNING')));
 
         if ($done === false || $this->connID->changes() === 0) {
             // Nothing was inserted (ON CONFLICT DO NOTHING): an empty answer.
@@ -94,6 +99,16 @@ class Connection extends BaseConnection
         }
 
         return parent::execute('SELECT ' . $m[3] . ' FROM ' . $m[1] . ' WHERE rowid = ' . $this->connID->lastInsertRowID());
+    }
+
+    /** The statement with the inside of every 'text' replaced by x, same length. */
+    private static function withoutLiterals(string $sql): string
+    {
+        return preg_replace_callback(
+            "/'(?:[^']++|'')*+'/s",
+            static fn (array $m): string => "'" . str_repeat('x', strlen($m[0]) - 2) . "'",
+            $sql,
+        ) ?? $sql;
     }
 
     /**

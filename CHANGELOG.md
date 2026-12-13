@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-13: Fixed: the TMDB lookup failed on every attempt (`RETURNING cannot be used with the SQLite3 extension`) as soon as one description, title or name it had to store contained the word "returning", so no show information or posters arrived. The database layer now looks for `RETURNING` only outside quoted values.
 - 2026-12-11: `docs/DEPLOYMENT.md` explains how to put another reverse proxy (aaPanel, Nginx) in front: upstream port, and no buffering or caching on `/stream/`, which made playback start late.
 - 2026-12-11: Saving or removing the TMDB token on *Admin → Setup* no longer asks for the account password (administrator and CSRF checks remain; the change is still audited).
 - 2026-12-11: The default port is now 7890 for development, production and the all-in-one image (was 8080); `PMS_HTTP_PORT` still overrides it, and an existing `.env` keeps its value. The installers pick 7890 first, then the next free port.
