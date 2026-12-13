@@ -1585,3 +1585,6 @@ body {
 .pms-servers .badge.text-bg-primary {
     color: #1b1408;
 }
+
+.pms-steps li { margin-bottom: .5rem; font-size: 1.05rem; }
+.pms-steps li::marker { font-weight: 700; color: var(--bs-primary); }

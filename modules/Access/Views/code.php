@@ -3,7 +3,13 @@
 <?= $this->section('content') ?>
 <div class="pms-narrow pms-panel mt-md-5">
     <h1 class="h3 mb-3"><?= esc(lang('Access.login.codeTitle')) ?></h1>
-    <p><?= esc(lang('Access.login.codeSent', [$email])) ?></p>
+    <p class="fs-5"><?= esc(lang('Access.login.codeSent', [$email])) ?></p>
+    <ol class="pms-steps ps-3 mb-3">
+        <li><?= esc(lang('Access.login.codeStep1')) ?></li>
+        <li><?= esc(lang('Access.login.codeStep2')) ?></li>
+        <li><?= esc(lang('Access.login.codeStep3')) ?></li>
+    </ol>
+    <p class="small text-body-secondary"><?= esc(lang('Access.login.codeSpam')) ?></p>
     <form method="post" action="<?= esc($action, 'attr') ?>">
         <?= csrf_field() ?>
         <div class="mb-3">
