@@ -19,6 +19,11 @@ return [
     ],
     'account' => [
         'title'            => 'Cont',
+        'emailTitle'       => 'Adresa de email',
+        'emailHelp'        => 'Adresa la care ți se trimit codurile de autentificare. Te poți autentifica în continuare cu parola.',
+        'emailLabel'       => 'Adresa de email',
+        'emailSave'        => 'Salvează adresa de email',
+        'emailSaved'       => 'Adresa de email a fost salvată.',
         'changePassword'   => 'Schimbă parola',
         'passwordHelp'     => 'Cel puțin 10 caractere. Celelalte dispozitive sunt deconectate și redarea de pe ele se oprește.',
         'currentPassword'  => 'Parola curentă',

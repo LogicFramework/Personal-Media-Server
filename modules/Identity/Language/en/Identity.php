@@ -19,6 +19,11 @@ return [
     ],
     'account' => [
         'title'            => 'Account',
+        'emailTitle'       => 'Email address',
+        'emailHelp'        => 'The address your sign-in codes are sent to. You can still sign in with your password.',
+        'emailLabel'       => 'Email address',
+        'emailSave'        => 'Save email address',
+        'emailSaved'       => 'Your email address was saved.',
         'changePassword'   => 'Change password',
         'passwordHelp'     => 'At least 10 characters. Your other devices are signed out and their playback stops.',
         'currentPassword'  => 'Current password',

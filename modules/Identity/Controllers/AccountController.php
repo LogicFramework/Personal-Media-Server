@@ -37,7 +37,7 @@ class AccountController extends BaseController
             'viewModes'         => ProfileService::VIEW_MODES,
             'sessions'          => service('sessionRegistry')->list((int) $user->id, ...$this->current($device?->id)),
             'devices'           => service('devices')->forAccount((int) $user->id),
-            'email'             => (string) (service('members')->byUser((int) $user->id)['email'] ?? ''),
+            'email'             => service('members')->realEmail((int) $user->id) ?? '',
         ]);
     }
 
@@ -61,6 +61,26 @@ class AccountController extends BaseController
         }
 
         return redirect()->to(self::ADDRESS)->with('message', lang('Identity.account.identitySaved'));
+    }
+
+    /** An administrator states the address sign-in codes are sent to; the password confirms it is them. */
+    public function email(): RedirectResponse
+    {
+        $user = auth()->user();
+
+        if (! $user->inGroup('admin')) {
+            return redirect()->to(self::ADDRESS)->with('error', lang('Identity.account.noPassword'));
+        }
+
+        try {
+            // Throws on a wrong password, and counts the attempt like a sign-in does.
+            service('signIn')->verifyCredentials((string) $user->username, $this->field('current_password'), $this->request->getIPAddress());
+            service('members')->changeAdminEmail((int) $user->id, $this->field('email'));
+        } catch (IdentityException|\Modules\Access\Services\AccessException $e) {
+            return redirect()->to(self::ADDRESS)->with('error', $e->getMessage());
+        }
+
+        return redirect()->to(self::ADDRESS)->with('message', lang('Identity.account.emailSaved'));
     }
 
     public function password(): RedirectResponse

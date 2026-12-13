@@ -314,6 +314,48 @@ final class AdmissionFlowsTest extends AccessTestCase
         (new Captcha($settings, static fn (): array => ['success' => true]))->check('', '10.0.0.1');
     }
 
+    public function testCaptchaV3NeedsTheRightActionAndAGoodScore(): void
+    {
+        $site = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+        service('captchaSettings')->save($site, '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe', false, 'v3');
+        $settings = service('captchaSettings');
+
+        $this->assertSame('recaptcha_v3', $settings->publicInfo()['provider']);
+
+        foreach ([['score' => 0.1, 'action' => 'login'], ['score' => 0.9, 'action' => 'other'], ['score' => 0.9]] as $bad) {
+            try {
+                (new Captcha($settings, static fn (): array => ['success' => true] + $bad))->check('token', '10.0.0.1');
+                $this->fail('A weak or misplaced v3 answer passed.');
+            } catch (AccessException $e) {
+                $this->assertSame('captcha_failed', $e->errorCode);
+            }
+        }
+
+        (new Captcha($settings, static fn (): array => ['success' => true, 'score' => 0.9, 'action' => 'login']))->check('token', '10.0.0.1');
+
+        service('captchaSettings')->save($site, '', false, 'v2');
+        $this->assertSame('recaptcha_v2', service('captchaSettings')->publicInfo()['provider']);
+        (new Captcha(service('captchaSettings'), static fn (): array => ['success' => true]))->check('token', '10.0.0.1');
+    }
+
+    public function testAnAdministratorSetsARealEmailAndItMustBeUnique(): void
+    {
+        $admin = $this->admin('boss', 'boss@example.test');
+        $this->member('ana@example.test');
+
+        service('members')->changeAdminEmail((int) $admin->id, ' New.Boss@Example.test ');
+        $this->assertSame('new.boss@example.test', service('members')->realEmail((int) $admin->id));
+
+        foreach (['not-an-email', 'ana@example.test'] as $bad) {
+            try {
+                service('members')->changeAdminEmail((int) $admin->id, $bad);
+                $this->fail('A bad address was accepted.');
+            } catch (AccessException $e) {
+                $this->assertSame(422, $e->status);
+            }
+        }
+    }
+
     public function testCaptchaPassesWithAGoodAnswerAndIsSkippedWhenNotConfigured(): void
     {
         service('captchaSettings')->save('6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI', '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe');

@@ -14,6 +14,8 @@ use Throwable;
  */
 final class Captcha
 {
+    public const ACTION    = 'login';
+    private const MIN_SCORE = 0.5;
     private const ENDPOINT = 'https://www.google.com/recaptcha/api/siteverify';
 
     /**
@@ -57,6 +59,13 @@ final class Captcha
         }
 
         if (($answer['success'] ?? false) !== true) {
+            throw AccessException::make('captcha_failed', 403);
+        }
+
+        // v3 never asks the person anything: it scores the visit, so the score and the action
+        // the page asked for must both be right, or a token taken from another page would pass.
+        if ($this->settings->version() === CaptchaSettings::V3
+            && (($answer['action'] ?? '') !== self::ACTION || (float) ($answer['score'] ?? 0) < self::MIN_SCORE)) {
             throw AccessException::make('captcha_failed', 403);
         }
     }

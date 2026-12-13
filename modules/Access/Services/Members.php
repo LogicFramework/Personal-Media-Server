@@ -49,6 +49,32 @@ final class Members
         return $this->db->table('account_access')->where('user_id', $userId)->get()->getRowArray();
     }
 
+    /** The address the person can receive mail at; null while the account only has a placeholder. */
+    public function realEmail(int $userId): ?string
+    {
+        $email = (string) ($this->byUser($userId)['email'] ?? '');
+
+        return $email === '' || str_ends_with($email, '@pms.invalid') ? null : $email;
+    }
+
+    /** An administrator states the address codes are sent to (an administrator vouches for it). */
+    public function changeAdminEmail(int $userId, string $email): void
+    {
+        $clean = self::normalizeEmail($email);
+
+        if ($clean === null) {
+            throw AccessException::invalid(['email' => lang('Access.error.email')]);
+        }
+
+        $other = $this->byEmail($clean);
+
+        if ($other !== null && (int) $other['user_id'] !== $userId) {
+            throw AccessException::invalid(['email' => lang('Access.error.email_taken')]);
+        }
+
+        $this->db->table('account_access')->where('user_id', $userId)->update(['email' => $clean, 'email_verified_at' => time()]);
+    }
+
     /** active, suspended or expired. */
     public function state(int $userId): string
     {

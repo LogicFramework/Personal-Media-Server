@@ -108,6 +108,7 @@ return [
         'passwordTitle'     => 'Conectare administrator',
         'passwordIntro'     => 'Doar administratorii pot folosi o parolă. Ceilalți se conectează cu un cod primit pe email.',
         'useEmail'          => 'Conectează-te în schimb cu un cod pe email',
+        'captchaInvisible' => 'Această pagină este protejată de Google reCAPTCHA, care verifică vizita fără să te întrebe nimic.',
         'captchaNeedsScript' => 'Verificarea de securitate are nevoie de JavaScript.',
     ],
     'native' => [

@@ -26,7 +26,7 @@
       "type": ["object", "null"],
       "required": ["provider", "required", "site_key"],
       "properties": {
-        "provider": { "const": "recaptcha_v2" },
+        "provider": { "enum": ["recaptcha_v2", "recaptcha_v3"] },
         "required": { "type": "boolean" },
         "site_key": { "type": "string" }
       }

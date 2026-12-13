@@ -110,6 +110,18 @@ $e = static fn (mixed $value): string => esc((string) $value, 'attr');
         </div>
         <form method="post" action="/admin/mail/captcha">
             <?= csrf_field() ?>
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6"><?= esc(lang('AccessAdmin.captcha.version')) ?></legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="version" id="captcha-v2" value="v2"<?= $captcha['version'] === 'v2' ? ' checked' : '' ?>>
+                    <label class="form-check-label" for="captcha-v2"><?= esc(lang('AccessAdmin.captcha.v2')) ?></label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="version" id="captcha-v3" value="v3"<?= $captcha['version'] === 'v3' ? ' checked' : '' ?>>
+                    <label class="form-check-label" for="captcha-v3"><?= esc(lang('AccessAdmin.captcha.v3')) ?></label>
+                </div>
+                <div class="form-text"><?= esc(lang('AccessAdmin.captcha.versionHelp')) ?></div>
+            </fieldset>
             <div class="mb-3">
                 <label class="form-label" for="captcha-site"><?= esc(lang('AccessAdmin.captcha.siteKey')) ?></label>
                 <input class="form-control" id="captcha-site" name="site_key" type="text" maxlength="100" dir="ltr" autocomplete="off"

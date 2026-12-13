@@ -39,11 +39,12 @@ class MailController extends AccessAdminController
             'captcha'     => [
                 'siteKey'   => (string) (session('old_captcha') ?? service('captchaSettings')->siteKey()),
                 'hasSecret' => service('captchaSettings')->hasSecret(),
+                'version'   => service('captchaSettings')->version(),
             ],
             'readiness'   => CaptchaSettings::readiness($host),
             'host'        => $host,
             'failure'     => $failure,
-            'testTo'      => (string) (service('members')->byUser((int) $user->id)['email'] ?? $user->email ?? ''),
+            'testTo'      => service('members')->realEmail((int) $user->id) ?? '',
             'serverName'  => service('instanceInfo')->serverName(),
             'instanceId'  => service('instanceInfo')->instanceId(),
             'tlsModes'    => \Modules\Access\Services\MailSettings::TLS_MODES,
@@ -106,7 +107,7 @@ class MailController extends AccessAdminController
         }
 
         try {
-            service('captchaSettings')->save($siteKey, $this->field('secret'), $remove);
+            service('captchaSettings')->save($siteKey, $this->field('secret'), $remove, $this->field('version'));
         } catch (AccessException $e) {
             return $this->failed(self::ADDRESS, $e->getMessage())->with('old_captcha', $siteKey);
         }

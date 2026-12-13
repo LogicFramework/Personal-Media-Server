@@ -242,7 +242,11 @@ return [
         'noFailure'      => 'Nu a fost înregistrat niciun eșec.',
     ],
     'captcha' => [
-        'title'       => 'CAPTCHA (Google reCAPTCHA v2)',
+        'title'       => 'CAPTCHA (Google reCAPTCHA)',
+        'version'     => 'Versiune',
+        'v2'          => 'v2: o căsuță pe care omul o bifează',
+        'v3'          => 'v3: invizibil, notează vizita',
+        'versionHelp' => 'Cheile unei versiuni nu merg pentru cealaltă. Creează-le în consola reCAPTCHA pentru versiunea aleasă. v3 nu cere nimic omului, dar o vizită care pare automată este refuzată.',
         'intro'       => 'Opțional. Când cheile sunt setate, oamenii trebuie să treacă o verificare înainte să primească un cod de autentificare. Folosește chei pentru adresa la care se deschide acest server.',
         'readiness'   => 'Acest server este deschis la',
         'kinds'       => [

@@ -90,6 +90,23 @@ $sessionKind  = ['browser' => 'Identity.account.kinds.browser', 'app' => 'Identi
 </section>
 
 <?php if ($isAdmin): ?>
+    <section class="pms-panel mb-3" aria-labelledby="email-title">
+        <h2 class="h5" id="email-title"><?= esc(lang('Identity.account.emailTitle')) ?></h2>
+        <p class="text-body-secondary" id="email-help"><?= esc(lang('Identity.account.emailHelp')) ?></p>
+        <form method="post" action="/account/email">
+            <?= csrf_field() ?>
+            <div class="mb-3">
+                <label class="form-label" for="account-email"><?= esc(lang('Identity.account.emailLabel')) ?></label>
+                <input class="form-control" id="account-email" name="email" type="email" maxlength="254" required dir="ltr" autocomplete="email"
+                       value="<?= esc($email, 'attr') ?>" aria-describedby="email-help">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="email_current_password"><?= esc(lang('Identity.account.currentPassword')) ?></label>
+                <input class="form-control" id="email_current_password" name="current_password" type="password" maxlength="255" required autocomplete="current-password">
+            </div>
+            <button class="btn btn-primary" type="submit"><?= esc(lang('Identity.account.emailSave')) ?></button>
+        </form>
+    </section>
     <section class="pms-panel mb-3" aria-labelledby="password-title">
         <h2 class="h5" id="password-title"><?= esc(lang('Identity.account.changePassword')) ?></h2>
         <p class="text-body-secondary" id="password-help"><?= esc(lang('Identity.account.passwordHelp')) ?></p>

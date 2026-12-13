@@ -13519,7 +13519,10 @@
             ],
             "properties": {
               "provider": {
-                "const": "recaptcha_v2"
+                "enum": [
+                  "recaptcha_v2",
+                  "recaptcha_v3"
+                ]
               },
               "required": {
                 "type": "boolean"

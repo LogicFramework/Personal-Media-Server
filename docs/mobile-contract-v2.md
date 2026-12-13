@@ -21,7 +21,7 @@ Owner of this contract: the **server** repository. The Android app consumes it. 
   "instance_id": "d3b07384-d9a0-4c9b-8a2e-0f0e6c1b2a11",
   "server_name": "Living room",
   "login": { "member": ["email_code"], "admin": ["password", "email_code"], "code_length": 6, "code_ttl_seconds": 900, "resend_after_seconds": 60 },
-  "captcha": { "provider": "recaptcha_v2", "required": true, "site_key": "…" },
+  "captcha": { "provider": "recaptcha_v2" | "recaptcha_v3", "required": true, "site_key": "…" },
   "mail_configured": true
 }
 ```

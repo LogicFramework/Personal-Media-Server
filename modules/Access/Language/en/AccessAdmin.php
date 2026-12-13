@@ -242,7 +242,11 @@ return [
         'noFailure'      => 'No failure recorded.',
     ],
     'captcha' => [
-        'title'       => 'CAPTCHA (Google reCAPTCHA v2)',
+        'title'       => 'CAPTCHA (Google reCAPTCHA)',
+        'version'     => 'Version',
+        'v2'          => 'v2: a checkbox the person ticks',
+        'v3'          => 'v3: invisible, scores the visit',
+        'versionHelp' => 'The keys of one version do not work for the other. Create them in the reCAPTCHA console for the version you pick. v3 asks nothing of the person, but a visit that looks automated is refused.',
         'intro'       => 'Optional. When keys are set, people must pass a challenge before a sign-in code is sent. Use keys for the address people open this server at.',
         'readiness'   => 'This server is opened at',
         'kinds'       => [

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Access\Services;
 
 /**
- * This installation's own Google reCAPTCHA v2 keys. The secret is sealed and never shown again.
+ * This installation's own Google reCAPTCHA keys (v2 checkbox or v3 invisible). The secret is sealed and never shown again.
  * Nothing is global: a server without keys reports `captcha: null` and asks for no challenge, and
  * the administrator page says so plainly.
  */
@@ -13,6 +13,10 @@ final class CaptchaSettings
 {
     private const SITE   = 'Access.captchaSiteKey';
     private const SECRET = 'Access.captchaSecretSealed';
+    private const VERSION = 'Access.captchaVersion';
+
+    public const V2 = 'v2';
+    public const V3 = 'v3';
 
     /** Google's published keys that always pass, for development ("official test configuration"). */
     public const TEST_SITE_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
@@ -20,6 +24,12 @@ final class CaptchaSettings
     public function siteKey(): string
     {
         return (string) service('settings')->get(self::SITE);
+    }
+
+    /** v2 (a checkbox the person ticks) or v3 (invisible, scored). Keys of one version do not work for the other. */
+    public function version(): string
+    {
+        return (string) service('settings')->get(self::VERSION) === self::V3 ? self::V3 : self::V2;
     }
 
     public function secret(): string
@@ -40,14 +50,15 @@ final class CaptchaSettings
     /** @return array{provider: string, required: bool, site_key: string}|null */
     public function publicInfo(): ?array
     {
-        return $this->isEnabled() ? ['provider' => 'recaptcha_v2', 'required' => true, 'site_key' => $this->siteKey()] : null;
+        return $this->isEnabled() ? ['provider' => 'recaptcha_' . $this->version(), 'required' => true, 'site_key' => $this->siteKey()] : null;
     }
 
     /** @throws AccessException */
-    public function save(string $siteKey, string $secret, bool $remove = false): void
+    public function save(string $siteKey, string $secret, bool $remove = false, string $version = self::V2): void
     {
         if ($remove) {
             service('settings')->forget(self::SITE);
+            service('settings')->forget(self::VERSION);
             SealedSetting::forget(self::SECRET);
 
             return;
@@ -68,6 +79,7 @@ final class CaptchaSettings
         }
 
         service('settings')->set(self::SITE, $siteKey);
+        service('settings')->set(self::VERSION, $version === self::V3 ? self::V3 : self::V2);
 
         if ($secret !== '') {
             SealedSetting::save(self::SECRET, $secret);

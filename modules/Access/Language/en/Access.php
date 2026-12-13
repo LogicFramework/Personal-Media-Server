@@ -108,6 +108,7 @@ return [
         'passwordTitle'     => 'Administrator sign-in',
         'passwordIntro'     => 'Only administrators can use a password. Everyone else signs in with an email code.',
         'useEmail'          => 'Sign in with an email code instead',
+        'captchaInvisible' => 'This page is protected by Google reCAPTCHA, which checks the visit without asking you anything.',
         'captchaNeedsScript' => 'The security check needs JavaScript.',
     ],
     'native' => [
