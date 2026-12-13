@@ -34,6 +34,30 @@ final class LoginCodeTest extends AccessTestCase
         $this->assertSame(0, $this->mail->countTo('stranger@example.test'));
     }
 
+    public function testCorrectingAnAddressMovesSignInAndKillsTheOldCode(): void
+    {
+        $admin  = $this->admin();
+        $member = $this->member('wrong@example.test');
+        $tx     = $this->startCode('wrong@example.test');
+        $code   = (string) $this->mail->lastCode('wrong@example.test');
+
+        service('members')->changeEmail((int) $admin->id, (int) $member->id, 'Right@Example.test');
+
+        $this->assertNull(service('members')->byEmail('wrong@example.test'));
+        $this->assertSame((int) $member->id, (int) service('members')->byEmail('right@example.test')['user_id']);
+
+        try {
+            service('loginChallenges')->verify($tx['transaction_id'], $code);
+            $this->fail('A code sent to the old address still worked.');
+        } catch (AccessException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $fresh = $this->startCode('right@example.test');
+        $result = service('loginChallenges')->verify($fresh['transaction_id'], (string) $this->mail->lastCode('right@example.test'));
+        $this->assertSame((int) $member->id, (int) $result['user']->id);
+    }
+
     public function testACodeIsSingleUse(): void
     {
         $this->admin();

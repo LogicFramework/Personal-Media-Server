@@ -6,6 +6,7 @@ namespace Modules\Access\Controllers\Admin;
 
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\I18n\Time;
+use Modules\Access\Services\AccessException;
 use Modules\Access\Services\Members;
 
 /**
@@ -133,6 +134,23 @@ class MemberController extends AccessAdminController
         service('members')->unsuspend($this->actorId(), $userId, $this->request->getIPAddress());
 
         return $this->done($to, lang('AccessAdmin.member.restored'));
+    }
+
+    public function email(int $userId): RedirectResponse
+    {
+        $to = $this->memberPage($userId);
+
+        if (($refusal = $this->unconfirmed()) !== null) {
+            return $this->failed($to, $refusal);
+        }
+
+        try {
+            service('members')->changeEmail($this->actorId(), $userId, $this->field('email'), $this->request->getIPAddress());
+        } catch (AccessException $e) {
+            return $this->failed($to, $e->getMessage());
+        }
+
+        return $this->done($to, lang('AccessAdmin.member.emailChanged'));
     }
 
     public function limits(int $userId): RedirectResponse

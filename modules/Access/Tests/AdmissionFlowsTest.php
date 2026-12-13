@@ -343,12 +343,12 @@ final class AdmissionFlowsTest extends AccessTestCase
         $admin = $this->admin('boss', 'boss@example.test');
         $this->member('ana@example.test');
 
-        service('members')->changeAdminEmail((int) $admin->id, ' New.Boss@Example.test ');
+        service('members')->changeEmail((int) $admin->id, (int) $admin->id, ' New.Boss@Example.test ');
         $this->assertSame('new.boss@example.test', service('members')->realEmail((int) $admin->id));
 
         foreach (['not-an-email', 'ana@example.test'] as $bad) {
             try {
-                service('members')->changeAdminEmail((int) $admin->id, $bad);
+                service('members')->changeEmail((int) $admin->id, (int) $admin->id, $bad);
                 $this->fail('A bad address was accepted.');
             } catch (AccessException $e) {
                 $this->assertSame(422, $e->status);

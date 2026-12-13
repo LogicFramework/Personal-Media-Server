@@ -92,6 +92,21 @@ $badge = ['active' => 'text-bg-success', 'suspended' => 'text-bg-danger', 'expir
 </div>
 
 <div class="col-lg-5">
+    <section class="pms-panel mb-3" aria-labelledby="email-title">
+        <h2 class="h5" id="email-title"><?= esc(lang('AccessAdmin.member.emailTitle')) ?></h2>
+        <p class="text-body-secondary" id="member-email-help"><?= esc(lang('AccessAdmin.member.emailHelp')) ?></p>
+        <form method="post" action="<?= $base ?>/email">
+            <?= csrf_field() ?>
+            <div class="mb-3">
+                <label class="form-label" for="member-email"><?= esc(lang('AccessAdmin.member.emailLabel')) ?></label>
+                <input class="form-control" id="member-email" name="email" type="email" maxlength="254" required dir="ltr" autocomplete="off"
+                       value="<?= esc((string) $member['email'], 'attr') ?>" aria-describedby="member-email-help">
+            </div>
+            <?= $password('email') ?>
+            <button class="btn btn-primary" type="submit"><?= esc(lang('AccessAdmin.member.emailSave')) ?></button>
+        </form>
+    </section>
+
     <section class="pms-panel mb-3" aria-labelledby="limits-title">
         <h2 class="h5" id="limits-title"><?= esc(lang('AccessAdmin.member.limitsTitle')) ?></h2>
         <form method="post" action="<?= $base ?>/limits">

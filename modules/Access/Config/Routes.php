@@ -62,6 +62,7 @@ $routes->group('admin', ['namespace' => 'Modules\Access\Controllers\Admin', 'fil
     $routes->post('members/(:num)/suspend', 'MemberController::suspend/$1');
     $routes->post('members/(:num)/restore', 'MemberController::unsuspend/$1');
     $routes->post('members/(:num)/limits', 'MemberController::limits/$1');
+    $routes->post('members/(:num)/email', 'MemberController::email/$1');
     $routes->post('members/(:num)/sessions/(:segment)/revoke', 'MemberController::revokeSession/$1/$2');
 
     $routes->get('mail', 'MailController::index');

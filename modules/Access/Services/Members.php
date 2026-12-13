@@ -57,13 +57,24 @@ final class Members
         return $email === '' || str_ends_with($email, '@pms.invalid') ? null : $email;
     }
 
-    /** An administrator states the address codes are sent to (an administrator vouches for it). */
-    public function changeAdminEmail(int $userId, string $email): void
+    /**
+     * Corrects the address an account signs in with. An administrator states it (and vouches for
+     * it), so the account is marked verified; codes already sent to the old address stop working.
+     *
+     * @throws AccessException
+     */
+    public function changeEmail(int $actorId, int $userId, string $email, ?string $address = null): void
     {
         $clean = self::normalizeEmail($email);
 
         if ($clean === null) {
             throw AccessException::invalid(['email' => lang('Access.error.email')]);
+        }
+
+        $row = $this->byUser($userId);
+
+        if ($row === null) {
+            throw AccessException::make('not_found', 404);
         }
 
         $other = $this->byEmail($clean);
@@ -72,7 +83,12 @@ final class Members
             throw AccessException::invalid(['email' => lang('Access.error.email_taken')]);
         }
 
+        $this->db->transStart();
         $this->db->table('account_access')->where('user_id', $userId)->update(['email' => $clean, 'email_verified_at' => time()]);
+        $this->db->table('login_challenges')->where('email', (string) $row['email'])->where('status', 'open')->update(['status' => 'dead']);
+        $this->db->transComplete();
+
+        $this->audit->record('member.email_changed', $actorId, address: $address, context: ['account' => $userId]);
     }
 
     /** active, suspended or expired. */
