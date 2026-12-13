@@ -1,0 +1,31 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<?= view('Modules\\Admin\\Views\\nav', ['section' => $section], ['saveData' => false]) ?>
+<h1 class="h3"><?= esc(lang('Admin.requests.title')) ?></h1>
+<p class="text-body-secondary"><?= esc(lang('Admin.requests.help')) ?></p>
+<section class="pms-panel">
+    <?php if ($requests === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.requests.none')) ?></p><?php endif ?>
+    <ul class="list-group list-group-flush">
+        <?php foreach ($requests as $r): ?>
+            <li class="list-group-item px-0">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="me-auto text-break" dir="auto"><strong><?= esc($r['username']) ?></strong>: <?= esc($r['text']) ?></span>
+                    <span class="pms-tag <?= $r['status'] === 'open' ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.requests.status.' . $r['status'])) ?></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center mt-1">
+                    <span class="small text-body-secondary" dir="ltr"><?= esc($r['createdAt'] . ' UTC') ?></span>
+                    <?php foreach (['open', 'done', 'declined'] as $status): ?>
+                        <?php if ($status !== $r['status']): ?>
+                            <form method="post" action="/admin/requests/<?= $r['id'] ?>">
+                                <?= csrf_field() ?><input type="hidden" name="status" value="<?= $status ?>">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"><?= esc(lang('Admin.requests.mark.' . $status)) ?></button>
+                            </form>
+                        <?php endif ?>
+                    <?php endforeach ?>
+                </div>
+            </li>
+        <?php endforeach ?>
+    </ul>
+</section>
+<?= $this->endSection() ?>

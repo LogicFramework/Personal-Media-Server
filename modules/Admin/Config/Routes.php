@@ -41,6 +41,14 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
 
+    $routes->get('server', 'ServerController::index');
+    $routes->post('server/clean', 'ServerController::clean');
+    $routes->post('server/alerts', 'ServerController::alerts');
+    $routes->get('viewing', 'ViewingController::index');
+    $routes->get('report', 'ReportController::index');
+    $routes->get('requests', 'RequestController::index');
+    $routes->post('requests/(:num)', 'RequestController::update/$1');
+
     $routes->get('update', 'UpdateController::index');
     $routes->post('update/check', 'UpdateController::check');
     $routes->post('update/auto', 'UpdateController::automatic');

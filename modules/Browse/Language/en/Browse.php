@@ -120,6 +120,7 @@ return [
         'nothing'  => 'Nothing found for “{0}”.',
     ],
     'history' => [
+        'adminSees' => 'The administrator of this server can see what you watch and when.',
         'title'     => 'History',
         'empty'     => 'Nothing has been played yet.',
         'completed' => 'Watched to the end',
@@ -138,5 +139,16 @@ return [
     'error' => [
         'notFound' => 'This was not found.',
         'kind'     => 'Give the kind: movie or show.',
+    ],
+    'requests' => [
+        'title' => 'Ask for a title',
+        'link' => 'Cannot find something? Ask for it.',
+        'help' => 'Write the name of a movie or series you would like to watch. The administrator sees your request.',
+        'label' => 'What would you like to watch?',
+        'send' => 'Send request',
+        'sent' => 'Request sent.',
+        'yours' => 'Your requests',
+        'errText' => 'Write a short request, up to 200 characters.',
+        'errMany' => 'You already have 10 requests waiting. Wait for an answer first.',
     ],
 ];

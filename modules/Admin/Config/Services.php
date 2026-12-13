@@ -25,6 +25,10 @@ use Modules\Admin\Health\DirectoryFixer;
 use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
 use Modules\Admin\Services\AccountAdministration;
+use Modules\Admin\Services\AdminAlerts;
+use Modules\Admin\Services\LibraryReport;
+use Modules\Admin\Services\ServerResources;
+use Modules\Admin\Services\ViewingReport;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\JobControl;
@@ -46,6 +50,68 @@ use Psr\Log\NullLogger;
 
 class Services extends BaseService
 {
+    public static function serverResources(bool $getShared = true): ServerResources
+    {
+        if ($getShared) {
+            return static::getSharedInstance('serverResources');
+        }
+
+        $pms   = config(Pms::class);
+        $roots = new MediaRoots($pms->mediaRoots);
+        $disks = [];
+
+        foreach ($roots->keys() as $key) {
+            $disks[(string) $key] = (string) $roots->configuredPath((string) $key, '');
+        }
+
+        $disks['data'] = rtrim(WRITEPATH, '/\\');
+
+        if ($pms->cachePath !== '') {
+            $disks['cache'] = $pms->cachePath;
+        }
+
+        $sizes = ['database' => (string) (config(Database::class)->default['database'] ?? '')];
+
+        if ($pms->cachePath !== '') {
+            $sizes['artwork']   = rtrim($pms->cachePath, '/') . '/artwork';
+            $sizes['subtitles'] = rtrim($pms->cachePath, '/') . '/subtitles';
+        }
+
+        if (is_dir('/backup')) {
+            $sizes['backups'] = '/backup';
+        }
+
+        return new ServerResources($disks, $sizes, PlaybackServices::hlsCache(), PlaybackServices::streamMonitor());
+    }
+
+    public static function viewingReport(bool $getShared = true): ViewingReport
+    {
+        return $getShared ? static::getSharedInstance('viewingReport') : new ViewingReport(Database::connect());
+    }
+
+    public static function libraryReport(bool $getShared = true): LibraryReport
+    {
+        return $getShared ? static::getSharedInstance('libraryReport') : new LibraryReport(Database::connect());
+    }
+
+    public static function adminAlerts(bool $getShared = true): AdminAlerts
+    {
+        if ($getShared) {
+            return static::getSharedInstance('adminAlerts');
+        }
+
+        return new AdminAlerts(
+            static::serverResources(),
+            service('jobMonitor'),
+            static::healthReports(),
+            static::updateChecker(),
+            service('mailTransport'),
+            service('mailSettings'),
+            service('accounts'),
+            service('members'),
+        );
+    }
+
     public static function updateChecker(bool $getShared = true): UpdateChecker
     {
         if ($getShared) {

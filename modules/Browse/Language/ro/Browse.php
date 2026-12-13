@@ -120,6 +120,7 @@ return [
         'nothing'  => 'Nu s-a găsit nimic pentru „{0}”.',
     ],
     'history' => [
+        'adminSees' => 'Administratorul acestui server poate vedea ce urmărești și când.',
         'title'     => 'Istoric',
         'empty'     => 'Încă nu s-a redat nimic.',
         'completed' => 'Văzut până la capăt',
@@ -138,5 +139,16 @@ return [
     'error' => [
         'notFound' => 'Nu a fost găsit.',
         'kind'     => 'Indicați tipul: movie sau show.',
+    ],
+    'requests' => [
+        'title' => 'Cere un titlu',
+        'link' => 'Nu găsești ceva? Cere-l.',
+        'help' => 'Scrie numele unui film sau serial pe care ai vrea să-l vezi. Administratorul îți vede cererea.',
+        'label' => 'Ce ai vrea să vezi?',
+        'send' => 'Trimite cererea',
+        'sent' => 'Cererea a fost trimisă.',
+        'yours' => 'Cererile tale',
+        'errText' => 'Scrie o cerere scurtă, de cel mult 200 de caractere.',
+        'errMany' => 'Ai deja 10 cereri în așteptare. Așteaptă mai întâi un răspuns.',
     ],
 ];

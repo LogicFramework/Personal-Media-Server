@@ -1,0 +1,32 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<?= view('Modules\\Admin\\Views\\nav', ['section' => $section], ['saveData' => false]) ?>
+<h1 class="h3"><?= esc(lang('Admin.report.title')) ?></h1>
+<p class="text-body-secondary"><?= esc(lang('Admin.report.help')) ?></p>
+<section class="pms-panel mb-3">
+    <h2 class="h5"><?= esc(lang('Admin.report.duplicates')) ?></h2>
+    <?php if ($duplicates === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.report.noneFound')) ?></p><?php endif ?>
+    <?php foreach ($duplicates as $group): ?>
+        <ul class="small mb-2">
+            <?php foreach ($group as $file): ?><li class="text-break" dir="ltr"><?= esc($file) ?></li><?php endforeach ?>
+        </ul>
+    <?php endforeach ?>
+</section>
+<section class="pms-panel mb-3">
+    <h2 class="h5"><?= esc(lang('Admin.report.unreadable')) ?></h2>
+    <?php if ($unreadable === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.report.noneFound')) ?></p><?php endif ?>
+    <ul class="small mb-0">
+        <?php foreach ($unreadable as $u): ?><li class="text-break"><span dir="ltr"><?= esc($u['file']) ?></span> <span class="text-body-secondary" dir="auto"><?= esc($u['error']) ?></span></li><?php endforeach ?>
+    </ul>
+</section>
+<section class="pms-panel">
+    <h2 class="h5"><?= esc(lang('Admin.report.missing')) ?></h2>
+    <?php if ($missing === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.report.noneFound')) ?></p><?php endif ?>
+    <ul class="mb-0">
+        <?php foreach ($missing as $m): ?>
+            <li><span dir="auto"><?= esc($m['show']) ?></span> · <?= esc(lang('Catalog.season', [$m['season']])) ?>: <span dir="ltr"><?= esc(implode(', ', $m['missing'])) ?></span></li>
+        <?php endforeach ?>
+    </ul>
+</section>
+<?= $this->endSection() ?>

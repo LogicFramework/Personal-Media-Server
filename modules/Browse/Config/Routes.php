@@ -19,6 +19,8 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
+    $routes->get('requests', 'RequestController::index');
+    $routes->post('requests', 'RequestController::create');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');
     $routes->post('titles/(:num)/continue/remove', 'MarkController::removeFromContinue/$1');
     // Who may rescan is decided by LibraryAccess; both only queue a job.

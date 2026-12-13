@@ -19,11 +19,17 @@ use Modules\Activity\Services\Rules\ProgressRecorder;
 use Modules\Activity\Services\Rules\ProgressRules;
 use Modules\Activity\Services\Rules\StateAggregator;
 use Modules\Activity\Services\StateOverview;
+use Modules\Activity\Services\TitleRequests;
 use Modules\Activity\Services\TitleSets;
 use Modules\Activity\Services\ViewingService;
 
 class Services extends BaseService
 {
+    public static function titleRequests(bool $getShared = true): TitleRequests
+    {
+        return $getShared ? static::getSharedInstance('titleRequests') : new TitleRequests(Database::connect());
+    }
+
     public static function watchProgress(bool $getShared = true): ProgressService
     {
         if ($getShared) {

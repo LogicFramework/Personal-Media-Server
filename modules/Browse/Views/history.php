@@ -3,6 +3,8 @@
 
 <?= $this->section('content') ?>
 <h1 class="h3 mb-3"><?= esc(lang('Browse.history.title')) ?></h1>
+<p class="small text-body-secondary"><?= esc(lang('Browse.history.adminSees')) ?></p>
+<p class="small"><a href="/requests"><?= esc(lang('Browse.requests.link')) ?></a></p>
 
 <?php if ($history === []): ?>
     <p class="pms-panel text-center"><?= esc(lang('Browse.history.empty')) ?></p>

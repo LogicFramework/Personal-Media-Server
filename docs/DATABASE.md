@@ -241,6 +241,8 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 `playback_progress.continue_hidden` (0/1): left out of *Continue watching* until played again.
 
+**title_requests**: `user_id` (FK users, cascade), `text` (up to 200 characters), `status` (`open`, `done`, `declined`), `created_at`, `updated_at`. What members ask the administrator to add; at most ten open per account.
+
 **watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
 **favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
