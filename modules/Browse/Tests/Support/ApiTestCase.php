@@ -40,8 +40,6 @@ abstract class ApiTestCase extends BrowseTestCase
     {
         $token = service('devices')->create($account, 'Television', $platform, false, '10.0.0.7')->token;
         $this->freshServices();
-        $profile = $this->profiles[(int) $account->id]->id;
-        $this->bearer($token, 'POST', "api/v1/profiles/{$profile}/select", [])->assertStatus(200);
 
         return $token;
     }

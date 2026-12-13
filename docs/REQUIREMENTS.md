@@ -11,8 +11,8 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | Actor | Description |
 |---|---|
 | Administrator | Account holder who manages libraries, accounts, jobs and settings. |
-| Member | Account holder who can sign in and use profiles. |
-| Profile | A viewer persona under an account, optionally PIN protected. Owns all viewing data. |
+| Member | A person admitted by an administrator's invitation, who proves their email address with a code at each sign-in. |
+| Identity | The one personal identity of an account (name, avatar, preferences). Owns the viewing data. There are no profiles to create, choose or protect with a PIN (contract revision 2). |
 | Cast device | Google TV / Chromecast receiver that fetches media with a playback grant. |
 
 ## 3. Functional requirements
@@ -31,7 +31,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | LIB-08 | M | Technical stream information is read with FFprobe. |
 | LIB-09 | S | Scheduled scans run automatically; manual scans can be triggered per library. |
 | LIB-10 | M | Original media files and folders are never modified, renamed, moved or deleted. |
-| LIB-11 | M | A library belongs to an account and is managed from the web interface; all its profiles see it. Libraries created on the command line belong to the server and only administrators see them. |
+| LIB-11 | M | A library belongs to an account and is managed from the web interface; only people with a grant see it. Libraries created on the command line belong to the server and only administrators see them. |
 | LIB-12 | M | An account that is not an administrator can use only folders an administrator gave it, including their sub-folders, and cannot browse the rest of the server. Taking a folder away disables the libraries built from it and deletes nothing. |
 | LIB-13 | M | A library is private to its owner and administrators until shared with chosen accounts or with every account. Sharing gives viewing only. Changing access and deleting need the password again. |
 
@@ -53,17 +53,17 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | MET-05 | S | The metadata language is configurable. |
 | MET-06 | M | The catalog and playback keep working when TMDB is unreachable. |
 
-### 3.3 Accounts, profiles and viewing data
+### 3.3 Accounts, admission and viewing data
 
 | ID | Pri | Requirement |
 |---|---|---|
-| ACC-01 | M | Accounts sign in with username and password. There is no public self-registration. |
+| ACC-01 | M | After the first administrator, people join only by an administrator's invitation (email or shareable link) and prove their email address with a six-digit code. Members sign in with email codes only; administrators may use a password or a code. There is no public sign-up (contract revision 2; see `docs/mobile-contract-v2.md`). |
 | ACC-02 | M | The first administrator is created from the command line, or in the browser at `/setup` with a one-time setup code that only the server operator can read (decided 2026-12-09). |
-| PRO-01 | M | Multiple profiles with a name, avatar and optional PIN. |
-| PRO-02 | M | PIN entry is rate limited with temporary lockout. |
-| PRO-03 | S | Per-profile preferences: interface language, audio language, subtitle language and mode, list/grid view. |
-| PRO-04 | C | Library and content-rating restrictions per profile. |
-| ACT-01 | M | Each profile has its own playback progress and watch history. |
+| PRO-01 | — | ~~Multiple profiles with a name, avatar and optional PIN.~~ **Replaced in contract revision 2:** exactly one identity per account, no profile selection or PIN. |
+| PRO-02 | — | ~~PIN entry is rate limited.~~ **Dropped with the PIN.** Login codes are rate limited per recipient, address and transaction instead. |
+| PRO-03 | S | Per-account preferences: interface language, audio language, subtitle language and mode, list/grid view. |
+| PRO-04 | M | Access is granted by scope: all libraries (including future ones) or any combination of libraries, movies, series and collections; grants merge, deny by default, with per-member limits (streams, devices, quality, transcoding, downloads, expiry, suspension). |
+| ACT-01 | M | Each account has its own playback progress and watch history. |
 | ACT-02 | — | ~~Each profile has favorites and a watchlist.~~ **Dropped on 2026-12-09 (owner):** the *My List* page and the favorite and watchlist buttons are gone. The shows a profile follows from a source (*Following*, Phase 9) take their place in the main navigation. The viewing history stays, at `/history`. The API endpoints and tables of the two lists are unused and are kept until removed on request. |
 | ACT-03 | M | Titles show as *unwatched*, *partially watched* or *watched*; shows and seasons aggregate episode state. |
 | ACT-04 | M | Continue watching lists partially watched titles and the next episode of shows in progress. |
@@ -108,7 +108,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 
 | ID | Pri | Requirement |
 |---|---|---|
-| ADM-01 | M | Manage libraries, accounts, profiles and settings. |
+| ADM-01 | M | Manage libraries, members, invitations, grants, limits, mail, CAPTCHA and settings. |
 | ADM-02 | M | Review and correct unmatched or wrong matches. |
 | ADM-03 | M | View background jobs and scan results; retry or cancel jobs. |
 | ADM-04 | S | View active playback sessions and stop them. |
@@ -131,7 +131,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 | NFR-07 | No search engine indexing, no anonymous content. | Sign-in required for everything except the sign-in page, first-run setup (closed once an account exists), static assets, the health ping, the bearer addresses (playback grants and [signed picture addresses](API.md#signed-picture-addresses)) and the anonymous API routes of [API](API.md): browser sign-in, server identification, device sign-in and pairing, and CORS preflights. |
 | NFR-08 | Internationalization ready. | All UI strings in language files; layout works right-to-left. |
 | NFR-09 | Portability. | Same code and Nginx include in the development stack and the all-in-one image. |
-| NFR-10 | Quality. | Automated tests for authorization, PIN, scanning safety, recognition mapping, playback decision and progress rules. |
+| NFR-10 | Quality. | Automated tests for authorization, admission and login codes, scanning safety, recognition mapping, playback decision and progress rules. |
 
 ## 5. Out of scope (for 1.0)
 

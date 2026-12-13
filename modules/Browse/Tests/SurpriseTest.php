@@ -40,15 +40,15 @@ final class SurpriseTest extends BrowseTestCase
         $this->assertSurprises('movies?surprise=1&state=unwatched&q=cedar', [$new['id']]);
     }
 
-    public function testItIsPerProfile(): void
+    public function testItIsPerAccount(): void
     {
         $movie  = $this->movie('Amber');
-        $second = $this->createProfile($this->ana, 'Second')->id;
+        $carol  = $this->createAccount('carol');
         $this->watchAs($this->ana);
         $this->watch($movie['file'], 590_000);
 
         $this->assertNoSurprise('movies?surprise=1');
-        $this->select($this->ana, $second);
+        $this->watchAs($carol);
         $this->assertSurprises('movies?surprise=1', [$movie['id']]);
     }
 

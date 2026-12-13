@@ -7,6 +7,8 @@ return [
         'field'                => 'This value is not valid.',
         'file_missing'         => 'The file is not available at the moment.',
         'file_not_ready'       => 'The file has not been read successfully yet.',
+        'transcoding_not_allowed' => 'Your account may not convert video on this server.',
+        'quality_not_allowed' => 'This video is larger than your account may watch.',
         'stream_limit_reached' => 'Too many streams are running. Stop one and try again.',
         'transcode_limit_reached' => 'Another video is being converted. Wait for it or stop it, then try again.',
         'subtitle_unavailable' => 'This subtitle cannot be shown.',

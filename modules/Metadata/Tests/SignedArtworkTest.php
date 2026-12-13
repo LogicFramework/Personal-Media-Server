@@ -84,10 +84,15 @@ final class SignedArtworkTest extends ApiTestCase
         $image  = $this->picture($theirs['id'], 'poster');
         $shared = $this->signed($image, $this->ana);
 
-        service('libraryAccess')->share($this->actorOf($this->bob), $this->bobs->id, false, [(int) $this->ana->id]);
+        service('accessGrants')->add((int) $this->ana->id, [['scope' => 'library', 'scope_id' => $this->bobs->id]], null, null, 'test');
         $this->picked($shared)->assertStatus(200);
 
-        service('libraryAccess')->share($this->actorOf($this->bob), $this->bobs->id, false, []);
+        foreach (service('accessGrants')->all((int) $this->ana->id) as $grant) {
+            if ($grant['scope'] === 'library' && (int) $grant['scope_id'] === $this->bobs->id) {
+                service('accessGrants')->revoke((int) $this->admin->id, (int) $grant['id']);
+            }
+        }
+
         $this->assertNoPicture($shared);
 
         $this->picked($own)->assertStatus(200);

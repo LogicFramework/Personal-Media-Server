@@ -4,7 +4,7 @@
 <?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     <h1 class="h3 mb-0 me-auto"><?= esc(lang('Admin.users.title')) ?></h1>
-    <a class="btn btn-primary" href="/admin/users/new"><?= icon('plus') ?><?= esc(lang('Admin.users.add')) ?></a>
+    <a class="btn btn-primary" href="/admin/invitations"><?= icon('plus') ?><?= esc(lang('Admin.users.invite')) ?></a>
 </div>
 <section class="pms-panel">
     <ul class="list-group list-group-flush">

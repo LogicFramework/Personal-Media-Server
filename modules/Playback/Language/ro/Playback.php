@@ -7,6 +7,8 @@ return [
         'field'                => 'Această valoare nu este validă.',
         'file_missing'         => 'Fișierul nu este disponibil momentan.',
         'file_not_ready'       => 'Fișierul nu a fost încă citit cu succes.',
+        'transcoding_not_allowed' => 'Contul tău nu poate converti video pe acest server.',
+        'quality_not_allowed' => 'Acest videoclip este mai mare decât poate urmări contul tău.',
         'stream_limit_reached' => 'Rulează prea multe fluxuri. Opriți unul și încercați din nou.',
         'transcode_limit_reached' => 'Se convertește deja alt videoclip. Așteptați să se termine sau opriți-l, apoi încercați din nou.',
         'subtitle_unavailable' => 'Această subtitrare nu poate fi afișată.',

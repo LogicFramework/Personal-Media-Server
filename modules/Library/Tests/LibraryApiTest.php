@@ -52,9 +52,10 @@ final class LibraryApiTest extends SessionTestCase
         $this->assertUnchanged();
     }
 
-    public function testHiddenLibraryIs404AndASharedOneIsReadOnly(): void
+    public function testHiddenLibraryIs404AndAGrantedOneIsReadOnly(): void
     {
         $this->mediaFile('film.mp4');
+        $this->restrictTo($this->bob);
         $token = $this->app($this->bob);
         $path  = 'libraries/' . $this->films->id;
 
@@ -65,7 +66,12 @@ final class LibraryApiTest extends SessionTestCase
             $this->assertProblem($this->asApp($token, $method, $write, $body), 404, 'not_found');
         }
 
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, false, [(int) $this->bob->id]);
+        // Sharing records who may be shown the library but widens nothing: only a grant does.
+        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, [(int) $this->bob->id]);
+        $this->freshServices();
+        $this->assertProblem($this->asApp($token, 'GET', $path), 404, 'not_found');
+
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $this->films->id]]);
         $this->freshServices();
 
         $shared = $this->read200($token, $path);
@@ -122,6 +128,9 @@ final class LibraryApiTest extends SessionTestCase
         $groups = array_column($this->read200($token, 'libraries/manage')['data'], 'group', 'name');
         $this->assertSame('server', $groups['Server']);
 
+        // Ana sees her own library only through the grant that names it.
+        $this->restrictTo($this->ana, [['scope' => 'library', 'scope_id' => $this->films->id]]);
+        $this->freshServices();
         $own = $this->read200($this->app($this->ana), 'libraries/manage');
         $this->assertSame(['own'], array_column($own['data'], 'group'));
         $this->assertTrue($own['can_create']);
@@ -172,8 +181,7 @@ final class LibraryApiTest extends SessionTestCase
         $this->assertSame([$playable], array_column($found['data'], 'id'));
         $this->assertSame(2, $this->read200($token, $path . '?q[]=x')['files']['meta']['total']);
 
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
-        $this->freshServices();
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $this->films->id]]);
         $this->assertNull($this->read200($this->app($this->bob), $path)['last_run']['message']);
     }
 
@@ -190,10 +198,14 @@ final class LibraryApiTest extends SessionTestCase
         $renamed = $this->json($this->asApp($token, 'PATCH', $path, ['name' => ' Cinema ']));
         $this->assertSame(['Cinema', 60, true], [$renamed['name'], $renamed['scan_interval_minutes'], $renamed['enabled']]);
 
-        $off = $this->json($this->asApp($token, 'PATCH', $path, ['enabled' => false, 'scan_interval_minutes' => null]));
-        $this->assertSame(['Cinema', null, false], [$off['name'], $off['scan_interval_minutes'], $off['enabled']]);
-        $this->assertProblem($this->asApp($token, 'POST', $path . '/scan', []), 409, 'disabled');
-        $this->asApp($token, 'PATCH', $path, ['enabled' => true])->assertStatus(200);
+        // The change is made, but the library is out of the member's sight at once, so there is nothing to show back.
+        $this->asApp($token, 'PATCH', $path, ['enabled' => false, 'scan_interval_minutes' => null]);
+        $this->seeInDatabase('libraries', ['id' => $this->films->id, 'name' => 'Cinema', 'enabled' => 0, 'scan_interval_minutes' => null]);
+        // A disabled library is out of sight of a member (no grant reaches it); an administrator sees it.
+        $this->assertProblem($this->asApp($token, 'POST', $path . '/scan', []), 404, 'not_found');
+        $administrator = $this->app($this->admin);
+        $this->assertProblem($this->asApp($administrator, 'POST', $path . '/scan', []), 409, 'disabled');
+        $this->asApp($administrator, 'PATCH', $path, ['enabled' => true])->assertStatus(200);
 
         foreach ([true, false] as $queued) {
             $response = $this->asApp($token, 'POST', $path . '/scan', []);
@@ -238,6 +250,8 @@ final class LibraryApiTest extends SessionTestCase
 
     public function testCreateNeedsAGrant(): void
     {
+        // Creating needs a folder grant; seeing the new library, here as for any member, a grant of access.
+        $this->restrictTo($this->bob, [['scope' => 'all']]);
         $token = $this->app($this->bob);
         $body  = ['name' => 'Cartoons', 'kind' => 'mixed', 'root' => 'main', 'path' => 'bob/films'];
 

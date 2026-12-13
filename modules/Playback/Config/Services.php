@@ -117,6 +117,7 @@ class Services extends BaseService
             config(Streams::class)->perAccount($limits->maxStreams),
             static::castSupport(),
             static::castMetadata(),
+            service('members'),
         );
     }
 

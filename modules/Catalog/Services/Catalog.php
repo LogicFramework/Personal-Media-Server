@@ -7,7 +7,7 @@ namespace Modules\Catalog\Services;
 use Modules\Catalog\Repositories\TitleRepository;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\FileMatching;
-use Modules\Library\Services\Library;
+use Modules\Catalog\Support\Scope;
 use Modules\Library\Services\LibraryAccess;
 
 /**
@@ -19,6 +19,7 @@ class Catalog
         private readonly TitleRepository $titles,
         private readonly LibraryAccess $access,
         private readonly FileMatching $files,
+        private readonly VisibleScope $scope,
     ) {
     }
 
@@ -30,7 +31,13 @@ class Catalog
         $title = $this->titles->find($titleId);
         $top   = $title === null ? null : $this->top($title);
 
-        return $top !== null && in_array($top->libraryId, $this->visibleLibraries($actor), true) ? $title : null;
+        if ($top === null) {
+            return null;
+        }
+
+        $scope = $this->scope->of($actor, enabledOnly: false);
+
+        return Scope::hasLibrary($scope, $top->libraryId) || Scope::hasTitle($scope, $top->id) ? $title : null;
     }
 
     /** The movie or show a title that find() returned belongs to; itself for those. */
@@ -64,11 +71,15 @@ class Catalog
             $libraries[$library->id] = $library->enabled;
         }
 
+        $granted  = $this->scope->granted($actor);
         $contexts = [];
 
         foreach ($found as $id => [$title, $top]) {
             if (isset($libraries[$top->libraryId])) {
                 $contexts[$id] = new TitleContext($title, $top, $libraries[$top->libraryId]);
+            } elseif (isset($granted[$top->id])) {
+                // Granted on its own, and granted() only holds titles of enabled libraries.
+                $contexts[$id] = new TitleContext($title, $top, true);
             }
         }
 
@@ -82,9 +93,9 @@ class Catalog
      */
     public function visibleIds(Actor $actor): ?TitleSubquery
     {
-        $libraries = $this->visibleLibraries($actor);
+        $scope = $this->scope->of($actor);
 
-        return $libraries === [] ? null : $this->titles->idsIn($libraries);
+        return $scope === [] ? null : $this->titles->idsIn($scope);
     }
 
     /**
@@ -208,11 +219,4 @@ class Catalog
         return $found;
     }
 
-    /**
-     * @return list<int>
-     */
-    private function visibleLibraries(Actor $actor): array
-    {
-        return array_map(static fn (Library $library): int => $library->id, $this->access->visible($actor));
-    }
 }

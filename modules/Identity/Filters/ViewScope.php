@@ -7,7 +7,7 @@ namespace Modules\Identity\Filters;
 /**
  * What a view device may call: watching, and nothing that manages the account.
  * Deny by default: a route that is not listed here is refused. Narrower rules
- * (which profile fields, which device) are in the controllers.
+ * (which device) are in the controllers.
  */
 final class ViewScope
 {
@@ -20,7 +20,6 @@ final class ViewScope
     private const ALLOWED = [
         'GET'    => [
             'me',
-            'profiles',
             'devices',
             'continue-watching|history|favorites|watchlist',
             'libraries|titles|genres|years',
@@ -32,13 +31,11 @@ final class ViewScope
         ],
         'POST'   => [
             'auth/logout',
-            'profiles/' . self::ID . '/select',
             'playback',
             'playback/' . self::SESSION . '/seek',
             'files/' . self::ID . '/(?:subtitle-search|subtitle-downloads)',
         ],
         'PUT'    => ['titles/' . self::ID . '/(?:watched|favorite|watchlist)'],
-        'PATCH'  => ['profiles/' . self::ID],
         'DELETE' => [
             'devices/' . self::ID,
             'titles/' . self::ID . '/(?:watched|favorite|watchlist|continue)',

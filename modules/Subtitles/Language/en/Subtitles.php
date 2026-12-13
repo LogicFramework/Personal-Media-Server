@@ -21,7 +21,7 @@ return [
         'retry'        => 'Try again',
         'alreadyHave'  => 'This file already has a subtitle in {0}.',
         'needsLanguage' => 'Choose a subtitle language in your profile to look for subtitles.',
-        'profile'      => 'Open profiles',
+        'profile'      => 'Open account settings',
         'notConfigured' => 'Subtitle search is not set up on this server. An administrator adds a SubDL API key (pms.subdlApiKey).',
         'hearing'      => 'for the hearing impaired',
         'credit'       => 'Subtitles from SubDL.',

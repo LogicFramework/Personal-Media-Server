@@ -31,9 +31,6 @@ final class CatalogPagesTest extends IdentityTestCase
     private User $bob;
     private Library $films;
 
-    /** @var array<int, int> profile id by account id */
-    private array $profileOf = [];
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -59,13 +56,13 @@ final class CatalogPagesTest extends IdentityTestCase
         $this->ana   = $this->createAccount('anamaria');
         $this->bob   = $this->createAccount('bogdan');
 
-        foreach ([$this->admin, $this->ana, $this->bob] as $account) {
-            $this->profileOf[(int) $account->id] = $this->createProfile($account, 'Main')->id;
-        }
-
         $this->films = $this->scanned($this->ana, 'Films', LibraryKind::Movies, 'ana/films');
-        $this->scanned($this->ana, 'Series', LibraryKind::Shows, 'ana/series');
-        $this->scanned($this->bob, 'Bobs', LibraryKind::Movies, 'bob/films');
+        $series      = $this->scanned($this->ana, 'Series', LibraryKind::Shows, 'ana/series');
+        $bobs        = $this->scanned($this->bob, 'Bobs', LibraryKind::Movies, 'bob/films');
+
+        // Visibility is by grant: each member is given exactly their own libraries.
+        $this->restrictTo($this->ana, [['scope' => 'library', 'scope_id' => $this->films->id], ['scope' => 'library', 'scope_id' => $series->id]]);
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $bobs->id]]);
     }
 
     protected function tearDown(): void
@@ -92,7 +89,7 @@ final class CatalogPagesTest extends IdentityTestCase
         }
     }
 
-    public function testNobodyBrowsesWithoutSigningInAndChoosingAProfile(): void
+    public function testNobodyBrowsesWithoutSigningIn(): void
     {
         $id = $this->titleId('Hidden Orchard');
 
@@ -101,7 +98,7 @@ final class CatalogPagesTest extends IdentityTestCase
         }
 
         $this->actingAs($this->ana);
-        $this->visit("titles/{$id}")->assertRedirectTo(site_url('profiles'));
+        $this->visit("titles/{$id}")->assertStatus(200);
     }
 
     public function testListsAndPagesShowOnlyWhatTheAccountMaySee(): void
@@ -127,29 +124,35 @@ final class CatalogPagesTest extends IdentityTestCase
         $this->assertNotFound('titles/99999999999999999999999');
     }
 
-    public function testSharingShowsTheTitlesAndTakingItBackHidesThem(): void
+    public function testAGrantShowsTheTitlesAndTakingItBackHidesThem(): void
     {
         $movie = $this->titleId('Hidden Orchard');
-        $this->db->table('library_shares')->insert(['library_id' => $this->films->id, 'user_id' => $this->bob->id]);
         $this->signIn($this->bob);
+        $this->assertNotFound("titles/{$movie}");
+        service('accessGrants')->add((int) $this->bob->id, [['scope' => 'library', 'scope_id' => $this->films->id]], null, null, 'test');
 
         $this->visit('movies')->assertSee('Hidden Orchard');
         $this->visit("titles/{$movie}")->assertSee('Hidden Orchard (2001).mkv');
-        // Sharing one library shares no other.
+        // Granting one library grants no other.
         $this->visit('shows')->assertDontSee('Secret Harbor');
         $this->assertNotFound('titles/' . $this->titleId('Secret Harbor', 'show'));
 
-        // A disabled library disappears for those it is shared with.
+        // A disabled library disappears for those it is granted to.
         $this->db->table('libraries')->where('id', $this->films->id)->update(['enabled' => false]);
         $this->visit('movies')->assertDontSee('Hidden Orchard');
         $this->assertNotFound("titles/{$movie}");
 
         $this->db->table('libraries')->where('id', $this->films->id)->update(['enabled' => true]);
-        $this->db->table('library_shares')->truncate();
+        $this->visit("titles/{$movie}")->assertStatus(200);
+
+        $this->restrictTo($this->bob);
         $this->assertNotFound("titles/{$movie}");
 
+        // Neither the old share-with-everyone flag nor a share with the account widens anything.
         $this->db->table('libraries')->where('id', $this->films->id)->update(['shared_all' => true]);
-        $this->visit("titles/{$movie}")->assertStatus(200);
+        $this->db->table('library_shares')->insert(['library_id' => $this->films->id, 'user_id' => $this->bob->id]);
+        $this->assertNotFound("titles/{$movie}");
+        $this->visit('movies')->assertDontSee('Hidden Orchard');
     }
 
     public function testAnAdministratorSeesEveryLibrary(): void
@@ -239,9 +242,8 @@ final class CatalogPagesTest extends IdentityTestCase
 
     public function testThePagesSpeakRomanian(): void
     {
+        service('profiles')->update($this->ana, ['locale' => 'ro']);
         $this->signIn($this->ana);
-        $profile = $this->profileOf[(int) $this->ana->id];
-        $this->submit("profiles/{$profile}", ['name' => 'Main', 'avatar' => 'fox', 'locale' => 'ro']);
 
         $this->visit('titles/' . $this->titleId('Secret Harbor', 'show'))->assertSee('Sezonul 1');
 
@@ -268,7 +270,6 @@ final class CatalogPagesTest extends IdentityTestCase
     private function signIn(User $account): void
     {
         $this->actingAs($account);
-        $this->submit('/profiles/' . $this->profileOf[(int) $account->id] . '/select');
     }
 
     private function titleId(string $name, string $kind = 'movie'): int

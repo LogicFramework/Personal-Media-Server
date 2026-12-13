@@ -372,8 +372,9 @@ final class TitleApiTest extends CorrectionTestCase
         $own = service('libraryAccess')->create($owner, 'Mine', LibraryKind::Movies, null, 'main', 'own');
         $this->rescan($own);
         $shared = $this->films();
-        service('libraryAccess')->share($admin, $shared->id, false, [$owner->userId]);
         $this->library('Hidden', LibraryKind::Movies, 'hidden');
+        // The member sees the library of its own folder and the one granted to it, not the third.
+        $this->restrictTo($this->member, [['scope' => 'library', 'scope_id' => $own->id], ['scope' => 'library', 'scope_id' => $shared->id]]);
         $token = $this->app($this->member);
         $this->db->table('jobs')->truncate();
 

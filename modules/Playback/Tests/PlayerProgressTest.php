@@ -32,22 +32,18 @@ final class PlayerProgressTest extends ActivityTestCase
         $this->assertSame('0', $this->player($movie['file'])[0]);
     }
 
-    public function testEveryProfileResumesAtItsOwnPosition(): void
+    public function testEveryAccountResumesAtItsOwnPosition(): void
     {
         $movie = $this->movie('Aspen');
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
-        $kid = $this->createProfile($this->ana, 'Kid');
+        $carol = $this->createAccount('carol');
 
         $this->watchAs($this->ana);
         $this->watch($movie['file'], 200_000);
 
-        $this->api('POST', "api/v1/profiles/{$kid->id}/select", [])->assertStatus(200);
+        $this->watchAs($carol);
         $this->assertSame('0', $this->player($movie['file'])[0]);
         $this->watch($movie['file'], 300_000);
         $this->assertSame('300000', $this->player($movie['file'])[0]);
-
-        $this->watchAs($this->bob);
-        $this->assertSame('0', $this->player($movie['file'])[0]);
 
         $this->watchAs($this->ana);
         $this->assertSame('200000', $this->player($movie['file'])[0]);
@@ -170,20 +166,6 @@ final class PlayerProgressTest extends ActivityTestCase
 
         $this->assertSame([], $this->progressRows());
         $this->report($token, 250_000);
-    }
-
-    public function testTheLastReportBelongsToTheProfileOfItsSession(): void
-    {
-        $movie = $this->movie('Aspen');
-        $kid   = $this->createProfile($this->ana, 'Kid');
-        $this->watchAs($this->ana);
-        $token = $this->token($movie['file']);
-        $this->api('POST', "api/v1/profiles/{$kid->id}/select", [])->assertStatus(200);
-
-        $this->playerRequest($token, '{"position_ms":250000,"state":"paused","release":true}')->assertStatus(204);
-
-        $this->assertSame('0', $this->player($movie['file'])[0]);
-        $this->assertSame([$this->profiles[(int) $this->ana->id]->id], array_map(intval(...), array_column($this->progressRows(), 'profile_id')));
     }
 
     public function testThePageCarriesTheWordsOfTheOffer(): void

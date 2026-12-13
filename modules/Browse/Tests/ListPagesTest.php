@@ -101,15 +101,15 @@ final class ListPagesTest extends BrowseTestCase
         $this->assertStringContainsString(lang('Browse.episodesLeft', [1]), $this->results('shows?state=partial'));
     }
 
-    public function testStatesBelongToTheSelectedProfile(): void
+    public function testStatesBelongToTheAccount(): void
     {
         $amber  = $this->movie('Amber');
-        $second = $this->createProfile($this->ana, 'Second')->id;
+        $carol  = $this->createAccount('carol');
         $this->watchAs($this->ana);
         $this->watch($amber['file'], 590_000);
 
         $this->assertSame(['Amber'], $this->names($this->results('movies?state=watched')));
-        $this->select($this->ana, $second);
+        $this->watchAs($carol);
         $this->assertSame([], $this->names($this->results('movies?state=watched')));
         $this->assertSame(['Amber'], $this->names($this->results('movies?state=unwatched')));
     }

@@ -87,6 +87,6 @@ final class PreferredTracksTest extends CIUnitTestCase
 
     private function profile(?string $audio, ?string $subtitle = null, string $mode = 'off'): Profile
     {
-        return new Profile(1, 1, 'Main', 'fox', null, 'en', $audio, $subtitle, $mode, 'grid', true);
+        return new Profile(1, 1, 'Main', 'fox', 'en', $audio, $subtitle, $mode, 'grid', true);
     }
 }

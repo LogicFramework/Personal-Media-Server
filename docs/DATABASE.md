@@ -82,22 +82,29 @@ Removing or signing out a device deletes both rows. Rows of devices ended otherw
 
 **device_pairings**: codes waiting for approval. `device_code_hash`, `user_code_hash` (SHA-256, each unique), `name`, `platform`, `status` (`pending`, `approved`, `denied`), `user_id` (FK users, cascade) and `decided_at` (both set unless pending), `expires_at`. A row is deleted when its token is collected; expired rows are deleted at the next new code.
 
-**profiles**
+**profiles**: the one identity of an account (unique index `profiles_one_per_account` on `user_id`; contract revision 2 has no second profile and no PIN). The table keeps its name because activity rows reference it.
 
 | Column | Type | Notes |
 |---|---|---|
 | user_id | FK users | cascade |
-| name | text | 1–30 characters; unique per user, ignoring case |
+| name | text | display name, 1–30 characters |
 | avatar | text | built-in key; uploaded file names later |
-| pin_hash | text null | password hash, never the PIN |
-| pin_failed_attempts | smallint | default 0 |
-| pin_lockouts | smallint | default 0; consecutive lockouts, doubles the next one |
-| pin_locked_until | timestamptz null | |
 | locale | text | default `en` |
 | preferred_audio_lang, preferred_subtitle_lang | text null | ISO 639 |
 | subtitle_mode | text | `off`, `forced`, `always` |
 | view_mode | text | `grid`, `list` |
 | autoplay_next | boolean | default true |
+
+## Access (contract revision 2)
+
+Tables of `modules/Access` (migrations `2026-12-18-*`; the first refuses to run, before any write, when an account still has more than one profile).
+
+- **account_access**: `user_id` (cascade, primary key), `email` (normalized, unique), `email_verified_at`, `status` (`active`, `suspended`), `suspended_at`, `access_expires_at`, limits `max_streams`, `max_devices`, `max_height`, `allow_transcoding`, `allow_download` (null = no cap; the last two default off), `invited_by`, `created_at`.
+- **invitations**: `kind` (`email`, `link`), `email` null, `token_hash`, `created_by`, `expires_at` null (never), `max_uses` null (unlimited), `used_count`, `grant_expires_at`, `limits` json, `revoked_at`, `sent_at`, `created_at`. **invitation_redemptions**: unique (`invitation_id`, `user_id`) makes accepting idempotent; the use is counted by one conditional update.
+- **access_grants**: `user_id`, `invitation_id` null, `scope` (`all`, `library`, `movie`, `series`, `collection`), `scope_id` null for `all`, `label`, `expires_at`, `revoked_at`. Unique per user, scope, id and invitation. Grants merge; nothing is visible without one. The migration turned old `library_shares` into library grants labelled "Earlier share"; ownership and `shared_all` no longer widen access.
+- **login_challenges**: `transaction_id_hash`, `purpose` (`login`, `invitation`), `email`, `code_hash` (keyed hash; null for an address that gets no mail), `attempts`, `expires_at`, `resend_at`, `consumed_at`, `invitation_id`, `client` json.
+- **web_sessions**: `token_hash`, `user_id`, `created_at`, `expires_at` (six calendar months), `last_seen_at`, `ended_at`. **refresh_tokens**: hashed rotating tokens per device with a rotation family, `used_at`, `replaced_by`. **native_authorizations**: `code_hash`, PKCE `challenge`, `state`, `status`, `user_id`, `expires_at`.
+- Settings (encrypted where marked): `Access.instanceId`, `Access.mail*` (password sealed), `Access.captcha*` (secret sealed), `Access.mailLastFailure`.
 
 ## Library
 

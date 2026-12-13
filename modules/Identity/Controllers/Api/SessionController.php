@@ -9,21 +9,25 @@ use CodeIgniter\Shield\Entities\User;
 
 class SessionController extends ApiController
 {
+    /**
+     * Revision 1 route, kept for administrators: a browser session from a password. Members have
+     * no password; they use /api/v1/auth/code/*.
+     */
     public function signIn(): ResponseInterface
     {
         return $this->handle(function (): ResponseInterface {
-            $body   = $this->body();
-            $signIn = service('signIn');
+            $body    = $this->body();
+            $address = $this->request->getIPAddress();
 
-            if ($signIn->currentUser() !== null) {
-                $signIn->signOut();
+            if (service('signIn')->currentUser() !== null) {
+                service('signIn')->signOut();
             }
 
-            return $this->describe($signIn->signIn(
-                $this->text($body, 'username'),
-                $this->text($body, 'password'),
-                $this->request->getIPAddress(),
-            ));
+            service('captcha')->check($this->text($body, 'captcha_token'), $address);
+            $login = service('accessLogin');
+            $user  = $login->adminPassword($this->text($body, 'username'), $this->text($body, 'password'), $address);
+
+            return $this->response->setJSON($login->complete($user, ['kind' => 'browser'], $address));
         });
     }
 
@@ -55,8 +59,8 @@ class SessionController extends ApiController
     private function describe(User $user): ResponseInterface
     {
         $description = [
-            'account' => $this->describeAccount($user),
-            'profile' => service('activeProfile')->current($user)?->toPublicArray(),
+            'account'  => service('accessLogin')->account($user),
+            'identity' => service('activeProfile')->current($user)->toIdentityArray(),
         ];
         $device = service('clientContext')->device();
 

@@ -123,8 +123,6 @@ abstract class CorrectionTestCase extends IdentityTestCase
     protected function signIn(User $account): void
     {
         $this->actingAs($account);
-        $profile = $this->db->table('profiles')->where('user_id', $account->id)->get()->getRowArray();
-        $this->submit('profiles/' . $profile['id'] . '/select');
     }
 
     protected function assertChosen(int $record, string $name): void

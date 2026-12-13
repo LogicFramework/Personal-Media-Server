@@ -43,8 +43,10 @@ final class MovedFilesTest extends CatalogTestCase
 
         $account       = service('accounts')->create('keeper', 'throwaway-Lantern-47', AccountService::ROLE_ADMIN);
         $this->actor   = new Actor((int) $account->id, true);
-        $this->profile = service('profiles')->create($account, ['name' => 'Main', 'avatar' => 'fox', 'pin' => ''])->id;
-        $this->other   = service('profiles')->create($account, ['name' => 'Second', 'avatar' => 'owl', 'pin' => ''])->id;
+        // Two viewers: one identity per account, so the second viewer is a second account.
+        $second        = service('accounts')->create('second', 'throwaway-Lantern-47', AccountService::ROLE_ADMIN);
+        $this->profile = service('profiles')->identity($account)->id;
+        $this->other   = service('profiles')->identity($second)->id;
     }
 
     protected function tearDown(): void

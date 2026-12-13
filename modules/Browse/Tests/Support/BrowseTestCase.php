@@ -162,10 +162,19 @@ abstract class BrowseTestCase extends ActivityTestCase
         }
     }
 
-    /** Selects another profile of the signed-in account. */
-    protected function select(User $account, int $profileId): void
+    /** Takes back the grant of one library. */
+    protected function revokeLibrary(User $member, Library $library): void
     {
-        $this->actingAs($account);
-        $this->api('POST', "api/v1/profiles/{$profileId}/select", [])->assertStatus(200);
+        foreach (service('accessGrants')->all((int) $member->id) as $grant) {
+            if ($grant['scope'] === 'library' && (int) $grant['scope_id'] === $library->id && $grant['revoked_at'] === null) {
+                service('accessGrants')->revoke((int) $this->admin->id, (int) $grant['id']);
+            }
+        }
+    }
+
+    /** Lets a member see a library, the only way a library is seen now. */
+    protected function grantLibrary(User $member, Library $library): void
+    {
+        service('accessGrants')->add((int) $member->id, [['scope' => 'library', 'scope_id' => $library->id]], null, null, 'test');
     }
 }

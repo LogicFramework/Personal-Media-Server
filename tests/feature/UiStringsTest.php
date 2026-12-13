@@ -36,6 +36,10 @@ final class UiStringsTest extends CIUnitTestCase
 
             // Attribute values that people read, and text between tags.
             preg_match_all('/\s(?:alt|title|placeholder|aria-label)="([^"]*\p{L}[^"]*)"/u', $html, $attributes);
+            // An example address is not text to translate.
+            $attributes[1] = array_values(array_filter($attributes[1], static fn (string $value): bool => preg_match('#^https?://\S+$#', $value) !== 1));
+            // A command to type is not text to translate.
+            $html = (string) preg_replace('#<code\b[^>]*>[^<]*</code>#i', ' ', $html);
             $text = preg_replace(['/<!doctype[^>]*>/i', '/<(?:[^>"]|"[^"]*")*>/', '/&#?\w+;/'], ' ', $html);
             preg_match_all('/\p{L}{2,}/u', (string) $text, $words);
 

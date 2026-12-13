@@ -22,7 +22,9 @@ class DeviceController extends ApiController
         return $this->handle(function (): ResponseInterface {
             $body    = $this->body();
             $address = $this->request->getIPAddress();
-            $account = service('signIn')->verifyCredentials($this->text($body, 'username'), $this->text($body, 'password'), $address);
+            // Revision 2: a password is for administrators, behind the CAPTCHA when the server has one.
+            service('captcha')->check($this->text($body, 'captcha_token'), $address);
+            $account = service('accessLogin')->adminPassword($this->text($body, 'username'), $this->text($body, 'password'), $address);
             $issued  = service('devices')->create($account, $this->text($body, 'name'), $this->text($body, 'platform'), false, $address);
 
             return $this->issued(201, $issued, $account);

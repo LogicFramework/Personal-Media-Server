@@ -23,9 +23,6 @@ final class ViewScopeTest extends DeviceTestCase
     /** Method and route; {id} stands for the route's placeholder. */
     private const ALLOWED = [
         'GET api/v1/me',
-        'GET api/v1/profiles',
-        'PATCH api/v1/profiles/{id}',
-        'POST api/v1/profiles/{id}/select',
         'POST api/v1/auth/logout',
         'GET api/v1/devices',
         'DELETE api/v1/devices/{id}',
@@ -64,11 +61,14 @@ final class ViewScopeTest extends DeviceTestCase
 
     private const REFUSED = [
         'POST api/v1/auth/confirm',
-        'POST api/v1/profiles',
-        'DELETE api/v1/profiles/{id}',
+        // Contract revision 2: a television watches; it does not edit the identity or manage sign-ins.
+        'PATCH api/v1/me',
+        'GET api/v1/me/permissions',
+        'GET api/v1/sessions',
+        'POST api/v1/sessions/revoke-others',
+        'DELETE api/v1/sessions/{id}',
         'GET api/v1/admin/overview',
         'GET api/v1/admin/users',
-        'POST api/v1/admin/users',
         'GET api/v1/admin/users/{id}',
         'PUT api/v1/admin/users/{id}/role',
         'PUT api/v1/admin/users/{id}/password',
@@ -76,10 +76,6 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/admin/users/{id}/enable',
         'DELETE api/v1/admin/users/{id}',
         'DELETE api/v1/admin/users/{id}/devices/{id}',
-        'POST api/v1/admin/users/{id}/profiles',
-        'PATCH api/v1/admin/users/{id}/profiles/{id}',
-        'DELETE api/v1/admin/users/{id}/profiles/{id}/pin',
-        'DELETE api/v1/admin/users/{id}/profiles/{id}',
         'GET api/v1/admin/jobs',
         'GET api/v1/admin/scans',
         'GET api/v1/admin/activity',
@@ -135,6 +131,14 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/devices/pair',
         'POST api/v1/devices/pair/token',
         'GET api/v1/server',
+        'GET api/v1/invitations/{id}',
+        'POST api/v1/auth/code/start',
+        'POST api/v1/auth/code/resend',
+        'POST api/v1/auth/code/verify',
+        'POST api/v1/auth/password',
+        'POST api/v1/auth/refresh',
+        'POST api/v1/auth/native/start',
+        'POST api/v1/auth/native/token',
         // The CORS preflight of any API address.
         'OPTIONS api/(.*)',
     ];
@@ -150,28 +154,19 @@ final class ViewScopeTest extends DeviceTestCase
 
     public function testViewDeviceIsRefusedWhatIsNotListed(): void
     {
-        $profile = $this->createProfile($this->ana, 'Ana');
-        $token   = $this->television()->token;
+        $token = $this->television()->token;
 
         $this->assertProblem(
             $this->bearer($token, 'POST', 'api/v1/auth/confirm', ['password' => self::PASSWORD]),
             403,
             'forbidden',
         );
-        $this->assertProblem(
-            $this->bearer($token, 'POST', 'api/v1/profiles', ['name' => 'Kids', 'avatar' => 'fox']),
-            403,
-            'forbidden',
-        );
-        $this->assertProblem($this->bearer($token, 'DELETE', 'api/v1/profiles/' . $profile->id), 403, 'forbidden');
+        $this->assertProblem($this->bearer($token, 'PATCH', 'api/v1/me', ['name' => 'Renamed']), 403, 'forbidden');
+        $this->assertProblem($this->bearer($token, 'GET', 'api/v1/sessions'), 403, 'forbidden');
         // A trailing slash reaches the same route, and the same refusal.
-        $this->assertProblem(
-            $this->bearer($token, 'POST', 'api/v1/profiles/', ['name' => 'Kids', 'avatar' => 'fox']),
-            403,
-            'forbidden',
-        );
+        $this->assertProblem($this->bearer($token, 'PATCH', 'api/v1/me/', ['name' => 'Renamed']), 403, 'forbidden');
 
-        $this->assertSame(1, db_connect()->table('profiles')->countAllResults());
+        $this->assertNotSame('Renamed', service('activeProfile')->current($this->ana)->name);
     }
 
     public function testEveryRegisteredApiRouteIsDecided(): void
@@ -215,88 +210,14 @@ final class ViewScopeTest extends DeviceTestCase
             ['GET', 'x/api/v1/me'],
             ['DELETE', 'api/v1/devices'],
             ['DELETE', 'api/v1/devices/7/8'],
-            ['PATCH', 'api/v1/profiles/7x'],
+            ['PATCH', 'api/v1/me/7x'],
+            ['GET', 'api/v1/profiles'],
             ['GET', 'api/v1/playback/a%2Fseek'],
             ['GET', 'api/v1/playback/..'],
             ] as [$method, $path]
         ) {
             $this->assertFalse(ViewScope::allows($method, $path), $method . ' ' . $path);
         }
-    }
-
-    public function testViewDeviceChangesOnlyPlaybackPreferencesOfTheSelectedProfile(): void
-    {
-        $mine  = $this->createProfile($this->ana, 'Ana');
-        $other = $this->createProfile($this->ana, 'Kids');
-        $token = $this->television()->token;
-        $path  = 'api/v1/profiles/' . $mine->id;
-
-        // Nothing is selected yet.
-        $this->assertProblem($this->bearer($token, 'PATCH', $path, ['autoplay_next' => false]), 403, 'forbidden');
-
-        $this->bearer($token, 'POST', $path . '/select')->assertStatus(200);
-
-        $changed = $this->bearer($token, 'PATCH', $path, ['autoplay_next' => false]);
-        $changed->assertStatus(200);
-        $this->assertFalse($this->json($changed)['autoplay_next']);
-
-        $this->bearer($token, 'PATCH', $path, [
-            'preferred_audio_lang'    => null,
-            'preferred_subtitle_lang' => null,
-            'subtitle_mode'           => 'forced',
-            'view_mode'               => 'list',
-        ])->assertStatus(200);
-
-        $refused = [
-            ['name' => 'Renamed'],
-            ['pin' => '1234'],
-            ['avatar' => 'owl'],
-            ['locale' => 'ro'],
-            ['password' => self::PASSWORD, 'autoplay_next' => true],
-            // One field too many refuses the whole change.
-            ['autoplay_next' => true, 'name' => 'Renamed'],
-        ];
-
-        foreach ($refused as $body) {
-            $this->assertProblem($this->bearer($token, 'PATCH', $path, $body), 403, 'forbidden');
-        }
-
-        $this->assertProblem(
-            $this->bearer($token, 'PATCH', 'api/v1/profiles/' . $other->id, ['autoplay_next' => false]),
-            403,
-            'forbidden',
-        );
-
-        $this->freshServices();
-        $mine = service('profiles')->get($this->ana, $mine->id);
-
-        $this->assertSame(['Ana', 'fox', 'en'], [$mine->name, $mine->avatar, $mine->locale]);
-        $this->assertFalse($mine->hasPin());
-        $this->assertFalse($mine->autoplayNext);
-        $this->assertTrue(service('profiles')->get($this->ana, $other->id)->autoplayNext);
-    }
-
-    public function testViewDeviceUnlocksWithThePinOnly(): void
-    {
-        $profile = $this->createProfile($this->ana, 'Ana', '4321');
-        $token   = $this->television()->token;
-        $path    = 'api/v1/profiles/' . $profile->id;
-
-        $this->assertProblem(
-            $this->bearer($token, 'POST', $path . '/select', ['password' => self::PASSWORD]),
-            403,
-            'forbidden',
-        );
-        $this->assertNull($this->json($this->bearer($token, 'GET', 'api/v1/me'))['profile']);
-
-        $this->bearer($token, 'POST', $path . '/select', ['pin' => '4321'])->assertStatus(200);
-
-        $this->assertProblem(
-            $this->bearer($token, 'PATCH', $path, ['autoplay_next' => false, 'password' => self::PASSWORD]),
-            403,
-            'forbidden',
-        );
-        $this->bearer($token, 'PATCH', $path, ['autoplay_next' => false, 'current_pin' => '4321'])->assertStatus(200);
     }
 
     public function testViewDeviceRemovesOnlyItself(): void
@@ -317,13 +238,11 @@ final class ViewScopeTest extends DeviceTestCase
 
     public function testFullDeviceKeepsItsRights(): void
     {
-        $profile = $this->createProfile($this->ana, 'Ana', '4321');
-        $phone   = $this->issue($this->ana);
-        $tv      = $this->television();
-        $path    = 'api/v1/profiles/' . $profile->id;
+        $phone = $this->issue($this->ana);
+        $tv    = $this->television();
 
-        $this->bearer($phone->token, 'POST', $path . '/select', ['password' => self::PASSWORD])->assertStatus(200);
-        $this->bearer($phone->token, 'PATCH', $path, ['name' => 'Ana B', 'password' => self::PASSWORD])->assertStatus(200);
+        $this->bearer($phone->token, 'PATCH', 'api/v1/me', ['name' => 'Ana B'])->assertStatus(200);
+        $this->bearer($phone->token, 'GET', 'api/v1/sessions')->assertStatus(200);
         $this->bearer($phone->token, 'DELETE', 'api/v1/devices/' . $tv->device->id)->assertStatus(204);
     }
 

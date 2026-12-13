@@ -205,6 +205,28 @@ final class GrantService
     }
 
     /**
+     * The media files an account is watching right now, in any mode, Direct Play included: a
+     * session counts while it was seen within the idle window and has not ended. Several
+     * sessions of one file (a retry, a reload, a seek) are one stream.
+     *
+     * @return list<int>
+     */
+    public function watching(int $userId, int $recentSeconds): array
+    {
+        $now  = $this->now();
+        $rows = $this->db->table(self::TABLE)
+            ->select('media_file_id')->distinct()
+            ->where('user_id', $userId)
+            ->where('revoked_at', null)
+            ->whereIn('status', ['created', 'active'])
+            ->where('expires_at >', $this->timestamp($now))
+            ->where('last_seen_at >', $this->timestamp($now - $recentSeconds))
+            ->get()->getResultArray();
+
+        return array_map(static fn (array $row): int => (int) $row['media_file_id'], $rows);
+    }
+
+    /**
      * Ends every session of an account, after a password reset for example.
      *
      * @return int number of sessions revoked

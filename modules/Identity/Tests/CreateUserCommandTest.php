@@ -37,15 +37,13 @@ final class CreateUserCommandTest extends IdentityTestCase
         $this->seeInDatabase('audit_events', ['event' => 'account.created', 'user_id' => $user->id]);
     }
 
-    public function testCreatesAMemberByDefault(): void
+    public function testRefusesToCreateAMemberBecauseMembersJoinByInvitation(): void
     {
         $this->pipe(self::PASSWORD);
 
         command('pms:user:create guest --password-stdin');
 
-        $user = auth()->getProvider()->findByCredentials(['username' => 'guest']);
-        $this->assertTrue($user->inGroup('member'));
-        $this->assertFalse($user->inGroup('admin'));
+        $this->dontSeeInDatabase('users', ['username' => 'guest']);
     }
 
     public function testRefusesAShortPassword(): void

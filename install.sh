@@ -91,4 +91,13 @@ if [ "$internal" = true ]; then
     echo "  docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt"
     echo "and install it on each device: docs/DEPLOYMENT.md, \"HTTPS on the home network\"."
 fi
+echo
+echo "After setup, open Administration > Mail and security to add this server's own outgoing mail (SMTP)"
+echo "and, optionally, Google reCAPTCHA keys. Members sign in with a code sent by email, so without mail"
+echo "only administrators with a password can sign in. Nothing about mail or CAPTCHA is stored in .env."
+case "$address" in
+    http://localhost*|http://127.*) ;;
+    http://[0-9]*|https://[0-9]*) echo "reCAPTCHA does not accept a bare IP address: use a host name for this server if you turn it on." ;;
+esac
+echo "Locked out of the administration? On this computer run: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:admin:recovery <username>"
 "${compose[@]}" exec -T -u www-data pms pms-spark pms:setup:code

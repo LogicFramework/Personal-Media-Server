@@ -28,29 +28,6 @@ class UserController extends AdminController
         ]);
     }
 
-    public function new(): string
-    {
-        return $this->page('user_new', 'users', lang('Admin.users.add'));
-    }
-
-    public function create(): RedirectResponse
-    {
-        $username = mb_substr($this->field('username'), 0, 30);
-
-        if (($refusal = $this->unconfirmed()) !== null) {
-            return $this->failed(self::ADDRESS . '/new', $refusal)->with('old_username', $username);
-        }
-
-        try {
-            $user = service('accounts')->create($this->field('username'), $this->newPassword(), $this->field('role'), $this->actorId());
-        } catch (IdentityException $e) {
-            // Passwords never reach the session.
-            return $this->failed(self::ADDRESS . '/new', $e->getMessage())->with('old_username', $username);
-        }
-
-        return $this->done(self::ADDRESS . '/' . $user->id, lang('Admin.users.created'));
-    }
-
     public function show(int $id): string
     {
         $user = $this->find($id);
@@ -59,8 +36,10 @@ class UserController extends AdminController
             'user'      => $user,
             'isAdmin'   => $user->inGroup(AccountService::ROLE_ADMIN),
             'isSelf'    => $id === $this->actorId(),
-            'profiles'  => service('profiles')->list($user),
-            'avatars'   => config(Identity::class)->avatars,
+            'identity'  => service('profiles')->identity($user),
+            'access'    => service('members')->byUser($id),
+            'grants'    => service('accessGrants')->all($id),
+            'sessions'  => (new \Modules\Identity\Services\WebSessions(db_connect()))->forAccount($id),
             'libraries' => Services::accountAdministration()->librariesOf($id),
             'devices'   => service('devices')->forAccount($id),
         ]);
@@ -121,49 +100,6 @@ class UserController extends AdminController
             }
 
             return lang('Identity.devices.removed');
-        });
-    }
-
-    public function createProfile(int $id): RedirectResponse
-    {
-        return $this->change($id, function (User $user): string {
-            service('profiles')->createAsAdmin(
-                $this->actorId(),
-                $user,
-                $this->field('name'),
-                $this->field('avatar'),
-                $this->request->getLocale(),
-                $this->address(),
-            );
-
-            return lang('Admin.users.profileCreated');
-        });
-    }
-
-    public function renameProfile(int $id, int $profileId): RedirectResponse
-    {
-        return $this->change($id, function (User $user) use ($profileId): string {
-            service('profiles')->renameAsAdmin($this->actorId(), $user, $profileId, $this->field('name'), $this->address());
-
-            return lang('Admin.users.profileRenamed');
-        });
-    }
-
-    public function removePin(int $id, int $profileId): RedirectResponse
-    {
-        return $this->change($id, function (User $user) use ($profileId): string {
-            service('profiles')->removePinAsAdmin($this->actorId(), $user, $profileId, $this->address());
-
-            return lang('Admin.users.pinRemoved');
-        });
-    }
-
-    public function deleteProfile(int $id, int $profileId): RedirectResponse
-    {
-        return $this->change($id, function (User $user) use ($profileId): string {
-            service('profiles')->deleteAsAdmin($this->actorId(), $user, $profileId, $this->address());
-
-            return lang('Admin.users.profileDeleted');
         });
     }
 

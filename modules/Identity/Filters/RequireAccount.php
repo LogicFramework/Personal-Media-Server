@@ -23,6 +23,9 @@ class RequireAccount implements FilterInterface
      */
     public const PENDING_PAIR = 'pms_pending_pair';
 
+    /** Same for /app-signin: the approval of an app that started a browser-assisted sign-in. */
+    public const PENDING_APP = 'pms_pending_app';
+
     public function before(RequestInterface $request, $arguments = null)
     {
         if (
@@ -40,6 +43,11 @@ class RequireAccount implements FilterInterface
         if (strtoupper($request->getMethod()) === 'GET' && trim($request->getPath(), '/') === 'pair') {
             $code = $request->getGet('code');
             session()->set(self::PENDING_PAIR, is_string($code) ? PairingService::asShown($code) ?? '' : '');
+        }
+
+        if (strtoupper($request->getMethod()) === 'GET' && trim($request->getPath(), '/') === 'app-signin') {
+            $code = $request->getGet('code');
+            session()->set(self::PENDING_APP, is_string($code) ? PairingService::asShown($code) ?? '' : '');
         }
 
         return redirect()->to('/login');

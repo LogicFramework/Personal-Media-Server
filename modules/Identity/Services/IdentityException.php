@@ -98,6 +98,12 @@ final class IdentityException extends RuntimeException
         return new self('not_found', 404, lang('Identity.error.deviceNotFound'));
     }
 
+    /** A six-digit email sign-in code typed where a device code belongs. */
+    public static function pairingCodeInvalid(): self
+    {
+        return new self('pairing_code_invalid', 422, lang('Identity.error.pairingCodeInvalid'));
+    }
+
     public static function pairingDenied(): self
     {
         return new self('access_denied', 403, lang('Identity.error.pairingDenied'));

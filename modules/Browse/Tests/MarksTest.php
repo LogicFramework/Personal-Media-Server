@@ -15,10 +15,10 @@ use Modules\Browse\Tests\Support\BrowseTestCase;
  */
 final class MarksTest extends BrowseTestCase
 {
-    public function testWhatOneProfileMarksNoOtherSees(): void
+    public function testWhatOneAccountMarksNoOtherSees(): void
     {
         $movie  = $this->movie('Amber');
-        $second = $this->createProfile($this->ana, 'Second')->id;
+        $carol  = $this->createAccount('carol');
         $this->watchAs($this->ana);
 
         $this->submit("titles/{$movie['id']}/watched", ['value' => '1'])
@@ -26,7 +26,7 @@ final class MarksTest extends BrowseTestCase
         $this->assertSame(['Amber'], $this->names($this->results('movies?state=watched')));
         $this->assertSame(1, substr_count($this->page("titles/{$movie['id']}"), 'aria-pressed="true"'));
 
-        $this->select($this->ana, $second);
+        $this->watchAs($carol);
         $this->assertSame([], $this->names($this->results('movies?state=watched')));
         $this->assertStringNotContainsString('aria-pressed="true"', $this->page("titles/{$movie['id']}"));
     }
@@ -87,11 +87,11 @@ final class MarksTest extends BrowseTestCase
     public function testHistoryHidesWhatCanNoLongerBeSeen(): void
     {
         $movie = $this->movie('Amber');
-        $this->db->table('library_shares')->insert(['library_id' => $this->films->id, 'user_id' => $this->bob->id]);
+        $this->grantLibrary($this->bob, $this->films);
         $this->watchAs($this->bob);
         $this->submit("titles/{$movie['id']}/watched", ['value' => '1']);
 
-        $this->db->table('library_shares')->truncate();
+        $this->restrictTo($this->bob);
 
         $this->assertStringNotContainsString('Amber', $this->page('history'));
     }

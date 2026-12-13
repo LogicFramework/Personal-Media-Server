@@ -28,7 +28,7 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testNavigationLeadsToPagesThatExist(): void
     {
-        $this->signInWithProfile();
+        $this->signIn();
 
         foreach (['/', 'movies', 'shows', 'search', 'history'] as $path) {
             $this->visit($path)->assertStatus(200);
@@ -37,7 +37,7 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testPreviewDoesNotExistUnlessSwitchedOn(): void
     {
-        $this->signInWithProfile();
+        $this->signIn();
         config(Pms::class)->uiPreview = false;
 
         $this->expectException(PageNotFoundException::class);
@@ -46,7 +46,7 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testPreviewPagesRenderAndFiltersApply(): void
     {
-        $this->signInWithProfile();
+        $this->signIn();
         config(Pms::class)->uiPreview = true;
 
         $this->visit('preview')->assertSee('The Quiet Orchard');
@@ -61,7 +61,7 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testSurpriseMeOpensAnUnwatchedMatch(): void
     {
-        $this->signInWithProfile();
+        $this->signIn();
         config(Pms::class)->uiPreview = true;
 
         // Of the action titles only Second Sun is unwatched.
@@ -71,9 +71,9 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testTheProfileLanguageWinsOverTheBrowser(): void
     {
-        [$account, $profile] = $this->signInWithProfile();
+        [$account, $profile] = $this->signIn();
 
-        $this->submit("profiles/{$profile->id}", ['name' => 'Maya', 'avatar' => 'fox', 'locale' => 'ro']);
+        service('profiles')->update($account, ['locale' => 'ro']);
         $page = (string) $this->visit('movies')->response()->getBody();
 
         $this->assertStringContainsString('lang="ro"', $page);
@@ -83,9 +83,9 @@ final class InterfaceTest extends IdentityTestCase
 
     public function testAnUnsupportedLanguageIsRefused(): void
     {
-        [$account, $profile] = $this->signInWithProfile();
+        [$account, $profile] = $this->signIn();
 
-        $response = $this->api('PATCH', "api/v1/profiles/{$profile->id}", ['locale' => '../en']);
+        $response = $this->api('PATCH', 'api/v1/me', ['locale' => '../en']);
 
         $response->assertStatus(422);
         $this->assertArrayHasKey('locale', $this->json($response)['errors']);
@@ -113,12 +113,11 @@ final class InterfaceTest extends IdentityTestCase
     /**
      * @return array{User, Profile}
      */
-    private function signInWithProfile(): array
+    private function signIn(): array
     {
         $account = $this->createAccount('member');
         $profile = $this->createProfile($account, 'Maya');
         $this->actingAs($account);
-        $this->submit("profiles/{$profile->id}/select");
 
         return [$account, $profile];
     }

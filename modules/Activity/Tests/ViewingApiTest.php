@@ -8,12 +8,17 @@ use Modules\Activity\Tests\Support\ActivityTestCase;
 
 /**
  * Continue watching, next episode, manual marks and their isolation between
- * profiles (ACT-01, ACT-03 to ACT-06).
+ * accounts (ACT-01, ACT-03 to ACT-06).
  *
  * @internal
  */
 final class ViewingApiTest extends ActivityTestCase
 {
+    private function grantFilms(\CodeIgniter\Shield\Entities\User $member): void
+    {
+        service('accessGrants')->add((int) $member->id, [['scope' => 'library', 'scope_id' => $this->films->id]], null, null, 'test');
+    }
+
     public function testContinueWatchingListsTheLatestActivityFirst(): void
     {
         $aspen = $this->movie('Aspen');
@@ -124,11 +129,10 @@ final class ViewingApiTest extends ActivityTestCase
         $this->assertSame([], $this->progressRows());
     }
 
-    public function testEveryProfileHasItsOwnActivity(): void
+    public function testEveryAccountHasItsOwnActivity(): void
     {
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
+        $this->grantFilms($this->bob);
         $movie = $this->movie('Aspen');
-        $kid   = $this->createProfile($this->ana, 'Kid');
         $this->watchAs($this->ana);
         $this->watch($movie['file'], 100_000);
 
@@ -139,9 +143,7 @@ final class ViewingApiTest extends ActivityTestCase
             $this->api('DELETE', "api/v1/titles/{$movie['id']}/watched")->assertStatus(204);
         };
 
-        // Another profile of the same account, then another account.
-        $this->api('POST', "api/v1/profiles/{$kid->id}/select", [])->assertStatus(200);
-        $unseen();
+        // Another account sees none of it.
         $this->watchAs($this->bob);
         $unseen();
         $this->watch($movie['file'], 400_000);
@@ -159,7 +161,7 @@ final class ViewingApiTest extends ActivityTestCase
 
     public function testLosingAccessHidesActivityAndKeepsIt(): void
     {
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
+        $this->grantFilms($this->bob);
         $movie = $this->movie('Aspen');
         $show  = $this->show('Ember', ['1x1', '1x2']);
         $this->watchAs($this->bob);
@@ -167,7 +169,7 @@ final class ViewingApiTest extends ActivityTestCase
         $this->watch($show['files']['1x1'], 560_000);
         $rows = $this->progressRows();
 
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, false, []);
+        $this->restrictTo($this->bob);
 
         $this->assertSame([], $this->continueList());
         $this->assertSame(0, $this->read('history')['meta']['total']);
@@ -210,7 +212,7 @@ final class ViewingApiTest extends ActivityTestCase
         $this->assertSame(array_column($rows, 'position_ms'), array_column($this->progressRows(), 'position_ms'));
     }
 
-    public function testActivityNeedsASignedInProfileAndACsrfToken(): void
+    public function testActivityNeedsASignInAndACsrfToken(): void
     {
         $movie = $this->movie('Aspen');
         $paths = [
@@ -224,13 +226,6 @@ final class ViewingApiTest extends ActivityTestCase
 
         foreach ($paths as [$method, $path]) {
             $this->assertProblem($this->api($method, $path), 401, 'unauthenticated');
-        }
-
-        $this->createProfile($this->ana, 'Second');
-        $this->actingAs($this->ana);
-
-        foreach ($paths as [$method, $path]) {
-            $this->assertProblem($this->api($method, $path), 403, 'profile_required');
         }
 
         $this->watchAs($this->ana);

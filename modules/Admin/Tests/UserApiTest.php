@@ -12,7 +12,7 @@ use Modules\Identity\Services\AccountService;
 use Modules\Identity\Tests\Support\SignedInApp;
 
 /**
- * Accounts, their profiles and devices as the app of an administrator manages
+ * Accounts, their identity and devices as the app of an administrator manages
  * them (ADM-01).
  *
  * @internal
@@ -55,17 +55,15 @@ final class UserApiTest extends AdminTestCase
 
     public function testShowsAnAccount(): void
     {
-        $this->createProfile($this->ana, 'Locked', '4821');
         $anaToken = $this->app($this->ana);
         $token    = $this->app($this->admin);
 
         $response = $this->send200($token, 'users/' . $this->ana->id);
         $account  = $this->json($response);
 
-        $this->assertSame(['id', 'username', 'role', 'disabled', 'is_self', 'profiles', 'libraries', 'devices'], array_keys($account));
+        $this->assertSame(['id', 'username', 'role', 'disabled', 'is_self', 'identity', 'libraries', 'devices'], array_keys($account));
         $this->assertSame(['anamaria', 'member', false, false], [$account['username'], $account['role'], $account['disabled'], $account['is_self']]);
-        $this->assertSame(['Main', 'Locked'], array_column($account['profiles'], 'name'));
-        $this->assertSame([false, true], array_column($account['profiles'], 'has_pin'));
+        $this->assertSame('Main', $account['identity']['display_name']);
         $this->assertSame([['id' => $this->films->id, 'name' => $this->films->name]], $account['libraries']);
         $this->assertCount(1, $account['devices']);
         $this->assertSame(['id', 'name', 'platform', 'scope', 'created_at', 'last_used_at', 'current'], array_keys($account['devices'][0]));
@@ -90,72 +88,25 @@ final class UserApiTest extends AdminTestCase
 
     public function testEveryChangeNeedsAConfirmedPassword(): void
     {
-        $locked = $this->createProfile($this->bob, 'Locked', '4821');
         $device = service('devices')->create($this->ana, 'Tablet', 'android', false, null)->device;
         $this->freshServices();
         $token  = $this->app($this->admin);
         $before = $this->db->table('audit_events')->countAllResults();
 
-        foreach ($this->writes((string) $this->ana->id, (string) $device->id, (string) $this->bob->id, (string) $locked->id) as [$method, $path, $body]) {
+        foreach ($this->writes((string) $this->ana->id, (string) $device->id) as [$method, $path, $body]) {
             $this->assertProblem($this->write($token, $method, $path, $body), 403, 'password_confirmation_required');
         }
 
         // A missing account is said before the password is asked for.
         foreach (['999', self::LONG_ID] as $missing) {
-            foreach ($this->writes($missing, '1', $missing, '1') as [$method, $path, $body]) {
-                if ($path !== 'users') {
-                    $this->assertProblem($this->write($token, $method, $path, $body), 404, 'not_found');
-                }
+            foreach ($this->writes($missing, '1') as [$method, $path, $body]) {
+                $this->assertProblem($this->write($token, $method, $path, $body), 404, 'not_found');
             }
         }
 
         $this->assertSame($before, $this->db->table('audit_events')->countAllResults());
         $this->assertCount(3, service('accounts')->all());
-        $this->assertCount(2, service('profiles')->list($this->bob));
         $this->seeInDatabase('devices', ['id' => $device->id]);
-    }
-
-    public function testCreatesAnAccount(): void
-    {
-        $token = $this->confirmedApp();
-
-        $response = $this->write($token, 'POST', 'users', ['username' => 'Cristina', 'password' => self::NEW_PASSWORD, 'role' => 'member']);
-
-        $response->assertStatus(201);
-        $created = $this->json($response);
-        $this->assertSame(['id', 'username', 'role', 'disabled'], array_keys($created));
-        $this->assertSame(['cristina', 'member', false], [$created['username'], $created['role'], $created['disabled']]);
-        $this->assertStringNotContainsString(self::NEW_PASSWORD, (string) $response->response()->getBody());
-        $audit = $this->audited('account.created')[3];
-        $this->assertSame((int) $this->admin->id, json_decode($audit['context'], true)['by']);
-        $this->assertStringNotContainsString(self::NEW_PASSWORD, $audit['context']);
-        $this->anonymous('POST', 'api/v1/devices', ['username' => 'cristina', 'password' => self::NEW_PASSWORD, 'name' => 'Phone', 'platform' => 'android'])
-            ->assertStatus(201);
-    }
-
-    public function testARefusedAccountIsNotCreated(): void
-    {
-        $token = $this->confirmedApp();
-        $valid = ['username' => 'cristina', 'password' => self::NEW_PASSWORD, 'role' => 'member'];
-
-        foreach (
-            [
-                [['username' => 'bogdan'] + $valid, 'username'],
-                [['password' => 'short'] + $valid, 'password'],
-                [['password' => ['x']] + $valid, 'password'],
-                [['role' => 'owner'] + $valid, 'role'],
-            ] as [$body, $field]
-        ) {
-            $response = $this->write($token, 'POST', 'users', $body);
-            $this->assertProblem($response, 422, 'validation_failed');
-            $this->assertSame([$field], array_keys($this->json($response)['errors']));
-        }
-
-        $response = $this->write($token, 'POST', 'users', [1]);
-        $this->assertProblem($response, 422, 'validation_failed');
-        $this->assertSame(['body'], array_keys($this->json($response)['errors']));
-
-        $this->assertCount(3, service('accounts')->all());
     }
 
     public function testOwnAccountIsProtected(): void
@@ -274,7 +225,6 @@ final class UserApiTest extends AdminTestCase
     public function testAMemberMadeFromAnAdministratorLosesTheAdministrationAtOnce(): void
     {
         $deputy = $this->createAccount('deputy', AccountService::ROLE_ADMIN);
-        $this->createProfile($deputy, 'Main');
         $theirs = $this->app($deputy);
         $token  = $this->confirmedApp();
         $this->send200($theirs, 'overview');
@@ -309,38 +259,11 @@ final class UserApiTest extends AdminTestCase
         $this->assertProblem($this->write($token, 'DELETE', 'users/' . $bob), 404, 'not_found');
     }
 
-    public function testManagesProfilesAndDevices(): void
+    public function testRemovesADeviceOfAnAccount(): void
     {
-        $locked   = $this->createProfile($this->bob, 'Locked', '4821');
         $bobToken = $this->app($this->bob);
         $device   = service('devices')->forAccount((int) $this->bob->id)[0];
         $token    = $this->confirmedApp();
-        $base     = 'users/' . $this->bob->id . '/profiles';
-
-        $response = $this->write($token, 'POST', $base, ['name' => 'Junior', 'avatar' => 'cat']);
-        $response->assertStatus(201);
-        $junior = $this->json($response);
-        $this->assertSame(['Junior', 'cat', false, 'en'], [$junior['name'], $junior['avatar'], $junior['has_pin'], $junior['locale']]);
-        $this->assertArrayNotHasKey('pin_hash', $junior);
-
-        $renamed = $this->write($token, 'PATCH', $base . '/' . $junior['id'], ['name' => 'Teen']);
-        $renamed->assertStatus(200);
-        $this->assertSame(['id' => $junior['id'], 'name' => 'Teen'], array_slice($this->json($renamed), 0, 2, true));
-
-        $taken = $this->write($token, 'PATCH', $base . '/' . $junior['id'], ['name' => 'Locked']);
-        $this->assertProblem($taken, 422, 'validation_failed');
-        $this->assertSame(['name'], array_keys($this->json($taken)['errors']));
-
-        $this->write($token, 'DELETE', $base . '/' . $locked->id . '/pin')->assertStatus(204);
-        $this->freshServices();
-        $this->assertFalse(service('profiles')->get($this->bob, $locked->id)->hasPin());
-
-        $this->write($token, 'DELETE', $base . '/' . $junior['id'])->assertStatus(204);
-        $this->dontSeeInDatabase('profiles', ['id' => $junior['id']]);
-
-        foreach (['profile.created', 'profile.renamed', 'profile.pin_removed', 'profile.deleted'] as $event) {
-            $this->assertCount(1, $this->audited($event), $event);
-        }
 
         $this->write($token, 'DELETE', 'users/' . $this->bob->id . '/devices/' . $device->id)->assertStatus(204);
 
@@ -348,28 +271,17 @@ final class UserApiTest extends AdminTestCase
         $this->assertSame((int) $this->admin->id, json_decode($this->audited('device.revoked')[0]['context'], true)['by']);
     }
 
-    public function testProfilesAndDevicesAreFoundOnlyUnderTheirAccount(): void
+    public function testDevicesAreFoundOnlyUnderTheirAccount(): void
     {
         $this->app($this->ana);
         $device = service('devices')->forAccount((int) $this->ana->id)[0];
-        $anas   = $this->profiles[(int) $this->ana->id]->id;
         $token  = $this->confirmedApp();
         $base   = 'users/' . $this->bob->id;
 
-        foreach (
-            [
-                ['PATCH', $base . '/profiles/' . $anas, ['name' => 'Taken over']],
-                ['DELETE', $base . '/profiles/' . $anas . '/pin', null],
-                ['DELETE', $base . '/profiles/' . $anas, null],
-                ['DELETE', $base . '/profiles/' . self::LONG_ID, null],
-                ['DELETE', $base . '/devices/' . $device->id, null],
-                ['DELETE', $base . '/devices/' . self::LONG_ID, null],
-            ] as [$method, $path, $body]
-        ) {
-            $this->assertProblem($this->write($token, $method, $path, $body), 404, 'not_found');
+        foreach (['/devices/' . $device->id, '/devices/' . self::LONG_ID] as $path) {
+            $this->assertProblem($this->write($token, 'DELETE', $base . $path), 404, 'not_found');
         }
 
-        $this->seeInDatabase('profiles', ['id' => $anas, 'name' => 'Main']);
         $this->seeInDatabase('devices', ['id' => $device->id]);
     }
 
@@ -394,23 +306,17 @@ final class UserApiTest extends AdminTestCase
      *
      * @return list<array{string, string, array<string, mixed>|null}>
      */
-    private function writes(string $user, string $device, string $owner, string $profile): array
+    private function writes(string $user, string $device): array
     {
-        $base     = 'users/' . $user;
-        $profiles = 'users/' . $owner . '/profiles';
+        $base = 'users/' . $user;
 
         return [
-            ['POST', 'users', ['username' => 'cristina', 'password' => self::NEW_PASSWORD, 'role' => 'member']],
             ['PUT', $base . '/role', ['role' => 'admin']],
             ['PUT', $base . '/password', ['password' => self::NEW_PASSWORD]],
             ['POST', $base . '/disable', null],
             ['POST', $base . '/enable', null],
             ['DELETE', $base, null],
             ['DELETE', $base . '/devices/' . $device, null],
-            ['POST', $profiles, ['name' => 'Junior', 'avatar' => 'cat']],
-            ['PATCH', $profiles . '/' . $profile, ['name' => 'Teen']],
-            ['DELETE', $profiles . '/' . $profile . '/pin', null],
-            ['DELETE', $profiles . '/' . $profile, null],
         ];
     }
 

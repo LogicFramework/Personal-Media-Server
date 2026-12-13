@@ -77,7 +77,7 @@ final class SessionLifecycleTest extends SessionTestCase
     {
         config(Streams::class)->maxStreamsPerAccount = 1;
         $remux = $this->mediaFile('a.mkv');
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $this->films->id]]);
         $this->watchAs($this->ana);
         $this->started($remux);
 

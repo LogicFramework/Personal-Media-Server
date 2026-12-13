@@ -10,6 +10,7 @@ use CodeIgniter\Database\Exceptions\DatabaseException;
 use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\BrowseSort;
 use Modules\Catalog\Services\StreamFilter;
+use Modules\Catalog\Support\Scope;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKey;
 use Modules\Catalog\Services\TitleKind;
@@ -112,13 +113,14 @@ class BrowseRepository
 
         $titles = $this->table('titles');
         $links  = $this->table('title_files');
+        $binds  = [$kind->value];
+        $scope  = Scope::condition('t', $libraryIds, $binds);
         $join   = $kind === TitleKind::Show
             ? "JOIN {$titles} AS s ON s.parent_id = t.id JOIN {$titles} AS e ON e.parent_id = s.id JOIN {$links} AS tf ON tf.title_id = e.id"
             : "JOIN {$links} AS tf ON tf.title_id = t.id";
         $files = "SELECT m.id FROM {$titles} AS t {$join}
             JOIN {$this->table('media_files')} AS m ON m.id = tf.media_file_id
-            WHERE t.kind = ? AND t.library_id IN ? AND m.status = 'present'";
-        $binds   = [$kind->value, $libraryIds];
+            WHERE t.kind = ? AND {$scope} AND m.status = 'present'";
         $streams = $this->table('media_streams');
         $values  = fn (string $sql): array => array_column($this->rows($sql, $binds), 'v');
 
@@ -201,14 +203,16 @@ class BrowseRepository
         $files           = $this->table('title_files');
         [$match, $binds] = $this->matches('e', $key);
         [$rank, $more]   = $this->relevance('e', $key);
+        $scopeBinds      = [];
+        $scope           = Scope::condition('p', $libraryIds, $scopeBinds);
         $rows            = $this->rows(
             "SELECT e.*, p.id AS show_id FROM {$titles} AS e
              JOIN {$titles} AS s ON s.id = e.parent_id
              JOIN {$titles} AS p ON p.id = s.parent_id
-             WHERE e.kind = 'episode' AND e.name <> '' AND p.library_id IN ? AND {$match}
+             WHERE e.kind = 'episode' AND e.name <> '' AND {$scope} AND {$match}
                AND EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = e.id)
              ORDER BY {$rank}, p.sort_name, e.season_number, e.episode_number, e.id LIMIT ?",
-            [$libraryIds, ...$binds, ...$more, $limit],
+            [...$scopeBinds, ...$binds, ...$more, $limit],
         );
 
         return array_map(
@@ -225,8 +229,8 @@ class BrowseRepository
     private function where(BrowseQuery $query, array $libraryIds): array
     {
         $kinds = array_map(static fn (TitleKind $kind): string => $kind->value, $query->kinds);
-        $where = ['t.kind IN ?', 't.library_id IN ?', $this->playable('t')];
-        $binds = [$kinds, $libraryIds];
+        $binds = [$kinds];
+        $where = ['t.kind IN ?', Scope::condition('t', $libraryIds, $binds), $this->playable('t')];
 
         if ($query->year !== null) {
             $where[] = $this->year('t') . ' = ?';

@@ -19,6 +19,11 @@ final class AccessTest extends IdentityTestCase
         'GET ping', 'GET login', 'POST login', 'GET setup', 'POST setup', 'POST api/v1/auth/login',
         'POST api/v1/devices', 'POST api/v1/devices/pair', 'POST api/v1/devices/pair/token',
         'GET api/v1/server',
+        // Contract revision 2: invitations, email code and administrator sign-in, native authorization.
+        'GET api/v1/invitations/1', 'POST api/v1/auth/code/start', 'POST api/v1/auth/code/resend', 'POST api/v1/auth/code/verify',
+        'POST api/v1/auth/password', 'POST api/v1/auth/refresh', 'POST api/v1/auth/native/start', 'POST api/v1/auth/native/token',
+        'GET login/code', 'POST login/code', 'POST login/resend', 'GET login/password', 'POST login/password',
+        'GET invite/1', 'POST invite/1', 'GET recover/1', 'POST recover/1',
         // The address is its own credential: a signature.
         'GET artwork/1',
     ];
@@ -116,27 +121,23 @@ final class AccessTest extends IdentityTestCase
 
         $this->expectException(SecurityException::class);
 
-        $this->send('POST', 'profiles', ['name' => 'Forged', 'avatar' => 'fox']);
+        $this->send('POST', 'account/identity', ['name' => 'Forged']);
     }
 
     public function testSignInItselfNeedsACsrfToken(): void
     {
-        $this->createAccount('member');
-
         $this->expectException(SecurityException::class);
 
-        $this->send('POST', 'login', ['username' => 'member', 'password' => self::PASSWORD]);
+        $this->send('POST', 'login', ['email' => 'member@example.test']);
     }
 
     public function testApiRequestsWithoutACsrfTokenGetAProblemDocument(): void
     {
-        $account = $this->createAccount('member');
-        $this->actingAs($account);
+        $this->actingAs($this->createAccount('member'));
 
-        $response = $this->send('POST', 'api/v1/profiles', []);
+        $response = $this->send('PATCH', 'api/v1/me', []);
 
         $response->assertStatus(403);
         $this->assertSame('csrf_invalid', $this->json($response)['code']);
-        $this->assertSame([], service('profiles')->list($account));
     }
 }

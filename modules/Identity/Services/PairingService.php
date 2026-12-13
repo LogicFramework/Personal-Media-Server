@@ -105,6 +105,8 @@ class PairingService
      */
     public function find(#[SensitiveParameter] string $userCode): ?array
     {
+        self::refuseEmailCode($userCode);
+
         $account = $this->signIn->currentUser();
 
         if ($account === null) {
@@ -125,6 +127,12 @@ class PairingService
      */
     public function decide(User $account, #[SensitiveParameter] string $userCode, bool $approve, string $address): bool
     {
+        self::refuseEmailCode($userCode);
+
+        if (! $this->signIn->mayStillUse((int) $account->id)) {
+            throw IdentityException::pairingDenied();
+        }
+
         $userId = (int) $account->id;
         $row    = $this->waiting($userId, $userCode);
 
@@ -201,6 +209,7 @@ class PairingService
             // An approval ends with whatever ends the sessions of its account.
             $result = $account === null
                 || $account->isBanned()
+                || ! $this->signIn->mayStillUse((int) $account->id)
                 || (int) $row['decided_at'] <= $this->signIn->revokedAt((int) $account->id)
                     ? PairingState::Denied
                     : $this->devices->create($account, $row['name'], $row['platform'], true, $address);
@@ -235,6 +244,19 @@ class PairingService
         }
 
         return $row;
+    }
+
+    /**
+     * A six-digit number is what an email sends to sign in; it is never a pairing code, so it
+     * is refused before it is looked up or counted.
+     *
+     * @throws IdentityException
+     */
+    private static function refuseEmailCode(#[SensitiveParameter] string $userCode): void
+    {
+        if (preg_match('/\A\d{6}\z/', self::plain($userCode)) === 1) {
+            throw IdentityException::pairingCodeInvalid();
+        }
     }
 
     /** As people type it: any case, with or without the hyphen or spaces. */

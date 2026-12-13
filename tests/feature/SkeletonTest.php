@@ -14,9 +14,8 @@ final class SkeletonTest extends IdentityTestCase
     public function testHomePageShowsApplicationNameAndLocalAssetsOnly(): void
     {
         $account = $this->createAccount('member');
-        $profile = $this->createProfile($account, 'Maya');
+        $this->createProfile($account, 'Maya');
         $this->actingAs($account);
-        $this->submit("profiles/{$profile->id}/select");
 
         $result = $this->visit('/');
 

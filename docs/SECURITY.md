@@ -3,7 +3,7 @@
 ## Threat model
 
 Protected: media files, viewing history, accounts, the host.
-Threats considered: strangers reaching the server, a household member opening another profile, leaked media URLs, malicious file names or media files, compromised dependencies.
+Threats considered: strangers reaching the server, a member reaching what was not shared with them, leaked media URLs, malicious file names or media files, compromised dependencies.
 Not addressed: DRM, a hostile administrator, physical access to the server.
 
 Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, add fail2ban or equivalent and review this document first.
@@ -12,7 +12,7 @@ Recommended exposure: LAN plus VPN (Q-01). If PMS is published to the internet, 
 
 - Accounts: Shield session authentication. Argon2id hashing, minimum 10 characters, no self-registration, no password reset by email in 1.0 (reset through CLI).
 - Login throttling per address (20 attempts per 5 minutes), per username and address (5) and per username from all addresses (50); a correct password clears the username counters. The same limits cover password re-entry. A signed-in account changes its own password with the current one; its other sessions and all its device tokens end and its playback grants are revoked. Counters live in the cache. The `pms_playback` cookie (random, stored only as a hash) lets sign-out end only that browser's playback.
-- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; idle timeout 7 days, absolute 30 days; no "remember me". Sessions are stored in the database. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
+- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; ID regenerated at sign-in, profile switch and privilege change; six calendar months from sign-in, enforced on the server (no sliding extension). Sessions are stored in the database. Because the cookie is `Secure`, sign-in works only over HTTPS or on `localhost`.
 - First administrator created by CLI (`pms:user:create <name> --admin`); the password is typed or piped, never an argument.
 - Or in the browser at `/setup`, the one public page that creates an account. It exists only while the installation has no account at all (removed ones count), and needs the setup code: 64 random bits in `writable/setup.code` (mode 0600, created on first use), shown only by `php spark pms:setup:code` on the server, never on a page or in a log. Wrong codes are limited per address (20 per 5 minutes), separately from sign-in; the account is created inside one transaction that re-checks that none exists; the file is deleted and the page answers 404 as soon as an account exists. Whoever reaches the URL first cannot take the installation over.
 
@@ -24,20 +24,23 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 - A device ends after 90 days unused (`Config\AuthToken::$unusedTokenLifetime`; there is no absolute limit), on sign-out, on removal from a device list, on a password change, and when its account is disabled or deleted. A device whose request causes such an account-wide revocation ends its own token too; no API route does that (the administration API refuses one's own password, disabling and deletion). Removal and sign-out revoke that device's playback grants at once; password change and disabling revoke all grants of the account.
 - Scopes: `full` (username and password from `android` or `ios`) may do what the account may do within the API; `view` (every pairing code, and any sign-in naming a TV platform) may only watch, deny by default (`Modules\Identity\Filters\ViewScope`). Watching includes browsing what the account may see (home, search, collections, titles) and taking a title off *Continue watching*.
 - The platform is declared by the app. The TV restriction keeps an honest app on a television from managing the account; it is **not** a defense against someone who knows the account password and names another platform.
-- A `view` device unlocks a protected profile with its PIN only, never the account password, and sends `current_pin` with every change of the preferences of a protected selected profile.
 - Password sign-in for a token has the sign-in limits and is recorded in `auth_logins`. Failed token requests are not recorded, so that no token is ever stored in a log.
 - Pairing: codes are stored hashed and expire after 10 minutes; the television's code is 256 bits, the typed one 8 of 28 characters. 10 new codes per address in 10 minutes, at most 100 waiting, 120 polls per address per minute, 10 wrong codes per account in 5 minutes. Approval needs a signed-in browser, shows the device's name and platform, and warns before connecting; the token is `view` only and is given once.
 - Added and removed devices and approved or refused codes are audited (`device.added`, `device.revoked`, `device.pairing_approved`, `device.pairing_denied`). Ending by password change, disabling or disuse writes no event of its own.
 - The code in `/pair?code=…` is redacted in the Nginx **access** log only. Error log lines quote the request and can still contain it (it is useless after 10 minutes, and approving it needs a sign-in).
 - Backups hold no devices, pairing codes or device tokens: after a [restore](DEPLOYMENT.md#backups) apps and televisions sign in again, like browsers, so a removed device does not come back.
 
-## Profiles and PIN
+## Accounts, admission and sign-in (contract revision 2)
 
-- A PIN separates profiles **inside** an authenticated account. It never replaces account sign-in.
-- 4–8 digits, stored with `password_hash`, compared server side.
-- 5 failures lock the profile for 5 minutes, doubling on repetition up to 24 hours; account password unlocks. Each attempt is counted in a short transaction before the hash is verified outside it, so parallel guesses do not slip through.
-- The active profile is held in the server session, or on the device row for a token. Protected profiles require the PIN again after 30 minutes of inactivity, or when the PIN was changed elsewhere. A device remembers only a profile without a PIN.
-- Changing or removing a PIN requires the current PIN or the account password.
+- **One identity per account.** There are no profiles and no PIN: nothing separates people inside an account, so sharing a login shares everything it may watch. Each person gets their own account.
+- **Admission is by invitation only** (after the local setup creates the first administrator). A member always proves ownership of their email. An invitation never signs anyone in: only the first successful code verification accepts it (atomically rechecking expiry, revocation and the use limit) and signs in in the same step. A GET, a mail scanner's visit or issuing a code never consumes a use. A link never restores suspended access, and an existing member who accepts another invitation gets only the added grants.
+- **Email codes.** Six decimal digits (leading zeros kept), valid 15 minutes, single use, at most 5 wrong guesses per transaction, resend after 60 s (a resend invalidates the previous code). Only a keyed hash (HMAC derived from the server's encryption key) is stored. Requests are rate-limited per address, recipient and transaction. The answer to "send a code" is the same for any well-formed address, so accounts cannot be enumerated; mail goes only to eligible addresses. Transaction ids live in the server session, never in a URL.
+- **Passwords** exist only for administrators, who choose a password or a code at each login. A member's password is random and unknown.
+- **reCAPTCHA** (optional, per server) protects login: verified on the server, fails closed when Google cannot be reached (`captcha_unavailable`), no silent bypass. The widget's hosts are added to the Content-Security-Policy only on pages that show it.
+- **Mail and CAPTCHA outages** never lock the owner out: `pms:admin:recovery <username>` run on the host prints a one-time 15-minute sign-in address (stored as a hash, single use). It is not reachable without access to the host.
+- **Sessions.** A browser login lasts six calendar months from sign-in, enforced on the server (`web_sessions`), and ends earlier at logout, revocation, suspension or the end of access. Apps hold a one-hour access token plus a rotating refresh token; presenting a spent refresh token after a 30 s grace revokes the device. Browser and app credentials are separate. A TV is connected only by explicit approval on a trusted signed-in device; an email code is never a pairing code (`pairing_code_invalid`).
+- **Servers are independent.** No central account, relay or broker; credentials and trust are never transferred between servers. The web server list is only shortcuts kept in the browser; the server never proxies another server.
+- **Secrets.** SMTP password and CAPTCHA secret are stored encrypted with the instance key, never shown again and never logged; failures are logged by category only.
 
 ## Authorization
 
@@ -148,4 +151,4 @@ Lock files committed; `composer audit` and Python dependency audit in CI; licens
 
 ## Required tests
 
-Anonymous access denied everywhere; profile isolation; PIN lockout; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; library ownership, sharing and folder access; CSRF; token and cookie never mixed, view scope refusals, device revocation and pairing limits.
+Anonymous access denied everywhere; per-account isolation, grant scopes and limits, invitation races, email-code boundaries; grant expiry, revocation and cross-file misuse; path traversal and symlink escape; admin-only routes; library ownership, sharing and folder access; CSRF; token and cookie never mixed, view scope refusals, device revocation and pairing limits.

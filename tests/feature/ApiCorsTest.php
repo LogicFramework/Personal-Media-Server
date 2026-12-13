@@ -25,7 +25,7 @@ final class ApiCorsTest extends IdentityTestCase
 
     public function testPreflightNeedsNoSignIn(): void
     {
-        foreach (['api/v1/me', 'api/v1/profiles/7', 'api/v1/playback'] as $path) {
+        foreach (['api/v1/me', 'api/v1/sessions/w7', 'api/v1/playback'] as $path) {
             $response = $this->send('OPTIONS', $path);
 
             $response->assertStatus(204);
@@ -86,7 +86,8 @@ final class ApiCorsTest extends IdentityTestCase
         $response      = $this->send('GET', 'api/v1/server');
 
         $response->assertStatus(200);
-        $this->assertSame(['product' => 'pms', 'api' => 1], $this->json($response));
+        $body = $this->json($response);
+        $this->assertSame(['pms', 1, 2], [$body['product'], $body['api'], $body['contract_revision']]);
         $this->assertHeader($response, 'Access-Control-Allow-Origin', '*');
         $this->assertSame([], $response->response()->getCookies());
     }

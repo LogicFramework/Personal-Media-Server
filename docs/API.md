@@ -15,26 +15,38 @@ Two surfaces: server-rendered pages for the web UI, and a JSON API under `/api/v
 - Objects the caller may not access return `404`.
 - Absolute filesystem paths of the server (health details, the cache path) are returned only to administrators. The [library routes](#library-api) also answer accounts that are not: they give paths relative to a media root or to a library folder, as the web pages show them. The message of a library's last scan, shown to who manages it as on the web, can name files and folders.
 
-Access levels: **anon**, **account** (signed in), **profile** (profile selected), **admin** (admin role with recent password confirmation for sensitive actions).
+Access levels: **anon**, **account** (signed in; the level the table calls *profile* below is the same, as every account has its one identity), **admin** (admin role with recent password confirmation for sensitive actions).
 
-## Session and profiles
+## Sessions and identity (contract revision 2)
+
+The full contract, with schemas and sanitized examples, is [mobile-contract-v2.md](mobile-contract-v2.md) and `docs/contracts/mobile-v2/`; `ContractV2Test` keeps them in step with the server. There are no profiles: an account has exactly one identity (display name, avatar, language and playback preferences), and nothing creates, selects, switches or deletes one. No PIN exists. Members are admitted only by an administrator's invitation and always sign in with a six-digit email code; administrators may use a password or a code.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/v1/auth/login` | anon | Sign in a browser (cookie session) |
+| GET | `/api/v1/server` | anon | Capability marker (`capabilities`, `contract_revision`, `api_revisions`), `instance_id`, `server_name`, login methods, CAPTCHA site key |
+| GET | `/api/v1/invitations/{token}` | anon | What an invitation shares; never uses it up |
+| POST | `/api/v1/auth/code/start` | anon | Ask for a code (`email`, optional `invitation`, `client`); always the same `202` for a well-formed address |
+| POST | `/api/v1/auth/code/resend` | anon | New code after 60 s; the old one stops working |
+| POST | `/api/v1/auth/code/verify` | anon | Check the code; the first success accepts the invitation and signs in |
+| POST | `/api/v1/auth/password` | anon | Administrator password sign-in (members get `403 password_not_allowed`) |
+| POST | `/api/v1/auth/refresh` | refresh token | Rotate the app credentials |
+| POST | `/api/v1/auth/native/start`, `/token` | anon | Browser-assisted sign-in for native apps (PKCE `S256`, state, approval and polling) |
+| POST | `/api/v1/auth/login` | anon | Administrator password sign-in for a browser (cookie session) |
 | POST | `/api/v1/auth/logout` | account | Sign out; revokes the grants of that browser or device. A device's token ends |
-| POST | `/api/v1/auth/confirm` | account | Re-enter password (not for `view` devices) |
-| GET | `/api/v1/me` | account | Account and active profile |
-| GET | `/api/v1/profiles` | account | Profiles of the account |
-| POST | `/api/v1/profiles` | account | Create |
-| PATCH / DELETE | `/api/v1/profiles/{id}` | account | Update or delete (PIN or password required if protected) |
-| POST | `/api/v1/profiles/{id}/select` | account | Activate; body `{ "pin": "..." }` or `{ "password": "..." }` if protected |
+| POST | `/api/v1/auth/confirm` | account | Re-enter password (administrators; not for `view` devices) |
+| GET | `/api/v1/me` | account | Account, membership state and identity |
+| PATCH | `/api/v1/me` | account | Update the identity |
+| GET | `/api/v1/me/permissions` | account | Effective access with its sources, and the limits |
+| GET | `/api/v1/sessions` | account | Browser sessions and devices of the account |
+| POST | `/api/v1/sessions/revoke-others` | account | End everything but the current session |
+| DELETE | `/api/v1/sessions/{id}` | account | End one |
 
-- Sign-in takes `{ "username", "password" }`; it and `/me` answer `{ "account": { "id", "username", "role" }, "profile", "csrf_token" }`. The CSRF header is `X-CSRF-TOKEN`; before sign-in the token comes from the sign-in page. Take the new `csrf_token` after signing in.
-- Profile bodies: `name`, `avatar`, `locale` (`en` or `ro`, optional), `pin` (`null` removes it). For a protected profile add `current_pin` or the account `password`, also on delete.
-- With a device token `/me` answers `device` (`id`, `name`, `platform`, `scope`) instead of `csrf_token`.
-- Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`, `pin_required`, `invalid_pin`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts`, `pin_locked` (429 with `Retry-After`).
-- Web pages use their own form routes (`/login`, `/logout`, `/setup` while no account exists, `/profiles…`).
+- Browser sessions last six calendar months from sign-in, enforced on the server. Apps hold a one-hour access token and a rotating refresh token (reuse of a spent refresh token revokes the device). Logout, revocation, suspension and the end of access override both.
+- `X-PMS-Contract: 2` selects revision 2; an unknown revision is `426 unsupported_contract`.
+- Login is protected by Google reCAPTCHA when the administrator configured keys (`captcha_failed` 403, `captcha_unavailable` 503: it fails closed); the browser flow for native apps is `/app-signin`.
+- Members may be limited: `max_streams`, `max_devices`, `max_height`, `allow_transcoding`, `allow_download`. Refusals: `stream_limit_reached` (409), `device_limit_reached` (409), `quality_not_allowed` and `transcoding_not_allowed` (403).
+- Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts` (429 with `Retry-After`), plus those in the contract.
+- Web pages use their own form routes: `/login`, `/login/code`, `/login/password`, `/invite/{token}`, `/app-signin`, `/recover/{token}`, `/logout`, `/setup` while no account exists, `/account`, `/servers`.
 
 ## Devices and pairing
 
@@ -81,15 +93,14 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 
 **List.** `{ "data": [{ "id", "name", "platform", "scope", "created_at", "last_used_at", "current" }], "meta" }`; `current` marks the device that asks. Removing a device ends its token and its playback sessions. The same list, with removal, is on the web page `/account` and, for administrators, on the page of an account.
 
-**Requests with a token.** A request under `/api/` with `Authorization: Bearer …` is judged by the token alone: cookies are ignored, no CSRF token is needed, and a bad, ended or empty token is `401 unauthenticated`, never the cookie's session. Other schemes (such as `Basic` from a proxy) are ignored. HTML pages, `/images/` and `auth/login` do not accept tokens; an app loads pictures by their [signed addresses](#signed-picture-addresses). A device selects a profile like a browser does; the selection stays on the server with the device, and a protected profile locks after 30 idle minutes.
+**Requests with a token.** A request under `/api/` with `Authorization: Bearer …` is judged by the token alone: cookies are ignored, no CSRF token is needed, and a bad, ended or empty token is `401 unauthenticated`, never the cookie's session. Other schemes (such as `Basic` from a proxy) are ignored. HTML pages, `/images/` and `auth/login` do not accept tokens; an app loads pictures by their [signed addresses](#signed-picture-addresses). 
 
 **Scopes.** A `full` device may call every `/api/v1` route the account may. A `view` device may only:
 
-- read `me`, `profiles`, `devices`, the activity lists, the catalog (home, search, collections and titles), title `state` and `next`;
-- select profiles, with the PIN only (a `password` is `403 forbidden`);
+- read `me`, `devices`, the activity lists, the catalog (home, search, collections and titles), title `state` and `next`;
 - create, read, seek and stop its playback sessions; search and download subtitles;
 - set and clear watched, favorites and watchlist; take a title off *Continue watching*;
-- `PATCH` the **selected** profile with `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next`. If that profile has a PIN, every such request must also carry `current_pin`;
+- `PATCH` its own identity with `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next`.;
 - sign out and remove itself.
 
 Everything else is `403 forbidden`.
@@ -390,10 +401,11 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/admin` | Overview |
-| GET, POST | `/admin/users` | Accounts; create (*password*) |
-| GET | `/admin/users/new`, `/admin/users/{id}` | Forms; one account with its profiles and libraries |
+| GET | `/admin/users`, `/admin/users/{id}` | Accounts; one account with its identity, access and sessions (no account is created here: members join by invitation) |
 | POST | `/admin/users/{id}/role`, `/password`, `/disable`, `/enable`, `/delete` | Change an account (*password*) |
-| POST | `/admin/users/{id}/profiles/{profile}/remove-pin`, `/delete` | Remove a PIN or delete a profile (*password*) |
+| GET, POST | `/admin/invitations`, `/admin/invitations/review`, `/{id}/revoke`, `/{id}/resend` | Invite by email or link, preview what is shared, revoke, resend |
+| GET, POST | `/admin/members`, `/admin/members/{id}` and `/grants/{gid}/revoke`, `/grants/revoke-all`, `/suspend`, `/restore`, `/limits`, `/sessions/{sid}/revoke` | Effective access and its sources, limits, suspension (*password*) |
+| GET, POST | `/admin/mail`, `/mail/test`, `/mail/captcha`, `/mail/server` | SMTP, test message, reCAPTCHA keys, server name (*password*) |
 | GET | `/admin/streams` | Playback sessions that can still be used |
 | POST | `/admin/streams/{id}/stop` | Revoke a session |
 | GET | `/admin/jobs?status=&page=` | Jobs and recent scans |
@@ -445,16 +457,12 @@ A refused value is `422 validation_failed` with `errors` by field; a body that l
 | Method | Path | *c* | Purpose |
 |---|---|---|---|
 | GET | `/users` | | `id`, `username`, `role`, `disabled` |
-| GET | `/users/{id}` | | The same with `is_self`, `profiles`, `libraries` (`id`, `name`) and `devices` (as in [the device list](#devices-and-pairing)) |
-| POST | `/users` | *c* | `username`, `password`, `role` (`admin`, `member`). `201` the account |
+| GET | `/users/{id}` | | The same with `is_self`, `identity`, `libraries` (`id`, `name`) and `devices` (as in [the device list](#devices-and-pairing)) |
 | PUT | `/users/{id}/role` | *c* | `role`. `{ "disabled_libraries" }` |
 | PUT | `/users/{id}/password` | *c* | `password`. `204`; the devices, sessions and streams of the account end |
 | POST | `/users/{id}/disable`, `/users/{id}/enable` | *c* | `204` |
 | DELETE | `/users/{id}` | *c* | `204`; `422` while the account owns libraries |
 | DELETE | `/users/{id}/devices/{device}` | *c* | Remove a device: `204` |
-| POST | `/users/{id}/profiles` | *c* | `name`, `avatar`. `201` the profile |
-| PATCH | `/users/{id}/profiles/{profile}` | *c* | `name`. The profile |
-| DELETE | `/users/{id}/profiles/{profile}`, `/users/{id}/profiles/{profile}/pin` | *c* | Delete the profile, or remove its PIN: `204` |
 
 On one's own account `role`, `password`, `disable`, `enable` and delete are `403 own_account`: an app cannot change its own password, which would end its token (the web page `/account` does that). Unknown accounts, profiles and devices are `404 not_found`.
 

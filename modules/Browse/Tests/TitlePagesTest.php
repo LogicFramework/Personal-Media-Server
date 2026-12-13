@@ -13,7 +13,7 @@ use Modules\Browse\Tests\Support\BrowseTestCase;
  */
 final class TitlePagesTest extends BrowseTestCase
 {
-    public function testEveryPageNeedsAProfileOfASignedInAccount(): void
+    public function testEveryPageNeedsASignedInAccount(): void
     {
         $movie = $this->movie('Amber');
 
@@ -24,7 +24,7 @@ final class TitlePagesTest extends BrowseTestCase
         $this->actingAs($this->ana);
 
         foreach (['/', 'search', 'history', "titles/{$movie['id']}"] as $path) {
-            $this->visit($path)->assertRedirectTo(site_url('profiles'));
+            $this->visit($path)->assertStatus(200);
         }
     }
 

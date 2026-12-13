@@ -16,7 +16,7 @@ $id      = 'finder-' . $fileId;
         <p class="small mb-2" role="status" data-finder-status></p>
         <ul class="list-unstyled mb-2" data-finder-results></ul>
         <button type="button" class="btn btn-quiet btn-sm" data-finder-retry hidden><?= esc(lang('Subtitles.finder.retry')) ?></button>
-        <a class="btn btn-link btn-sm" href="/profiles" data-finder-profile hidden><?= esc(lang('Subtitles.finder.profile')) ?></a>
+        <a class="btn btn-link btn-sm" href="/account" data-finder-profile hidden><?= esc(lang('Subtitles.finder.profile')) ?></a>
         <p class="small text-body-secondary mb-0"><?= esc(lang('Subtitles.finder.credit')) ?></p>
     </div>
 </div>

@@ -14,7 +14,6 @@ use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Device;
 use Modules\Identity\Services\IdentityException;
-use Modules\Identity\Services\Proof;
 
 abstract class ApiController extends BaseController
 {
@@ -54,14 +53,6 @@ abstract class ApiController extends BaseController
     protected function text(array $body, string $key): string
     {
         return is_string($body[$key] ?? null) ? $body[$key] : '';
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    protected function proof(array $body, string $pinKey): Proof
-    {
-        return new Proof($this->text($body, $pinKey), $this->text($body, 'password'), $this->request->getIPAddress());
     }
 
     protected function account(): User
@@ -121,6 +112,14 @@ abstract class ApiController extends BaseController
             return $action();
         } catch (IdentityException $e) {
             $response = Problem::response($e->status, $e->errorCode, $e->getMessage(), $e->errors);
+
+            if ($e->retryAfter > 0) {
+                $response->setHeader('Retry-After', (string) $e->retryAfter);
+            }
+
+            return $response;
+        } catch (\Modules\Access\Services\AccessException $e) {
+            $response = Problem::response($e->status, $e->errorCode, $e->getMessage(), $e->errors, $e->extra);
 
             if ($e->retryAfter > 0) {
                 $response->setHeader('Retry-After', (string) $e->retryAfter);

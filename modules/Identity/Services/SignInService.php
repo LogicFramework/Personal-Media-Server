@@ -23,10 +23,58 @@ class SignInService
     private const SEEN      = 'pms_seen_at';
     private const CONFIRMED = 'pms_password_confirmed_at';
 
+    private const WEB = 'pms_web_session';
+
     public function __construct(
         private readonly AttemptThrottle $throttle,
         private readonly Identity $config,
+        private readonly ?WebSessions $web = null,
     ) {
+    }
+
+    /**
+     * Opens the browser session of an account whose identity was proven some other way: an email
+     * code or an administrator's password. The session id is renewed, and the server-side register
+     * decides when it ends (six calendar months).
+     *
+     * @return int the moment the sign-in ends
+     */
+    public function startSession(User $user, string $address, string $name = 'Browser'): int
+    {
+        $this->authenticator()->login($user);
+        $this->context()->renew();
+
+        return $this->register($user, $address, $name);
+    }
+
+    private function register(User $user, string $address, string $name = 'Browser'): int
+    {
+        $now     = Time::now()->getTimestamp();
+        $started = $this->web()->start((int) $user->id, $address, $name);
+        $this->context()->set([self::STARTED => $now, self::SEEN => $now, self::WEB => $started['token']]);
+
+        return $started['expires_at'];
+    }
+
+    /** The end of the current browser sign-in, or null. */
+    public function sessionEndsAt(): ?int
+    {
+        $token = $this->context()->get(self::WEB);
+
+        return is_string($token) ? $this->web()->expiresAt($token) : null;
+    }
+
+    /** The register row of this browser session, or 0. */
+    public function currentWebSessionId(): int
+    {
+        $token = $this->context()->get(self::WEB);
+
+        return is_string($token) ? $this->web()->idOf($token) : 0;
+    }
+
+    private function web(): WebSessions
+    {
+        return $this->web ?? new WebSessions(db_connect());
     }
 
     /**
@@ -46,10 +94,28 @@ class SignInService
 
         $this->throttle->clear($username, $address);
 
-        $now = Time::now()->getTimestamp();
-        $this->context()->set([self::STARTED => $now, self::SEEN => $now]);
+        $user = $authenticator->getUser();
+        $this->register($user, $address);
 
-        return $authenticator->getUser();
+        return $user;
+    }
+
+    /** Suspension and access expiry end browser sessions at the next request. */
+    public function mayStillUse(int $userId): bool
+    {
+        $row = db_connect()->table('account_access')->select('status, access_expires_at')->where('user_id', $userId)->get()->getRowArray();
+
+        if ($row === null) {
+            return true;
+        }
+
+        if ($row['status'] === 'suspended') {
+            return false;
+        }
+
+        return $row['access_expires_at'] === null
+            || (int) $row['access_expires_at'] > Time::now()->getTimestamp()
+            || service('accounts')->isAdmin($userId);
     }
 
     /**
@@ -89,6 +155,21 @@ class SignInService
     }
 
     /**
+     * The account of this request's session or token without enforcing timeouts, for choosing a
+     * language before the filters have judged the request. Never use it to authorize anything.
+     */
+    public function peekUser(): ?User
+    {
+        if ($this->context()->device() !== null) {
+            return $this->tokens()->getUser();
+        }
+
+        $authenticator = $this->authenticator();
+
+        return $authenticator->loggedIn() ? $authenticator->getUser() : null;
+    }
+
+    /**
      * The signed-in account, after enforcing bans and the idle and absolute timeouts.
      * For a device: the account of its token, which the device filter checked.
      */
@@ -117,12 +198,17 @@ class SignInService
         $now     = Time::now()->getTimestamp();
         $context = $this->context();
 
-        // A session without timestamps was not created here and counts as expired.
+        $token = $context->get(self::WEB);
+
+        // A session without a live register row was not created here (or was ended) and counts as
+        // expired. The register enforces the six calendar months; the idle limit is only a safety net.
         if (
             $user->isBanned()
-            || $now - (int) $context->get(self::STARTED) > $this->config->sessionAbsoluteSeconds
+            || ! is_string($token)
+            || ! $this->web()->touch($token, (int) $user->id)
             || $now - (int) $context->get(self::SEEN) > $this->config->sessionIdleSeconds
             || (int) $context->get(self::STARTED) <= $this->revokedAt((int) $user->id)
+            || ! $this->mayStillUse((int) $user->id)
         ) {
             $this->signOut();
 
@@ -144,6 +230,12 @@ class SignInService
         $device = $this->context()->device();
 
         if ($device === null) {
+            $token = $this->context()->get(self::WEB);
+
+            if (is_string($token)) {
+                $this->web()->end($token);
+            }
+
             $this->authenticator()->logout();
 
             return;

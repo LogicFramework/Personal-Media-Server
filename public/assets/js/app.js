@@ -4,6 +4,9 @@ import { initLiveSearch } from './live-search.js';
 import { initRemote } from './remote.js';
 import { initActivity } from './activity.js';
 import { initFinders } from './subtitle-finder.js';
+import { initCopy } from './copy.js';
+import { initInvitationForm } from './invitation-form.js';
+import { initServers } from './servers.js';
 
 initThemeToggle();
 initPinPads();
@@ -11,6 +14,9 @@ initLiveSearch();
 initRemote();
 initActivity();
 initFinders();
+initCopy();
+initInvitationForm();
+initServers();
 
 // "Select all" of a list in selection mode; the results may be replaced by the live search.
 document.addEventListener('click', (event) => {

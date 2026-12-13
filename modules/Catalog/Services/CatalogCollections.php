@@ -23,6 +23,7 @@ class CatalogCollections
     public function __construct(
         private readonly CollectionRepository $collections,
         private readonly LibraryAccess $access,
+        private readonly VisibleScope $scope,
     ) {
     }
 
@@ -114,6 +115,6 @@ class CatalogCollections
      */
     private function libraryIds(Actor $actor): array
     {
-        return array_map(static fn (Library $library): int => $library->id, $this->access->visible($actor));
+        return $this->scope->of($actor);
     }
 }

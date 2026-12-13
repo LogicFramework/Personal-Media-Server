@@ -12,8 +12,6 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('/', 'DashboardController::index');
 
     $routes->get('users', 'UserController::index');
-    $routes->get('users/new', 'UserController::new');
-    $routes->post('users', 'UserController::create');
     $routes->get('users/(:num)', 'UserController::show/$1');
     $routes->post('users/(:num)/role', 'UserController::role/$1');
     $routes->post('users/(:num)/password', 'UserController::password/$1');
@@ -21,10 +19,6 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('users/(:num)/enable', 'UserController::enable/$1');
     $routes->post('users/(:num)/delete', 'UserController::delete/$1');
     $routes->post('users/(:num)/devices/(:num)/delete', 'UserController::removeDevice/$1/$2');
-    $routes->post('users/(:num)/profiles', 'UserController::createProfile/$1');
-    $routes->post('users/(:num)/profiles/(:num)/rename', 'UserController::renameProfile/$1/$2');
-    $routes->post('users/(:num)/profiles/(:num)/remove-pin', 'UserController::removePin/$1/$2');
-    $routes->post('users/(:num)/profiles/(:num)/delete', 'UserController::deleteProfile/$1/$2');
 
     $routes->get('jobs', 'JobController::index');
     $routes->get('jobs/status', 'JobController::status');
@@ -53,7 +47,6 @@ $routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 
     $routes->get('overview', 'OverviewController::index');
 
     $routes->get('users', 'UserController::index');
-    $routes->post('users', 'UserController::create');
     $routes->get('users/(:num)', 'UserController::show/$1');
     $routes->put('users/(:num)/role', 'UserController::role/$1');
     $routes->put('users/(:num)/password', 'UserController::password/$1');
@@ -61,10 +54,6 @@ $routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 
     $routes->post('users/(:num)/enable', 'UserController::enable/$1');
     $routes->delete('users/(:num)', 'UserController::delete/$1');
     $routes->delete('users/(:num)/devices/(:num)', 'UserController::removeDevice/$1/$2');
-    $routes->post('users/(:num)/profiles', 'UserController::createProfile/$1');
-    $routes->patch('users/(:num)/profiles/(:num)', 'UserController::renameProfile/$1/$2');
-    $routes->delete('users/(:num)/profiles/(:num)/pin', 'UserController::removePin/$1/$2');
-    $routes->delete('users/(:num)/profiles/(:num)', 'UserController::deleteProfile/$1/$2');
 
     $routes->get('jobs', 'JobController::index');
     $routes->get('scans', 'JobController::scans');

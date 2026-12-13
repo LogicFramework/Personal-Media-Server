@@ -211,6 +211,8 @@ return [
     'users' => [
         'title' => 'Conturi',
         'add' => 'Adaugă cont',
+        'invite' => 'Invită pe cineva',
+        'identity' => 'Identitate',
         'create' => 'Creează contul',
         'role' => 'Rol',
         'roles' => [

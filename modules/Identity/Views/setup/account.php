@@ -20,6 +20,12 @@
                    value="<?= esc((string) session('username'), 'attr') ?>">
         </div>
         <div class="mb-3">
+            <label class="form-label" for="email"><?= esc(lang('Identity.setup.email')) ?></label>
+            <input class="form-control" id="email" name="email" type="email" maxlength="254"
+                   autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="email-help">
+            <div class="form-text" id="email-help"><?= esc(lang('Identity.setup.emailHelp')) ?></div>
+        </div>
+        <div class="mb-3">
             <label class="form-label" for="password"><?= esc(lang('Identity.setup.password')) ?></label>
             <input class="form-control" id="password" name="password" type="password" minlength="10" maxlength="255" required
                    autocomplete="new-password">

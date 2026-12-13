@@ -95,14 +95,14 @@ class Filters extends BaseFilters
             // GET api/v1/server and the CORS preflight are there too).
             // Static files are served by Nginx and never reach PHP.
             // stream/* and artwork/* carry their own credential in the path.
-            'account' => ['except' => ['ping', 'stream/*', 'artwork/*', 'login', 'setup', 'api/v1/auth/login']],
+            'account' => ['except' => ['ping', 'stream/*', 'artwork/*', 'login', 'login/*', 'invite/*', 'recover/*', 'setup', 'api/v1/auth/login']],
             // Streaming and picture requests carry a token instead of cookies.
             'csrf' => ['except' => ['ping', 'stream/*', 'artwork/*']],
             // 'invalidchars',
         ],
         'after' => [
             // The toolbar stores request data: never let it see playback tokens, signed addresses, passwords or PINs.
-            'toolbar' => ['except' => ['ping', 'stream/*', 'artwork/*', 'login', 'setup', 'account', 'account/*', 'pair', 'profiles', 'profiles/*', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
+            'toolbar' => ['except' => ['ping', 'stream/*', 'artwork/*', 'login', 'login/*', 'invite/*', 'recover/*', 'app-signin', 'setup', 'account', 'account/*', 'pair', 'libraries', 'libraries/*', 'admin/*', 'api/v1/*', 'images/*']],
             // 'honeypot',
             // 'secureheaders',
         ],

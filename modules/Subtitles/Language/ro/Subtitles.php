@@ -21,7 +21,7 @@ return [
         'retry'        => 'Încearcă din nou',
         'alreadyHave'  => 'Fișierul are deja o subtitrare în {0}.',
         'needsLanguage' => 'Alege în profil o limbă pentru subtitrări ca să cauți subtitrări.',
-        'profile'      => 'Deschide profilurile',
+        'profile'      => 'Deschide setările contului',
         'notConfigured' => 'Căutarea de subtitrări nu este configurată pe acest server. Un administrator adaugă o cheie API SubDL (pms.subdlApiKey).',
         'hearing'      => 'pentru persoane cu deficiențe de auz',
         'credit'       => 'Subtitrări de la SubDL.',

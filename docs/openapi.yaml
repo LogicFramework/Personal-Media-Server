@@ -3,7 +3,7 @@
   "info": {
     "title": "Personal Media Server API",
     "version": "1",
-    "description": "The JSON API of one installation, used by the web interface and by apps and televisions. Conventions (timestamps, durations, pagination, errors, CORS) are in docs/API.md. A request with `Authorization: Bearer` is judged by the token alone; a `view` device reaches only some operations and gets `403` `forbidden` on the others."
+    "description": "The JSON API of one installation, used by the web interface and by apps and televisions. Conventions (timestamps, durations, pagination, errors, CORS) are in docs/API.md. A request with `Authorization: Bearer` is judged by the token alone; a `view` device reaches only some operations and gets `403` `forbidden` on the others. Contract revision 2 (docs/mobile-contract-v2.md): one identity per account, members sign in by emailed code, administrators by password."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
           "devices"
         ],
         "summary": "What this server is",
-        "description": "Lets an app check the address the user typed. No software version.",
+        "description": "What this server is, before anyone signs in (docs/mobile-contract-v2.md, section 1). No software version. A request with `X-PMS-Contract` for a revision the server does not speak gets `426` `unsupported_contract`.",
         "security": [],
         "responses": {
           "200": {
@@ -26,19 +26,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "product",
-                    "api"
-                  ],
-                  "properties": {
-                    "product": {
-                      "const": "pms"
-                    },
-                    "api": {
-                      "const": 1
-                    }
-                  }
+                  "$ref": "#/components/schemas/ServerInfo"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "`code`: `unsupported_contract`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -52,8 +50,8 @@
         "tags": [
           "session"
         ],
-        "summary": "Sign in a browser (cookie session)",
-        "description": "Needs the CSRF token of the sign-in page. An `Authorization` header is ignored.",
+        "summary": "Sign in an administrator's browser (cookie session)",
+        "description": "Revision 1 route, kept for administrators only: a member has no password (`403` `password_not_allowed`) and signs in with an email code. Needs the CSRF token of the sign-in page. An `Authorization` header is ignored.",
         "security": [],
         "parameters": [
           {
@@ -104,7 +102,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`",
+            "description": "`code`: `csrf_invalid`, `password_not_allowed`, `captcha_failed`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -284,7 +282,7 @@
         "tags": [
           "session"
         ],
-        "summary": "Account and active profile",
+        "summary": "Account and identity",
         "security": [
           {
             "deviceToken": []
@@ -315,212 +313,14 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/profiles": {
-      "get": {
-        "operationId": "listProfiles",
-        "tags": [
-          "profiles"
-        ],
-        "summary": "Profiles of the account",
-        "description": "All of them in one page.",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Profiles",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Profile"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/Meta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
       },
-      "post": {
-        "operationId": "createProfile",
-        "tags": [
-          "profiles"
-        ],
-        "summary": "Create a profile",
-        "description": "A `view` device is refused (`forbidden`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name",
-                  "avatar"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 30,
-                    "description": "Unique within the account"
-                  },
-                  "avatar": {
-                    "type": "string",
-                    "enum": [
-                      "fox",
-                      "owl",
-                      "cat",
-                      "bear",
-                      "frog",
-                      "panda",
-                      "rocket",
-                      "star"
-                    ]
-                  },
-                  "locale": {
-                    "type": "string",
-                    "enum": [
-                      "en",
-                      "ro"
-                    ]
-                  },
-                  "pin": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "pattern": "^([0-9]{4,8})?$",
-                    "description": "`null` or `\"\"` removes the PIN"
-                  },
-                  "preferred_audio_lang": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "description": "ISO 639-1 code or `pt-BR`; `null` or `\"\"` for none"
-                  },
-                  "preferred_subtitle_lang": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "description": "ISO 639-1 code or `pt-BR`; `null` or `\"\"` for none"
-                  },
-                  "subtitle_mode": {
-                    "type": "string",
-                    "enum": [
-                      "off",
-                      "forced",
-                      "always"
-                    ]
-                  },
-                  "view_mode": {
-                    "type": "string",
-                    "enum": [
-                      "grid",
-                      "list"
-                    ]
-                  },
-                  "autoplay_next": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`code`: `validation_failed`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/profiles/{id}": {
       "patch": {
-        "operationId": "updateProfile",
+        "operationId": "updateMe",
         "tags": [
-          "profiles"
+          "session"
         ],
-        "summary": "Change a profile",
-        "description": "Only the fields sent change. A protected profile needs `current_pin` or `password`. A `view` device may change only the selected profile, and only `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next` (with `current_pin`); anything else is `forbidden`.",
+        "summary": "Change one's own identity",
+        "description": "Only the given fields change. A `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -528,18 +328,6 @@
           {
             "session": [],
             "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Profile id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
           }
         ],
         "requestBody": {
@@ -549,56 +337,33 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": {
+                  "display_name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 30,
-                    "description": "Unique within the account"
+                    "maxLength": 30
                   },
                   "avatar": {
-                    "type": "string",
-                    "enum": [
-                      "fox",
-                      "owl",
-                      "cat",
-                      "bear",
-                      "frog",
-                      "panda",
-                      "rocket",
-                      "star"
-                    ]
+                    "type": "string"
                   },
                   "locale": {
-                    "type": "string",
                     "enum": [
                       "en",
                       "ro"
                     ]
                   },
-                  "pin": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "pattern": "^([0-9]{4,8})?$",
-                    "description": "`null` or `\"\"` removes the PIN"
-                  },
                   "preferred_audio_lang": {
                     "type": [
                       "string",
                       "null"
-                    ],
-                    "description": "ISO 639-1 code or `pt-BR`; `null` or `\"\"` for none"
+                    ]
                   },
                   "preferred_subtitle_lang": {
                     "type": [
                       "string",
                       "null"
-                    ],
-                    "description": "ISO 639-1 code or `pt-BR`; `null` or `\"\"` for none"
+                    ]
                   },
                   "subtitle_mode": {
-                    "type": "string",
                     "enum": [
                       "off",
                       "forced",
@@ -606,7 +371,6 @@
                     ]
                   },
                   "view_mode": {
-                    "type": "string",
                     "enum": [
                       "grid",
                       "list"
@@ -614,14 +378,6 @@
                   },
                   "autoplay_next": {
                     "type": "boolean"
-                  },
-                  "current_pin": {
-                    "type": "string",
-                    "description": "PIN of a protected profile"
-                  },
-                  "password": {
-                    "type": "string",
-                    "description": "Account password, instead of the PIN"
                   }
                 }
               }
@@ -630,11 +386,11 @@
         },
         "responses": {
           "200": {
-            "description": "The profile",
+            "description": "The identity as it is now",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Profile"
+                  "$ref": "#/components/schemas/Me"
                 }
               }
             }
@@ -650,17 +406,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `pin_required`, `invalid_pin`, `invalid_password`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
+            "description": "`code`: `csrf_invalid`, `forbidden` (a `view` device)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -671,255 +417,6 @@
           },
           "422": {
             "description": "`code`: `validation_failed`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "`code`: `pin_locked`, `too_many_attempts`",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteProfile",
-        "tags": [
-          "profiles"
-        ],
-        "summary": "Delete a profile and its viewing data",
-        "description": "A protected profile needs `current_pin` or `password`. A `view` device is refused (`forbidden`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Profile id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "current_pin": {
-                    "type": "string",
-                    "description": "PIN of a protected profile"
-                  },
-                  "password": {
-                    "type": "string",
-                    "description": "Account password, instead of the PIN"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `pin_required`, `invalid_pin`, `invalid_password`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`code`: `validation_failed`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "`code`: `pin_locked`, `too_many_attempts`",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/profiles/{id}/select": {
-      "post": {
-        "operationId": "selectProfile",
-        "tags": [
-          "profiles"
-        ],
-        "summary": "Make a profile the active one",
-        "description": "A protected profile needs `pin` or `password`; a `view` device only `pin` (`password` is `forbidden`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Profile id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "pin": {
-                    "type": "string"
-                  },
-                  "password": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The profile, now active",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `pin_required`, `invalid_pin`, `invalid_password`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`code`: `validation_failed`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "`code`: `pin_locked`, `too_many_attempts`",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -990,7 +487,7 @@
         "tags": [
           "devices"
         ],
-        "summary": "Username and password for a device token",
+        "summary": "Administrator's username and password for a device token",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1088,8 +585,19 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "`code`: `password_not_allowed`, `captcha_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Revision 1 route, kept for administrators only (`403` `password_not_allowed` for a member). Members and apps use `/api/v1/auth/code/*` or `/api/v1/auth/native/*`."
       }
     },
     "/api/v1/devices/pair": {
@@ -1406,7 +914,6 @@
           "activity"
         ],
         "summary": "Partly watched movies and next episodes",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -1460,7 +967,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1479,7 +986,6 @@
           "activity"
         ],
         "summary": "Viewings",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -1533,7 +1039,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1552,7 +1058,6 @@
           "activity"
         ],
         "summary": "Favorites",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -1606,7 +1111,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1625,7 +1130,6 @@
           "activity"
         ],
         "summary": "Watchlist",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -1679,7 +1183,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1697,8 +1201,7 @@
         "tags": [
           "activity"
         ],
-        "summary": "The profile's state of a title",
-        "description": "Needs a selected profile.",
+        "summary": "The state of a title",
         "security": [
           {
             "deviceToken": []
@@ -1748,7 +1251,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1777,7 +1280,6 @@
           "activity"
         ],
         "summary": "The episode to offer after this one",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -1850,7 +1352,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1889,7 +1391,7 @@
           "activity"
         ],
         "summary": "Mark watched",
-        "description": "Needs a selected profile. A show or season includes its episodes.",
+        "description": "A show or season includes its episodes.",
         "security": [
           {
             "deviceToken": []
@@ -1926,7 +1428,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1953,7 +1455,7 @@
           "activity"
         ],
         "summary": "Mark unwatched",
-        "description": "Needs a selected profile. A show or season includes its episodes.",
+        "description": "A show or season includes its episodes.",
         "security": [
           {
             "deviceToken": []
@@ -1990,7 +1492,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2019,7 +1521,7 @@
           "activity"
         ],
         "summary": "Add to favorites",
-        "description": "Needs a selected profile. Movies and shows only: a season or episode is `422`.",
+        "description": "Movies and shows only: a season or episode is `422`.",
         "security": [
           {
             "deviceToken": []
@@ -2056,7 +1558,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2093,7 +1595,7 @@
           "activity"
         ],
         "summary": "Remove from favorites",
-        "description": "Needs a selected profile. Movies and shows only: a season or episode is `422`.",
+        "description": "Movies and shows only: a season or episode is `422`.",
         "security": [
           {
             "deviceToken": []
@@ -2130,7 +1632,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2169,7 +1671,7 @@
           "activity"
         ],
         "summary": "Add to the watchlist",
-        "description": "Needs a selected profile. Movies and shows only: a season or episode is `422`.",
+        "description": "Movies and shows only: a season or episode is `422`.",
         "security": [
           {
             "deviceToken": []
@@ -2206,7 +1708,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2243,7 +1745,7 @@
           "activity"
         ],
         "summary": "Remove from the watchlist",
-        "description": "Needs a selected profile. Movies and shows only: a season or episode is `422`.",
+        "description": "Movies and shows only: a season or episode is `422`.",
         "security": [
           {
             "deviceToken": []
@@ -2280,7 +1782,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2319,7 +1821,6 @@
           "playback"
         ],
         "summary": "Decide the mode and create a session with its grant",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -2375,7 +1876,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`, `cast_disabled`",
+            "description": "`code`: `csrf_invalid`, `cast_disabled`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2414,7 +1915,6 @@
           "playback"
         ],
         "summary": "Session status",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -2465,7 +1965,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2492,7 +1992,6 @@
           "playback"
         ],
         "summary": "Stop and revoke",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -2529,7 +2028,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2558,7 +2057,6 @@
           "playback"
         ],
         "summary": "Restart HLS at another position",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -2629,7 +2127,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2668,7 +2166,7 @@
           "subtitles"
         ],
         "summary": "What is known about subtitles for a file",
-        "description": "Needs a selected profile. Nothing is asked of the provider.",
+        "description": "Nothing is asked of the provider.",
         "security": [
           {
             "deviceToken": []
@@ -2727,7 +2225,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2764,7 +2262,6 @@
           "subtitles"
         ],
         "summary": "Search unless a recent result can be used",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -2855,7 +2352,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2904,7 +2401,6 @@
           "subtitles"
         ],
         "summary": "Download one result of a search",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -2975,7 +2471,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3024,7 +2520,6 @@
           "subtitles"
         ],
         "summary": "State of a download",
-        "description": "Needs a selected profile.",
         "security": [
           {
             "deviceToken": []
@@ -3075,7 +2570,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3104,7 +2599,7 @@
           "catalog"
         ],
         "summary": "Libraries of the account",
-        "description": "Needs a selected profile. Its own libraries and those shared with it; every library for an administrator.",
+        "description": "Its own libraries and those shared with it; every library for an administrator.",
         "security": [
           {
             "deviceToken": []
@@ -3158,7 +2653,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3175,7 +2670,7 @@
           "libraries"
         ],
         "summary": "Create a library with its first folder",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). For administrators and accounts that were given a folder. The library is scanned at once; `scanning` is false when the scan was refused.",
+        "description": "A `view` device is refused (`forbidden`). For administrators and accounts that were given a folder. The library is scanned at once; `scanning` is false when the scan was refused.",
         "security": [
           {
             "deviceToken": []
@@ -3270,7 +2765,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3309,7 +2804,7 @@
           "catalog"
         ],
         "summary": "Movies or shows",
-        "description": "Needs a selected profile. The titles, order and filtering of the web lists. Apart from `kind`, an unusable value is ignored. A page past the end is empty.",
+        "description": "The titles, order and filtering of the web lists. Apart from `kind`, an unusable value is ignored. A page past the end is empty.",
         "security": [
           {
             "deviceToken": []
@@ -3477,7 +2972,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3506,7 +3001,7 @@
           "catalog"
         ],
         "summary": "One title",
-        "description": "Needs a selected profile. What the title page of a movie or show holds, and the same for a season or episode. `404` also for a title without a file.",
+        "description": "What the title page of a movie or show holds, and the same for a season or episode. `404` also for a title without a file.",
         "security": [
           {
             "deviceToken": []
@@ -3562,7 +3057,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3591,7 +3086,7 @@
           "catalog"
         ],
         "summary": "The seasons of a show or the episodes of a season",
-        "description": "Needs a selected profile. Seasons with files, specials last; episodes with files, the first first. A movie or episode has none. A page past the end is empty.",
+        "description": "Seasons with files, specials last; episodes with files, the first first. A movie or episode has none. A page past the end is empty.",
         "security": [
           {
             "deviceToken": []
@@ -3662,7 +3157,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3691,7 +3186,7 @@
           "catalog"
         ],
         "summary": "Genres to filter by",
-        "description": "Needs a selected profile. Those of the movies or shows the account may see, all in one page.",
+        "description": "Those of the movies or shows the account may see, all in one page.",
         "security": [
           {
             "deviceToken": []
@@ -3752,7 +3247,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3781,7 +3276,7 @@
           "catalog"
         ],
         "summary": "Years to filter by",
-        "description": "Needs a selected profile. Those of the movies or shows the account may see, newest first, all in one page.",
+        "description": "Those of the movies or shows the account may see, newest first, all in one page.",
         "security": [
           {
             "deviceToken": []
@@ -3842,7 +3337,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4000,7 +3495,7 @@
           "catalog"
         ],
         "summary": "The home screen",
-        "description": "Needs a selected profile. The rows and the large title of the web home page.",
+        "description": "The rows and the large title of the web home page.",
         "security": [
           {
             "deviceToken": []
@@ -4031,7 +3526,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4050,7 +3545,7 @@
           "catalog"
         ],
         "summary": "Search collections, titles and people",
-        "description": "Needs a selected profile. By title, original title and actor, forgiving accents and typos, as the web search. Under 2 characters every list is empty.",
+        "description": "By title, original title and actor, forgiving accents and typos, as the web search. Under 2 characters every list is empty.",
         "security": [
           {
             "deviceToken": []
@@ -4091,7 +3586,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4110,7 +3605,7 @@
           "catalog"
         ],
         "summary": "Collections of movies",
-        "description": "Needs a selected profile. Those with a movie that has a file in a library the account may see, by name. A page past the end is empty.",
+        "description": "Those with a movie that has a file in a library the account may see, by name. A page past the end is empty.",
         "security": [
           {
             "deviceToken": []
@@ -4173,7 +3668,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4192,7 +3687,7 @@
           "catalog"
         ],
         "summary": "One collection with its movies",
-        "description": "Needs a selected profile. Only the movies the account may see are listed and counted.",
+        "description": "Only the movies the account may see are listed and counted.",
         "security": [
           {
             "deviceToken": []
@@ -4235,7 +3730,7 @@
             }
           },
           "403": {
-            "description": "`code`: `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4264,7 +3759,7 @@
           "activity"
         ],
         "summary": "Take off *Continue watching*",
-        "description": "Needs a selected profile. Takes the movie or show of the title off the profile's list until it is played again; what was watched stays.",
+        "description": "Takes the movie or show of the title off the profile's list until it is played again; what was watched stays.",
         "security": [
           {
             "deviceToken": []
@@ -4301,7 +3796,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `profile_required`",
+            "description": "`code`: `csrf_invalid`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4330,7 +3825,7 @@
           "administration"
         ],
         "summary": "The server at a glance",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -4361,7 +3856,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4380,7 +3875,7 @@
           "administration"
         ],
         "summary": "Accounts, by username",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -4434,97 +3929,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "createAccount",
-        "tags": [
-          "administration"
-        ],
-        "summary": "Create an account",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "username",
-                  "password",
-                  "role"
-                ],
-                "properties": {
-                  "username": {
-                    "type": "string"
-                  },
-                  "password": {
-                    "type": "string",
-                    "description": "Checked for strength; never returned"
-                  },
-                  "role": {
-                    "type": "string",
-                    "enum": [
-                      "admin",
-                      "member"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountEntry"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`code`: `validation_failed`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4542,8 +3947,8 @@
         "tags": [
           "administration"
         ],
-        "summary": "One account with its profiles, libraries and devices",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "summary": "One account with its identity, libraries and devices",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -4586,7 +3991,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4612,8 +4017,8 @@
         "tags": [
           "administration"
         ],
-        "summary": "Delete an account with its profiles",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). An account that still owns a library is refused (`errors.account`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "summary": "Delete an account",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). An account that still owns a library is refused (`errors.account`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -4650,7 +4055,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4689,7 +4094,7 @@
           "administration"
         ],
         "summary": "Change the role",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -4764,7 +4169,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4803,7 +4208,7 @@
           "administration"
         ],
         "summary": "Set a new password",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). One's own password is changed on the web (`own_account`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). One's own password is changed on the web (`own_account`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -4859,7 +4264,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4898,7 +4303,7 @@
           "administration"
         ],
         "summary": "Disable an account",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -4935,7 +4340,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4964,7 +4369,7 @@
           "administration"
         ],
         "summary": "Enable an account",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -5001,7 +4406,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `own_account`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5030,7 +4435,7 @@
           "administration"
         ],
         "summary": "Remove a device of an account",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -5077,389 +4482,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/users/{id}/profiles": {
-      "post": {
-        "operationId": "createAccountProfile",
-        "tags": [
-          "administration"
-        ],
-        "summary": "Create a profile of an account, without a PIN",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Account id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name",
-                  "avatar"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 30,
-                    "description": "Unique within the account"
-                  },
-                  "avatar": {
-                    "type": "string",
-                    "enum": [
-                      "fox",
-                      "owl",
-                      "cat",
-                      "bear",
-                      "frog",
-                      "panda",
-                      "rocket",
-                      "star"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`code`: `validation_failed`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/users/{id}/profiles/{profile}": {
-      "patch": {
-        "operationId": "renameAccountProfile",
-        "tags": [
-          "administration"
-        ],
-        "summary": "Rename a profile of an account",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Account id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "profile",
-            "in": "path",
-            "required": true,
-            "description": "Profile id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 30,
-                    "description": "Unique within the account"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The profile",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Profile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`code`: `validation_failed`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteAccountProfile",
-        "tags": [
-          "administration"
-        ],
-        "summary": "Delete a profile and its viewing data",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Account id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "profile",
-            "in": "path",
-            "required": true,
-            "description": "Profile id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`code`: `not_found`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/users/{id}/profiles/{profile}/pin": {
-      "delete": {
-        "operationId": "removeAccountProfilePin",
-        "tags": [
-          "administration"
-        ],
-        "summary": "Remove a forgotten PIN",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
-        "security": [
-          {
-            "deviceToken": []
-          },
-          {
-            "session": [],
-            "csrfToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Account id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "profile",
-            "in": "path",
-            "required": true,
-            "description": "Profile id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Removed"
-          },
-          "401": {
-            "description": "`code`: `unauthenticated`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5488,7 +4511,7 @@
           "administration"
         ],
         "summary": "Background jobs, newest first",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -5576,7 +4599,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5595,7 +4618,7 @@
           "administration"
         ],
         "summary": "The 20 newest scans",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). One page holding all.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). One page holding all.",
         "security": [
           {
             "deviceToken": []
@@ -5641,7 +4664,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5660,7 +4683,7 @@
           "administration"
         ],
         "summary": "What the server is doing now",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Not cached (`Cache-Control: no-store`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Not cached (`Cache-Control: no-store`).",
         "security": [
           {
             "deviceToken": []
@@ -5710,7 +4733,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5729,7 +4752,7 @@
           "administration"
         ],
         "summary": "Retry a failed or cancelled job",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -5766,7 +4789,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5805,7 +4828,7 @@
           "administration"
         ],
         "summary": "Cancel a waiting or running job",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -5842,7 +4865,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5881,7 +4904,7 @@
           "administration"
         ],
         "summary": "Playback sessions of everyone that can still be used",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). One page holding all, the one heard from last first.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). One page holding all, the one heard from last first.",
         "security": [
           {
             "deviceToken": []
@@ -5927,7 +4950,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5946,7 +4969,7 @@
           "administration"
         ],
         "summary": "Stop a playback session",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -5982,7 +5005,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6011,7 +5034,7 @@
           "administration"
         ],
         "summary": "The health check the worker recorded",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -6042,7 +5065,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6059,7 +5082,7 @@
           "administration"
         ],
         "summary": "Ask the worker for a health check",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Nothing runs during the request.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Nothing runs during the request.",
         "security": [
           {
             "deviceToken": []
@@ -6099,7 +5122,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6118,7 +5141,7 @@
           "administration"
         ],
         "summary": "The settings in force and the values they allow",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -6149,7 +5172,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6166,7 +5189,7 @@
           "administration"
         ],
         "summary": "Change some of the limits",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). What is not sent stays as it is; one refused value saves nothing. The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). What is not sent stays as it is; one refused value saves nothing. The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -6233,7 +5256,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6262,7 +5285,7 @@
           "administration"
         ],
         "summary": "Switch casting on or off and choose the device",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Both members are required. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Switching casting off ends running casts.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Both members are required. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Switching casting off ends running casts.",
         "security": [
           {
             "deviceToken": []
@@ -6320,7 +5343,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6349,7 +5372,7 @@
           "administration"
         ],
         "summary": "Switch video conversion on or off and say how it is done",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). All members are required. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Switching conversion off ends the sessions that convert video.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). All members are required. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Switching conversion off ends the sessions that convert video.",
         "security": [
           {
             "deviceToken": []
@@ -6416,7 +5439,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6445,7 +5468,7 @@
           "administration"
         ],
         "summary": "Return every setting to the server's configuration",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`).",
         "security": [
           {
             "deviceToken": []
@@ -6477,7 +5500,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6496,7 +5519,7 @@
           "libraries"
         ],
         "summary": "Libraries, with what the account may do with each",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Every library the account may see, disabled ones included. `can_create` says whether it may create one.",
+        "description": "A `view` device is refused (`forbidden`). Every library the account may see, disabled ones included. `can_create` says whether it may create one.",
         "security": [
           {
             "deviceToken": []
@@ -6554,7 +5577,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6573,7 +5596,7 @@
           "libraries"
         ],
         "summary": "One library with its files and last scan",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). A library the account may not see is `404`. `folders`, `shared_with`, `shareable_accounts` and the scan message are for the owner and administrators.",
+        "description": "A `view` device is refused (`forbidden`). A library the account may not see is `404`. `folders`, `shared_with`, `shareable_accounts` and the scan message are for the owner and administrators.",
         "security": [
           {
             "deviceToken": []
@@ -6628,7 +5651,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6655,7 +5678,7 @@
           "libraries"
         ],
         "summary": "Change a library",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. What the body does not name stays as it is.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. What the body does not name stays as it is.",
         "security": [
           {
             "deviceToken": []
@@ -6727,7 +5750,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6774,7 +5797,7 @@
           "libraries"
         ],
         "summary": "Delete a library",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Its catalog entries are deleted; media files are not touched.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Its catalog entries are deleted; media files are not touched.",
         "security": [
           {
             "deviceToken": []
@@ -6811,7 +5834,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6840,7 +5863,7 @@
           "libraries"
         ],
         "summary": "Scan a library now",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. `accept_empty` names folders that were emptied on purpose; their files are then marked missing. `queued` is false when a scan was already queued or running, and the confirmation then has to be given again.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. `accept_empty` names folders that were emptied on purpose; their files are then marked missing. `queued` is false when a scan was already queued or running, and the confirmation then has to be given again.",
         "security": [
           {
             "deviceToken": []
@@ -6911,7 +5934,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6960,7 +5983,7 @@
           "libraries"
         ],
         "summary": "Scan the library of a title now",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). For the owner of the library and administrators: a title the account may not see is `404`, one of a library only shared with it `403` `forbidden`. A season or episode stands for its show. `queued` is false when a scan was already queued or running.",
+        "description": "A `view` device is refused (`forbidden`). For the owner of the library and administrators: a title the account may not see is `404`, one of a library only shared with it `403` `forbidden`. A season or episode stands for its show. `queued` is false when a scan was already queued or running.",
         "security": [
           {
             "deviceToken": []
@@ -7012,7 +6035,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7051,7 +6074,7 @@
           "libraries"
         ],
         "summary": "Change what a library holds",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. Every file is read again. `changed` is false when the library already is of this kind.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. Every file is read again. `changed` is false when the library already is of this kind.",
         "security": [
           {
             "deviceToken": []
@@ -7126,7 +6149,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7175,7 +6198,7 @@
           "libraries"
         ],
         "summary": "Say who else sees a library",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Replaces the sharing, so both properties are required.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Replaces the sharing, so both properties are required.",
         "security": [
           {
             "deviceToken": []
@@ -7238,7 +6261,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7277,7 +6300,7 @@
           "libraries"
         ],
         "summary": "Remove the entries of missing files",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Their data is removed with them; this cannot be undone.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. The password has to be confirmed first (`POST /api/v1/auth/confirm`). Their data is removed with them; this cannot be undone.",
         "security": [
           {
             "deviceToken": []
@@ -7329,7 +6352,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7358,7 +6381,7 @@
           "libraries"
         ],
         "summary": "The folder picker",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Lists folders of the server, never files. With `library_id`, for a folder to add to that library, as its owner is limited (only the owner and administrators). Without, for a new library or, for an administrator, for folder access: administrators see every media root, others their granted folders, and without any it is `403` `not_granted`. With no `root` and exactly one place to start, that one is opened (`folder` is `null` if it cannot be). A folder outside the granted ones is `not_granted`, whether it exists or not. Query values that are not strings count as empty.",
+        "description": "A `view` device is refused (`forbidden`). Lists folders of the server, never files. With `library_id`, for a folder to add to that library, as its owner is limited (only the owner and administrators). Without, for a new library or, for an administrator, for folder access: administrators see every media root, others their granted folders, and without any it is `403` `not_granted`. With no `root` and exactly one place to start, that one is opened (`folder` is `null` if it cannot be). A folder outside the granted ones is `not_granted`, whether it exists or not. Query values that are not strings count as empty.",
         "security": [
           {
             "deviceToken": []
@@ -7479,7 +6502,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7518,7 +6541,7 @@
           "libraries"
         ],
         "summary": "Add a folder to a library",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. The folder has to be one the owner of the library was given.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. The folder has to be one the owner of the library was given.",
         "security": [
           {
             "deviceToken": []
@@ -7602,7 +6625,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `not_granted`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7651,7 +6674,7 @@
           "libraries"
         ],
         "summary": "Remove a folder from a library",
-        "description": "Needs a selected profile; a `view` device is refused (`forbidden`). Only the owner and administrators: a library the account may not see is `404`, one only shared with it `403` `forbidden`. A folder with catalog entries is kept (`folder_has_entries`) unless `delete_entries` is `true`, which also needs a confirmed password (`POST /api/v1/auth/confirm`). Media files are not touched.",
+        "description": "A `view` device is refused (`forbidden`). Only the owner and administrators: a library no grant of the account reaches is `404`, one it may only see `403` `forbidden`. A folder with catalog entries is kept (`folder_has_entries`) unless `delete_entries` is `true`, which also needs a confirmed password (`POST /api/v1/auth/confirm`). Media files are not touched.",
         "security": [
           {
             "deviceToken": []
@@ -7715,7 +6738,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7764,7 +6787,7 @@
           "administration"
         ],
         "summary": "Folders given to accounts",
-        "description": "Administrators only; needs a selected profile. A `view` device is refused (`forbidden`). `accounts` are those a folder can be given to, which are all but administrators.",
+        "description": "Administrators only. A `view` device is refused (`forbidden`). `accounts` are those a folder can be given to, which are all but administrators.",
         "security": [
           {
             "deviceToken": []
@@ -7849,7 +6872,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7866,7 +6889,7 @@
           "administration"
         ],
         "summary": "Give an account a folder",
-        "description": "Administrators only; needs a selected profile. A `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`). The account may then build libraries from the folder and its sub-folders.",
+        "description": "Administrators only. A `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`). The account may then build libraries from the folder and its sub-folders.",
         "security": [
           {
             "deviceToken": []
@@ -7919,7 +6942,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7958,7 +6981,7 @@
           "administration"
         ],
         "summary": "Take a folder away",
-        "description": "Administrators only; needs a selected profile. A `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`). Libraries of the account that are no longer covered are disabled; nothing is deleted.",
+        "description": "Administrators only. A `view` device is refused (`forbidden`). The password has to be confirmed first (`POST /api/v1/auth/confirm`). Libraries of the account that are no longer covered are disabled; nothing is deleted.",
         "security": [
           {
             "deviceToken": []
@@ -8010,7 +7033,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`, `password_confirmation_required`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8039,7 +7062,7 @@
           "administration"
         ],
         "summary": "Files waiting for a person, or ignored",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). By library and path.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). By library and path.",
         "security": [
           {
             "deviceToken": []
@@ -8133,7 +7156,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8152,7 +7175,7 @@
           "administration"
         ],
         "summary": "One file and what it is",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`).",
+        "description": "Administrators only; a `view` device is refused (`forbidden`).",
         "security": [
           {
             "deviceToken": []
@@ -8195,7 +7218,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8224,7 +7247,7 @@
           "administration"
         ],
         "summary": "Say that a file is a movie",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). What is decided here stays through later scans; the file itself is not changed. A refusal names the field in `errors`: `name`, `year`, `part`, or `kind` for a file of a shows library.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). What is decided here stays through later scans; the file itself is not changed. A refusal names the field in `errors`: `name`, `year`, `part`, or `kind` for a file of a shows library.",
         "security": [
           {
             "deviceToken": []
@@ -8312,7 +7335,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8351,7 +7374,7 @@
           "administration"
         ],
         "summary": "Say which episodes a file holds",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). What is decided here stays through later scans; the file itself is not changed. A refusal names the field in `errors`: `name`, `year`, `episodes` (also for an unusable season), or `kind` for a file of a movies library. `title_id` is the show.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). What is decided here stays through later scans; the file itself is not changed. A refusal names the field in `errors`: `name`, `year`, `episodes` (also for an unusable season), or `kind` for a file of a movies library. `title_id` is the show.",
         "security": [
           {
             "deviceToken": []
@@ -8447,7 +7470,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8486,7 +7509,7 @@
           "administration"
         ],
         "summary": "Take a file out of the catalog and keep it out",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The file itself is not changed.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The file itself is not changed.",
         "security": [
           {
             "deviceToken": []
@@ -8523,7 +7546,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8552,7 +7575,7 @@
           "administration"
         ],
         "summary": "Hand a file back to automatic recognition",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Recognition runs as a background job.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Recognition runs as a background job.",
         "security": [
           {
             "deviceToken": []
@@ -8589,7 +7612,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8618,7 +7641,7 @@
           "administration"
         ],
         "summary": "Movies and shows waiting for a record",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). By name. Those without a certain match and those without any record.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). By name. Those without a certain match and those without any record.",
         "security": [
           {
             "deviceToken": []
@@ -8714,7 +7737,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8733,7 +7756,7 @@
           "administration"
         ],
         "summary": "Find a movie or show by name",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). At most 50 hits, movies first; without a text there are none.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). At most 50 hits, movies first; without a text there are none.",
         "security": [
           {
             "deviceToken": []
@@ -8844,7 +7867,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8863,7 +7886,7 @@
           "administration"
         ],
         "summary": "Which record a title is",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). A season or an episode has no match of its own: `404`.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). A season or an episode has no match of its own: `404`.",
         "security": [
           {
             "deviceToken": []
@@ -9002,7 +8025,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9029,7 +8052,7 @@
           "administration"
         ],
         "summary": "Say which record a title is",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). The choice stays through later scans and lookups; its details are fetched by a background job. With `taken` another title of the library is that record: `title_id` names it, and the app may pass it to `merge` as `into`.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). The choice stays through later scans and lookups; its details are fetched by a background job. With `taken` another title of the library is that record: `title_id` names it, and the app may pass it to `merge` as `into`.",
         "security": [
           {
             "deviceToken": []
@@ -9086,7 +8109,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9150,7 +8173,7 @@
           "administration"
         ],
         "summary": "Search TMDB for a title",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Asks TMDB while the app waits: one try. One page of at most 20.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Asks TMDB while the app waits: one try. One page of at most 20.",
         "security": [
           {
             "deviceToken": []
@@ -9224,7 +8247,7 @@
             }
           },
           "403": {
-            "description": "`code`: `forbidden`, `profile_required`",
+            "description": "`code`: `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9273,7 +8296,7 @@
           "administration"
         ],
         "summary": "Merge two titles that are one",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Gives every file of this title to `into`, a movie or show of the same library and kind.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Gives every file of this title to `into`, a movie or show of the same library and kind.",
         "security": [
           {
             "deviceToken": []
@@ -9344,7 +8367,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9383,7 +8406,7 @@
           "administration"
         ],
         "summary": "Leave a title without a record",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). What was fetched about it is removed, and it is not looked up again.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). What was fetched about it is removed, and it is not looked up again.",
         "security": [
           {
             "deviceToken": []
@@ -9420,7 +8443,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9449,7 +8472,7 @@
           "administration"
         ],
         "summary": "Withdraw the corrections of a title",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Its record and the typed texts are given up, and it is looked up again.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Its record and the typed texts are given up, and it is looked up again.",
         "security": [
           {
             "deviceToken": []
@@ -9486,7 +8509,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9515,7 +8538,7 @@
           "administration"
         ],
         "summary": "Name and describe a title",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). A field that is changed is locked against lookups. A field that is not given, or an `overview` that is `null`, stays as it is; an `overview` of another type than a string is refused.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). A field that is changed is locked against lookups. A field that is not given, or an `overview` that is `null`, stays as it is; an `overview` of another type than a string is refused.",
         "security": [
           {
             "deviceToken": []
@@ -9576,7 +8599,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9615,7 +8638,7 @@
           "administration"
         ],
         "summary": "Look a title up again",
-        "description": "Administrators with a selected profile; a `view` device is refused (`forbidden`). Queues a background job. A season or episode stands for its show. `404` also while no TMDB token is configured.",
+        "description": "Administrators only; a `view` device is refused (`forbidden`). Queues a background job. A season or episode stands for its show. `404` also while no TMDB token is configured.",
         "security": [
           {
             "deviceToken": []
@@ -9652,7 +8675,7 @@
             }
           },
           "403": {
-            "description": "`code`: `csrf_invalid`, `forbidden`, `profile_required`",
+            "description": "`code`: `csrf_invalid`, `forbidden`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9673,6 +8696,885 @@
           },
           "409": {
             "description": "`code`: `nothing_to_refresh`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/{token}": {
+      "get": {
+        "operationId": "getInvitation",
+        "tags": [
+          "access"
+        ],
+        "summary": "Look at an invitation",
+        "description": "Changes nothing: a visit uses no invitation.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "The invitation token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the invitation offers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `invitation_not_found`, also for revoked, expired, used up and malformed tokens",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/code/start": {
+      "post": {
+        "operationId": "startCodeSignIn",
+        "tags": [
+          "access"
+        ],
+        "summary": "Ask for an email code",
+        "description": "A message is sent only to a member, an administrator or the target of a valid invitation.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "enum": [
+                      "login",
+                      "invitation"
+                    ]
+                  },
+                  "invitation_token": {
+                    "type": "string"
+                  },
+                  "captcha_token": {
+                    "type": "string"
+                  },
+                  "client": {
+                    "type": "object",
+                    "description": "What is signing in; the one given at the start wins",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "browser",
+                          "app"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "platform": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The same answer for every well-formed email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`code`: `captcha_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `captcha_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`code`: `too_many_attempts`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`code`: `mail_not_configured`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/code/resend": {
+      "post": {
+        "operationId": "resendCode",
+        "tags": [
+          "access"
+        ],
+        "summary": "Ask for the code again",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transaction_id"
+                ],
+                "properties": {
+                  "transaction_id": {
+                    "type": "string"
+                  },
+                  "captcha_token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "A new code; the old one is void",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeChallenge"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`code`: `transaction_expired`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`code`: `too_many_attempts`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/code/verify": {
+      "post": {
+        "operationId": "verifyCode",
+        "tags": [
+          "access"
+        ],
+        "summary": "Enter the code and sign in",
+        "description": "Accepts a pending invitation in the same step.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transaction_id",
+                  "code"
+                ],
+                "properties": {
+                  "transaction_id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Six digits, leading zeros kept"
+                  },
+                  "client": {
+                    "type": "object",
+                    "description": "What is signing in; the one given at the start wins",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "browser",
+                          "app"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "platform": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A browser gets a session (`BrowserSession`); an app gets credentials (`Credentials`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BrowserSession"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Credentials"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `access_expired`, `account_suspended`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`code`: `transaction_expired`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `invalid_code`; `attempts_left` in the body",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`code`: `too_many_attempts`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password": {
+      "post": {
+        "operationId": "signInAdministrator",
+        "tags": [
+          "access"
+        ],
+        "summary": "Administrator password sign-in",
+        "description": "Only administrators have a password; a member is refused.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "captcha_token": {
+                    "type": "string"
+                  },
+                  "client": {
+                    "type": "object",
+                    "description": "What is signing in; the one given at the start wins",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "browser",
+                          "app"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "platform": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A browser gets a session, an app gets credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BrowserSession"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Credentials"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`code`: `captcha_required`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `invalid_credentials`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `password_not_allowed` for a member, `captcha_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`code`: `too_many_attempts`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refreshCredentials",
+        "tags": [
+          "access"
+        ],
+        "summary": "Trade a refresh token for new credentials",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "refresh_token"
+                ],
+                "properties": {
+                  "refresh_token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New tokens; the old refresh token is spent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `invalid_refresh_token`, `refresh_token_reused`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`code`: `refresh_conflict`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/native/start": {
+      "post": {
+        "operationId": "startNativeSignIn",
+        "tags": [
+          "access"
+        ],
+        "summary": "Start a browser-assisted sign-in from an app",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "platform",
+                  "state",
+                  "code_challenge",
+                  "code_challenge_method"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "platform": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  },
+                  "code_challenge_method": {
+                    "const": "S256"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Open `authorization_url` in the system browser",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeStart"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/native/token": {
+      "post": {
+        "operationId": "pollNativeSignIn",
+        "tags": [
+          "access"
+        ],
+        "summary": "Ask whether the browser approved the app",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "device_code",
+                  "code_verifier"
+                ],
+                "properties": {
+                  "device_code": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeToken"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Not decided yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePending"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`code`: `pkce_mismatch`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `native_denied`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`code`: `native_expired`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/permissions": {
+      "get": {
+        "operationId": "getPermissions",
+        "tags": [
+          "session"
+        ],
+        "summary": "What this account may see and do",
+        "description": "A `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Effective permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Permissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "tags": [
+          "session"
+        ],
+        "summary": "Browser sessions and devices of the account",
+        "description": "A `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sessions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/revoke-others": {
+      "post": {
+        "operationId": "revokeOtherSessions",
+        "tags": [
+          "session"
+        ],
+        "summary": "End every session but this one",
+        "description": "A `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many were ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{id}": {
+      "delete": {
+        "operationId": "revokeSession",
+        "tags": [
+          "session"
+        ],
+        "summary": "End one session",
+        "description": "A `view` device is refused (`forbidden`).",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Session id from the list, such as `w12` or `d3`",
+            "schema": {
+              "type": "string",
+              "pattern": "^[dw][0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ended"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9797,22 +9699,51 @@
         "type": "object",
         "required": [
           "id",
+          "email",
           "username",
-          "role"
+          "role",
+          "membership"
         ],
         "properties": {
           "id": {
             "type": "integer"
           },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "username": {
             "type": "string"
           },
           "role": {
-            "type": "string",
             "enum": [
               "admin",
               "member"
             ]
+          },
+          "membership": {
+            "type": "object",
+            "required": [
+              "state",
+              "access_expires_at"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "active",
+                  "suspended",
+                  "expired"
+                ]
+              },
+              "access_expires_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       },
@@ -9883,101 +9814,18 @@
           }
         ]
       },
-      "Profile": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "avatar",
-          "has_pin",
-          "locale",
-          "preferred_audio_lang",
-          "preferred_subtitle_lang",
-          "subtitle_mode",
-          "view_mode",
-          "autoplay_next"
-        ],
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "avatar": {
-            "type": "string",
-            "enum": [
-              "fox",
-              "owl",
-              "cat",
-              "bear",
-              "frog",
-              "panda",
-              "rocket",
-              "star"
-            ]
-          },
-          "has_pin": {
-            "type": "boolean"
-          },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "en",
-              "ro"
-            ]
-          },
-          "preferred_audio_lang": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "preferred_subtitle_lang": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "subtitle_mode": {
-            "type": "string",
-            "enum": [
-              "off",
-              "forced",
-              "always"
-            ]
-          },
-          "view_mode": {
-            "type": "string",
-            "enum": [
-              "grid",
-              "list"
-            ]
-          },
-          "autoplay_next": {
-            "type": "boolean"
-          }
-        }
-      },
       "Me": {
         "type": "object",
         "required": [
           "account",
-          "profile"
+          "identity"
         ],
         "properties": {
           "account": {
             "$ref": "#/components/schemas/Account"
           },
-          "profile": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Profile"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "identity": {
+            "$ref": "#/components/schemas/Identity"
           },
           "csrf_token": {
             "type": "string",
@@ -10005,7 +9853,7 @@
             "$ref": "#/components/schemas/Device"
           },
           "account": {
-            "$ref": "#/components/schemas/Account"
+            "$ref": "#/components/schemas/AccountSummary"
           }
         }
       },
@@ -12175,7 +12023,7 @@
             "type": "object",
             "required": [
               "is_self",
-              "profiles",
+              "identity",
               "libraries",
               "devices"
             ],
@@ -12184,11 +12032,8 @@
                 "type": "boolean",
                 "description": "The account that asks"
               },
-              "profiles": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/Profile"
-                }
+              "identity": {
+                "$ref": "#/components/schemas/Identity"
               },
               "libraries": {
                 "type": "array",
@@ -13465,6 +13310,621 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "AccountSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ]
+          }
+        }
+      },
+      "Time": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+      },
+      "Identity": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "avatar",
+          "locale",
+          "preferred_audio_lang",
+          "preferred_subtitle_lang",
+          "subtitle_mode",
+          "view_mode",
+          "autoplay_next"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "ro"
+            ]
+          },
+          "preferred_audio_lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferred_subtitle_lang": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle_mode": {
+            "enum": [
+              "off",
+              "forced",
+              "always"
+            ]
+          },
+          "view_mode": {
+            "enum": [
+              "grid",
+              "list"
+            ]
+          },
+          "autoplay_next": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Credentials": {
+        "type": "object",
+        "required": [
+          "account",
+          "identity",
+          "device",
+          "access_token",
+          "access_expires_in",
+          "refresh_token"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "access_expires_in": {
+            "type": "integer"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "ServerInfo": {
+        "type": "object",
+        "required": [
+          "product",
+          "api",
+          "contract_revision",
+          "api_revisions",
+          "capabilities",
+          "instance_id",
+          "server_name",
+          "login",
+          "captcha",
+          "mail_configured"
+        ],
+        "properties": {
+          "product": {
+            "const": "pms"
+          },
+          "api": {
+            "type": "integer"
+          },
+          "contract_revision": {
+            "const": 2
+          },
+          "api_revisions": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instance_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "server_name": {
+            "type": "string"
+          },
+          "login": {
+            "type": "object",
+            "required": [
+              "member",
+              "admin",
+              "code_length",
+              "code_ttl_seconds",
+              "resend_after_seconds"
+            ],
+            "properties": {
+              "member": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "email_code"
+                  ]
+                }
+              },
+              "admin": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "password",
+                    "email_code"
+                  ]
+                }
+              },
+              "code_length": {
+                "const": 6
+              },
+              "code_ttl_seconds": {
+                "const": 900
+              },
+              "resend_after_seconds": {
+                "const": 60
+              }
+            }
+          },
+          "captcha": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "provider",
+              "required",
+              "site_key"
+            ],
+            "properties": {
+              "provider": {
+                "const": "recaptcha_v2"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "site_key": {
+                "type": "string"
+              }
+            }
+          },
+          "mail_configured": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "required": [
+          "invitation"
+        ],
+        "properties": {
+          "invitation": {
+            "type": "object",
+            "required": [
+              "kind",
+              "server_name",
+              "expires_at",
+              "grants_summary"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "email",
+                  "link"
+                ]
+              },
+              "server_name": {
+                "type": "string"
+              },
+              "email_hint": {
+                "type": "string"
+              },
+              "expires_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "grants_summary": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CodeChallenge": {
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "method",
+          "code_length",
+          "expires_in",
+          "resend_after",
+          "attempts_left"
+        ],
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22,}$"
+          },
+          "method": {
+            "const": "email_code"
+          },
+          "code_length": {
+            "const": 6
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "resend_after": {
+            "type": "integer"
+          },
+          "attempts_left": {
+            "type": "integer"
+          }
+        }
+      },
+      "BrowserSession": {
+        "type": "object",
+        "required": [
+          "account",
+          "identity",
+          "csrf_token",
+          "session"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "csrf_token": {
+            "type": "string"
+          },
+          "session": {
+            "type": "object",
+            "required": [
+              "expires_at"
+            ],
+            "properties": {
+              "expires_at": {
+                "$ref": "#/components/schemas/Time"
+              }
+            }
+          }
+        }
+      },
+      "NativeStart": {
+        "type": "object",
+        "required": [
+          "device_code",
+          "authorization_url",
+          "expires_in",
+          "interval",
+          "state"
+        ],
+        "properties": {
+          "device_code": {
+            "type": "string"
+          },
+          "authorization_url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "interval": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "NativePending": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "authorization_pending"
+          }
+        }
+      },
+      "NativeToken": {
+        "type": "object",
+        "required": [
+          "state",
+          "credentials"
+        ],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/Credentials"
+          }
+        }
+      },
+      "Permissions": {
+        "type": "object",
+        "required": [
+          "access",
+          "limits",
+          "membership"
+        ],
+        "properties": {
+          "access": {
+            "type": "object",
+            "required": [
+              "all",
+              "libraries",
+              "titles",
+              "collections",
+              "sources"
+            ],
+            "properties": {
+              "all": {
+                "type": "boolean"
+              },
+              "libraries": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "titles": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "collections": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "grant_id",
+                    "label",
+                    "scope",
+                    "scope_id",
+                    "expires_at"
+                  ],
+                  "properties": {
+                    "grant_id": {
+                      "type": "integer"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "enum": [
+                        "all",
+                        "library",
+                        "movie",
+                        "series",
+                        "collection"
+                      ]
+                    },
+                    "scope_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "expires_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "limits": {
+            "type": "object",
+            "required": [
+              "max_streams",
+              "max_devices",
+              "max_height",
+              "transcoding",
+              "download"
+            ],
+            "properties": {
+              "max_streams": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "max_devices": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "max_height": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "transcoding": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              }
+            }
+          },
+          "membership": {
+            "type": "object",
+            "required": [
+              "state",
+              "access_expires_at"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "active",
+                  "suspended",
+                  "expired"
+                ]
+              },
+              "access_expires_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "RefreshResult": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "access_expires_in",
+          "refresh_token"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "access_expires_in": {
+            "type": "integer"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "RevokedCount": {
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "properties": {
+          "revoked": {
+            "type": "integer"
+          }
+        }
+      },
+      "Sessions": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "platform",
+                "created_at",
+                "last_used_at",
+                "expires_at",
+                "current"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[dw][0-9]+$"
+                },
+                "kind": {
+                  "enum": [
+                    "browser",
+                    "app",
+                    "tv"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "platform": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "last_used_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expires_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "current": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }

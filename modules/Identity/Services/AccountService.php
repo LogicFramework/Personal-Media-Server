@@ -20,6 +20,9 @@ class AccountService
     public const ROLE_ADMIN  = 'admin';
     public const ROLE_MEMBER = 'member';
 
+    /** Event, with the account id and its email (or null): an account was created. */
+    public const CREATED = 'account.created';
+
     /** Event, with the account id: an account changed its own password. */
     public const PASSWORD_CHANGED = 'account.password_changed';
 
@@ -60,7 +63,7 @@ class AccountService
      *
      * @throws IdentityException
      */
-    public function create(string $username, #[SensitiveParameter] string $password, string $role, ?int $actorId = null): User
+    public function create(string $username, #[SensitiveParameter] string $password, string $role, ?int $actorId = null, ?string $email = null): User
     {
         $this->checkRole($role);
 
@@ -95,7 +98,13 @@ class AccountService
         $users->save($user);
         $saved = $users->findById($users->getInsertID());
         $saved->addGroup($role);
+        // The one identity of the account, made with it (contract revision 2).
+        $db->query(
+            'INSERT OR IGNORE INTO profiles (user_id, name, avatar, locale) VALUES (?, ?, ?, ?)',
+            [(int) $saved->id, mb_substr($username, 0, 30), 'fox', config('App')->defaultLocale],
+        );
         $this->audit->record('account.created', (int) $saved->id, context: ['role' => $role, 'by' => $actorId]);
+        Events::trigger(self::CREATED, (int) $saved->id, $email);
 
         $db->transComplete();
 

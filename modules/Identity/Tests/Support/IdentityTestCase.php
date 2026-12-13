@@ -14,6 +14,7 @@ use Config\Security;
 use Config\Services;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Profile;
+use Modules\Identity\Services\WebSessions;
 
 /**
  * PostgreSQL-backed tests with a browser-like session carried between requests.
@@ -54,21 +55,53 @@ abstract class IdentityTestCase extends CIUnitTestCase
 
     protected function createAccount(string $username, string $role = AccountService::ROLE_MEMBER): User
     {
-        return service('accounts')->create($username, self::PASSWORD, $role);
+        $account = service('accounts')->create($username, self::PASSWORD, $role);
+
+        // Members join by invitation in the product; tests give theirs everything (all libraries, converting and download) unless a test says otherwise.
+        if ($role === AccountService::ROLE_MEMBER) {
+            service('accessGrants')->add((int) $account->id, [['scope' => 'all']], null, null, 'test');
+            // Limits default to "no converting, no download" for a real member; tests that are not about limits start unrestricted.
+            db_connect()->table('account_access')->where('user_id', (int) $account->id)->update(['allow_transcoding' => 1, 'allow_download' => 1]);
+        }
+
+        return $account;
     }
 
+    /**
+     * Replaces what a member may see: nothing but the given grants (none: nothing at all).
+     *
+     * @param list<array{scope: string, scope_id?: int}> $scopes e.g. [['scope' => 'library', 'scope_id' => 3]]
+     */
+    protected function restrictTo(User $member, array $scopes = []): void
+    {
+        service('accessGrants')->revokeAll((int) $member->id, (int) $member->id);
+
+        // A revoked grant is never revived by add(): a test that restricts again starts from clean rows.
+        foreach ($scopes as $scope) {
+            $this->db->table('access_grants')->where(['user_id' => (int) $member->id, 'scope' => $scope['scope'], 'invitation_id' => null])
+                ->where('COALESCE(scope_id, 0) = ' . (int) ($scope['scope_id'] ?? 0), null, false)->delete();
+        }
+
+        if ($scopes !== []) {
+            service('accessGrants')->add((int) $member->id, $scopes, null, null, 'test');
+        }
+    }
+
+    /** The one identity of the account, named as asked (contract revision 2: there is no second profile). */
     protected function createProfile(User $account, string $name, string $pin = ''): Profile
     {
-        return service('profiles')->create($account, ['name' => $name, 'avatar' => 'fox', 'pin' => $pin]);
+        return service('profiles')->update($account, ['name' => $name]);
     }
 
     protected function actingAs(User $account): void
     {
         $now           = Time::now()->getTimestamp();
+        $web           = (new WebSessions(db_connect()))->start((int) $account->id, '127.0.0.1');
         $this->session = [
             'user'             => ['id' => $account->id],
             'pms_signed_in_at' => $now,
             'pms_seen_at'      => $now,
+            'pms_web_session'  => $web['token'],
         ];
     }
 
@@ -134,7 +167,7 @@ abstract class IdentityTestCase extends CIUnitTestCase
      */
     protected function freshServices(): void
     {
-        foreach (['auth', 'security', 'response', 'redirectresponse', 'renderer', 'signIn', 'firstSetup', 'accounts', 'profiles', 'activeProfile', 'clientContext', 'devices', 'pairing', 'language'] as $name) {
+        foreach (['auth', 'security', 'response', 'redirectresponse', 'renderer', 'signIn', 'firstSetup', 'accounts', 'profiles', 'activeProfile', 'clientContext', 'devices', 'pairing', 'language', 'mailSettings', 'mailTransport', 'captchaSettings', 'captcha', 'instanceInfo', 'accessMail', 'members', 'accessGrants', 'invitations', 'loginChallenges', 'appCredentials', 'nativeAuth', 'permissions', 'sessionRegistry', 'accessLogin', 'recovery'] as $name) {
             Services::resetSingle($name);
         }
     }

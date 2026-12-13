@@ -27,17 +27,10 @@ class RequireProfile implements FilterInterface
             return redirect()->to('/login');
         }
 
-        $active = service('activeProfile');
+        // One account, one identity: nothing to select. The row is made here for an older account.
+        service('activeProfile')->current($account);
 
-        if ($active->current($account) !== null || $active->restoreRemembered($account) !== null) {
-            return null;
-        }
-
-        if (Problem::isApiRequest($request)) {
-            return Problem::response(403, 'profile_required', lang('Identity.error.profileRequired'));
-        }
-
-        return redirect()->to('/profiles');
+        return null;
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

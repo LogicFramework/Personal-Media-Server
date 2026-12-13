@@ -57,6 +57,17 @@ class LibraryAccess
     }
 
     /**
+     * Single movies, series and collections the account was given on top of whole libraries.
+     * Administrators see everything and have none.
+     *
+     * @return list<array{scope: string, id: int}>
+     */
+    public function titleScopes(Actor $actor): array
+    {
+        return $actor->isAdmin ? [] : $this->access->titleScopes($actor->userId);
+    }
+
+    /**
      * @throws LibraryException "unknownLibrary" also for one the account may not see
      */
     public function view(Actor $actor, int $libraryId): Library

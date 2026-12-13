@@ -35,11 +35,11 @@ final class AdminAuthorizationTest extends AdminTestCase
         $this->assertSame([], $this->audited('settings.changed'));
     }
 
-    public function testAnAdministratorNeedsASelectedProfile(): void
+    public function testAnAdministratorNeedsNoProfileSelection(): void
     {
         $this->actingAs($this->admin);
 
-        $this->visit('admin/users')->assertRedirectTo(site_url('profiles'));
+        $this->visit('admin/users')->assertStatus(200);
     }
 
     public function testOnlyAdministratorsAreOfferedTheAdministration(): void
@@ -56,7 +56,7 @@ final class AdminAuthorizationTest extends AdminTestCase
         $this->watchAs($this->admin);
 
         foreach (
-            ['admin', 'admin/users', 'admin/users/new', 'admin/users/' . $this->ana->id, 'admin/users/' . $this->admin->id,
+            ['admin', 'admin/users', 'admin/users/' . $this->ana->id, 'admin/users/' . $this->admin->id,
             'admin/jobs', 'admin/jobs?status=failed&page=2', 'admin/streams', 'admin/settings', 'admin/health', 'admin/folders'] as $path
         ) {
             $this->assertStringNotContainsString('Admin.', $this->body($path), $path);
@@ -65,8 +65,8 @@ final class AdminAuthorizationTest extends AdminTestCase
 
     public function testThePagesAreTranslated(): void
     {
+        service('profiles')->update($this->admin, ['locale' => 'ro']);
         $this->watchAs($this->admin);
-        $this->submit('profiles/' . $this->profiles[(int) $this->admin->id]->id, ['name' => 'Main', 'avatar' => 'fox', 'locale' => 'ro']);
 
         $page = $this->body('admin/settings');
 
@@ -78,16 +78,12 @@ final class AdminAuthorizationTest extends AdminTestCase
     {
         $this->watchAs($this->admin);
         $ana     = (int) $this->ana->id;
-        $profile = $this->profiles[$ana]->id;
         $changes = [
-            ['admin/users', ['username' => 'newcomer', 'role' => 'member', 'new_password' => self::PASSWORD, 'new_password_again' => self::PASSWORD]],
             ["admin/users/{$ana}/role", ['role' => 'admin']],
             ["admin/users/{$ana}/password", ['new_password' => 'another-Lantern-48', 'new_password_again' => 'another-Lantern-48']],
             ["admin/users/{$ana}/disable", []],
             ["admin/users/{$ana}/enable", []],
             ["admin/users/{$ana}/delete", []],
-            ["admin/users/{$ana}/profiles/{$profile}/remove-pin", []],
-            ["admin/users/{$ana}/profiles/{$profile}/delete", []],
             ['admin/settings', ['maxStreams' => '5']],
             ['admin/settings/cast', ['castEnabled' => '1', 'castDevice' => 'google_tv_streamer']],
             ['admin/settings/transcoding', ['videoTranscodeEnabled' => '1', 'videoTranscodeMaxHeight' => '720', 'videoEncoder' => 'software']],
@@ -108,7 +104,6 @@ final class AdminAuthorizationTest extends AdminTestCase
         $this->assertFalse($account->inGroup(AccountService::ROLE_ADMIN));
         $this->assertFalse($account->isBanned());
         $this->assertSame($this->ana->getPasswordHash(), $account->getPasswordHash());
-        $this->assertCount(1, service('profiles')->list($account));
         $this->assertSame([], $this->audited('settings.reset'));
     }
 

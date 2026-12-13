@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Modules\Playback\Tests;
 
 use CodeIgniter\Test\TestResponse;
-use Modules\Identity\Services\Proof;
-use Modules\Library\Services\Library;
+use CodeIgniter\Shield\Entities\User;
 use Modules\Playback\Tests\Support\SessionTestCase;
 
 /**
  * The required tests of docs/SECURITY.md as far as playback is concerned:
- * anonymous access, CSRF, profile isolation, PIN, libraries, grant expiry,
+ * anonymous access, CSRF, account isolation, grants, libraries, grant expiry,
  * revocation and cross-file misuse, traversal and symlink escape.
  *
  * @internal
@@ -32,34 +31,6 @@ final class PlaybackAuthorizationTest extends SessionTestCase
         $this->assertSame(1, $this->db->table('playback_sessions')->where('revoked_at', null)->countAllResults());
     }
 
-    public function testAProfileMustBeSelected(): void
-    {
-        $file = $this->mediaFile('a.mp4');
-        $this->actingAs($this->ana);
-
-        $this->assertProblem($this->play($file), 403, 'profile_required');
-        $this->assertSame(0, $this->db->table('playback_sessions')->countAllResults());
-    }
-
-    public function testALockedPinProfileCannotUseTheApi(): void
-    {
-        $file                                = $this->mediaFile('a.mp4');
-        $kid                                 = $this->createProfile($this->ana, 'Private', '4821');
-        $this->profiles[(int) $this->ana->id] = $kid;
-        $this->actingAs($this->ana);
-
-        $this->assertProblem($this->api('POST', "api/v1/profiles/{$kid->id}/select", ['pin' => '0000']), 403, 'invalid_pin');
-        $this->assertProblem($this->play($file), 403, 'profile_required');
-
-        $this->api('POST', "api/v1/profiles/{$kid->id}/select", ['pin' => '4821'])->assertStatus(200);
-        $session = $this->started($file);
-        $this->travel(31 * 60);
-
-        $this->assertProblem($this->api('GET', 'api/v1/playback/' . $session['id']), 403, 'profile_required');
-        // The grant itself goes on: a television plays longer than the PIN stays entered.
-        $this->assertServed($session['url']);
-    }
-
     public function testUnsafeRequestsNeedTheCsrfToken(): void
     {
         $file = $this->mediaFile('a.mkv');
@@ -76,16 +47,12 @@ final class PlaybackAuthorizationTest extends SessionTestCase
         $this->assertSame(1, $this->db->table('playback_sessions')->countAllResults());
     }
 
-    public function testSessionsBelongToOneProfile(): void
+    public function testSessionsBelongToOneAccount(): void
     {
         $file = $this->mediaFile('a.mkv');
-        $this->share($this->films, true);
-        $other = $this->createProfile($this->ana, 'Second');
+        $this->grant($this->bob);
         $this->watchAs($this->ana);
         $session = $this->started($file);
-
-        $this->api('POST', "api/v1/profiles/{$other->id}/select", [])->assertStatus(200);
-        $this->assertHidden($session['id']);
 
         // Not even an administrator, through these endpoints.
         foreach ([$this->bob, $this->admin] as $account) {
@@ -103,30 +70,31 @@ final class PlaybackAuthorizationTest extends SessionTestCase
         $this->watchAs($this->bob);
         $this->assertProblem($this->play($file), 404, 'not_found');
 
-        $this->share($this->films, false, [(int) $this->bob->id]);
+        $this->grant($this->bob);
         $this->assertServed($this->started($file)['url']);
 
         $this->watchAs($this->admin);
         $this->assertServed($this->started($file)['url']);
     }
 
-    public function testUnsharingEndsTheGrantForGood(): void
+    public function testRevokingTheLibraryGrantEndsPlaybackForGood(): void
     {
         $file = $this->mediaFile('a.mp4');
-        $this->share($this->films, false, [(int) $this->bob->id]);
+        $this->grant($this->bob);
         $this->watchAs($this->bob);
         $session = $this->started($file);
         $this->watchAs($this->ana);
         $own = $this->started($file);
 
-        $this->share($this->films, false);
+        $this->restrictTo($this->bob);
 
         $this->assertRefused($session['url']);
         $this->assertNotNull($this->sessionRow($session['id'])['revoked_at']);
         $this->assertSame(1, $this->db->table('audit_events')->where('event', 'playback.revoked')->countAllResults());
         $this->assertServed($own['url']);
 
-        $this->share($this->films, false, [(int) $this->bob->id]);
+        // Granting the library again gives a new grant, never the revoked one back.
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $this->films->id]]);
         $this->assertRefused($session['url']);
         $this->watchAs($this->bob);
         $this->assertProblem($this->api('GET', 'api/v1/playback/' . $session['id']), 404, 'not_found');
@@ -234,18 +202,11 @@ final class PlaybackAuthorizationTest extends SessionTestCase
         $this->assertServed($session['url']);
     }
 
-    public function testDeletingTheCatalogEntryOrTheProfileEndsTheSession(): void
+    public function testDeletingTheCatalogEntryEndsTheSession(): void
     {
-        $file  = $this->mediaFile('a.mp4');
-        $other = $this->createProfile($this->ana, 'Second');
-        $this->actingAs($this->ana);
-        $this->api('POST', "api/v1/profiles/{$other->id}/select", [])->assertStatus(200);
-        $ofProfile = $this->started($file);
+        $file = $this->mediaFile('a.mp4');
         $this->watchAs($this->ana);
         $ofFile = $this->started($file);
-
-        service('profiles')->delete($this->ana, $other->id, new Proof('', self::PASSWORD, '127.0.0.1'));
-        $this->assertRefused($ofProfile['url']);
         $this->assertServed($ofFile['url']);
 
         $this->db->table('media_files')->where('id', $file)->delete();
@@ -278,7 +239,7 @@ final class PlaybackAuthorizationTest extends SessionTestCase
     public function testSigningOutRevokesTheAccountsGrants(): void
     {
         $file = $this->mediaFile('a.mp4');
-        $this->share($this->films, true);
+        $this->grant($this->bob);
         $this->watchAs($this->bob);
         $others = $this->started($file);
         $this->watchAs($this->ana);
@@ -302,16 +263,6 @@ final class PlaybackAuthorizationTest extends SessionTestCase
 
         $this->assertRefused($session['url']);
         $this->assertNotNull($this->sessionRow($session['id'])['revoked_at']);
-    }
-
-    public function testChangingThePinEndsEarlierGrants(): void
-    {
-        $this->watchAs($this->ana);
-        $session = $this->started($this->mediaFile('a.mp4'));
-
-        service('profiles')->update($this->ana, $this->profiles[(int) $this->ana->id]->id, ['pin' => '7390'], new Proof('', self::PASSWORD, '127.0.0.1'));
-
-        $this->assertRefused($session['url']);
     }
 
     public function testABannedAccountLosesItsGrants(): void
@@ -352,10 +303,10 @@ final class PlaybackAuthorizationTest extends SessionTestCase
         $this->assertSame(0, $this->db->table('jobs')->like('type', 'convert_subtitle')->countAllResults());
     }
 
-    /** @param list<int> $accounts */
-    private function share(Library $library, bool $everyone, array $accounts = []): void
+    /** Gives a member the library of Ana through a grant, the only way a library is seen now. */
+    private function grant(User $member): void
     {
-        service('libraryAccess')->share($this->actorOf($this->ana), $library->id, $everyone, $accounts);
+        service('accessGrants')->add((int) $member->id, [['scope' => 'library', 'scope_id' => $this->films->id]], null, null, 'test');
     }
 
     private function assertHidden(string $id): void

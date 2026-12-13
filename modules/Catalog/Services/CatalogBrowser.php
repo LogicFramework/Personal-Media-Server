@@ -23,6 +23,7 @@ class CatalogBrowser
     public function __construct(
         private readonly BrowseRepository $titles,
         private readonly LibraryAccess $access,
+        private readonly VisibleScope $scope,
     ) {
     }
 
@@ -122,14 +123,6 @@ class CatalogBrowser
      */
     private function libraryIds(Actor $actor, BrowseQuery $query): array
     {
-        $ids = [];
-
-        foreach ($this->access->visible($actor) as $library) {
-            if (($query->libraryId === null || $library->id === $query->libraryId) && (! $query->enabledOnly || $library->enabled)) {
-                $ids[] = $library->id;
-            }
-        }
-
-        return $ids;
+        return $this->scope->of($actor, $query->libraryId, $query->enabledOnly);
     }
 }

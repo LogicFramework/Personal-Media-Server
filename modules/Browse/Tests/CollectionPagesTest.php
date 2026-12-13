@@ -14,12 +14,12 @@ use Modules\Browse\Tests\Support\BrowseTestCase;
  */
 final class CollectionPagesTest extends BrowseTestCase
 {
-    public function testEveryPageNeedsAProfileOfASignedInAccount(): void
+    public function testEveryPageNeedsASignedInAccount(): void
     {
         $this->visit('collections')->assertRedirectTo(site_url('login'));
 
         $this->actingAs($this->ana);
-        $this->visit('collections')->assertRedirectTo(site_url('profiles'));
+        $this->visit('collections')->assertStatus(200);
     }
 
     public function testAnAccountSeesOnlyCollectionsWithAMovieItsLibrariesHold(): void

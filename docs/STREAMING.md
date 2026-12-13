@@ -56,15 +56,15 @@ The server-side profiles follow this table, with these choices:
 
 ## 4. Playback authorization
 
-1. The signed-in profile calls `POST /api/v1/playback` with a scanned `media_files` id.
+1. The signed-in account calls `POST /api/v1/playback` with a scanned `media_files` id.
 2. PMS checks that the account may play the file, decides the mode from the stored probe results (§3), and creates a `playback_sessions` row and a 256-bit random token; only its hash is stored.
-3. Media URLs are `/stream/{token}/…`. One grant covers one profile, one media file and its subtitles and segments.
+3. Media URLs are `/stream/{token}/…`. One grant covers one account, one media file and its subtitles and segments.
 4. Each request: hash lookup, expiry, revocation, then the whole permission again (below) → `X-Accel-Redirect` to an `internal` Nginx location. For a Cast device the grant also opens the title's poster and the subtitles moved by an offset (§9); nothing else is reachable without a sign-in.
-5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password or PIN change, loss of access, or by an administrator (until the administration pages exist: `poc:revoke <id>`).
+5. Lifetime: sliding 4 hours of inactivity, 24 hours absolute. Revoked on stop, sign-out, password change, suspension, end of access, revocation of the grant that allowed the file, or by an administrator (until the administration pages exist: `poc:revoke <id>`).
 
 ### Permission, checked at creation and on every request
 
-- The account exists and is not banned; the profile belongs to it; password and profile PIN are unchanged since the grant was made (a fingerprint of both hashes is stored).
+- The account exists and is not banned; the account is active (not suspended, its access end date not passed) and a grant still allows the file; the password is unchanged since the grant was made (a fingerprint of the hash is stored). A member's limits (simultaneous streams, highest quality, transcoding) are applied when the session is created; sessions of one account for the same file count once, so a retry or a seek costs no slot, and an abandoned session frees its slot after the idle window.
 - The file's library is visible to the account ([SECURITY, Libraries](SECURITY.md#libraries)) **and enabled**: owners and administrators still see a disabled library, but nothing plays from it.
 - A library of an account that is not an administrator: the owner still has the folder, both as stored and with links resolved. This applies to everyone who plays from it.
 - The file is not marked missing, still has the path the grant was made for, and resolves inside its media root.
@@ -76,7 +76,7 @@ The server-side profiles follow this table, with these choices:
 | Library unshared, or deleted by its owner | Next request: refused and revoked |
 | Library disabled | Next request: refused and revoked |
 | Folder taken away from the owner (this also disables the library) | Next request: refused and revoked, also if the library is later enabled again without the folder |
-| Account banned; password or PIN changed | Next request: refused and revoked |
+| Account banned or suspended; password changed; access ended | Next request: refused and revoked |
 | App or television removed, or signed out | Its grants are revoked at once; those of other devices and browsers keep playing |
 | Sign-out in a browser, including session timeout | Grants started from that browser are revoked at once; those of other browsers and devices keep playing |
 | Profile, account or catalog entry deleted | The session row is deleted with it |
@@ -86,7 +86,7 @@ A revoked grant never becomes valid again, for example by sharing the library on
 
 Grants are not bound to an IP address, because the Cast device differs from the sender. Redirect paths are built only from database records, re-checked against the media root on every request, and URL-encoded.
 
-Streaming requests do not carry the profile's PIN lock: a television keeps playing after the browser's PIN has timed out. The `/api/v1/playback` endpoints need the profile unlocked.
+Streaming requests need no sign-in; they carry the grant's token only. The `/api/v1/playback` endpoints need a signed-in account.
 
 `poc:grant` (command line only) still creates trial grants bound to a path, without account or file id; the checks above do not apply to them, and they have no subtitles.
 

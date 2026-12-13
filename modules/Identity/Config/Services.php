@@ -98,12 +98,7 @@ class Services extends BaseService
             return static::getSharedInstance('profiles');
         }
 
-        return new ProfileService(
-            model(ProfileModel::class, false),
-            static::signIn(),
-            static::auditLog(),
-            config(Identity::class),
-        );
+        return new ProfileService(model(ProfileModel::class, false), config(Identity::class));
     }
 
     public static function activeProfile(bool $getShared = true): ActiveProfile
@@ -112,7 +107,7 @@ class Services extends BaseService
             return static::getSharedInstance('activeProfile');
         }
 
-        return new ActiveProfile(static::profiles(), config(Identity::class));
+        return new ActiveProfile(static::profiles());
     }
 
     public static function auditLog(bool $getShared = true): AuditLog

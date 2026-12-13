@@ -22,11 +22,12 @@
 
 ## Navigation
 
-Desktop: top bar — Home · Movies · TV Shows · Collections · search · profile menu (switch profile, preferences, Admin, sign out).
+Desktop: top bar — Home · Movies · TV Shows · Collections · search · account menu (name, Account, Servers, Libraries, Admin, sign out). There are no profiles: one account has one identity.
 Mobile: bottom bar — Home · Movies · Shows · Sets (collections) · Search.
 
 ```
-Sign in → Profile picker (PIN) → Home
+Sign in (email → six-digit code) → Home
+Invitation link → email → code → Home
 Home → title → player
 Movies / Shows → filter / sort → title → player
 Show → season → episode → player
@@ -36,8 +37,10 @@ Show → season → episode → player
 
 | Screen | Content |
 |---|---|
-| Sign in | Username, password. No catalog information. |
-| Profile picker | Avatars; PIN pad when protected; remembers the profile per device if it has no PIN. |
+| Sign in | Email, then the six-digit code sent to it (`/login`, `/login/code`), with the CAPTCHA only when the administrator set keys. Administrators have a link to a password form (`/login/password`). No page says whether an address belongs to anyone, and none shows catalog information. |
+| Invitation | `/invite/{token}`: shows the server name, what the invitation covers and until when, never signs anyone in; the person confirms their email with a code first. |
+| App approval | `/app-signin`: a signed-in person approves or refuses an app that started a browser-assisted sign-in; the page names the app and the server. |
+| Recovery | `/recover/{token}`: the one-time address printed on the host by `pms:admin:recovery`; needs neither mail nor CAPTCHA and works once within 15 minutes. |
 | Home | Featured title: the last one in progress, resumed in one tap; with nothing in progress, the newest addition. Below it two rows: *Continue and next up*, *Recently added*. |
 | Movies / Shows | A *Recently added* row, then the whole collection: toolbar (search, *Unwatched*, *Surprise me*, filter sheet with genre, year and sort, grid/list toggle, count) and a grid with numbered pagination. |
 | List view | Dense rows: small poster, title, year, duration, resolution, watch state, quick play. |
@@ -49,9 +52,13 @@ Show → season → episode → player
 | History | What the profile watched, newest first (`/history`, from the home page). |
 | Player | See below. |
 | Libraries | From the account menu: own, shared and (administrators) server libraries. A library page shows file counts, the last scan, up to 100 files, folders, settings, sharing and deletion; people it is only shared with see files and status. Folders are chosen in a picker, never typed. |
-| Admin | Libraries, folder access per account, Review queue, Jobs and scans, Streams, Users, Settings, Health. |
+| Admin | Libraries, folder access per account, Review queue, Jobs and scans, Streams, Users, Settings, Health, and the pages below. |
+| Admin: Invitations | `/admin/invitations`: a form in three steps. 1) Choose *Email invitation* (named, one recipient, one use) or *Shareable link*; what is shared (*All libraries, including future ones*, or chosen libraries plus individual movies, series and collections found by searching); validity (24 hours, 7 days default, 30 days, never); uses of a link (1 default, 5, 10, another number, unlimited); an optional access end date; optional member limits (simultaneous streams, devices, highest video height, transcoding and original download, both off by default). 2) A review page that lists exactly what will be shared, the recipient, validity, uses and limits, and says that opening the link never signs anyone in. 3) The result: an email invitation is sent (a failed message shows the cause and the link to copy); a link is shown once in a read-only field with *Copy*. Below, the invitations with state (active, expired, used up, revoked), uses and remaining, expiry, who accepted and when, *Send again* (new link, the old one stops) and *Revoke*. |
+| Admin: Members | `/admin/members`: email, role, state (active, suspended, expired), access end, last web session. A member's page shows what the account can reach now and every grant with its own *Revoke this grant*, *Revoke all grants*, *Suspend member* and *Restore member* (a link can never restore suspended access), limits and access end, and the sessions and devices with *Sign out*. Members are never created here and no page sets a password for them. Changes ask for the administrator's password when it was not entered recently. |
+| Admin: Mail and security | `/admin/mail`: SMTP (server, port, encryption, user, password that is never shown again, sender), *Send a test message* with a cause for each failure and the last failure, what data goes to the mail server, reCAPTCHA keys with a readiness note (localhost, home network, a numeric address that reCAPTCHA cannot use, public domain) and what goes to Google, a note that without keys the server reports no CAPTCHA, the server name, the instance id (not secret, not proof of identity) and the host-only recovery command. |
 | Connect a device | `/pair`, the address a television shows: type its code, see its name and platform with a warning that it will see the account's libraries, then *Approve* or *Refuse*. Signed out, the visit returns here after signing in. No profile needed. |
-| Account | Password change, and the account's devices (name, platform, watching only or full access, last use) with removal. The administrator's page of a user lists them too; removal there asks for the password. |
+| Account | `/account`: *Your details* (display name, avatar, language, audio and subtitle language, subtitle mode, library view, autoplay), an administrator's password change (members have no password), *Where you are signed in* (browsers, apps and televisions with last use, *Sign out* each, *Sign out everywhere else*), and the account's devices with removal. The administrator's page of a user lists devices too; removal there asks for the password. |
+| Servers | `/servers`: a list of servers kept in this browser only (`localStorage`, one key; only name, address and which one is selected). Add a server by https address (http only for localhost and home-network names; no credentials, path, query or fragment), switch, rename, remove. Removing a shortcut does not sign out of that server; the page offers to open it to sign out there. Each server is independent: per-address browser storage, sign-in at each, nothing shared. The page explains reaching a server by the administrator's HTTPS domain or VPN (a VPN does not replace checking the address; the server never opens ports itself). Nothing is passed from one server to another. |
 | About | Version, licenses, TMDB logo and notice. |
 
 *Surprise me* opens a random unwatched title among those matching the current filters (BRW-07).
@@ -73,7 +80,7 @@ Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and h
 - A show page lists the newest first (latest season open, specials last, last episode on top), plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
 - The lists also filter by resolution, audio language and subtitle language; one file must match all of them. *Continue and next up* cards have *Remove*. Title pages offer *Rescan library* and *Refresh metadata* to those allowed. Library managers also have *Libraries* in the navigation.
 
-**Player (2026-12-10).** The back link leads to the movie or show page and the heading names the title and episode. It has a speed menu, a picture-in-picture button and system media controls, and remembers volume and subtitle delay. *My account*, in the profile menu, changes the password.
+**Player (2026-12-10).** The back link leads to the movie or show page and the heading names the title and episode. It has a speed menu, a picture-in-picture button and system media controls, and remembers volume and subtitle delay. *Account*, in the account menu, holds the personal details and sessions.
 
 ## Casting
 
@@ -144,7 +151,7 @@ Built so far (T4.5), administrators only, linked from the account menu and from 
 - Dark theme default, light available.
 - Keyboard focus is a 2 px outline in the accent text color on every control, replacing Bootstrap's shadows. Form control borders keep enough contrast to be seen in both themes, and focused content stays clear of the bottom bar.
 - The stand-alone error pages follow the system's light or dark preference, not the theme chosen in the app.
-- English and Romanian, chosen per profile; before a profile is chosen the browser's language decides.
+- English and Romanian, chosen in the account; before sign-in the browser's language decides.
 - All strings in language files; CSS logical properties and Bootstrap's RTL build for right-to-left languages; locale-aware dates and numbers.
 - Titles in mixed scripts render with `dir="auto"`.
 

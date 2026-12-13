@@ -45,7 +45,8 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 
 | Module | Responsibility | May depend on |
 |---|---|---|
-| `Identity` | Accounts (Shield), profiles, avatars, PIN, authorization | — |
+| `Identity` | Accounts (Shield), the one identity per account, avatars, browser sessions (six months), device tokens, pairing | — |
+| `Access` | Invitations, email login codes, grants and member limits, per-instance SMTP and reCAPTCHA, app credentials (refresh), native sign-in (PKCE), host recovery, the mobile contract v2 | Identity, Catalog |
 | `Jobs` | Queue, scheduler, worker, job status | — |
 | `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Library, Jobs |
@@ -132,7 +133,7 @@ New dependencies require: a stated need, a license check, maintenance check, and
 |---|---|---|---|---|
 | ADR-01 | Modular monolith with CI4 modules | Simple deployment, clear boundaries | Flat `app/` | review |
 | ADR-02 | Database-backed job queue (`BEGIN IMMEDIATE` on SQLite; first built on PostgreSQL `FOR UPDATE SKIP LOCKED`) | No extra service; progress, de-duplication and cancellation under our control | `codeigniter4/queue`, Redis | review |
-| ADR-03 | Shield for account authentication; custom profile/PIN layer | Do not hand-roll password auth | Fully custom | PoC |
+| ADR-03 | Shield for account authentication; custom identity layer (profiles and PIN were removed in contract revision 2) | Do not hand-roll password auth | Fully custom | PoC |
 | ADR-04 | Opaque grant tokens in the URL path, stored hashed | Works for Cast (no cookies), revocable, relative HLS URLs inherit it | Signed stateless URLs, Nginx `secure_link` | **PoC** (works locally, T1.4) |
 | ADR-05 | PHP authorizes, Nginx delivers via `X-Accel-Redirect` | Revocation and per-profile checks; no bytes through PHP | `auth_request`, `secure_link` | **PoC** (works locally; cost per segment still open) |
 | ADR-06 | HLS with fMP4 segments for remux and transcode | Seekable, works with hls.js and Cast; HEVC is not supported by Cast in MPEG-TS | Progressive fMP4 pipe, pre-remuxed MP4 file | **PoC** (works locally, T1.5; seeking while producing works with hls.js) |

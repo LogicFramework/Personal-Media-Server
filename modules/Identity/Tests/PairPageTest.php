@@ -7,6 +7,7 @@ namespace Modules\Identity\Tests;
 use CodeIgniter\Security\Exceptions\SecurityException;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\TestResponse;
+use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IssuedDevice;
 use Modules\Identity\Services\Pairing;
 use Modules\Identity\Services\PairingState;
@@ -28,6 +29,8 @@ final class PairPageTest extends DeviceTestCase
         parent::setUp();
 
         $this->ana = $this->createAccount('ana');
+        // Only administrators sign in with a password; the page that remembers the way is the same for all.
+        $this->createAccount('boss', AccountService::ROLE_ADMIN);
     }
 
     public function testApproveFromTheBrowser(): void
@@ -130,11 +133,10 @@ final class PairPageTest extends DeviceTestCase
         $this->assertSame(PairingState::Pending, $this->redeem($pairing));
     }
 
-    public function testNoProfileIsNeeded(): void
+    public function testNoProfileSelectionIsNeeded(): void
     {
         $pairing = $this->start();
         $this->actingAs($this->ana);
-        $this->assertSame(0, db_connect()->table('profiles')->countAllResults());
 
         $this->visit('pair')->assertStatus(200);
         $this->submit('pair', ['code' => $pairing->userCode, 'action' => 'approve']);
@@ -161,38 +163,38 @@ final class PairPageTest extends DeviceTestCase
         $this->assertSame(site_url('login'), $this->visit('pair?code=BCDF-GHJK')->getRedirectUrl());
 
         // A mistyped password does not lose the way.
-        $this->submit('login', ['username' => 'ana', 'password' => 'wrong-password']);
+        $this->submit('login/password', ['username' => 'boss', 'password' => 'wrong-password']);
 
-        $this->assertSame(site_url('pair?code=BCDF-GHJK'), $this->signInAsAna()->getRedirectUrl());
+        $this->assertSame(site_url('pair?code=BCDF-GHJK'), $this->signIn()->getRedirectUrl());
 
         // Used once.
         $this->session = [];
-        $this->assertSame(site_url('profiles'), $this->signInAsAna()->getRedirectUrl());
+        $this->assertSame(site_url('/'), $this->signIn()->getRedirectUrl());
     }
 
     public function testOnlyPairIsRememberedAndOnlyAWellFormedCode(): void
     {
         // The address a television shows has no code.
         $this->visit('pair');
-        $this->assertSame(site_url('pair'), $this->signInAsAna()->getRedirectUrl());
+        $this->assertSame(site_url('pair'), $this->signIn()->getRedirectUrl());
 
         // As people type it.
         $this->session = [];
         $this->visit('pair?code=bcdf+ghjk');
-        $this->assertSame(site_url('pair?code=BCDF-GHJK'), $this->signInAsAna()->getRedirectUrl());
+        $this->assertSame(site_url('pair?code=BCDF-GHJK'), $this->signIn()->getRedirectUrl());
 
         // Anything else is not carried along.
         foreach (['https%3A%2F%2Fevil.example', 'AAAA-AAAA', 'BCDF-GHJK-L', 'BCDF-GHJK%0A%26next%3Dx'] as $code) {
             $this->session = [];
             $this->visit('pair?code=' . $code);
-            $this->assertSame(site_url('pair'), $this->signInAsAna()->getRedirectUrl(), $code);
+            $this->assertSame(site_url('pair'), $this->signIn()->getRedirectUrl(), $code);
         }
 
         // No other page is remembered, nor a form that was posted.
         $this->session = [];
         $this->visit('account?code=BCDF-GHJK');
         $this->submit('pair', ['code' => 'BCDF-GHJK', 'action' => 'approve']);
-        $this->assertSame(site_url('profiles'), $this->signInAsAna()->getRedirectUrl());
+        $this->assertSame(site_url('/'), $this->signIn()->getRedirectUrl());
     }
 
     public function testTheDebugToolbarNeverSeesThePairPage(): void
@@ -240,9 +242,8 @@ final class PairPageTest extends DeviceTestCase
     {
         $pairing = $this->start();
         $this->issue($this->ana, 'webos', 'TV');
-        $profile = service('profiles')->create($this->ana, ['name' => 'Ana', 'avatar' => 'fox', 'locale' => 'ro']);
+        service('profiles')->update($this->ana, ['locale' => 'ro']);
         $this->actingAs($this->ana);
-        $this->submit('profiles/' . $profile->id . '/select');
 
         $pair = $this->body($this->visit('pair?code=' . $pairing->userCode));
         $this->assertStringContainsString('<html lang="ro"', $pair);
@@ -265,9 +266,9 @@ final class PairPageTest extends DeviceTestCase
         return service('pairing')->redeem($pairing->deviceCode, self::ADDRESS);
     }
 
-    private function signInAsAna(): TestResponse
+    private function signIn(): TestResponse
     {
-        return $this->submit('login', ['username' => 'ana', 'password' => self::PASSWORD]);
+        return $this->submit('login/password', ['username' => 'boss', 'password' => self::PASSWORD]);
     }
 
     private function body(TestResponse $response): string

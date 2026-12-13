@@ -192,6 +192,8 @@ final class FolderApiTest extends SessionTestCase
 
     public function testAnotherAccountsLibraryIs404(): void
     {
+        // Nothing reaches a library without a grant.
+        $this->restrictTo($this->bob);
         $token  = $this->app($this->bob);
         $path   = 'libraries/' . $this->films->id . '/folders';
         $folder = service('libraries')->folders($this->films->id)[0];
@@ -208,8 +210,8 @@ final class FolderApiTest extends SessionTestCase
             $this->assertProblem($this->asApp($token, $method, $write, $body), 404, 'not_found');
         }
 
-        // Shared with someone, it is still not theirs to change.
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
+        // Granted to someone, it is still not theirs to change.
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $this->films->id]]);
         $this->freshServices();
         $this->assertProblem($this->asApp($token, 'GET', 'libraries/browse?library_id=' . $this->films->id), 403, 'forbidden');
 

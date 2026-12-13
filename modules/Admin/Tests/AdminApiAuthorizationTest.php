@@ -60,12 +60,12 @@ final class AdminApiAuthorizationTest extends AdminTestCase
         }
     }
 
-    public function testAnAdministratorNeedsASelectedProfile(): void
+    public function testAnAdministratorNeedsNoProfileSelection(): void
     {
         $token = service('devices')->create($this->admin, 'Phone', 'android', false, '10.0.0.7')->token;
         $this->freshServices();
 
-        $this->assertProblem($this->bearer($token, 'GET', 'api/v1/admin/overview'), 403, 'profile_required');
+        $this->bearer($token, 'GET', 'api/v1/admin/overview')->assertStatus(200);
     }
 
     /** @return list<array{string, string}> method and path, placeholders filled with 1 */

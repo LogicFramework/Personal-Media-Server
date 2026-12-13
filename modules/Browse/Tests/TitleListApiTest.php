@@ -238,11 +238,9 @@ final class TitleListApiTest extends ApiTestCase
     public function testRefusals(): void
     {
         $this->movie('Amber');
-        $unselected = service('devices')->create($this->ana, 'Television', 'webos', false, '10.0.0.7')->token;
 
         foreach (['libraries', 'titles?kind=movie', 'genres?kind=movie', 'years?kind=movie'] as $path) {
             $this->assertProblem($this->anonymous('GET', "api/v1/{$path}"), 401, 'unauthenticated');
-            $this->assertProblem($this->bearer($unselected, 'GET', "api/v1/{$path}"), 403, 'profile_required');
         }
 
         $this->watchAs($this->ana);

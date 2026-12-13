@@ -38,7 +38,7 @@ final class FirstSetupTest extends IdentityTestCase
     public function testASignInVisitorGoesToTheSetupWhileNoAccountExists(): void
     {
         $this->assertStringEndsWith('/setup', (string) $this->visit('login')->getRedirectUrl());
-        $this->assertStringEndsWith('/login', (string) $this->visit('profiles')->getRedirectUrl());
+        $this->assertStringEndsWith('/login', (string) $this->visit('account')->getRedirectUrl());
     }
 
     public function testTheSetupIsTheOnlyPublicPageAndAnswersOnlyWhileNoAccountExists(): void
@@ -78,12 +78,12 @@ final class FirstSetupTest extends IdentityTestCase
 
         $response = $this->submit('setup', $this->form($code));
 
-        $this->assertStringEndsWith('/profiles', (string) $response->getRedirectUrl());
+        $this->assertSame(site_url('/'), $response->getRedirectUrl());
         $user = auth()->getProvider()->findByCredentials(['username' => 'boss']);
         $this->assertTrue($user->inGroup('admin'));
         $this->seeInDatabase('audit_events', ['event' => 'setup.completed', 'user_id' => $user->id]);
         $this->assertFileDoesNotExist(self::FILE);
-        $this->visit('profiles')->assertStatus(200);
+        $this->visit('account')->assertStatus(200);
 
         $this->assertNotFound(fn () => $this->visit('setup'));
         $this->assertNotFound(fn () => $this->submit('setup', $this->form($code, 'second')));
@@ -163,7 +163,7 @@ final class FirstSetupTest extends IdentityTestCase
         $response = $this->submit('setup', $this->form(trim((string) file_get_contents(self::FILE))));
 
         $this->assertSame('', (string) ($this->session['error'] ?? ''));
-        $this->assertStringEndsWith('/profiles', (string) $response->getRedirectUrl());
+        $this->assertSame(site_url('/'), $response->getRedirectUrl());
         $this->assertCount(1, service('accounts')->all());
     }
 

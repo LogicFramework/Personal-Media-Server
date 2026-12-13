@@ -12,6 +12,7 @@ use DateTimeInterface;
 use Modules\Catalog\Services\Collection;
 use Modules\Catalog\Services\CollectionTarget;
 use Modules\Catalog\Services\Title;
+use Modules\Catalog\Support\Scope;
 use Modules\Catalog\Services\TitleKey;
 
 /**
@@ -235,11 +236,13 @@ class CollectionRepository
             return [];
         }
 
-        $rows = $this->rows(
+        $binds = [$collectionIds];
+        $scope = Scope::condition('t', $libraryIds, $binds);
+        $rows  = $this->rows(
             'SELECT t.* FROM ' . $this->table('titles') . " AS t
-             WHERE t.collection_id IN ? AND t.kind = 'movie' AND t.library_id IN ? AND " . $this->filed('t') . "
+             WHERE t.collection_id IN ? AND t.kind = 'movie' AND {$scope} AND " . $this->filed('t') . "
              ORDER BY COALESCE(t.release_date, printf('%04d-01-01', t.year)) NULLS LAST, t.sort_name, t.id",
-            [$collectionIds, $libraryIds],
+            $binds,
         );
         $found = [];
 
@@ -260,11 +263,12 @@ class CollectionRepository
      */
     private function listed(array $libraryIds, string $key): array
     {
+        $binds = [];
+        $scope = Scope::condition('t', $libraryIds, $binds);
         $where = [
             'EXISTS (SELECT 1 FROM ' . $this->table('titles') . " AS t
-                     WHERE t.collection_id = c.id AND t.kind = 'movie' AND t.library_id IN ? AND " . $this->filed('t') . ')',
+                     WHERE t.collection_id = c.id AND t.kind = 'movie' AND {$scope} AND " . $this->filed('t') . ')',
         ];
-        $binds = [$libraryIds];
 
         if ($key !== '') {
             $sql = Dialect::of($this->db);

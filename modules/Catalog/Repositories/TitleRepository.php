@@ -8,6 +8,7 @@ use Closure;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use Modules\Catalog\Services\Title;
+use Modules\Catalog\Support\Scope;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Catalog\Services\TitleSubquery;
 use Throwable;
@@ -68,14 +69,54 @@ class TitleRepository
     public function idsIn(array $libraryIds): TitleSubquery
     {
         $titles = $this->table('titles');
+        $binds  = [];
+        $first  = Scope::condition('t', $libraryIds, $binds);
+        $second = Scope::condition('t', $libraryIds, $binds);
+        $third  = Scope::condition('t', $libraryIds, $binds);
 
         return new TitleSubquery(
-            "SELECT id FROM {$titles} WHERE library_id IN ?
-             UNION ALL SELECT c.id FROM {$titles} AS t JOIN {$titles} AS c ON c.parent_id = t.id WHERE t.library_id IN ?
+            "SELECT t.id FROM {$titles} AS t WHERE {$first}
+             UNION ALL SELECT c.id FROM {$titles} AS t JOIN {$titles} AS c ON c.parent_id = t.id WHERE {$second}
              UNION ALL SELECT g.id FROM {$titles} AS t JOIN {$titles} AS c ON c.parent_id = t.id
-                 JOIN {$titles} AS g ON g.parent_id = c.id WHERE t.library_id IN ?",
-            [$libraryIds, $libraryIds, $libraryIds],
+                 JOIN {$titles} AS g ON g.parent_id = c.id WHERE {$third}",
+            $binds,
         );
+    }
+
+    /**
+     * The movies and shows that grants of single titles and collections give, in libraries that
+     * are enabled.
+     *
+     * @param list<array{scope: string, id: int}> $scopes
+     *
+     * @return array<int, int> library id by title id
+     */
+    public function grantedTops(array $scopes): array
+    {
+        $by = ['movie' => [], 'series' => [], 'collection' => []];
+
+        foreach ($scopes as $scope) {
+            $by[$scope['scope']][] = $scope['id'];
+        }
+
+        if ($by === ['movie' => [], 'series' => [], 'collection' => []]) {
+            return [];
+        }
+
+        $rows = $this->rows(
+            'SELECT t.id, t.library_id FROM ' . $this->table('titles') . ' AS t
+             JOIN ' . $this->table('libraries') . " AS l ON l.id = t.library_id AND l.enabled
+             WHERE (t.kind = 'movie' AND t.id IN ?) OR (t.kind = 'show' AND t.id IN ?) OR (t.kind = 'movie' AND t.collection_id IN ?)",
+            [$by['movie'] ?: [0], $by['series'] ?: [0], $by['collection'] ?: [0]],
+        );
+
+        $tops = [];
+
+        foreach ($rows as $row) {
+            $tops[(int) $row['id']] = (int) $row['library_id'];
+        }
+
+        return $tops;
     }
 
     /**

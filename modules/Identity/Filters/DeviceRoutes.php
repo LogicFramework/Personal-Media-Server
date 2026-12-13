@@ -20,6 +20,14 @@ final class DeviceRoutes
         ['POST', 'api/v1/devices'],
         ['POST', 'api/v1/devices/pair'],
         ['POST', 'api/v1/devices/pair/token'],
+        // Contract revision 2: sign-in by invitation, email code, administrator password or browser approval.
+        ['POST', 'api/v1/auth/code/start'],
+        ['POST', 'api/v1/auth/code/resend'],
+        ['POST', 'api/v1/auth/code/verify'],
+        ['POST', 'api/v1/auth/password'],
+        ['POST', 'api/v1/auth/refresh'],
+        ['POST', 'api/v1/auth/native/start'],
+        ['POST', 'api/v1/auth/native/token'],
     ];
 
     public static function isAnonymous(IncomingRequest $request): bool
@@ -29,6 +37,11 @@ final class DeviceRoutes
 
         if ($method === 'OPTIONS') {
             return str_starts_with($path, 'api/');
+        }
+
+        // An invitation is looked at before anyone is signed in; the token is the whole address.
+        if ($method === 'GET' && preg_match('#\Aapi/v1/invitations/[A-Za-z0-9_-]{1,100}\z#', $path) === 1) {
+            return true;
         }
 
         return in_array([$method, $path], self::ANONYMOUS, true);

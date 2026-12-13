@@ -6,6 +6,7 @@ namespace Modules\Playback\Services;
 
 use CodeIgniter\Shield\Entities\User;
 use InvalidArgumentException;
+use Modules\Access\Services\Members;
 use Modules\Identity\Services\AuditLog;
 use Modules\Identity\Services\Profile;
 use Modules\Library\Services\LibraryException;
@@ -43,6 +44,7 @@ class PlaybackService
         private readonly int $maxStreamsPerAccount,
         private readonly CastSupport $cast,
         private readonly CastMetadata $castMetadata,
+        private readonly Members $members,
     ) {
     }
 
@@ -91,8 +93,15 @@ class PlaybackService
             throw new PlaybackException('subtitle_unavailable');
         }
 
+        $limits      = $this->members->limitsOf((int) $account->id);
         $transcoding = TranscodeSettings::current();
-        $policy      = new ServerPolicy(videoTranscodeEnabled: $transcoding->enabled, videoTranscodeMaxHeight: $transcoding->maxHeight);
+        // A member's picture size cap lowers what a conversion may produce; without the right to
+        // transcode, a file above the cap cannot be played at all.
+        $maxHeight = $limits['max_height'] === null ? $transcoding->maxHeight : min($transcoding->maxHeight, $limits['max_height']);
+        $policy    = new ServerPolicy(
+            videoTranscodeEnabled: $transcoding->enabled && $limits['allow_transcoding'],
+            videoTranscodeMaxHeight: $maxHeight,
+        );
         $media       = $this->mapper->map($file, $streams, array_values($rows));
 
         // A picture subtitle in a form FFmpeg cannot draw into the video.
@@ -101,6 +110,8 @@ class PlaybackService
         }
 
         $decision = $this->engine->decide($media, $client, new RequestedTracks($audio, $subtitleId), $policy);
+
+        $this->assertMemberAllows((int) $account->id, $limits, $media, $decision, $file->id);
 
         if ($decision->mode === PlaybackMode::Unplayable) {
             throw new PlaybackException(($decision->error ?? ReasonCode::VideoStreamMissing)->value);
@@ -246,6 +257,37 @@ class PlaybackService
     private function owned(User $account, Profile $profile, string $id): object
     {
         return $this->grants->owned($id, (int) $account->id, $profile->id) ?? throw PlaybackException::notFound();
+    }
+
+    /**
+     * The per-member limits (contract v2). What counts as a stream: a session of the account seen
+     * within the idle window, in any mode (Direct Play too), with several sessions of one file
+     * counted once so that a retry, a reload or a seek never costs a second slot. A session that
+     * was abandoned without stopping frees its slot when the idle window has passed.
+     *
+     * @param array{max_streams: int|null, max_devices: int|null, max_height: int|null, allow_transcoding: bool, allow_download: bool} $limits
+     *
+     * @throws PlaybackException
+     */
+    private function assertMemberAllows(int $userId, array $limits, MediaInfo $media, PlaybackDecision $decision, int $fileId): void
+    {
+        if ($limits['max_streams'] !== null) {
+            $others = array_diff($this->grants->watching($userId, $this->streamIdleSeconds), [$fileId]);
+
+            if (count($others) >= $limits['max_streams']) {
+                throw new PlaybackException('stream_limit_reached', 409);
+            }
+        }
+
+        if (! $limits['allow_transcoding'] && $decision->mode === PlaybackMode::VideoTranscode) {
+            throw new PlaybackException('transcoding_not_allowed', 403);
+        }
+
+        $height = $media->videoStreams[0]->height ?? null;
+
+        if ($limits['max_height'] !== null && $height !== null && $height > $limits['max_height'] && $decision->mode !== PlaybackMode::VideoTranscode) {
+            throw new PlaybackException('quality_not_allowed', 403);
+        }
     }
 
     /**

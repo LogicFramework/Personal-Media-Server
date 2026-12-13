@@ -129,4 +129,10 @@ if ($internal) {
     Write-Host 'and install it on each device: docs/DEPLOYMENT.md, "HTTPS on the home network". If other devices'
     Write-Host 'cannot connect at all, allow Docker Desktop through the Windows firewall for private networks.'
 }
+Write-Host ''
+Write-Host "After setup, open Administration > Mail and security to add this server's own outgoing mail (SMTP)"
+Write-Host 'and, optionally, Google reCAPTCHA keys. Members sign in with a code sent by email, so without mail'
+Write-Host 'only administrators with a password can sign in. Nothing about mail or CAPTCHA is stored in .env.'
+if ($address -match '^https?://\d+\.\d+\.\d+\.\d+') { Write-Host 'reCAPTCHA does not accept a bare IP address: use a host name for this server if you turn it on.' }
+Write-Host 'Locked out of the administration? On this computer run: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:admin:recovery <username>'
 docker compose -f compose.prod.yaml exec -T -u www-data pms pms-spark pms:setup:code

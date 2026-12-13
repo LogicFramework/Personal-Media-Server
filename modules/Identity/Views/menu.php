@@ -10,11 +10,10 @@
         <?php endif ?>
     </button>
     <ul class="dropdown-menu dropdown-menu-end">
-        <li><span class="dropdown-item-text text-body-secondary small" dir="auto"><?= esc((string) auth()->user()->username) ?></span></li>
-        <li><a class="dropdown-item" href="/profiles"><?= esc(lang('Identity.menu.switch')) ?></a></li>
+        <li><a class="dropdown-item text-truncate" href="/account" dir="auto" title="<?= esc(lang('Identity.menu.account'), 'attr') ?>"><?= esc($profile !== null ? $profile->name : (string) auth()->user()->username) ?></a></li>
         <li><a class="dropdown-item" href="/account"><?= esc(lang('Identity.menu.account')) ?></a></li>
+        <li><a class="dropdown-item" href="/servers"><?= esc(lang('Identity.menu.servers')) ?></a></li>
         <?php if ($profile !== null): ?>
-            <li><a class="dropdown-item" href="/profiles/<?= $profile->id ?>/edit"><?= esc(lang('Identity.menu.edit')) ?></a></li>
             <li><a class="dropdown-item" href="/libraries"><?= esc(lang('Library.web.title')) ?></a></li>
             <?php if (auth()->user()->inGroup('admin')): ?>
                 <li><a class="dropdown-item" href="/admin"><?= esc(lang('Admin.web.title')) ?></a></li>

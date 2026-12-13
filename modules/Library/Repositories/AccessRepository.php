@@ -13,23 +13,50 @@ use Modules\Library\Services\Library;
 class AccessRepository extends Repository
 {
     /**
-     * An account's own libraries, and the enabled ones shared with it.
+     * The enabled libraries an account may see through its active grants (contract revision 2):
+     * an "all" grant, which includes libraries made later, or a grant naming the library. Nothing is
+     * visible without a grant, to a suspended account or after its access expired. Ownership and
+     * the old share-with-everyone flag no longer widen access.
      *
      * @return list<Library> Ordered by name.
      */
     public function visibleTo(int $userId): array
     {
+        $now  = time();
         $rows = $this->rows(
-            'SELECT l.* FROM ' . $this->table('libraries') . ' AS l
-             WHERE l.owner_user_id = ?
-                OR (l.enabled AND (l.shared_all OR EXISTS (
-                    SELECT 1 FROM ' . $this->table('library_shares') . ' AS s
-                    WHERE s.library_id = l.id AND s.user_id = ?)))
-             ORDER BY lower(l.name), l.id',
-            [$userId, $userId],
+            'SELECT l.* FROM ' . $this->table('libraries') . " AS l
+             WHERE l.enabled AND EXISTS (
+                SELECT 1 FROM access_grants AS g
+                JOIN account_access AS a ON a.user_id = g.user_id
+                WHERE g.user_id = ? AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > ?)
+                  AND a.status = 'active' AND (a.access_expires_at IS NULL OR a.access_expires_at > ?)
+                  AND (g.scope = 'all' OR (g.scope = 'library' AND g.scope_id = l.id)))
+             ORDER BY lower(l.name), l.id",
+            [$userId, $now, $now],
         );
 
         return array_map(Library::fromRow(...), $rows);
+    }
+
+    /**
+     * What single movies, series and collections the account's live grants give, apart from whole
+     * libraries. Nothing for an account that is suspended or whose access has ended.
+     *
+     * @return list<array{scope: string, id: int}>
+     */
+    public function titleScopes(int $userId): array
+    {
+        $now  = time();
+        $rows = $this->rows(
+            "SELECT DISTINCT g.scope, g.scope_id FROM access_grants AS g
+             JOIN account_access AS a ON a.user_id = g.user_id
+             WHERE g.user_id = ? AND g.scope IN ('movie', 'series', 'collection') AND g.scope_id IS NOT NULL
+               AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > ?)
+               AND a.status = 'active' AND (a.access_expires_at IS NULL OR a.access_expires_at > ?)",
+            [$userId, $now, $now],
+        );
+
+        return array_map(static fn (array $row): array => ['scope' => (string) $row['scope'], 'id' => (int) $row['scope_id']], $rows);
     }
 
     /**

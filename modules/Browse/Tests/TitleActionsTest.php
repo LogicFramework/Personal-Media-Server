@@ -28,7 +28,7 @@ final class TitleActionsTest extends BrowseTestCase
         $path  = "titles/{$amber['id']}";
         $this->db->table('jobs')->truncate();
 
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, []);
+        $this->grantLibrary($this->bob, $this->films);
         $this->watchAs($this->bob);
         $this->assertStringNotContainsString("{$path}/rescan", $this->page($path));
         $this->submit("{$path}/rescan")->assertStatus(403);

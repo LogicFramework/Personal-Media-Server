@@ -62,7 +62,7 @@ Requires Docker. Copy `.env.example` to `.env`, run `docker compose up -d --buil
 
 - Recursive, incremental scanning of several libraries; movies and shows recognized with GuessIt, with manual correction
 - TMDB metadata, artwork and collections
-- Profiles with avatars and PINs, per-profile preferences, progress and history
+- One personal identity per account (display name, avatar, preferences, progress and history); members join only by an administrator's invitation and sign in with an emailed code
 - Search and filters, grid and list views
 - Web player with audio and subtitle selection and subtitle search
 - Direct Play first; remux when needed; video transcoding optional and off by default

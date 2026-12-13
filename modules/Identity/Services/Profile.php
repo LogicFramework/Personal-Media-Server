@@ -14,7 +14,6 @@ final readonly class Profile
         public int $userId,
         public string $name,
         public string $avatar,
-        public ?string $pinHash,
         public string $locale,
         public ?string $preferredAudioLang,
         public ?string $preferredSubtitleLang,
@@ -34,7 +33,6 @@ final readonly class Profile
             (int) $row['user_id'],
             $row['name'],
             $row['avatar'],
-            $row['pin_hash'],
             $row['locale'],
             $row['preferred_audio_lang'],
             $row['preferred_subtitle_lang'],
@@ -44,13 +42,8 @@ final readonly class Profile
         );
     }
 
-    public function hasPin(): bool
-    {
-        return $this->pinHash !== null;
-    }
-
     /**
-     * What clients may see. The PIN hash never leaves the server.
+     * What clients may see.
      *
      * @return array<string, mixed>
      */
@@ -60,7 +53,25 @@ final readonly class Profile
             'id'                      => $this->id,
             'name'                    => $this->name,
             'avatar'                  => $this->avatar,
-            'has_pin'                 => $this->hasPin(),
+            'locale'                  => $this->locale,
+            'preferred_audio_lang'    => $this->preferredAudioLang,
+            'preferred_subtitle_lang' => $this->preferredSubtitleLang,
+            'subtitle_mode'           => $this->subtitleMode,
+            'view_mode'               => $this->viewMode,
+            'autoplay_next'           => $this->autoplayNext,
+        ];
+    }
+
+    /**
+     * The identity as contract revision 2 shows it (docs/mobile-contract-v2.md §4).
+     *
+     * @return array<string, mixed>
+     */
+    public function toIdentityArray(): array
+    {
+        return [
+            'display_name'            => $this->name,
+            'avatar'                  => $this->avatar,
             'locale'                  => $this->locale,
             'preferred_audio_lang'    => $this->preferredAudioLang,
             'preferred_subtitle_lang' => $this->preferredSubtitleLang,

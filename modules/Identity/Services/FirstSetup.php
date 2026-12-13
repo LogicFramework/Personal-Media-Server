@@ -79,6 +79,7 @@ class FirstSetup
         #[SensitiveParameter]
         string $passwordAgain,
         string $address,
+        ?string $email = null,
     ): User {
         if (! $this->isOpen()) {
             throw IdentityException::setupClosed();
@@ -106,7 +107,7 @@ class FirstSetup
                 throw IdentityException::setupClosed();
             }
 
-            $user = $this->accounts->create($username, $password, AccountService::ROLE_ADMIN);
+            $user = $this->accounts->create($username, $password, AccountService::ROLE_ADMIN, null, $email);
             $this->audit->record('setup.completed', (int) $user->id, address: $address);
         } catch (\Throwable $e) {
             $db->transRollback();

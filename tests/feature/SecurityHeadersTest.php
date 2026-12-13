@@ -32,6 +32,8 @@ final class SecurityHeadersTest extends IdentityTestCase
     public function testAnonymousResponsesCarryThePolicy(): void
     {
         $this->assertPolicy($this->visit('login'));
+        $this->assertPolicy($this->visit('login/password'));
+        $this->assertPolicy($this->visit('invite/unknown-token'));
         $this->assertPolicy($this->visit('/'));
         $this->assertPolicy($this->visit('api/v1/me'));
         $this->assertPolicy($this->visit('stream/unknown/file'));
@@ -40,10 +42,10 @@ final class SecurityHeadersTest extends IdentityTestCase
     public function testSignedInPagesCarryThePolicyAndAskNotToBeIndexed(): void
     {
         $account = $this->createAccount('member');
-        $profile = $this->createProfile($account, 'Maya', '2468');
+        $this->createProfile($account, 'Maya');
         $this->actingAs($account);
 
-        foreach (['profiles', 'profiles/new', "profiles/{$profile->id}/pin", "profiles/{$profile->id}/edit"] as $path) {
+        foreach (['/', 'account', 'pair', 'app-signin'] as $path) {
             $response = $this->visit($path);
 
             $response->assertStatus(200);
@@ -67,6 +69,12 @@ final class SecurityHeadersTest extends IdentityTestCase
         foreach ($views as $view) {
             // CodeIgniter's own debug page, never shown in production.
             if (basename($view) === 'error_exception.php') {
+                continue;
+            }
+
+            // The reCAPTCHA script, shown only when a captcha is configured: LoginController adds
+            // exactly its two hosts to that one response's policy.
+            if (basename($view) === '_captcha.php') {
                 continue;
             }
 

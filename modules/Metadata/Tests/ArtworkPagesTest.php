@@ -32,9 +32,6 @@ final class ArtworkPagesTest extends IdentityTestCase
     private User $ana;
     private User $bob;
 
-    /** @var array<int, int> profile id by account id */
-    private array $profileOf = [];
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -50,9 +47,8 @@ final class ArtworkPagesTest extends IdentityTestCase
         $this->ana = $this->createAccount('anamaria');
         $this->bob = $this->createAccount('bogdan');
 
-        foreach ([$this->ana, $this->bob] as $account) {
-            $this->profileOf[(int) $account->id] = $this->createProfile($account, 'Main')->id;
-        }
+        // Bob has no grant: he sees nothing of Ana's library.
+        $this->restrictTo($this->bob);
 
         $library = service('libraries')->create('Films', LibraryKind::Movies, null, (int) $this->ana->id);
         service('libraries')->addFolder($library->id, 'main', 'ana');
@@ -172,7 +168,6 @@ final class ArtworkPagesTest extends IdentityTestCase
     private function signIn(User $account): void
     {
         $this->actingAs($account);
-        $this->submit('profiles/' . $this->profileOf[(int) $account->id] . '/select');
     }
 
     private function assertNotFound(string $path): void

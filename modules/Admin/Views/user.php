@@ -21,64 +21,9 @@ $password = static fn (string $prefix): string => $needsPassword
 <div class="row g-3 align-items-start">
 <div class="col-lg-6">
     <section class="pms-panel mb-3">
-        <h2 class="h5"><?= esc(lang('Admin.users.profiles')) ?></h2>
-        <?php if ($profiles === []): ?>
-            <p class="text-body-secondary mb-0"><?= esc(lang('Admin.users.noProfiles')) ?></p>
-        <?php endif ?>
-        <ul class="list-group list-group-flush">
-            <?php foreach ($profiles as $profile): ?>
-                <li class="list-group-item px-0">
-                    <strong class="d-block text-break" dir="auto"><?= esc($profile->name) ?></strong>
-                    <details>
-                        <summary class="small"><?= esc(lang('Admin.users.renameProfile')) ?></summary>
-                        <form method="post" action="<?= $base ?>/profiles/<?= $profile->id ?>/rename" class="mt-2">
-                            <?= csrf_field() ?>
-                            <label class="form-label" for="rename-<?= $profile->id ?>"><?= esc(lang('Identity.profiles.name')) ?></label>
-                            <input class="form-control mb-2" id="rename-<?= $profile->id ?>" name="name" type="text" maxlength="30" required dir="auto"
-                                   autocomplete="off" value="<?= esc($profile->name, 'attr') ?>">
-                            <?= $password('rename-' . $profile->id) ?>
-                            <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Admin.users.renameProfile')) ?></button>
-                        </form>
-                    </details>
-                    <?php if ($profile->hasPin()): ?>
-                        <span class="d-block small text-body-secondary"><?= esc(lang('Identity.profiles.locked')) ?></span>
-                        <details>
-                            <summary class="small"><?= esc(lang('Admin.users.removePin')) ?></summary>
-                            <form method="post" action="<?= $base ?>/profiles/<?= $profile->id ?>/remove-pin" class="mt-2">
-                                <?= csrf_field() ?>
-                                <?= $password('pin-' . $profile->id) ?>
-                                <button class="btn btn-sm btn-danger" type="submit"><?= esc(lang('Admin.users.removePin')) ?></button>
-                            </form>
-                        </details>
-                    <?php endif ?>
-                    <details>
-                        <summary class="small text-danger"><?= esc(lang('Identity.profiles.delete')) ?></summary>
-                        <form method="post" action="<?= $base ?>/profiles/<?= $profile->id ?>/delete" class="mt-2">
-                            <?= csrf_field() ?>
-                            <p class="small"><?= esc(lang('Identity.profiles.deleteWarning')) ?></p>
-                            <?= $password('profile-' . $profile->id) ?>
-                            <button class="btn btn-sm btn-danger" type="submit"><?= esc(lang('Identity.profiles.delete')) ?></button>
-                        </form>
-                    </details>
-                </li>
-            <?php endforeach ?>
-        </ul>
-        <details class="mt-3">
-            <summary><?= esc(lang('Identity.profiles.add')) ?></summary>
-            <form method="post" action="<?= $base ?>/profiles" class="mt-2">
-                <?= csrf_field() ?>
-                <label class="form-label" for="profile-name"><?= esc(lang('Identity.profiles.name')) ?></label>
-                <input class="form-control mb-2" id="profile-name" name="name" type="text" maxlength="30" required dir="auto" autocomplete="off">
-                <label class="form-label" for="profile-avatar"><?= esc(lang('Identity.profiles.avatar')) ?></label>
-                <select class="form-select mb-2" id="profile-avatar" name="avatar">
-                    <?php foreach ($avatars as $avatar): ?>
-                        <option value="<?= esc($avatar, 'attr') ?>"><?= esc(lang('Identity.profiles.avatars.' . $avatar)) ?></option>
-                    <?php endforeach ?>
-                </select>
-                <?= $password('new-profile') ?>
-                <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Identity.profiles.create')) ?></button>
-            </form>
-        </details>
+        <h2 class="h5"><?= esc(lang('Admin.users.identity')) ?></h2>
+        <p class="mb-1 text-break" dir="auto"><strong><?= esc($identity->name) ?></strong></p>
+        <p class="small text-body-secondary mb-0"><?= esc((string) ($access['email'] ?? '')) ?></p>
     </section>
 
     <section class="pms-panel mb-3">

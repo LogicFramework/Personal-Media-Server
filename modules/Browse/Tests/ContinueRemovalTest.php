@@ -44,19 +44,15 @@ final class ContinueRemovalTest extends ApiTestCase
         $this->assertSame([[$amber['id'], 'resume'], [$show['id'], 'resume']], $this->entries());
     }
 
-    public function testRemovalIsOfOneProfileAndOfWhatTheAccountSees(): void
+    public function testRemovalIsOfWhatTheAccountSees(): void
     {
         $amber  = $this->movie('Amber');
         $secret = $this->movie('Dune', $this->bobs);
-        $second = $this->createProfile($this->ana, 'Second')->id;
         $this->watchAs($this->ana);
         $this->watch($amber['file'], 200_000);
-        $this->select($this->ana, $second);
-        $this->watch($amber['file'], 300_000);
+        $this->assertSame([[$amber['id'], 'resume']], $this->entries());
         $this->submit("titles/{$amber['id']}/continue/remove")->assertRedirect();
         $this->assertSame([], $this->entries());
-        $this->select($this->ana, $this->profiles[(int) $this->ana->id]->id);
-        $this->assertSame([[$amber['id'], 'resume']], $this->entries());
 
         $this->assertSubmitNotFound("titles/{$secret['id']}/continue/remove", []);
         $this->assertSubmitNotFound('titles/999999/continue/remove', []);

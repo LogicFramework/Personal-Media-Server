@@ -1,0 +1,6 @@
+# Used only to run extra, throwaway servers next to the development stack (docs/contracts/mobile-v2/integration-setup.md).
+# It gives one server the address its clients use, so the links in mail and the native sign-in page match.
+services:
+  php:
+    environment:
+      app_baseURL: ${PMS_BASE_URL:?set PMS_BASE_URL, for example http://10.0.2.2:7891/}

@@ -30,9 +30,6 @@ final class LibraryAccessTest extends IdentityTestCase
     private User $ana;
     private User $bob;
 
-    /** @var array<int, int> profile id by account id */
-    private array $profileOf = [];
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -51,10 +48,6 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->admin = $this->createAccount('keeper', AccountService::ROLE_ADMIN);
         $this->ana   = $this->createAccount('anamaria');
         $this->bob   = $this->createAccount('bogdan');
-
-        foreach ([$this->admin, $this->ana, $this->bob] as $account) {
-            $this->profileOf[(int) $account->id] = $this->createProfile($account, 'Main')->id;
-        }
     }
 
     protected function tearDown(): void
@@ -145,6 +138,8 @@ final class LibraryAccessTest extends IdentityTestCase
         $library = $this->anasLibrary();
         $folder  = (int) $this->db->table('library_folders')->get()->getRow()->id;
         $this->give($this->bob, 'bob');
+        // Without a grant that reaches it, the library does not exist for bob.
+        $this->restrictTo($this->bob);
         $this->signIn($this->bob);
 
         $this->visit('/libraries')->assertDontSee('Films');
@@ -171,17 +166,27 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->seeInDatabase('library_folders', ['id' => $folder->id]);
     }
 
-    public function testSharingLetsOthersSeeButNotChange(): void
+    public function testOnlyAGrantLetsOthersSeeAndNeverChange(): void
     {
         $library = $this->anasLibrary();
         $url     = "/libraries/{$library->id}";
+        $this->restrictTo($this->bob);
         $this->signIn($this->ana);
 
         $this->submit("{$url}/sharing", ['accounts' => [(string) $this->bob->id]]);
         $this->assertSame(0, $this->db->table('library_shares')->countAllResults(), 'Sharing needs the password.');
         $this->submit("{$url}/sharing", ['accounts' => [(string) $this->bob->id], 'password' => self::PASSWORD]);
 
+        // Sharing widens nothing any more: neither with the account nor with everyone.
         $this->signIn($this->bob);
+        $this->assertNotFound(fn () => $this->visit($url));
+        $this->signIn($this->ana);
+        $this->submit("{$url}/sharing", ['everyone' => '1', 'password' => self::PASSWORD]);
+        $this->signIn($this->bob);
+        $this->assertNotFound(fn () => $this->visit($url));
+        $this->visit('/libraries')->assertDontSee('Films');
+
+        $this->restrictTo($this->bob, [['scope' => 'library', 'scope_id' => $library->id]]);
         $page = $this->visit($url);
         $page->assertSee('Films');
         $page->assertDontSee('ana/films');
@@ -193,20 +198,14 @@ final class LibraryAccessTest extends IdentityTestCase
 
         $this->visit("{$url}/folders/new")->assertStatus(403);
 
-        // A disabled library disappears for everyone it was shared with.
+        // A disabled library disappears for everyone, and only an administrator turns it on again.
         $this->signIn($this->ana);
         $this->submit($url, ['name' => 'Films']);
         $this->signIn($this->bob);
         $this->assertNotFound(fn () => $this->visit($url));
 
-        $this->signIn($this->ana);
+        $this->signIn($this->admin);
         $this->submit($url, ['name' => 'Films', 'enabled' => '1']);
-        $this->submit("{$url}/sharing", ['password' => self::PASSWORD]);
-        $this->signIn($this->bob);
-        $this->assertNotFound(fn () => $this->visit($url));
-
-        $this->signIn($this->ana);
-        $this->submit("{$url}/sharing", ['everyone' => '1', 'password' => self::PASSWORD]);
         $this->signIn($this->bob);
         $this->visit($url)->assertSee('Films');
     }
@@ -255,10 +254,11 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->seeInDatabase('libraries', ['id' => $library->id, 'enabled' => false]);
         $this->seeInDatabase('library_folders', ['library_id' => $library->id]);
 
+        // Disabled, the library is out of her sight: she can neither turn it on nor scan it.
         $this->signIn($this->ana);
-        $this->submit($url, ['name' => 'Films', 'enabled' => '1']);
+        $this->assertNotFound(fn () => $this->submit($url, ['name' => 'Films', 'enabled' => '1']));
         $this->seeInDatabase('libraries', ['id' => $library->id, 'enabled' => false]);
-        $this->submit("{$url}/scan");
+        $this->assertNotFound(fn () => $this->submit("{$url}/scan"));
         $this->assertSame(0, $this->db->table('jobs')->where('type', ScanLibraryJob::TYPE)->countAllResults());
     }
 
@@ -359,7 +359,6 @@ final class LibraryAccessTest extends IdentityTestCase
     private function signIn(User $account): void
     {
         $this->actingAs($account);
-        $this->submit('/profiles/' . $this->profileOf[(int) $account->id] . '/select');
     }
 
     private function give(User $account, string $path): void

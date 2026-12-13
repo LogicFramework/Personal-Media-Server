@@ -317,7 +317,7 @@ final class OperationsTest extends AdminTestCase
         $this->assertStringNotContainsString('token-123456', $english);
         $this->assertStringNotContainsString('token-123456', (string) $this->db->table('health_reports')->get()->getRow()->results);
 
-        $this->submit('profiles/' . $this->profiles[(int) $this->admin->id]->id, ['name' => 'Main', 'avatar' => 'fox', 'locale' => 'ro']);
+        service('profiles')->update($this->admin, ['locale' => 'ro']);
         $this->assertStringContainsString('lipsesc: &lt;[redacted]&gt;', $this->body('admin/health'));
     }
 

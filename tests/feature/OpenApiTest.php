@@ -22,9 +22,17 @@ final class OpenApiTest extends CIUnitTestCase
 
     /** Called without a session or token; the last has its credential in the path, as the picture does. */
     private const ANONYMOUS = [
+        'GET /api/v1/invitations/{token}',
         'GET /api/v1/server',
         'GET /artwork/{signed}',
+        'POST /api/v1/auth/code/resend',
+        'POST /api/v1/auth/code/start',
+        'POST /api/v1/auth/code/verify',
         'POST /api/v1/auth/login',
+        'POST /api/v1/auth/native/start',
+        'POST /api/v1/auth/native/token',
+        'POST /api/v1/auth/password',
+        'POST /api/v1/auth/refresh',
         'POST /api/v1/devices',
         'POST /api/v1/devices/pair',
         'POST /api/v1/devices/pair/token',
@@ -54,7 +62,7 @@ final class OpenApiTest extends CIUnitTestCase
 
             if (str_starts_with($path, '/api/')) {
                 // A path with two ids has to name them apart; the routes do not.
-                $described[] = $method . ' ' . ltrim(preg_replace('/\{(?:id|device|profile|folder)\}/', '{id}', $path), '/');
+                $described[] = $method . ' ' . ltrim(preg_replace('/\{(?:id|device|folder|token)\}/', '{id}', $path), '/');
             }
         }
 

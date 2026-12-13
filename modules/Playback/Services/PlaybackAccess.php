@@ -33,7 +33,7 @@ class PlaybackAccess
     }
 
     /**
-     * Changes when the password or the profile's PIN changes, or when all
+     * Changes when the password changes (an administrator's), or when all
      * sessions of the account are ended, which ends the sessions made before.
      */
     public function mark(User $account, Profile $profile): string
@@ -42,7 +42,7 @@ class PlaybackAccess
         // device may never send another request, so its streams are refused here.
         $ended = (int) service('settings')->get(Identity::class . '.sessionsRevokedAt', 'user:' . $account->id);
 
-        return hash('sha256', $account->getPasswordHash() . "\n" . $profile->pinHash . ($ended === 0 ? '' : "\n" . $ended));
+        return hash('sha256', $account->getPasswordHash() . ($ended === 0 ? '' : "\n" . $ended));
     }
 
     /**

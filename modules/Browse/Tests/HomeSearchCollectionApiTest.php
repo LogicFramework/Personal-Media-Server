@@ -212,8 +212,8 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
     {
         $own    = $this->movie('Amber');
         $theirs = $this->movie('Birch', $this->bobs);
-        $share  = fn (array $accounts) => service('libraryAccess')->share($this->actorOf($this->bob), $this->bobs->id, false, $accounts);
-        $share([(int) $this->ana->id]);
+        $this->restrictTo($this->ana, [['scope' => 'library', 'scope_id' => $this->films->id]]);
+        $this->grantLibrary($this->ana, $this->bobs);
         $this->watchAs($this->ana);
         $this->watch($theirs['file'], 200_000);
         $token = $this->device($this->ana);
@@ -222,7 +222,7 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
         $this->assertSame([$theirs['id']], array_column($home['continue'], 'id'));
         $this->assertSame($theirs['id'], $home['featured']['title']['id']);
 
-        $share([]);
+        $this->revokeLibrary($this->ana, $this->bobs);
 
         $home = $this->read200($token, 'home');
         $this->assertSame([], $home['continue']);
@@ -232,11 +232,9 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
     public function testRefusals(): void
     {
         $id         = $this->collection('Stones', [$this->movie('Amber')['id']]);
-        $unselected = service('devices')->create($this->ana, 'Television', 'webos', false, '10.0.0.7')->token;
 
         foreach (['home', 'search?q=amber', 'collections', "collections/{$id}"] as $path) {
             $this->assertProblem($this->anonymous('GET', "api/v1/{$path}"), 401, 'unauthenticated');
-            $this->assertProblem($this->bearer($unselected, 'GET', "api/v1/{$path}"), 403, 'profile_required');
         }
 
         $this->watchAs($this->ana);

@@ -211,6 +211,8 @@ return [
     'users' => [
         'title' => 'Accounts',
         'add' => 'Add account',
+        'invite' => 'Invite someone',
+        'identity' => 'Identity',
         'create' => 'Create account',
         'role' => 'Role',
         'roles' => [

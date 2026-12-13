@@ -24,11 +24,15 @@ final class DeviceApiTest extends DeviceTestCase
 {
     private User $ana;
 
+    /** Passwords are for administrators only (contract revision 2). */
+    private User $boss;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->ana = $this->createAccount('ana');
+        $this->ana  = $this->createAccount('ana');
+        $this->boss = $this->createAccount('boss', AccountService::ROLE_ADMIN);
     }
 
     public function testSignInGivesATokenThatReadsMe(): void
@@ -50,7 +54,7 @@ final class DeviceApiTest extends DeviceTestCase
             $issued['device'],
         );
         $this->assertSame(
-            ['id' => (int) $this->ana->id, 'username' => 'ana', 'role' => AccountService::ROLE_MEMBER],
+            ['id' => (int) $this->boss->id, 'username' => 'boss', 'role' => AccountService::ROLE_ADMIN],
             $issued['account'],
         );
 
@@ -64,8 +68,9 @@ final class DeviceApiTest extends DeviceTestCase
 
         $this->assertSame('full', $body['device']['scope']);
         $this->assertSame($issued['device'], $body['device']);
-        $this->assertSame($issued['account'], $body['account']);
-        $this->assertNull($body['profile']);
+        $this->assertSame($issued['account'], array_intersect_key($body['account'], $issued['account']));
+        $this->assertArrayHasKey('identity', $body);
+        $this->assertArrayNotHasKey('profile', $body);
         $this->assertArrayNotHasKey('csrf_token', $body);
     }
 
@@ -83,8 +88,11 @@ final class DeviceApiTest extends DeviceTestCase
         $this->assertProblem($this->signIn(['username' => 'nobody']), 401, 'invalid_credentials');
         $this->assertProblem($this->signIn(['platform' => 'windows']), 422, 'validation_failed');
 
-        $admin = $this->createAccount('boss', AccountService::ROLE_ADMIN);
-        service('accounts')->disable((int) $admin->id, (int) $this->ana->id);
+        // A member has no password to sign in with.
+        $this->assertProblem($this->signIn(['username' => 'ana']), 403, 'password_not_allowed');
+
+        $owner = $this->createAccount('owner', AccountService::ROLE_ADMIN);
+        service('accounts')->disable((int) $owner->id, (int) $this->boss->id);
         $this->freshServices();
         $this->assertProblem($this->signIn(), 401, 'invalid_credentials');
 
@@ -113,11 +121,11 @@ final class DeviceApiTest extends DeviceTestCase
             'unauthenticated',
         );
         $this->assertProblem(
-            $this->api('POST', 'api/v1/profiles', ['name' => 'Kids', 'avatar' => 'fox'], ['Authorization' => 'Bearer nonsense']),
+            $this->api('PATCH', 'api/v1/me', ['name' => 'Kids'], ['Authorization' => 'Bearer nonsense']),
             401,
             'unauthenticated',
         );
-        $this->assertSame(0, db_connect()->table('profiles')->countAllResults());
+        $this->assertNotSame('Kids', service('activeProfile')->current($this->ana)->name);
 
         // The session itself is untouched.
         $this->api('GET', 'api/v1/me')->assertStatus(200);
@@ -140,19 +148,19 @@ final class DeviceApiTest extends DeviceTestCase
     {
         $this->actingAs($this->ana);
         $this->headers     = ['Content-Type' => 'application/json'];
-        $this->requestBody = json_encode(['name' => 'Kids', 'avatar' => 'fox'], JSON_THROW_ON_ERROR);
+        $this->requestBody = json_encode(['name' => 'Kids'], JSON_THROW_ON_ERROR);
 
-        $this->assertProblem($this->send('POST', 'api/v1/profiles'), 403, 'csrf_invalid');
+        $this->assertProblem($this->send('PATCH', 'api/v1/me'), 403, 'csrf_invalid');
 
         // A token request needs none.
         $token = $this->issue($this->ana)->token;
-        $this->bearer($token, 'POST', 'api/v1/profiles', ['name' => 'Kids', 'avatar' => 'fox'])->assertStatus(201);
+        $this->bearer($token, 'PATCH', 'api/v1/me', ['name' => 'Kids'])->assertStatus(200);
     }
 
     public function testAStaleHeaderDoesNotBlockSigningInAgain(): void
     {
-        $old = $this->issue($this->ana);
-        service('devices')->revoke((int) $this->ana->id, $old->device->id);
+        $old = $this->issue($this->boss);
+        service('devices')->revoke((int) $this->boss->id, $old->device->id);
         $this->freshServices();
 
         $response = $this->bearer($old->token, 'POST', 'api/v1/devices', $this->credentials());
@@ -160,27 +168,6 @@ final class DeviceApiTest extends DeviceTestCase
         $response->assertStatus(201);
         $this->bearer($this->json($response)['token'], 'GET', 'api/v1/me')->assertStatus(200);
         $this->bearer('nonsense', 'POST', 'api/v1/devices', $this->credentials())->assertStatus(201);
-    }
-
-    public function testSelectedProfileBelongsToTheDevice(): void
-    {
-        $kids   = $this->createProfile($this->ana, 'Kids');
-        $own    = $this->createProfile($this->ana, 'Ana', '1234');
-        $phone  = $this->issue($this->ana)->token;
-        $tablet = $this->issue($this->ana, 'ios', 'Tablet')->token;
-
-        $this->bearer($phone, 'POST', "api/v1/profiles/{$kids->id}/select")->assertStatus(200);
-        $this->bearer($tablet, 'POST', "api/v1/profiles/{$own->id}/select", ['pin' => '1234'])->assertStatus(200);
-        $this->assertSame([], $this->tokenSession);
-
-        $this->assertSame($kids->id, $this->json($this->bearer($phone, 'GET', 'api/v1/me'))['profile']['id']);
-        $this->assertSame($own->id, $this->json($this->bearer($tablet, 'GET', 'api/v1/me'))['profile']['id']);
-        $this->bearer($tablet, 'GET', 'api/v1/continue-watching')->assertStatus(200);
-
-        $this->travel(1801);
-
-        $this->assertProblem($this->bearer($tablet, 'GET', 'api/v1/continue-watching'), 403, 'profile_required');
-        $this->bearer($phone, 'GET', 'api/v1/continue-watching')->assertStatus(200);
     }
 
     public function testPasswordConfirmationIsPerDevice(): void
@@ -257,38 +244,16 @@ final class DeviceApiTest extends DeviceTestCase
         $this->assertProblem($this->anonymous('GET', 'api/v1/devices'), 401, 'unauthenticated');
     }
 
-    public function testAStaleRequestDoesNotRestoreTheProfileSelectedBefore(): void
-    {
-        $own   = $this->createProfile($this->ana, 'Ana', '1234');
-        $kids  = $this->createProfile($this->ana, 'Kids');
-        $token = $this->issue($this->ana)->token;
-
-        $this->bearer($token, 'POST', "api/v1/profiles/{$own->id}/select", ['pin' => '1234'])->assertStatus(200);
-        $stale = $this->startRequest($token);
-        $this->bearer($token, 'POST', "api/v1/profiles/{$kids->id}/select")->assertStatus(200);
-
-        $this->finishRequest($stale);
-
-        $this->assertSame($kids->id, $this->json($this->bearer($token, 'GET', 'api/v1/me'))['profile']['id']);
-    }
-
     public function testAStaleRequestDoesNotWipeAPasswordConfirmation(): void
     {
-        $own    = $this->createProfile($this->ana, 'Ana', '1234');
         $issued = $this->issue($this->ana);
         $token  = $issued->token;
 
-        $this->bearer($token, 'POST', "api/v1/profiles/{$own->id}/select", ['pin' => '1234'])->assertStatus(200);
-        $this->travel(1700);
         $stale = $this->startRequest($token);
         $this->bearer($token, 'POST', 'api/v1/auth/confirm', ['password' => self::PASSWORD])->assertStatus(204);
-        $this->travel(101);
-        // The PIN profile has been idle too long: this request locks it again.
-        $this->assertProblem($this->bearer($token, 'GET', 'api/v1/continue-watching'), 403, 'profile_required');
 
         $this->finishRequest($stale);
 
-        $this->assertNull($this->json($this->bearer($token, 'GET', 'api/v1/me'))['profile']);
         $this->assertTrue($this->isConfirmedOn($issued));
     }
 
@@ -376,7 +341,7 @@ final class DeviceApiTest extends DeviceTestCase
      */
     private function credentials(): array
     {
-        return ['username' => 'ana', 'password' => self::PASSWORD, 'name' => 'Phone', 'platform' => 'android'];
+        return ['username' => 'boss', 'password' => self::PASSWORD, 'name' => 'Phone', 'platform' => 'android'];
     }
 
     private function isConfirmedOn(IssuedDevice $issued): bool

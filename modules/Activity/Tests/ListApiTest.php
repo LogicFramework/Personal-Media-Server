@@ -8,7 +8,7 @@ use Config\Services;
 use Modules\Activity\Tests\Support\ActivityTestCase;
 
 /**
- * Favorites and watchlist through the API (ACT-02): isolated per profile and
+ * Favorites and watchlist through the API (ACT-02): isolated per account and
  * limited to what the account may see.
  *
  * @internal
@@ -22,11 +22,11 @@ final class ListApiTest extends ActivityTestCase
         Services::resetSingle('profileLists');
     }
 
-    public function testEveryProfileKeepsItsOwnLists(): void
+    public function testEveryAccountKeepsItsOwnLists(): void
     {
         $movie  = $this->movie('Amber');
         $show   = $this->show('Lighthouse', ['1x1']);
-        $second = $this->createProfile($this->ana, 'Second')->id;
+        $second = $this->createAccount('carol');
         $this->watchAs($this->ana);
 
         $this->api('PUT', "api/v1/titles/{$movie['id']}/favorite")->assertStatus(204);
@@ -40,8 +40,7 @@ final class ListApiTest extends ActivityTestCase
         $this->assertSame([$show['id'], $movie['id']], $this->listed('favorites'));
         $this->assertSame([$show['id']], $this->listed('watchlist'));
 
-        $this->actingAs($this->ana);
-        $this->api('POST', "api/v1/profiles/{$second}/select", [])->assertStatus(200);
+        $this->watchAs($second);
         $this->assertSame([], $this->listed('favorites'));
         $this->assertSame([], $this->listed('watchlist'));
         $this->api('DELETE', "api/v1/titles/{$movie['id']}/favorite")->assertStatus(204);
@@ -68,12 +67,12 @@ final class ListApiTest extends ActivityTestCase
             $this->api('PUT', "api/v1/titles/{$id}/watchlist")->assertStatus(422);
         }
 
-        $this->db->table('library_shares')->insert(['library_id' => $this->films->id, 'user_id' => $this->bob->id]);
+        service('accessGrants')->add((int) $this->bob->id, [['scope' => 'library', 'scope_id' => $this->films->id]], null, null, 'test');
         $this->watchAs($this->bob);
         $this->api('PUT', "api/v1/titles/{$movie['id']}/watchlist")->assertStatus(204);
         $this->assertSame([$movie['id']], $this->listed('watchlist'));
 
-        $this->db->table('library_shares')->truncate();
+        $this->restrictTo($this->bob);
         $this->assertSame([], $this->listed('watchlist'));
         $this->assertSame(1, $this->db->table('watchlist_items')->countAllResults());
     }

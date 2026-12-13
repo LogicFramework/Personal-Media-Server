@@ -61,15 +61,11 @@ final class SubtitleSearchApiTest extends ActivityTestCase
         }
     }
 
-    public function testOnlyAProfileThatMayPlayTheFileCanSearchOrFollowADownload(): void
+    public function testOnlyAnAccountThatMayPlayTheFileCanSearchOrFollowADownload(): void
     {
         $movie = $this->movie('Ember');
 
         $this->api('GET', $this->url($movie['file']))->assertStatus(401);
-
-        // An account with no profile selected.
-        $this->actingAs($this->ana);
-        $this->api('GET', $this->url($movie['file']))->assertStatus(403);
 
         // Another account's file looks like no file at all.
         $this->language($this->bob, 'ro');
@@ -316,21 +312,21 @@ final class SubtitleSearchApiTest extends ActivityTestCase
         }
     }
 
-    public function testTheProfileLanguageIsSetOnTheProfile(): void
+    public function testTheSubtitleLanguageIsSetOnTheIdentity(): void
     {
-        $profile = $this->profiles[(int) $this->ana->id];
+        $identity = service('profiles')->identity($this->ana);
         $this->watchAs($this->ana);
 
-        $saved = $this->api('PATCH', 'api/v1/profiles/' . $profile->id, ['preferred_subtitle_lang' => 'pt-BR']);
+        $saved = $this->api('PATCH', 'api/v1/me', ['preferred_subtitle_lang' => 'pt-BR']);
         $saved->assertStatus(200);
-        $this->assertSame('pt-BR', $this->json($saved)['preferred_subtitle_lang']);
+        $this->assertSame('pt-BR', $this->json($saved)['identity']['preferred_subtitle_lang']);
 
-        $this->assertProblem($this->api('PATCH', 'api/v1/profiles/' . $profile->id, ['preferred_subtitle_lang' => 'klingon']), 422, 'validation_failed');
-        $this->assertSame('pt-BR', $this->db->table('profiles')->where('id', $profile->id)->get()->getRow()->preferred_subtitle_lang);
+        $this->assertProblem($this->api('PATCH', 'api/v1/me', ['preferred_subtitle_lang' => 'klingon']), 422, 'validation_failed');
+        $this->assertSame('pt-BR', $this->db->table('profiles')->where('id', $identity->id)->get()->getRow()->preferred_subtitle_lang);
 
-        $this->assertSame('pt-BR', $this->json($this->api('PATCH', 'api/v1/profiles/' . $profile->id, ['preferred_subtitle_lang' => 'pt-BR']))['preferred_subtitle_lang']);
-        $cleared = $this->json($this->api('PATCH', 'api/v1/profiles/' . $profile->id, ['preferred_subtitle_lang' => '']));
-        $this->assertNull($cleared['preferred_subtitle_lang']);
+        $this->assertSame('pt-BR', $this->json($this->api('PATCH', 'api/v1/me', ['preferred_subtitle_lang' => 'pt-BR']))['identity']['preferred_subtitle_lang']);
+        $cleared = $this->json($this->api('PATCH', 'api/v1/me', ['preferred_subtitle_lang' => '']));
+        $this->assertNull($cleared['identity']['preferred_subtitle_lang']);
     }
 
     // ---- helpers ----

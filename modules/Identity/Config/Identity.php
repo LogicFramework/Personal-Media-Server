@@ -11,8 +11,8 @@ use CodeIgniter\Config\BaseConfig;
  */
 class Identity extends BaseConfig
 {
-    /** Signed out after this long without a request. Keep Config\Session::$expiration in line. */
-    public int $sessionIdleSeconds = 604_800;
+    /** Safety net only: six calendar months of silence (Config\Session::$expiration is in line). A browser sign-in really ends six calendar months after it began, kept by WebSessions. */
+    public int $sessionIdleSeconds = 16_070_400;
 
     /** Signed out this long after sign-in, however active. */
     public int $sessionAbsoluteSeconds = 2_592_000;

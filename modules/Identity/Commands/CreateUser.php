@@ -17,11 +17,12 @@ class CreateUser extends BaseCommand
 {
     protected $group       = 'PMS';
     protected $name        = 'pms:user:create';
-    protected $description = 'Creates an account; use --admin for an administrator.';
-    protected $usage       = 'pms:user:create <username> [--admin] [--password-stdin]';
+    protected $description = 'Creates an administrator account; members join by invitation.';
+    protected $usage       = 'pms:user:create <username> --admin [--email=<address>] [--password-stdin]';
     protected $arguments   = ['username' => '3 to 30 letters, digits or dots'];
     protected $options     = [
-        '--admin'          => 'Give the account the admin role',
+        '--admin'          => 'Required: only administrators are created here',
+        '--email'          => 'Email address of the administrator (to sign in with a code)',
         '--password-stdin' => 'Read the password from the first line of standard input',
     ];
 
@@ -32,6 +33,14 @@ class CreateUser extends BaseCommand
     {
         $username = (string) ($params[0] ?? CLI::prompt(lang('Identity.cli.username')));
         $admin    = array_key_exists('admin', $params) || CLI::getOption('admin') !== null;
+
+        if (! $admin) {
+            CLI::error(lang('Identity.cli.invitationOnly'));
+
+            return EXIT_ERROR;
+        }
+
+        $email = CLI::getOption('email');
         $piped    = array_key_exists('password-stdin', $params) || CLI::getOption('password-stdin') !== null;
 
         if ($piped) {
@@ -50,7 +59,9 @@ class CreateUser extends BaseCommand
             $user = service('accounts')->create(
                 $username,
                 $password,
-                $admin ? AccountService::ROLE_ADMIN : AccountService::ROLE_MEMBER,
+                AccountService::ROLE_ADMIN,
+                null,
+                is_string($email) && $email !== '' ? $email : null,
             );
         } catch (IdentityException $e) {
             CLI::error($e->getMessage());

@@ -64,14 +64,11 @@ final class DeviceGrantTest extends SessionTestCase
         $this->assertServed($browser);
     }
 
-    /** A device of Ana with her profile selected. */
+    /** A device of Ana. */
     private function device(string $name): IssuedDevice
     {
         $issued = service('devices')->create($this->ana, $name, 'android', false, '10.0.0.7');
         $this->freshServices();
-
-        $profile = $this->profiles[(int) $this->ana->id]->id;
-        $this->bearer($issued->token, 'POST', "api/v1/profiles/{$profile}/select")->assertStatus(200);
 
         return $issued;
     }

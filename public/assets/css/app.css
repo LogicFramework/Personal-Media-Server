@@ -1569,3 +1569,19 @@ body {
     .pms-card:hover .pms-art,
     .pms-card:focus-visible .pms-art { transform: none; }
 }
+
+/* Administration of invitations, members and mail; the server chooser */
+.pms-code {
+    background: var(--pms-surface-2, rgba(255, 255, 255, .04));
+    color: var(--bs-body-color);
+    font-size: .875rem;
+    white-space: pre-wrap;
+}
+
+.pms-servers .list-group-item {
+    background: transparent;
+}
+
+.pms-servers .badge.text-bg-primary {
+    color: #1b1408;
+}

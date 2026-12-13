@@ -70,6 +70,8 @@ abstract class SessionTestCase extends IdentityTestCase
             $this->profiles[(int) $account->id] = $this->createProfile($account, 'Main');
         }
 
+        // A member sees only what a grant gives: Bob starts without any, Ana gets her library below.
+        $this->restrictTo($this->bob);
         $this->films = $this->libraryOf($this->ana, 'ana', 'ana/films');
     }
 
@@ -99,7 +101,16 @@ abstract class SessionTestCase extends IdentityTestCase
     {
         service('libraryAccess')->grant($this->actorOf($this->admin), (int) $owner->id, 'main', $granted);
 
-        return service('libraryAccess')->create($this->actorOf($owner), 'Films of ' . $owner->username, LibraryKind::Movies, null, 'main', $folder);
+        $library = service('libraryAccess')->create($this->actorOf($owner), 'Films of ' . $owner->username, LibraryKind::Movies, null, 'main', $folder);
+
+        // Ownership does not widen access (contract revision 2): a member sees a library through a grant.
+        // Each member of these fixtures sees their own library only, unless a test grants more.
+        if (! $owner->inGroup(AccountService::ROLE_ADMIN)) {
+            $this->db->table('access_grants')->where(['user_id' => (int) $owner->id, 'scope' => 'all', 'revoked_at' => null])->update(['revoked_at' => time()]);
+            service('accessGrants')->add((int) $owner->id, [['scope' => 'library', 'scope_id' => $library->id]], null, null, 'test');
+        }
+
+        return $library;
     }
 
     /**
@@ -164,7 +175,6 @@ abstract class SessionTestCase extends IdentityTestCase
     protected function watchAs(User $account): void
     {
         $this->actingAs($account);
-        $this->api('POST', 'api/v1/profiles/' . $this->profiles[(int) $account->id]->id . '/select', [])->assertStatus(200);
     }
 
     /** @param array<string, mixed> $body */

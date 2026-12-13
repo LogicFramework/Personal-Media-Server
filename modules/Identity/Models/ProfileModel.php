@@ -26,10 +26,6 @@ class ProfileModel extends Model
         'subtitle_mode',
         'view_mode',
         'autoplay_next',
-        'pin_hash',
-        'pin_failed_attempts',
-        'pin_lockouts',
-        'pin_locked_until',
         'updated_at',
     ];
 

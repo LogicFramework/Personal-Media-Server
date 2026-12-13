@@ -22,11 +22,11 @@ final class ModuleFileLocator extends FileLocator
      * for, and configurations not named after their module.
      */
     public const CONFIG_FILES = [
-        'Events'    => ['Activity', 'Admin', 'Catalog', 'Metadata', 'Playback'],
+        'Events'    => ['Access', 'Activity', 'Admin', 'Catalog', 'Metadata', 'Playback'],
         'Filters'   => [],
         'Registrar' => ['Admin', 'Catalog', 'Library', 'Metadata', 'Playback', 'Subtitles'],
-        'Routes'    => ['Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Library', 'Metadata', 'Playback', 'Subtitles'],
-        'Services'  => ['Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Jobs', 'Library', 'Metadata', 'Playback', 'Subtitles'],
+        'Routes'    => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Library', 'Metadata', 'Playback', 'Subtitles'],
+        'Services'  => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Jobs', 'Library', 'Metadata', 'Playback', 'Subtitles'],
         'Streams'   => ['Playback'],
         'Subtitles' => ['Playback', 'Subtitles'],
     ];
@@ -73,8 +73,8 @@ final class ModuleFileLocator extends FileLocator
         return match ($parts[0]) {
             // Modules have no helpers.
             'Helpers' => [],
-            // Language/<locale>/<Module>.php.
-            'Language' => [$name],
+            // Language/<locale>/<Module>.php; Access also has files named after its pages (AccessAdmin.php).
+            'Language' => [$name, 'Access'],
             // Otherwise a module's own settings, Config/<Module>.php.
             'Config' => self::CONFIG_FILES[$name] ?? [$name],
             default => null,

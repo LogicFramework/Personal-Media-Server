@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Tests;
 
 use Modules\Identity\Config\Identity;
+use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\AttemptThrottle;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Tests\Support\IdentityTestCase;
@@ -25,19 +26,34 @@ final class SignInTest extends IdentityTestCase
         $response->assertDontSee('zebediah');
     }
 
-    public function testCorrectPasswordSignsInAndSignOutEndsTheSession(): void
+    public function testAnAdministratorsPasswordSignsInAndSignOutEndsTheSession(): void
     {
-        $this->createAccount('member');
+        $this->createAccount('boss', AccountService::ROLE_ADMIN);
 
-        $response = $this->submit('login', ['username' => 'Member', 'password' => self::PASSWORD]);
+        $response = $this->submit('login/password', ['username' => 'Boss', 'password' => self::PASSWORD]);
 
-        $this->assertStringEndsWith('/profiles', (string) $response->getRedirectUrl());
-        $this->visit('profiles')->assertStatus(200);
-        $this->seeInDatabase('auth_logins', ['identifier' => 'member', 'success' => 1]);
+        $this->assertSame(site_url('/'), $response->getRedirectUrl());
+        $this->visit('account')->assertStatus(200);
+        $this->seeInDatabase('auth_logins', ['identifier' => 'boss', 'success' => 1]);
 
         $this->submit('logout');
 
-        $this->assertStringEndsWith('/login', (string) $this->visit('profiles')->getRedirectUrl());
+        $this->assertStringEndsWith('/login', (string) $this->visit('account')->getRedirectUrl());
+    }
+
+    public function testAMemberCannotSignInWithAPassword(): void
+    {
+        $this->createAccount('member');
+
+        $response = $this->submit('login/password', ['username' => 'member', 'password' => self::PASSWORD]);
+
+        $this->assertStringEndsWith('/login/password', (string) $response->getRedirectUrl());
+        $this->assertNotSame('', $this->session['error'] ?? '');
+        $this->assertStringEndsWith('/login', (string) $this->visit('account')->getRedirectUrl());
+
+        $api = $this->api('POST', 'api/v1/auth/login', ['username' => 'member', 'password' => self::PASSWORD]);
+        $this->assertSame(403, $api->response()->getStatusCode());
+        $this->assertSame('password_not_allowed', $this->json($api)['code']);
     }
 
     public function testWrongPasswordAndUnknownUserLookTheSame(): void
@@ -55,14 +71,14 @@ final class SignInTest extends IdentityTestCase
 
     public function testAFailedSignInNeverStoresThePassword(): void
     {
-        $this->submit('login', ['username' => 'member', 'password' => 'do-not-keep-this']);
+        $this->submit('login/password', ['username' => 'member', 'password' => 'do-not-keep-this']);
 
         $this->assertStringNotContainsString('do-not-keep-this', serialize($this->session));
     }
 
     public function testSignInIsThrottledPerUsername(): void
     {
-        $this->createAccount('member');
+        $this->createAccount('member', AccountService::ROLE_ADMIN);
 
         for ($i = 0; $i < config('Identity')->attemptsPerUsername; $i++) {
             $this->api('POST', 'api/v1/auth/login', ['username' => 'member', 'password' => 'wrong-password'])->assertStatus(401);
@@ -85,14 +101,15 @@ final class SignInTest extends IdentityTestCase
 
     public function testApiSignInReturnsTheAccountWithoutSecrets(): void
     {
-        $this->createAccount('member');
+        $this->createAccount('boss', AccountService::ROLE_ADMIN);
 
-        $response = $this->api('POST', 'api/v1/auth/login', ['username' => 'member', 'password' => self::PASSWORD]);
+        $response = $this->api('POST', 'api/v1/auth/login', ['username' => 'boss', 'password' => self::PASSWORD]);
 
         $response->assertStatus(200);
         $body = $this->json($response);
-        $this->assertSame(['username' => 'member', 'role' => 'member'], array_diff_key($body['account'], ['id' => 0]));
-        $this->assertNull($body['profile']);
+        $this->assertSame(['username' => 'boss', 'role' => 'admin'], array_intersect_key($body['account'], ['username' => 0, 'role' => 0]));
+        $this->assertArrayHasKey('identity', $body);
+        $this->assertArrayNotHasKey('profile', $body);
         $this->assertStringNotContainsString('argon', (string) $response->response()->getBody());
 
         $this->api('POST', 'api/v1/auth/logout')->assertStatus(204);

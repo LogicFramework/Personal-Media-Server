@@ -24,8 +24,6 @@ trait SignedInApp
         // It keeps the "sessions ended" time of the previous test's database.
         Services::resetSingle('settings');
 
-        $profile = service('profiles')->list($account)[0]->id;
-        $this->bearer($token, 'POST', "api/v1/profiles/{$profile}/select", [])->assertStatus(200);
 
         return $token;
     }

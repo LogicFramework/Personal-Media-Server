@@ -42,7 +42,7 @@ class UserController extends ManagementController
 
             return $this->response->setJSON($this->describe($user) + [
                 'is_self'   => (int) $user->id === (int) $this->account()->id,
-                'profiles'  => array_map(static fn ($profile): array => $profile->toPublicArray(), service('profiles')->list($user)),
+                'identity'  => service('profiles')->identity($user)->toIdentityArray(),
                 'libraries' => array_map(
                     static fn (Library $library): array => ['id' => $library->id, 'name' => $library->name],
                     Services::accountAdministration()->librariesOf((int) $user->id),
@@ -52,23 +52,6 @@ class UserController extends ManagementController
                     service('devices')->forAccount((int) $user->id),
                 ),
             ]);
-        });
-    }
-
-    public function create(): ResponseInterface
-    {
-        return $this->handle(function (): ResponseInterface {
-            $this->confirmed();
-
-            $body = $this->body();
-            $user = service('accounts')->create(
-                $this->text($body, 'username'),
-                $this->text($body, 'password'),
-                $this->text($body, 'role'),
-                (int) $this->account()->id,
-            );
-
-            return $this->response->setStatusCode(201)->setJSON($this->describe($user));
         });
     }
 
@@ -148,58 +131,6 @@ class UserController extends ManagementController
             if (! $removed) {
                 throw IdentityException::deviceNotFound();
             }
-
-            return $this->noContent();
-        });
-    }
-
-    public function createProfile(string $id): ResponseInterface
-    {
-        return $this->change($id, function (User $user): ResponseInterface {
-            $body    = $this->body();
-            $profile = service('profiles')->createAsAdmin(
-                (int) $this->account()->id,
-                $user,
-                $this->text($body, 'name'),
-                $this->text($body, 'avatar'),
-                $this->request->getLocale(),
-                $this->request->getIPAddress(),
-            );
-
-            return $this->response->setStatusCode(201)->setJSON($profile->toPublicArray());
-        });
-    }
-
-    public function renameProfile(string $id, string $profileId): ResponseInterface
-    {
-        return $this->change($id, function (User $user) use ($profileId): ResponseInterface {
-            $profiles = service('profiles');
-            $profile  = $this->id($profileId);
-            $profiles->renameAsAdmin(
-                (int) $this->account()->id,
-                $user,
-                $profile,
-                $this->text($this->body(), 'name'),
-                $this->request->getIPAddress(),
-            );
-
-            return $this->response->setJSON($profiles->get($user, $profile)->toPublicArray());
-        });
-    }
-
-    public function removePin(string $id, string $profileId): ResponseInterface
-    {
-        return $this->change($id, function (User $user) use ($profileId): ResponseInterface {
-            service('profiles')->removePinAsAdmin((int) $this->account()->id, $user, $this->id($profileId), $this->request->getIPAddress());
-
-            return $this->noContent();
-        });
-    }
-
-    public function deleteProfile(string $id, string $profileId): ResponseInterface
-    {
-        return $this->change($id, function (User $user) use ($profileId): ResponseInterface {
-            service('profiles')->deleteAsAdmin((int) $this->account()->id, $user, $this->id($profileId), $this->request->getIPAddress());
 
             return $this->noContent();
         });

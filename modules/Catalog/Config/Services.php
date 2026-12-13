@@ -20,6 +20,7 @@ use Modules\Catalog\Services\CatalogLinker;
 use Modules\Catalog\Services\CatalogMetadata;
 use Modules\Catalog\Services\FileCorrections;
 use Modules\Catalog\Services\NoArtwork;
+use Modules\Catalog\Services\VisibleScope;
 
 class Services extends BaseService
 {
@@ -29,7 +30,16 @@ class Services extends BaseService
             return static::getSharedInstance('catalog');
         }
 
-        return new Catalog(new TitleRepository(Database::connect()), service('libraryAccess'), service('fileMatching'));
+        return new Catalog(new TitleRepository(Database::connect()), service('libraryAccess'), service('fileMatching'), service('visibleScope'));
+    }
+
+    public static function visibleScope(bool $getShared = true): VisibleScope
+    {
+        if ($getShared) {
+            return static::getSharedInstance('visibleScope');
+        }
+
+        return new VisibleScope(service('libraryAccess'), new TitleRepository(Database::connect()));
     }
 
     public static function catalogBrowser(bool $getShared = true): CatalogBrowser
@@ -38,7 +48,7 @@ class Services extends BaseService
             return static::getSharedInstance('catalogBrowser');
         }
 
-        return new CatalogBrowser(new BrowseRepository(Database::connect()), service('libraryAccess'));
+        return new CatalogBrowser(new BrowseRepository(Database::connect()), service('libraryAccess'), service('visibleScope'));
     }
 
     public static function catalogCollections(bool $getShared = true): CatalogCollections
@@ -47,7 +57,7 @@ class Services extends BaseService
             return static::getSharedInstance('catalogCollections');
         }
 
-        return new CatalogCollections(new CollectionRepository(Database::connect()), service('libraryAccess'));
+        return new CatalogCollections(new CollectionRepository(Database::connect()), service('libraryAccess'), service('visibleScope'));
     }
 
     public static function catalogCorrection(bool $getShared = true): CatalogCorrection

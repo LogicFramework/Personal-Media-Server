@@ -48,12 +48,13 @@ class SetupController extends BaseController
                 $this->field('password'),
                 $this->field('password_again'),
                 $this->request->getIPAddress(),
+                $this->field('email') === '' ? null : $this->field('email'),
             );
         } catch (IdentityException $e) {
             // Neither the code nor a password is repopulated.
             return redirect()->to('/setup')->with('error', $e->getMessage())->with('username', mb_substr($username, 0, 30));
         }
 
-        return redirect()->to('/profiles')->with('message', lang('Identity.setup.created'))->withCookies();
+        return redirect()->to('/')->with('message', lang('Identity.setup.created'))->withCookies();
     }
 }

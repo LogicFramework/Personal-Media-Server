@@ -195,7 +195,8 @@ final class TitleDetailApiTest extends ApiTestCase
         $show  = $this->show('Going', ['1x1', '1x2']);
         // The file says how long an episode is before the source does.
         $this->describe($show['episodes']['1x1'], ['runtime_ms' => 1_500_000]);
-        $token = $this->device($this->ana);
+        // A member no longer sees a disabled library at all; an administrator still does.
+        $token = $this->device($this->admin);
         $this->db->table('libraries')->where('id', $this->films->id)->update(['enabled' => false]);
 
         foreach ([$movie['id'], $show['id'], $show['seasons'][1], $show['episodes']['1x1']] as $id) {
