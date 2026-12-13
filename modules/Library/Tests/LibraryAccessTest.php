@@ -222,6 +222,24 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->seeInDatabase('library_folders', ['relative_path' => 'ana/series']);
     }
 
+    public function testScanAllQueuesOnlyTheLibrariesThePersonManages(): void
+    {
+        $library = $this->anasLibrary();
+        $this->signIn($this->ana);
+
+        $this->submit('/libraries/scan-all');
+        $this->seeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+        $this->visit('/libraries')->assertSee(lang('Library.web.scanAll'));
+
+        // Someone who cannot see the library queues nothing for it.
+        $this->db->table('jobs')->where('dedupe_key', ScanLibraryJob::TYPE . ':' . $library->id)->delete();
+        $this->give($this->bob, 'bob');
+        $this->restrictTo($this->bob);
+        $this->signIn($this->bob);
+        $this->submit('/libraries/scan-all');
+        $this->dontSeeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+    }
+
     public function testTheOwnerScansAndDeletesWithoutTouchingMedia(): void
     {
         $library = $this->anasLibrary();

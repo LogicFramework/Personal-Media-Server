@@ -244,6 +244,36 @@ class LibraryAccess
     }
 
     /**
+     * Asks for a scan of every enabled library the person manages (one already queued or running is left as it is).
+     *
+     * @return array{queued: int, managed: int}
+     */
+    public function scanAll(Actor $actor): array
+    {
+        $queued  = 0;
+        $managed = 0;
+
+        foreach ($this->visible($actor) as $library) {
+            if (! $library->enabled) {
+                continue;
+            }
+
+            try {
+                $this->manage($actor, (int) $library->id);
+                $managed++;
+
+                if ($this->scan($actor, (int) $library->id)) {
+                    $queued++;
+                }
+            } catch (LibraryException) {
+                // Not theirs to manage, or a folder no longer granted: the others still go.
+            }
+        }
+
+        return ['queued' => $queued, 'managed' => $managed];
+    }
+
+    /**
      * @return bool false when the library already is of this kind, and nothing was done
      *
      * @throws LibraryException

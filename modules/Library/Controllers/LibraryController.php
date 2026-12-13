@@ -31,6 +31,7 @@ class LibraryController extends WebController
             'groups'    => $groups,
             'canCreate' => $access->canCreate($actor),
             'isAdmin'   => $actor->isAdmin,
+            'canManageAny' => $actor->isAdmin || $access->canCreate($actor),
             'owners'    => $this->usernames(),
         ]);
     }
@@ -135,6 +136,15 @@ class LibraryController extends WebController
 
             return lang($chosen === [] ? 'Library.web.scanAlready' : 'Library.web.scanAlreadyUnconfirmed');
         });
+    }
+
+    public function scanAll(): ResponseInterface
+    {
+        $result = service('libraryAccess')->scanAll($this->actor());
+
+        return $this->done('/libraries', $result['managed'] === 0
+            ? lang('Library.web.scanAllNone')
+            : lang('Library.web.scanAllQueued', [$result['queued'], $result['managed']]));
     }
 
     public function kind(int $id): ResponseInterface

@@ -3,6 +3,12 @@
 <?= $this->section('content') ?>
 <div class="pms-page-head">
     <div><h1 class="h3 mb-0"><?= esc(lang('Library.web.title')) ?></h1></div>
+    <?php if ($canManageAny): ?>
+        <form method="post" action="/libraries/scan-all" class="d-inline">
+            <?= csrf_field() ?>
+            <button class="btn btn-quiet" type="submit"><?= esc(lang('Library.web.scanAll')) ?></button>
+        </form>
+    <?php endif ?>
     <?php if ($isAdmin): ?>
         <a class="btn btn-quiet" href="/admin/folders"><?= icon('users') ?><?= esc(lang('Library.web.access')) ?></a>
     <?php endif ?>

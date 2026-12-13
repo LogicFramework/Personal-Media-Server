@@ -11,6 +11,7 @@ $routes->group('libraries', ['namespace' => 'Modules\Library\Controllers', 'filt
     $routes->get('/', 'LibraryController::index');
     $routes->get('new', 'LibraryController::new');
     $routes->post('/', 'LibraryController::create');
+    $routes->post('scan-all', 'LibraryController::scanAll');
     $routes->get('(:num)', 'LibraryController::show/$1');
     $routes->post('(:num)', 'LibraryController::update/$1');
     $routes->post('(:num)/scan', 'LibraryController::scan/$1');
