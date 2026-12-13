@@ -351,6 +351,16 @@ Right after the first start, give the worker and scheduler about a minute. A wor
 
 `git pull`, then `./install.sh` or `install.ps1`: the image is rebuilt and the migrations run at start. Roll back by checking out the previous revision and restoring the backup made before the upgrade (the image makes one before it runs new migrations).
 
+**Notice of a new version.** Once a day the server asks `api.github.com` for the latest commit on `main` of this repository (a public address, no account data sent; set `PMS_UPDATE_REPO=owner/name` for a fork) and compares it with the revision it was built from (`install.sh` passes it as `PMS_COMMIT`). Administrators see a notice on every administration page, and *Administration > Updates* and *About* have *Check for updates*. The daily check can be switched off on the Updates page. A build that does not know its revision (for example one made without `install.sh`) can show the latest version but cannot compare.
+
+**The Update now button.** The container never controls Docker. The button writes a request into `./update/` (mounted at `/update`), and a small script on the host answers it: `deploy/update/pms-update.sh` runs `git pull --ff-only` and `docker compose -f compose.prod.yaml up -d --build --wait` with the new revision, and writes its result to `update/status.json` (details in `update/last.log`). It never resets, cleans or deletes: with local changes to tracked files or a branch that cannot fast-forward it stops and says so. Install it with one cron line, every minute (the script touches `update/alive`, which is how the interface knows it is there):
+
+```
+* * * * * /path/to/Personal-Media-Server/deploy/update/pms-update.sh
+```
+
+Without it the button is not offered and the update stays manual. The image makes a database backup before new migrations run; if the new version does not start, the status says so and how to go back (`git checkout <old revision>`, then `./install.sh`). Windows (`install.ps1`) has no updater script: the notice works, the update is manual.
+
 ## Backups
 
 `deploy/backup/pms-backup.sh` does backup, verification and restore (the Docker services below run it). PMS never backs up or touches media.

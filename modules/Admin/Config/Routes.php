@@ -40,6 +40,11 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
 
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
+
+    $routes->get('update', 'UpdateController::index');
+    $routes->post('update/check', 'UpdateController::check');
+    $routes->post('update/auto', 'UpdateController::automatic');
+    $routes->post('update/run', 'UpdateController::run');
 });
 
 // The same for an app (docs/API.md): the filters answer with problem documents.

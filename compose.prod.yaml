@@ -21,6 +21,8 @@ services:
         PHP_VERSION: ${PMS_PHP_VERSION:-8.4}
         # true adds the VAAPI drivers for Intel and AMD graphics (see "Hardware acceleration" below).
         PMS_VAAPI: ${PMS_VAAPI:-false}
+        # The revision being built, so that the server can tell whether it is the latest (set by install.sh).
+        PMS_COMMIT: ${PMS_COMMIT:-}
     init: true
     restart: unless-stopped
     logging: *logging
@@ -54,7 +56,11 @@ services:
       PMS_TLS_CERT: ${PMS_TLS_CERT:-}
       PMS_TLS_KEY: ${PMS_TLS_KEY:-}
       PMS_TMDB_TOKEN: ${PMS_TMDB_TOKEN:-}
+      # Where the server leaves an update request for deploy/update/pms-update.sh on the host.
+      PMS_UPDATE_DIR: /update
     volumes:
+      # The one-button update: the web interface leaves a request here and the host script answers (docs/DEPLOYMENT.md, "Updates").
+      - ./update:/update
       # The database file, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
       - data:/data
       # A backup is made every day. Set PMS_BACKUP_PATH to a folder on another disk to keep them there.

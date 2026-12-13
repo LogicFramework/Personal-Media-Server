@@ -32,6 +32,8 @@ use Modules\Admin\Services\Overview;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Admin\Services\SetupChecklist;
 use Modules\Admin\Services\TmdbSetup;
+use Modules\Admin\Services\UpdateBridge;
+use Modules\Admin\Services\UpdateChecker;
 use Modules\Jobs\Config\Jobs;
 use Modules\Library\Config\Library;
 use Modules\Library\Support\MediaRoots;
@@ -44,6 +46,24 @@ use Psr\Log\NullLogger;
 
 class Services extends BaseService
 {
+    public static function updateChecker(bool $getShared = true): UpdateChecker
+    {
+        if ($getShared) {
+            return static::getSharedInstance('updateChecker');
+        }
+
+        return new UpdateChecker();
+    }
+
+    public static function updateBridge(bool $getShared = true): UpdateBridge
+    {
+        if ($getShared) {
+            return static::getSharedInstance('updateBridge');
+        }
+
+        return new UpdateBridge(service('auditLog'));
+    }
+
     public static function accountAdministration(bool $getShared = true): AccountAdministration
     {
         if ($getShared) {

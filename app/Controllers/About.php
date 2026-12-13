@@ -24,7 +24,14 @@ class About extends BaseController
 
     public function index(): string
     {
+        $update = null;
+
+        if (auth()->loggedIn() && auth()->user()->inGroup('admin')) {
+            $update = \Modules\Admin\Controllers\UpdatePanel::data(auth()->user());
+        }
+
         return view('about', [
+            'update'     => $update,
             'title'      => lang('App.about.title'),
             'components' => self::COMPONENTS,
             'tmdbLogo'   => is_file(FCPATH . self::TMDB_LOGO) ? '/' . self::TMDB_LOGO : null,

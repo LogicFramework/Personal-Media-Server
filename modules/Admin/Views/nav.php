@@ -4,9 +4,14 @@ $groups = [
     'accounts'  => ['users' => '/admin/users', 'members' => '/admin/members', 'invitations' => '/admin/invitations', 'folders' => '/admin/folders'],
     'content'   => ['libraries' => '/libraries', 'review' => '/admin/review'],
     'activity'  => ['jobs' => '/admin/jobs', 'streams' => '/admin/streams'],
-    'system'    => ['setup' => '/admin/setup', 'settings' => '/admin/settings', 'mail' => '/admin/mail', 'health' => '/admin/health'],
+    'system'    => ['setup' => '/admin/setup', 'settings' => '/admin/settings', 'mail' => '/admin/mail', 'update' => '/admin/update', 'health' => '/admin/health'],
 ];
 ?>
+<?php if (service('updateChecker')->isAvailable() && $section !== 'update'): ?>
+    <p class="alert alert-warning py-2" role="status">
+        <?= esc(lang('Admin.update.banner')) ?> <a href="/admin/update"><?= esc(lang('Admin.update.bannerLink')) ?></a>
+    </p>
+<?php endif ?>
 <nav class="d-flex flex-wrap gap-3 mb-3" aria-label="<?= esc(lang('Admin.web.nav'), 'attr') ?>">
     <?php foreach ($groups as $group => $entries): ?>
         <div>

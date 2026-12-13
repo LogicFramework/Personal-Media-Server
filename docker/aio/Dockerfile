@@ -73,6 +73,11 @@ ENV pms_cachePath=/data/cache \
     XDG_DATA_HOME=/data/caddy/data \
     XDG_CONFIG_HOME=/data/caddy/config
 
+# The revision this image was built from (install.sh and the updater pass it). Last, so that a new
+# revision does not rebuild the layers above.
+ARG PMS_COMMIT=
+ENV PMS_COMMIT=${PMS_COMMIT}
+
 VOLUME /data
 EXPOSE 80 443
 HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=3 CMD ["pms-healthcheck"]

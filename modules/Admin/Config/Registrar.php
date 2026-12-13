@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Config;
 
 use Modules\Admin\Jobs\HealthCheckJob;
+use Modules\Admin\Jobs\UpdateCheckJob;
 
 /**
  * Adds the module's jobs to the queue's configuration.
@@ -17,9 +18,10 @@ class Registrar
     public static function Jobs(): array
     {
         return [
-            'handlers' => [HealthCheckJob::TYPE => HealthCheckJob::class],
+            'handlers' => [HealthCheckJob::TYPE => HealthCheckJob::class, UpdateCheckJob::TYPE => UpdateCheckJob::class],
             'schedule' => [
                 'health-check' => ['type' => HealthCheckJob::TYPE, 'everyMinutes' => 60],
+                'update-check' => ['type' => UpdateCheckJob::TYPE, 'everyMinutes' => 1440],
             ],
         ];
     }

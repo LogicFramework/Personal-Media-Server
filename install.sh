@@ -70,6 +70,12 @@ if [ -z "$port" ]; then
 fi
 [ -n "$(setting PMS_HTTPS_PORT)" ] || save PMS_HTTPS_PORT "$(free_port 8443)"
 
+# The revision being installed, so that the server can compare it with the latest on GitHub.
+PMS_COMMIT=$(git rev-parse HEAD 2>/dev/null || true)
+export PMS_COMMIT
+# Where the web interface leaves an update request (see deploy/update/pms-update.sh).
+mkdir -p update && chmod 1777 update
+
 echo "Media folder: $media (mounted read-only)"
 echo "Building and starting. The first time this takes several minutes."
 "${compose[@]}" up -d --build --wait
@@ -99,5 +105,6 @@ case "$address" in
     http://localhost*|http://127.*) ;;
     http://[0-9]*|https://[0-9]*) echo "reCAPTCHA does not accept a bare IP address: use a host name for this server if you turn it on." ;;
 esac
+echo "One-button updates from the administration need a small script on this computer: docs/DEPLOYMENT.md, \"Updates\"."
 echo "Locked out of the administration? On this computer run: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:admin:recovery <username>"
 "${compose[@]}" exec -T -u www-data pms pms-spark pms:setup:code
