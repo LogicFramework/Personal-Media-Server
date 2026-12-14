@@ -16,6 +16,7 @@ use Modules\Metadata\Services\Artwork\ArtworkAccess;
 use Modules\Metadata\Services\Artwork\ArtworkSignature;
 use Modules\Metadata\Services\Artwork\ArtworkStore;
 use Modules\Metadata\Services\Artwork\ArtworkSync;
+use Modules\Metadata\Services\Artwork\CandidatePosters;
 use Modules\Metadata\Services\Artwork\ImageDownloader;
 use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Matching\MatchScorer;
@@ -202,6 +203,23 @@ class Services extends BaseService
             static::metadataProvider(),
             AppServices::logger(),
             $config->refreshAfterDays,
+        );
+    }
+
+    /** Small covers for the correction page, kept in the cache folder. */
+    public static function candidatePosters(bool $getShared = true): CandidatePosters
+    {
+        if ($getShared) {
+            return static::getSharedInstance('candidatePosters');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new CandidatePosters(
+            new ImageDownloader(BoundedCurlRequest::create($config->maxImageBytes), $config),
+            $config,
+            WRITEPATH . 'cache' . DIRECTORY_SEPARATOR . 'tmdb-posters',
         );
     }
 

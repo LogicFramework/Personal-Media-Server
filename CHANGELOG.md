@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- Correction page: each suggested or searched TMDB record now shows its cover, full description, release date, popularity and a link to its TMDB page, so the right film is easy to recognise. Covers are fetched by the server (small size), cached under `writable/cache/tmdb-posters` for 14 days and served from `/admin/tmdb-poster/{file}` to administrators only; browsers still never contact TMDB (MET-02).
 - 2026-12-14: Home shows a row for each of the six most common genres (movies and shows, newest first; a genre needs four titles), each with links to the movie and show lists of that genre. The horizontal scroll bar of rows is thin and appears only while the row is hovered or focused.
 - 2026-12-14: The top of *Home* is a slider of up to five titles (what is in progress first, then the newest additions; a show once) moved by arrows, dots or a swipe (Bootstrap carousel; it never changes by itself). The API's `featured` is still the first one. Not yet checked on a phone or with the tests (the database tests failed to start on this checkout for an unrelated reason).
 - 2026-12-14: Versions and releases. A tag `vX.Y.Z` (Semantic Versioning, `0.x` until 1.0) publishes a GitHub release with the matching section of this file as its text (`.github/workflows/release.yml`); `tools/release/prepare.sh X.Y.Z` moves *Unreleased* under the new version, commits and tags locally, and never pushes. No version has been released yet.

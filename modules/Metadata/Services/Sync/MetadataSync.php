@@ -363,6 +363,8 @@ class MetadataSync
             'name'             => $this->clipped($c->result->name),
             'original_name'    => $this->clipped($c->result->originalName),
             'year'             => $c->result->year,
+            'release_date'     => $c->result->releaseDate,
+            'popularity'       => $c->result->popularity,
             'overview'         => $this->clipped($c->result->overview),
             'poster_path'      => $c->result->posterPath,
             'score'            => $c->score,

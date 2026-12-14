@@ -10,8 +10,11 @@ $records = static fn (array $found): array => array_map(static fn (object $r): a
     'original_name' => $r->originalName,
     'year'          => $r->year,
     'overview'      => $r->overview,
+    'release_date'  => $r->releaseDate,
+    'popularity'    => $r->popularity,
+    'poster_path'   => $r->posterPath,
 ], $found);
-$list = static fn (array $rows): string => view('Modules\Metadata\Views\candidates', ['records' => $rows, 'action' => $base . '/match'], ['saveData' => false]);
+$list = static fn (array $rows): string => view('Modules\Metadata\Views\candidates', ['records' => $rows, 'action' => $base . '/match', 'tmdbKind' => $item->kind === \Modules\Catalog\Services\TitleKind::Movie ? 'movie' : 'tv'], ['saveData' => false]);
 ?>
 <?= $this->extend('layouts/main') ?>
 

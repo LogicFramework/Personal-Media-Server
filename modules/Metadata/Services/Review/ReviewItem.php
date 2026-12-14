@@ -14,6 +14,7 @@ final readonly class ReviewItem
     /**
      * @param string|null                $reason     a ReviewReason value; null when nothing was found
      * @param list<array<string, mixed>> $candidates best first: tmdb_id, name, original_name, year,
+     *                                               release_date, popularity,
      *                                               overview, poster_path, score, title_similarity
      */
     public function __construct(

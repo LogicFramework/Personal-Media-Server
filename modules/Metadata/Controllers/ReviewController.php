@@ -7,6 +7,7 @@ namespace Modules\Metadata\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Catalog\Services\CorrectionException;
 use Modules\Catalog\Services\Title;
@@ -14,6 +15,7 @@ use Modules\Identity\Controllers\ReadsInput;
 use Modules\Identity\Services\AccountService;
 use Modules\Library\Services\Actor;
 use Modules\Metadata\Exceptions\MetadataException;
+use Modules\Metadata\Services\Artwork\CandidatePosters;
 
 /**
  * Where an administrator decides which record a movie or show is (REC-05,
@@ -50,6 +52,22 @@ class ReviewController extends BaseController
             'page'  => $page,
             'pages' => $pages,
         ]);
+    }
+
+    /** A cover of a suggested record, from this server's own cache (never straight from TMDB). */
+    public function poster(string $file): ResponseInterface
+    {
+        $body = service('candidatePosters')->bytes($file);
+
+        if ($body === null) {
+            return $this->response->setStatusCode(404);
+        }
+
+        return $this->response
+            ->removeHeader('Cache-Control')
+            ->setHeader('Cache-Control', 'private, max-age=86400')
+            ->setHeader('Content-Type', CandidatePosters::contentType($file))
+            ->setBody($body);
     }
 
     public function title(string $id): string

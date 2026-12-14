@@ -14,6 +14,7 @@ $routes->match(['GET', 'HEAD'], 'artwork/(:segment)', '\Modules\Metadata\Control
 
 $routes->group('admin', ['namespace' => 'Modules\Metadata\Controllers', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
     $routes->get('review', 'ReviewController::index');
+    $routes->get('tmdb-poster/(:segment)', 'ReviewController::poster/$1');
     $routes->get('titles/(:num)/match', 'ReviewController::title/$1');
     $routes->post('titles/(:num)/match', 'ReviewController::choose/$1');
     $routes->post('titles/(:num)/merge', 'ReviewController::merge/$1');
