@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-14: The README no longer compares the server with Plex and Jellyfin; comparisons are left to reviewers and to people who try it.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

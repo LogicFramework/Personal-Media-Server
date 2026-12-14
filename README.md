@@ -24,22 +24,6 @@ Made by [MURAVIAN](https://muravian.com).
 - **Your files stay yours.** The media folder is mounted read-only; no code path writes to it.
 - **One container.** Web server, worker, scheduler and FFmpeg in one image, one SQLite file, a daily backup.
 
-### Compared with Plex and Jellyfin
-
-Both are far more mature and have many more apps. This is an early project with a narrower aim; the table is meant to help you pick, and corrections are welcome.
-
-| | Personal Media Server | Jellyfin | Plex |
-|---|---|---|---|
-| Account with a third party | No | No | Yes (a Plex account) |
-| How members sign in | Invitation, then an emailed code | Username and password the administrator creates | Plex accounts |
-| Source | Open, MIT | Open, GPL | Closed; some features paid |
-| Apps for phones and TVs | Browser and Google Cast; Android app in progress | Many platforms | Many platforms |
-| Video conversion (transcoding) | Optional, off by default | Yes | Yes |
-| Music, live TV, recording, photos | No | Music and live TV | Yes |
-| Install | One Docker image | Docker, packages and more | Packages and Docker |
-
-Choose this if you want a small, private server for the people you invite and can live with a browser, Chromecast and Android for now. Choose Jellyfin or Plex if you need apps for every television, music, or live TV today.
-
 ## Quick start
 
 You need [Docker](https://docs.docker.com/get-docker/) and a folder with your movies and shows (the server only reads it). Nothing else is installed on the computer: FFmpeg and everything else are in the image.
