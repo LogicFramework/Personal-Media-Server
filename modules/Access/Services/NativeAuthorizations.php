@@ -59,7 +59,7 @@ final class NativeAuthorizations
             throw AccessException::invalid($errors);
         }
 
-        if (! $this->throttler->check('native_start_' . hash('sha256', $address), 10, 600)) {
+        if (! $this->throttler->check('native_start_' . hash('sha256', $address), 10, 600, 1)) {
             throw AccessException::tooMany(max(1, $this->throttler->getTokenTime()));
         }
 
@@ -129,7 +129,7 @@ final class NativeAuthorizations
      */
     public function token(string $deviceCode, string $verifier, string $address): array
     {
-        if (! $this->throttler->check('native_poll_' . hash('sha256', $address), 120, 60)) {
+        if (! $this->throttler->check('native_poll_' . hash('sha256', $address), 120, 60, 1)) {
             throw AccessException::tooMany(max(1, $this->throttler->getTokenTime()));
         }
 

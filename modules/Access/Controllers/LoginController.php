@@ -116,7 +116,7 @@ class LoginController extends BaseController
             service('captcha')->check($this->captchaToken(), $address);
             $user = service('accessLogin')->adminPassword($username, $this->field('password'), $address);
             service('accessLogin')->complete($user, ['kind' => 'browser'], $address);
-        } catch (AccessException|IdentityException $e) {
+        } catch (AccessException | IdentityException $e) {
             // Only the username is repopulated: a password must never reach the session.
             return redirect()->to('/login/password')->with('error', $e->getMessage())->with('username', mb_substr($username, 0, 30));
         }

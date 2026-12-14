@@ -34,6 +34,11 @@ final class PostgresImporter
         'ai_providers', 'source_hosts',
     ];
 
+    /** Columns dropped from a table by a later migration (profile PINs went with the one-identity change); their values are not copied. */
+    private const REMOVED_COLUMNS = [
+        'profiles' => ['pin_hash', 'pin_failed_attempts', 'pin_lockouts', 'pin_locked_until'],
+    ];
+
     /** Tables whose rows are not copied (the migrations are compared instead). */
     public const SKIPPED = ['ci_sessions', 'playback_sessions', 'migrations'];
 
@@ -113,7 +118,7 @@ final class PostgresImporter
                 throw new RuntimeException("PostgreSQL has no table {$table}; is it fully migrated?");
             }
 
-            $lost = array_diff($source[$table], $this->columns($sqlite, $table));
+            $lost = array_diff($source[$table], $this->columns($sqlite, $table), self::REMOVED_COLUMNS[$table] ?? []);
 
             if ($lost !== []) {
                 throw new RuntimeException("PostgreSQL has columns the SQLite table {$table} does not: " . implode(', ', $lost));

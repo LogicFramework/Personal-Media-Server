@@ -40,5 +40,4 @@ $routes->group('api/v1', ['namespace' => 'Modules\Identity\Controllers\Api'], st
     $routes->post('devices/pair/token', 'DeviceController::pairToken');
     $routes->get('devices', 'DeviceController::index');
     $routes->delete('devices/(:num)', 'DeviceController::delete/$1');
-
 });

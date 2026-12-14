@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Access\Services;
 
-use CodeIgniter\Database\BaseConnection;
 use Modules\Identity\Services\Device;
 use Modules\Identity\Services\DeviceService;
-use Modules\Identity\Services\SignInService;
 use Modules\Identity\Services\WebSessions;
 
 /**
@@ -17,10 +15,8 @@ use Modules\Identity\Services\WebSessions;
 final class SessionRegistry
 {
     public function __construct(
-        private readonly BaseConnection $db,
         private readonly WebSessions $web,
         private readonly DeviceService $devices,
-        private readonly SignInService $signIn,
     ) {
     }
 

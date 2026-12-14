@@ -52,7 +52,7 @@ $hours = static fn (int $seconds): string => $seconds < 3600 ? (int) round($seco
                     <strong dir="auto"><?= esc($r['username']) ?></strong>
                     <span dir="auto" class="text-break"><?= esc($r['title']) ?><?= $r['season'] !== null ? ' · ' . esc(lang('Browse.code', [$r['season'], $r['episode']])) : '' ?></span>
                 </div>
-                <span class="small text-body-secondary" dir="ltr"><?= esc($when($r['startedAt'])) ?> → <?= esc(gmdate('H:i', $r['endedAt'])) ?> UTC · <?= esc(lang($r['completed'] ? 'Browse.history.completed' : 'Browse.history.stopped')) ?></span>
+                <span class="small text-body-secondary" dir="ltr"><?= esc($when($r['startedAt'])) ?> → <?= esc(gmdate('H:i', $r['endedAt']) . ' UTC') ?> · <?= esc(lang($r['completed'] ? 'Browse.history.completed' : 'Browse.history.stopped')) ?></span>
             </li>
         <?php endforeach ?>
     </ul>

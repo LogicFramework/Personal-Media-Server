@@ -127,7 +127,7 @@ final class UpdateChecker
         }
 
         // An unknown revision (compare answers 404) is an answer, not an outage.
-        if ($answer === null || ($answer['status'] ?? 0) >= 500 || ($answer['status'] ?? 0) === 403 || ($answer['status'] ?? 0) === 429) {
+        if ($answer === null || $answer['status'] >= 500 || $answer['status'] === 403 || $answer['status'] === 429) {
             return null;
         }
 

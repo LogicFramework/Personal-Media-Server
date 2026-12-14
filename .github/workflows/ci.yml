@@ -91,6 +91,9 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -r tools/requirements.txt
           echo "pms_pythonPath=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
       - run: composer install --no-interaction --no-progress
+      # Throwaway key for tests that seal settings (mail password); it exists only for this job.
+      - name: Test encryption key
+        run: echo "encryption_key=hex2bin:$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - run: vendor/bin/phpunit
 
   image:

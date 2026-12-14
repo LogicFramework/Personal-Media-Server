@@ -58,7 +58,7 @@ abstract class AccessTestCase extends DeviceTestCase
     }
 
     /**
-     * @return array{transaction_id: string}
+     * @return array<string, mixed>
      */
     protected function startCode(string $email, string $purpose = 'login', ?string $token = null, array $client = ['kind' => 'browser']): array
     {

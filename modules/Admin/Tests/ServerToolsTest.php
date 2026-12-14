@@ -50,13 +50,13 @@ final class ServerToolsTest extends ActivityTestCase
         $this->assertStringContainsString('Harbor Lights', $page);
         $this->assertStringContainsString(esc($this->ana->username), $page);
 
-        $rows = Services::viewingReport()->history((int) $this->ana->id, 1)['rows'];
+        $rows = service('viewingReport')->history((int) $this->ana->id, 1)['rows'];
         $this->assertCount(2, $rows);
         $this->assertSame(['Harbor Lights', 'Night Train'], array_column($rows, 'title'));
         $this->assertSame(2, $rows[0]['episode']);
-        $this->assertSame([], Services::viewingReport()->history((int) $this->admin->id, 1)['rows']);
+        $this->assertSame([], service('viewingReport')->history((int) $this->admin->id, 1)['rows']);
 
-        $summary = Services::viewingReport()->summary(30);
+        $summary = service('viewingReport')->summary(30);
         $ana     = array_values(array_filter($summary['members'], fn (array $m): bool => $m['userId'] === (int) $this->ana->id))[0];
         $this->assertSame(2, $ana['viewings']);
         $this->assertEqualsCanonicalizing(['Harbor Lights', 'Night Train'], array_column($summary['titles'], 'title'));
@@ -113,9 +113,9 @@ final class ServerToolsTest extends ActivityTestCase
         $this->assertSame(1, $this->db->table('audit_events')->where('event', 'server.cache_cleaned')->countAllResults());
 
         $this->submit('admin/server/alerts', []);
-        $this->assertFalse(Services::adminAlerts()->isEnabled());
+        $this->assertFalse(service('adminAlerts')->isEnabled());
         $this->submit('admin/server/alerts', ['enabled' => '1']);
-        $this->assertTrue(Services::adminAlerts()->isEnabled());
+        $this->assertTrue(service('adminAlerts')->isEnabled());
     }
 
     public function testAlertsNameWhatIsWrongAndSendNothingWithoutMail(): void
@@ -123,11 +123,11 @@ final class ServerToolsTest extends ActivityTestCase
         $this->db->table('jobs')->insert(['type' => 'health_check', 'payload' => '{}', 'status' => 'failed', 'attempts' => 1, 'max_attempts' => 1]);
         service('settings')->set('Update.result', json_encode(['state' => 'available', 'checkedAt' => time()]));
 
-        $problems = Services::adminAlerts()->problems();
+        $problems = service('adminAlerts')->problems();
         $this->assertArrayHasKey('jobs', $problems);
         $this->assertArrayHasKey('update', $problems);
 
         // Mail is not set up in the tests: nothing is sent and nothing is remembered as sent.
-        $this->assertSame(0, Services::adminAlerts()->run(1_000_000));
+        $this->assertSame(0, service('adminAlerts')->run(1_000_000));
     }
 }

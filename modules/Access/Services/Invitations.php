@@ -64,7 +64,7 @@ final class Invitations
         $now     = Time::now()->getTimestamp();
         $maxUses = $kind === 'email' ? 1 : (array_key_exists('max_uses', $in) ? Members::positiveOrNull($in['max_uses']) : 1);
 
-        if ($kind === 'link' && ($in['max_uses'] ?? 1) !== null && ($in['max_uses'] ?? 1) !== '' && $maxUses === null) {
+        if ($kind === 'link' && ($in['max_uses'] ?? 1) !== '' && $maxUses === null) {
             throw AccessException::invalid(['max_uses' => lang('Access.invite.errUses')]);
         }
 

@@ -170,7 +170,8 @@ final class LoginChallenges
         try {
             $this->db->query("UPDATE login_challenges SET status = 'used' WHERE id = ? AND status = 'open'", [$row['id']]);
 
-            if ($this->db->affectedRows() !== 1) {
+            // The framework types affectedRows() as 1; with a concurrent use it is 0.
+            if ($this->db->affectedRows() !== 1) { // @phpstan-ignore notIdentical.alwaysFalse
                 throw AccessException::make('transaction_expired', 410);
             }
 
@@ -339,7 +340,7 @@ final class LoginChallenges
     /** @param array{0: int, 1: int} $limit capacity and window seconds */
     private function hit(string $key, array $limit): void
     {
-        if (! $this->throttler->check('code_' . hash('sha256', $key), $limit[0], $limit[1])) {
+        if (! $this->throttler->check('code_' . hash('sha256', $key), $limit[0], $limit[1], 1)) {
             throw AccessException::tooMany(max(1, $this->throttler->getTokenTime()));
         }
     }

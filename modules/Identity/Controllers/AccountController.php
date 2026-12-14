@@ -76,7 +76,7 @@ class AccountController extends BaseController
             // Throws on a wrong password, and counts the attempt like a sign-in does.
             service('signIn')->verifyCredentials((string) $user->username, $this->field('current_password'), $this->request->getIPAddress());
             service('members')->changeEmail((int) $user->id, (int) $user->id, $this->field('email'), $this->request->getIPAddress());
-        } catch (IdentityException|\Modules\Access\Services\AccessException $e) {
+        } catch (IdentityException | \Modules\Access\Services\AccessException $e) {
             return redirect()->to(self::ADDRESS)->with('error', $e->getMessage());
         }
 

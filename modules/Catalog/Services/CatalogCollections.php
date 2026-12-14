@@ -7,7 +7,6 @@ namespace Modules\Catalog\Services;
 use Modules\Catalog\Repositories\CollectionRepository;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\Library;
-use Modules\Library\Services\LibraryAccess;
 
 /**
  * Collections an account may browse (BRW-08): those with at least one movie that
@@ -22,7 +21,6 @@ class CatalogCollections
 
     public function __construct(
         private readonly CollectionRepository $collections,
-        private readonly LibraryAccess $access,
         private readonly VisibleScope $scope,
     ) {
     }

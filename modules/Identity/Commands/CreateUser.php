@@ -69,7 +69,7 @@ class CreateUser extends BaseCommand
             return EXIT_ERROR;
         }
 
-        CLI::write(lang($admin ? 'Identity.cli.createdAdmin' : 'Identity.cli.createdMember', [$user->username]), 'green');
+        CLI::write(lang('Identity.cli.createdAdmin', [$user->username]), 'green');
 
         return EXIT_SUCCESS;
     }

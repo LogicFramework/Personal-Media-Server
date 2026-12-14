@@ -218,5 +218,4 @@ class Catalog
 
         return $found;
     }
-
 }

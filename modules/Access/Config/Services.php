@@ -130,6 +130,6 @@ class Services extends BaseService
             return static::getSharedInstance('sessionRegistry');
         }
 
-        return new SessionRegistry(db_connect(), new WebSessions(db_connect()), service('devices'), service('signIn'));
+        return new SessionRegistry(new WebSessions(db_connect()), service('devices'));
     }
 }

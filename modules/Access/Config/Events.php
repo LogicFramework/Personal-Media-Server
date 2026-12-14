@@ -9,7 +9,9 @@ use Modules\Identity\Services\AccountService;
 // Identity knows nothing of access: every account it creates gets its access row here. An
 // administrator created at setup or from the command line states an email (the person at the
 // server vouches for it); without one the account has a placeholder and signs in with its password.
-Events::on(AccountService::CREATED, static function (int $userId, ?string $email): void {
+Events::on(AccountService::CREATED, static function (mixed ...$args): void {
+    $userId = (int) ($args[0] ?? 0);
+    $email  = is_string($args[1] ?? null) ? $args[1] : null;
     $clean = $email === null ? null : Members::normalizeEmail($email);
     $db    = db_connect();
 

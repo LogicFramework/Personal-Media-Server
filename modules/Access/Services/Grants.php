@@ -134,6 +134,7 @@ final class Grants
                 'library'    => $out['libraries'][] = (int) $g['scope_id'],
                 'movie', 'series' => $out['titles'][] = (int) $g['scope_id'],
                 'collection' => $out['collections'][] = (int) $g['scope_id'],
+                default      => null,
             };
         }
 
@@ -182,6 +183,7 @@ final class Grants
                 'movie'      => $this->db->table('titles')->where('id', $s['scope_id'])->where('kind', 'movie')->countAllResults() > 0,
                 'series'     => $this->db->table('titles')->where('id', $s['scope_id'])->where('kind', 'show')->countAllResults() > 0,
                 'collection' => $this->db->table('collections')->where('id', $s['scope_id'])->countAllResults() > 0,
+                default      => false,
             };
 
             if (! $exists) {
@@ -193,7 +195,7 @@ final class Grants
     }
 
     /**
-     * @param list<array<string, mixed>> $scopes
+     * @param list<mixed> $scopes
      *
      * @return list<array{scope: string, scope_id: int|null}>
      */

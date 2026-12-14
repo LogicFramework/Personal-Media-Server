@@ -57,7 +57,7 @@ class Services extends BaseService
             return static::getSharedInstance('catalogCollections');
         }
 
-        return new CatalogCollections(new CollectionRepository(Database::connect()), service('libraryAccess'), service('visibleScope'));
+        return new CatalogCollections(new CollectionRepository(Database::connect()), service('visibleScope'));
     }
 
     public static function catalogCorrection(bool $getShared = true): CatalogCorrection
