@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal Media Server: your movies and shows, on your own hardware</title>
+    <meta name="description" content="A lightweight, self-hosted server for your own movie and TV collection. Direct play, posters and details from TMDB, a web player, Google Cast. One Docker install, no account with anyone.">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#111214">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+    <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28"> Personal Media Server</a>
+    <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#status">Status</a>
+        <a class="btn btn-small" href="https://github.com/LogicFramework/Personal-Media-Server">GitHub</a>
+    </nav>
+</header>
+
+<main id="main">
+    <section class="hero">
+        <div class="hero-text">
+            <p class="eyebrow">Self-hosted · open source · MIT</p>
+            <h1>Your movies and shows, on your own hardware.</h1>
+            <p class="lead">Point it at a folder, get a library with posters and details, and watch in the browser or cast to a television. Nothing leaves your network unless you decide it should, and your files are never touched.</p>
+            <p class="actions">
+                <a class="btn" href="#install">Install with Docker</a>
+                <a class="btn btn-quiet" href="https://github.com/LogicFramework/Personal-Media-Server">View the source</a>
+            </p>
+            <p class="note">Early software: it works, and it is still being proven on real devices. <a href="#status">What that means</a>.</p>
+        </div>
+
+        <div class="screen" role="img" aria-label="Sketch of the home screen: a large featured title and a row of posters">
+            <div class="screen-bar"><span class="dot"></span><span class="pill on">Home</span><span class="pill">Movies</span><span class="pill">Shows</span><span class="pill">Collections</span></div>
+            <div class="screen-hero"><span class="t1"></span><span class="t2"></span><span class="b"></span></div>
+            <div class="screen-row">
+                <span class="p p1"></span><span class="p p2"></span><span class="p p3"></span><span class="p p4"></span><span class="p p5"></span>
+            </div>
+            <div class="screen-row">
+                <span class="p p3"></span><span class="p p5"></span><span class="p p1"></span><span class="p p4"></span><span class="p p2"></span>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" aria-labelledby="features-title">
+        <h2 id="features-title">What it does</h2>
+        <ul class="cards">
+            <li>
+                <h3>Play your files as they are</h3>
+                <p>Direct play comes first: the file goes to the player untouched, so a modest computer can serve several screens. Converting video is off until you switch it on.</p>
+            </li>
+            <li>
+                <h3>A library that organizes itself</h3>
+                <p>Folders are scanned on a schedule, names are recognized, and posters, summaries, genres and cast come from TMDB. When a match is wrong, you correct it by hand.</p>
+            </li>
+            <li>
+                <h3>Home, movies, shows, collections</h3>
+                <p>A featured slider, rows for what to continue and what is new, rows by genre, search, and watch history. Mark titles watched, keep favorites and a watchlist.</p>
+            </li>
+            <li>
+                <h3>Subtitles and audio tracks</h3>
+                <p>Pick the audio and subtitle track, shift the subtitle timing, and let the player resume where you stopped.</p>
+            </li>
+            <li>
+                <h3>Cast to a television</h3>
+                <p>Google Cast is built in and off until an administrator turns it on. It needs HTTPS on a real host name, and is still being tried on real devices.</p>
+            </li>
+            <li>
+                <h3>People you invite, nobody else</h3>
+                <p>No public sign-up. The administrator invites people by email and chooses which libraries or titles each one may see. Sign-in is by a code sent to the member's email.</p>
+            </li>
+        </ul>
+    </section>
+
+    <section class="split" aria-labelledby="principles-title">
+        <div>
+            <h2 id="principles-title">Built around a few promises</h2>
+            <ul class="ticks">
+                <li><strong>Your files stay yours.</strong> The media folder is mounted read-only. No code path writes there, renames or deletes.</li>
+                <li><strong>No cloud account.</strong> Every server is independent: no central login, no relay, no directory of servers.</li>
+                <li><strong>A folder that goes missing never erases your data.</strong> An empty or unplugged folder does not delete the library or the watch history.</li>
+                <li><strong>Private by default.</strong> Secrets stay out of logs and the repository, and the only outside service it asks for details is TMDB.</li>
+            </ul>
+        </div>
+        <div class="facts">
+            <h3>Under the hood</h3>
+            <dl>
+                <dt>Stack</dt><dd>PHP 8.4, CodeIgniter 4, SQLite</dd>
+                <dt>Runs as</dt><dd>One Docker image or compose stack</dd>
+                <dt>Front end</dt><dd>Vanilla JavaScript and Bootstrap, no build step</dd>
+                <dt>Languages</dt><dd>English and Romanian</dd>
+                <dt>License</dt><dd>MIT</dd>
+            </dl>
+        </div>
+    </section>
+
+    <section id="install" aria-labelledby="install-title">
+        <h2 id="install-title">Install</h2>
+        <p>You need <a href="https://docs.docker.com/get-docker/">Docker</a>, Git and a folder with your movies and shows. Docker is the only supported way to install it.</p>
+        <ol class="steps">
+            <li>
+                <h3>Get the code</h3>
+                <pre><code>git clone https://github.com/LogicFramework/Personal-Media-Server.git
+cd Personal-Media-Server</code></pre>
+            </li>
+            <li>
+                <h3>Run the installer</h3>
+                <p>On Linux or macOS:</p>
+                <pre><code>./install.sh</code></pre>
+                <p>On Windows:</p>
+                <pre><code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+                <p>It asks for the media folder, picks free ports, starts the server and prints the address and a setup code.</p>
+            </li>
+            <li>
+                <h3>Open it in the browser</h3>
+                <p>Create the administrator with the setup code, add a library and, if you want posters and details, paste a free TMDB token.</p>
+            </li>
+        </ol>
+        <p>Updating is <code>git pull</code> and the installer again. A backup is made every day and before an upgrade changes the database. Everything else is in the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/docs/DEPLOYMENT.md">deployment guide</a>.</p>
+    </section>
+
+    <section id="status" aria-labelledby="status-title">
+        <h2 id="status-title">Where it stands</h2>
+        <p>The server is early. Libraries are scanned, matched against TMDB and browsed with posters, and there is a web player. Playback and casting are still being proven on real devices, so expect rough edges and read the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md">changelog</a> before you update.</p>
+        <p>Found a problem or have an idea? <a href="https://github.com/LogicFramework/Personal-Media-Server/issues">Open an issue</a>.</p>
+    </section>
+</main>
+
+<footer class="foot">
+    <p>Personal Media Server is free software under the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/LICENSE">MIT License</a>.</p>
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB. It does not host or provide any media.</p>
+    <p><a href="https://github.com/LogicFramework/Personal-Media-Server">Source</a> · <a href="https://github.com/LogicFramework/Personal-Media-Server/tree/main/docs">Documentation</a> · <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md">Changelog</a></p>
+</footer>
+</body>
+</html>
