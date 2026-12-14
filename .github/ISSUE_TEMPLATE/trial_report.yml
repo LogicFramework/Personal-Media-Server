@@ -1,0 +1,67 @@
+name: Trial report
+description: You tried it. Tell us what worked and what did not, even if nothing was wrong
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying an early version. Short answers are fine, and "it just worked" is useful too.
+        Please leave out tokens, passwords, email addresses and private paths.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release (for example 0.1.0) or the commit. *Administration → About* shows it.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed it
+      options:
+        - Published image (compose.image.yaml)
+        - Installer script (install.sh or install.ps1)
+        - Built from source for development
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer and system
+      description: For example "Raspberry Pi 5, Debian", "Synology NAS", "Windows 11 with Docker Desktop".
+    validations:
+      required: true
+  - type: dropdown
+    id: install-result
+    attributes:
+      label: Did the install work first time?
+      options:
+        - Yes, without help
+        - Yes, after reading the documentation
+        - No
+    validations:
+      required: true
+  - type: textarea
+    id: devices
+    attributes:
+      label: Where you watched
+      description: Browser, phone, TV, Chromecast, the Android app. What started at once, what did not.
+  - type: textarea
+    id: members
+    attributes:
+      label: Inviting someone
+      description: Did the invitation and the emailed code work for the person you invited? Where did they hesitate?
+  - type: textarea
+    id: library
+    attributes:
+      label: Your library
+      description: About how many movies and shows, and whether they were recognised correctly.
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked well
+  - type: textarea
+    id: not-worked
+    attributes:
+      label: What annoyed you or did not work
+      description: If something is broken, please also open a bug report with the steps to reproduce it.

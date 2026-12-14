@@ -111,6 +111,10 @@ To roll back, check out the previous revision (`git checkout <revision>`), run t
 
 The **[Android app](https://github.com/LogicFramework/Personal-Media-Android)** (phone, tablet, Google TV and Android head units) talks to this server through `/api/v1`; its contract is in [docs/mobile-contract-v2.md](docs/mobile-contract-v2.md). It is early too: there is no published release yet, so you build it from source with the steps in its README.
 
+## Feedback
+
+This is an early version and it gets better from what people tell us. If you tried it, a [trial report](https://github.com/LogicFramework/Personal-Media-Server/issues/new?template=trial_report.yml) takes a few minutes: what you installed on, whether the invitation worked for the person you invited, and where you watched. "It just worked" is useful too. Something broken: a [bug report](https://github.com/LogicFramework/Personal-Media-Server/issues/new?template=bug_report.yml); an idea: a [feature request](https://github.com/LogicFramework/Personal-Media-Server/issues/new?template=feature_request.yml). Never post tokens, passwords or private addresses; vulnerabilities go through the [security policy](.github/SECURITY.md).
+
 ## Development quick start
 
 Requires Docker. Copy `.env.example` to `.env`, run `docker compose up -d --build --wait`, migrate with `docker compose exec -u www-data php php spark migrate --all`, create the first administrator, then open `http://localhost:7890`. Details: [Deployment](docs/DEPLOYMENT.md#docker-compose-development).
