@@ -6,6 +6,8 @@
 
 A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
 
+**Project page:** <https://logicframework.github.io/Personal-Media-Server/> · **Android app:** [Personal-Media-Android](https://github.com/LogicFramework/Personal-Media-Android)
+
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and casting are still being proven on real devices.
 
 ## Install
@@ -53,6 +55,10 @@ git pull
 On Windows run `install.ps1` instead of `./install.sh`. The script keeps your answers from `.env`, rebuilds the image and restarts the services; database migrations run at start, and a backup is made first when any are waiting. Your media, accounts, profiles and watch history stay as they are.
 
 To roll back, check out the previous revision (`git checkout <revision>`), run the script again and restore the backup made before the upgrade ([Backups](docs/DEPLOYMENT.md#backups)).
+
+## Apps
+
+The **[Android app](https://github.com/LogicFramework/Personal-Media-Android)** (phone, tablet, Google TV and Android head units) talks to this server through `/api/v1`; its contract is in [docs/mobile-contract-v2.md](docs/mobile-contract-v2.md). It is early too: there is no published release yet, so you build it from source with the steps in its README.
 
 ## Development quick start
 
