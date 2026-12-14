@@ -40,6 +40,28 @@ class FactsRepository
     }
 
     /**
+     * @return array<int, array{name: string, count: int}> genres of these titles by genre id, with
+     *                                                      how many of the titles have each
+     */
+    public function genreSizes(TitleSubquery $titles): array
+    {
+        $rows = $this->rows(
+            'SELECT g.id, g.name, COUNT(DISTINCT t.title_id) AS n FROM ' . $this->table('title_genres') . ' AS t
+             JOIN ' . $this->table('genres') . ' AS g ON g.id = t.genre_id
+             WHERE t.title_id IN (' . $titles->sql . ')
+             GROUP BY g.id, g.name',
+            $titles->binds,
+        );
+        $sizes = [];
+
+        foreach ($rows as $row) {
+            $sizes[(int) $row['id']] = ['name' => (string) $row['name'], 'count' => (int) $row['n']];
+        }
+
+        return $sizes;
+    }
+
+    /**
      * @return list<int>
      */
     public function titlesWithGenre(int $genreId): array

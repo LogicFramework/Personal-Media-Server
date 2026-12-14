@@ -1,4 +1,4 @@
-<?php /** Variables: $slides, $continue, $recent. */ ?>
+<?php /** Variables: $slides, $continue, $recent, $genres. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?php $ambient = $slides[0]['card']->poster ?? $slides[0]['backdrop'] ?? null ?>
@@ -85,5 +85,14 @@
             'links'   => ['/movies?sort=added' => lang('App.nav.movies'), '/shows?sort=added' => lang('App.nav.shows')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
+    <?php foreach ($genres as $genre): ?>
+        <?= view('Modules\Browse\Views\row', [
+            'id'      => 'row-genre-' . $genre['id'],
+            'heading' => $genre['name'],
+            'cards'   => $genre['cards'],
+            'quick'   => false,
+            'links'   => ['/movies?genre=' . $genre['id'] => lang('App.nav.movies'), '/shows?genre=' . $genre['id'] => lang('App.nav.shows')],
+        ], ['saveData' => false]) ?>
+    <?php endforeach ?>
 <?php endif ?>
 <?= $this->endSection() ?>

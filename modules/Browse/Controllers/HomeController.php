@@ -23,6 +23,7 @@ class HomeController extends BrowseController
             'slides'   => $home->slides($actor, $profile, $continue, $recent),
             'continue' => $continue,
             'recent'   => $recent,
+            'genres'   => $home->genreRows($actor, $profile),
         ]);
     }
 }

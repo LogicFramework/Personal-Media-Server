@@ -34,6 +34,16 @@ class TitleFacts
     }
 
     /**
+     * @param TitleSubquery|null $titles the catalog's statement of titles with current metadata; null for none
+     *
+     * @return array<int, array{name: string, count: int}> by genre id: how many of these titles have it
+     */
+    public function genreSizes(?TitleSubquery $titles): array
+    {
+        return $titles === null ? [] : $this->facts->genreSizes($titles);
+    }
+
+    /**
      * @return list<int> titles that were given the genre; whether that is current is the caller's filter
      */
     public function titlesWithGenre(int $genreId): array

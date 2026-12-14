@@ -14,6 +14,7 @@ use Modules\Catalog\Services\CatalogBrowser;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Library\Services\Actor;
+use Modules\Metadata\Services\TitleFacts;
 
 /**
  * The home page: what to continue and what is new (docs/UI-UX.md, Home).
@@ -23,8 +24,14 @@ class HomeContent
     /** A row holds at most this many. */
     public const ROW = 20;
 
+    /** Rows of one genre on the home page, the genres with most titles first. */
+    public const GENRE_ROWS = 6;
+
     /** Titles in the slider at the top of the page. */
     public const SLIDES = 5;
+
+    /** A genre needs this many titles to get a row. */
+    public const GENRE_MIN = 4;
 
     public function __construct(
         private readonly CatalogBrowser $browser,
@@ -32,6 +39,7 @@ class HomeContent
         private readonly Artwork $artwork,
         private readonly ViewingService $viewing,
         private readonly Cards $cards,
+        private readonly TitleFacts $facts,
     ) {
     }
 
@@ -92,6 +100,41 @@ class HomeContent
         );
 
         return $this->cards->of($actor, $profileId, $titles);
+    }
+
+    /**
+     * Rows by genre: movies and shows of the most common genres, newest first.
+     *
+     * @return list<array{id: int, name: string, cards: list<Card>}>
+     */
+    public function genreRows(Actor $actor, int $profileId): array
+    {
+        $sizes = [];
+
+        foreach ([TitleKind::Movie, TitleKind::Show] as $kind) {
+            foreach ($this->facts->genreSizes($this->browser->matchedIds($actor, $kind)) as $id => $genre) {
+                $sizes[$id] = ['name' => $genre['name'], 'count' => ($sizes[$id]['count'] ?? 0) + $genre['count']];
+            }
+        }
+
+        $sizes = array_filter($sizes, static fn (array $genre): bool => $genre['count'] >= self::GENRE_MIN);
+        uasort($sizes, static fn (array $a, array $b): int => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
+
+        $rows = [];
+
+        foreach (array_slice($sizes, 0, self::GENRE_ROWS, true) as $id => $genre) {
+            $titles = $this->browser->first(
+                $actor,
+                new BrowseQuery([TitleKind::Movie, TitleKind::Show], enabledOnly: true, genreIds: $this->facts->titlesWithGenre($id), sort: BrowseSort::Added),
+                self::ROW,
+            );
+
+            if ($titles !== []) {
+                $rows[] = ['id' => $id, 'name' => $genre['name'], 'cards' => $this->cards->of($actor, $profileId, $titles)];
+            }
+        }
+
+        return $rows;
     }
 
     /**

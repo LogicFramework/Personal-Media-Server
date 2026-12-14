@@ -328,6 +328,19 @@ html:has(> body.pms-has-dock) {
     scroll-snap-type: x proximity;
     padding: .25rem;
     margin: 0 -.25rem;
+    /* The bar only shows while the row is in use, and then thin and in the colors of the page. */
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+
+.pms-row:hover,
+.pms-row:focus-within {
+    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+}
+
+[data-bs-theme="light"] .pms-row:hover,
+[data-bs-theme="light"] .pms-row:focus-within {
+    scrollbar-color: rgba(0, 0, 0, .3) transparent;
 }
 
 .pms-grid {
