@@ -157,6 +157,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Fixed
 
+- 2026-12-14: The email alert about failed background jobs counts only jobs that failed in the last seven days (it counted every failed job ever recorded, so 88 old failures kept it firing); the *Jobs* page still lists them all.
 - Contract revision 2 verification found and fixed: a link invitation created without an explicit use limit raised an undefined-key error; `GET /servers` was not found (wrong controller namespace); the account page showed a placeholder address instead of the verified email. Added the Access tests (admission, sessions, credentials, CAPTCHA, mail outage, recovery, migration refusal, member limits, server list) and `docs/progress-contract-v2.md` with what was verified and what was not. Added `docs/contracts/mobile-v2/integration-setup.md` and `tools/integration/compose.base-url.yaml` to run two throwaway servers and a mail catcher for the Android integration.
 
 - 2026-12-10: Settings in `.env` (`pms.*`, `metadata.*`, `activity.*`, `PMS_BACKUP_KEEP`) now reach the production container.

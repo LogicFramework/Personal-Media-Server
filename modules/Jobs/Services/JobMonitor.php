@@ -39,6 +39,20 @@ final class JobMonitor
     }
 
     /**
+     * Jobs that gave up at or after a moment, so that old failures stop counting once they are past.
+     */
+    public function failedSince(int $epoch): int
+    {
+        $dialect = Dialect::of($this->db);
+
+        return (int) $this->db->query(
+            "SELECT count(*) AS total FROM {$this->db->prefixTable('jobs')}
+             WHERE status = 'failed' AND {$dialect->epoch('updated_at')} >= ?",
+            [$epoch],
+        )->getRow()->total;
+    }
+
+    /**
      * Newest first.
      *
      * @return list<array{job: Job, createdAt: int, updatedAt: int}>

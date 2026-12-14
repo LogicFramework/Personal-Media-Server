@@ -13,12 +13,15 @@ use Modules\Jobs\Services\JobMonitor;
 
 /**
  * Tells the administrators by email when something needs them: a disk that is nearly full, jobs
- * that failed, a failed health check, a newer version. Each problem is reported once, and again
+ * that failed in the last week, a failed health check, a newer version. Each problem is reported once, and again
  * after three days while it lasts. Nothing is sent when mail is not set up or alerts are off.
  */
 class AdminAlerts
 {
     private const REPEAT_SECONDS = 259_200;
+
+    /** A failed job counts for a week; the Jobs page keeps listing it. */
+    private const FAILURE_WINDOW_SECONDS = 604_800;
 
     public function __construct(
         private readonly ServerResources $resources,
@@ -43,7 +46,7 @@ class AdminAlerts
     }
 
     /** @return array<string, array{key: string, args: list<string>}> what is wrong now, by a stable name */
-    public function problems(): array
+    public function problems(?int $now = null): array
     {
         $found = [];
 
@@ -53,7 +56,7 @@ class AdminAlerts
             }
         }
 
-        $failed = $this->jobs->counts()['failed'] ?? 0;
+        $failed = $this->jobs->failedSince(($now ?? time()) - self::FAILURE_WINDOW_SECONDS);
 
         if ($failed > 0) {
             $found['jobs'] = ['key' => 'Admin.alerts.jobs', 'args' => [(string) $failed]];
@@ -80,7 +83,7 @@ class AdminAlerts
             return 0;
         }
 
-        $problems = $this->problems();
+        $problems = $this->problems($now);
         $sent     = json_decode((string) service('settings')->get('Alerts.sent'), true);
         $sent     = is_array($sent) ? array_intersect_key($sent, $problems) : [];
         $due      = array_filter($problems, static fn (string $key): bool => ! isset($sent[$key]) || $now - (int) $sent[$key] >= self::REPEAT_SECONDS, ARRAY_FILTER_USE_KEY);
