@@ -2,7 +2,13 @@
 
 return [
     'name'    => 'Personal Media Server',
-    'credit'  => 'Made by',
+    'credit'  => [
+        'by'         => 'Made by',
+        'company'    => 'MURAVIAN',
+        'companyUrl' => 'https://muravian.com',
+        'source'     => 'GitHub',
+        'sourceUrl'  => 'https://github.com/LogicFramework/Personal-Media-Server',
+    ],
     'tagline' => 'Your own movies and shows.',
     'home'    => [
         'title' => 'Home',

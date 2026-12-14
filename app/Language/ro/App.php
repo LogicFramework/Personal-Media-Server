@@ -2,7 +2,13 @@
 
 return [
     'name'    => 'Personal Media Server',
-    'credit'  => 'Realizat de',
+    'credit'  => [
+        'by'         => 'Realizat de',
+        'company'    => 'MURAVIAN',
+        'companyUrl' => 'https://muravian.com',
+        'source'     => 'GitHub',
+        'sourceUrl'  => 'https://github.com/LogicFramework/Personal-Media-Server',
+    ],
     'tagline' => 'Filmele și serialele tale.',
     'home'    => [
         'title' => 'Acasă',

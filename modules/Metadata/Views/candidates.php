@@ -33,7 +33,7 @@
                     <?= csrf_field() ?>
                     <input type="hidden" name="tmdb_id" value="<?= (int) $record['tmdb_id'] ?>">
                     <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Metadata.web.use')) ?></button>
-                    <a class="small" href="https://www.themoviedb.org/<?= esc($tmdbKind ?? 'movie', 'attr') ?>/<?= (int) $record['tmdb_id'] ?>" target="_blank" rel="noopener noreferrer"><?= esc(lang('Metadata.web.openTmdb')) ?></a>
+                    <a class="small" href="<?= esc('https://www.themoviedb.org/' . ($tmdbKind ?? 'movie') . '/' . (int) $record['tmdb_id'], 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc(lang('Metadata.web.openTmdb')) ?></a>
                 </form>
             </div>
         </li>
