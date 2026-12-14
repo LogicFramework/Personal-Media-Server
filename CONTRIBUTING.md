@@ -26,6 +26,16 @@ The player scripts have unit tests that CI runs as a separate step. They need No
 
 Findings that existed when the checks were introduced are listed per file in `phpcs.xml.dist` and in `phpstan-baseline.neon`. Fix new findings instead of adding to either; when you clean up a listed file, remove its entries.
 
+## Releases
+
+Versions follow [Semantic Versioning](https://semver.org/) and the only source of a version is a Git tag `vMAJOR.MINOR.PATCH` (for example `v0.1.0`). Until `v1.0.0` (ROADMAP phase 8) the minor number rises for new features and for breaking changes, the patch number for fixes only; a suffix such as `-rc.1` marks a candidate.
+
+1. Every change adds a line to *Unreleased* in `CHANGELOG.md`, as today. A change that needs a migration or breaks an address, a setting or a file format says so in bold.
+2. On a clean `main` that CI has passed, run `tools/release/prepare.sh 0.1.0`. It moves *Unreleased* under `## [0.1.0] - date`, commits only `CHANGELOG.md` and creates the annotated tag. It refuses a branch other than `main`, a `main` that differs from `origin/main`, an existing tag and an empty release. It never pushes.
+3. Publish with `git push origin main v0.1.0`. The *Release* workflow checks that the tag is a Semantic Version on `main`, and publishes the GitHub release with that section of the changelog as its text (a pre-release for `0.x` and for suffixes).
+
+A tag is never moved or deleted once pushed: fix forward with the next patch version. `tools/release/notes.sh 0.1.0` prints the text a release would get.
+
 ## Non-negotiable rules
 
 1. Never modify, rename, move or delete original media files. No code path writes under a media root.
