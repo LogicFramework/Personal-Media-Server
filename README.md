@@ -6,6 +6,8 @@
 
 **Your movies and shows, on your own hardware.** A lightweight, self-hosted server for your own collection, made for a family: you invite people by email, they sign in with a code, and nobody needs an account with a third party. Built for modest hardware, direct playback and privacy.
 
+Made by [MURAVIAN](https://muravian.com).
+
 **Project page:** <https://logicframework.github.io/Personal-Media-Server/> · **Android app:** [Personal-Media-Android](https://github.com/LogicFramework/Personal-Media-Android)
 
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and casting are still being proven on real devices.
