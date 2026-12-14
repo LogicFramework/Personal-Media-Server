@@ -2,6 +2,7 @@
 
 return [
     'name'    => 'Personal Media Server',
+    'credit'  => 'Made by',
     'tagline' => 'Your own movies and shows.',
     'home'    => [
         'title' => 'Home',

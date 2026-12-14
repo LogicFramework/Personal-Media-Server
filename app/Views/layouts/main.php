@@ -96,6 +96,9 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
         <?php endif ?>
         <?= $this->renderSection('content') ?>
     </main>
+    <?php if (! $hasNav): ?>
+        <footer class="container pb-4"><?= view('components/credit', [], ['saveData' => false]) ?></footer>
+    <?php endif ?>
     <?php if ($hasNav): ?>
         <div class="pms-dock">
             <?= $this->renderSection('dock') ?>

@@ -2,6 +2,7 @@
 
 return [
     'name'    => 'Personal Media Server',
+    'credit'  => 'Realizat de',
     'tagline' => 'Filmele și serialele tale.',
     'home'    => [
         'title' => 'Acasă',

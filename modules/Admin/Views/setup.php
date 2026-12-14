@@ -51,5 +51,6 @@ $steps = [
             </li>
         <?php endforeach ?>
     </ol>
+    <?= view('components/credit', [], ['saveData' => false]) ?>
 </section>
 <?= $this->endSection() ?>
