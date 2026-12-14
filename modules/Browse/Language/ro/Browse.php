@@ -13,6 +13,13 @@ return [
     'watched'       => 'Văzut',
     'partial'       => 'Început',
     'unwatched'     => 'Nevăzut',
+    'slider'        => [
+        'label'    => 'Titluri recomandate',
+        'of'       => '{0, number, integer} din {1, number, integer}',
+        'goTo'     => 'Arată titlul {0, number, integer}',
+        'previous' => 'Titlul anterior',
+        'next'     => 'Titlul următor',
+    ],
     'home'          => [
         'continue' => 'Continuați vizionarea sau mergeți mai departe',
         'recent'   => 'Adăugate recent',

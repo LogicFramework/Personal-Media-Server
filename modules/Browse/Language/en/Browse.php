@@ -13,6 +13,13 @@ return [
     'watched'       => 'Watched',
     'partial'       => 'In progress',
     'unwatched'     => 'Unwatched',
+    'slider'        => [
+        'label'    => 'Featured titles',
+        'of'       => '{0, number, integer} of {1, number, integer}',
+        'goTo'     => 'Show title {0, number, integer}',
+        'previous' => 'Previous title',
+        'next'     => 'Next title',
+    ],
     'home'          => [
         'continue' => 'Continue and next up',
         'recent'   => 'Recently added',

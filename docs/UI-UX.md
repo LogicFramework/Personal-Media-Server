@@ -2,8 +2,8 @@
 
 ## Principles
 
-- An immersive, streaming-style presentation of a library you already own (owner's decision, 2026-12-05): one large featured title on Home and short horizontal rows.
-- Not a discovery feed: nothing plays by itself, no autoplaying previews or trailers, no recommendation rows, no endless carousels. The featured title never rotates on its own, and a row holds at most 20 titles with a way to the full list.
+- An immersive, streaming-style presentation of a library you already own (owner's decision, 2026-12-05): a slider of up to five featured titles on Home (owner's decision, 2026-12-14) and short horizontal rows.
+- Not a discovery feed: nothing plays by itself, no autoplaying previews or trailers, no recommendation rows, no endless carousels. The slider never moves on its own, and a row holds at most 20 titles with a way to the full list.
 - Designed for the phone first: it is the remote control for the television. Larger screens get the same interface with more columns.
 - Resume playback in one click; start any known title in three or fewer.
 - Predictable: filters, sort and view are reflected in the URL and survive back navigation.
@@ -41,7 +41,7 @@ Show → season → episode → player
 | Invitation | `/invite/{token}`: shows the server name, what the invitation covers and until when, never signs anyone in; the person confirms their email with a code first. |
 | App approval | `/app-signin`: a signed-in person approves or refuses an app that started a browser-assisted sign-in; the page names the app and the server. |
 | Recovery | `/recover/{token}`: the one-time address printed on the host by `pms:admin:recovery`; needs neither mail nor CAPTCHA and works once within 15 minutes. |
-| Home | Featured title: the last one in progress, resumed in one tap; with nothing in progress, the newest addition. Below it two rows: *Continue and next up*, *Recently added*. |
+| Home | Slider of up to five featured titles, moved by arrows, dots or a swipe: first what is in progress (resumed in one tap), then the newest additions, a show once. Below it two rows: *Continue and next up*, *Recently added*. |
 | Movies / Shows | A *Recently added* row, then the whole collection: toolbar (search, *Unwatched*, *Surprise me*, filter sheet with genre, year and sort, grid/list toggle, count) and a grid with numbered pagination. |
 | List view | Dense rows: small poster, title, year, duration, resolution, watch state, quick play. |
 | Grid view | Posters with title, year, state badge and progress bar. |

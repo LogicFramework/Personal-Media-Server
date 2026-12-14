@@ -20,7 +20,7 @@ class HomeController extends BrowseController
         return view('Modules\Browse\Views\home', [
             'title'    => lang('App.home.title'),
             'nav'      => 'home',
-            'featured' => $home->featured($actor, $profile, $continue, $recent),
+            'slides'   => $home->slides($actor, $profile, $continue, $recent),
             'continue' => $continue,
             'recent'   => $recent,
         ]);

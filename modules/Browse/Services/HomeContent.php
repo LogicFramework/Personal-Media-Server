@@ -23,6 +23,9 @@ class HomeContent
     /** A row holds at most this many. */
     public const ROW = 20;
 
+    /** Titles in the slider at the top of the page. */
+    public const SLIDES = 5;
+
     public function __construct(
         private readonly CatalogBrowser $browser,
         private readonly Catalog $catalog,
@@ -101,21 +104,55 @@ class HomeContent
      */
     public function featured(Actor $actor, int $profileId, array $continue, array $recent): ?array
     {
-        $card    = $continue[0] ?? $recent[0] ?? null;
-        $context = $card === null ? null : ($this->catalog->contexts($actor, [$card->id])[$card->id] ?? null);
+        return $this->slides($actor, $profileId, $continue, $recent, 1)[0] ?? null;
+    }
 
-        if ($card === null || $context === null) {
-            return null;
+    /**
+     * The large titles of the home page, in the order of the slider: what is in
+     * progress first, then the newest additions; a show appears once.
+     *
+     * @param list<Card> $continue
+     * @param list<Card> $recent
+     *
+     * @return list<array{card: Card, playFileId: int|null, backdrop: string|null, overview: string|null}>
+     */
+    public function slides(Actor $actor, int $profileId, array $continue, array $recent, int $limit = self::SLIDES): array
+    {
+        $picked = [];
+
+        foreach ([[true, $continue], [false, $recent]] as [$inProgress, $cards]) {
+            foreach ($cards as $card) {
+                $key = $card->dismissId ?? $card->id;
+
+                if (count($picked) < $limit && ! isset($picked[$key])) {
+                    $picked[$key] = [$card, $inProgress];
+                }
+            }
         }
 
-        $top = $context->top;
+        $contexts  = $this->catalog->contexts($actor, array_map(static fn (array $pick): int => $pick[0]->id, $picked));
+        $backdrops = $this->artwork->urls(
+            array_values(array_filter(array_map(static fn (array $pick): ?int => ($contexts[$pick[0]->id] ?? null)?->top->id, $picked))),
+            Artwork::BACKDROP,
+        );
+        $slides = [];
 
-        return [
-            'card'       => $card,
-            'playFileId' => $continue === [] ? $this->startingFile($actor, $profileId, $top) : $card->playFileId,
-            'backdrop'   => $this->artwork->urls([$top->id], Artwork::BACKDROP)[$top->id] ?? null,
-            'overview'   => $top->overview,
-        ];
+        foreach ($picked as [$card, $inProgress]) {
+            $top = ($contexts[$card->id] ?? null)?->top;
+
+            if ($top === null) {
+                continue;
+            }
+
+            $slides[] = [
+                'card'       => $card,
+                'playFileId' => $inProgress ? $card->playFileId : $this->startingFile($actor, $profileId, $top),
+                'backdrop'   => $backdrops[$top->id] ?? null,
+                'overview'   => $top->overview,
+            ];
+        }
+
+        return $slides;
     }
 
     private function startingFile(Actor $actor, int $profileId, Title $title): ?int

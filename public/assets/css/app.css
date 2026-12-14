@@ -1588,3 +1588,51 @@ body {
 
 .pms-steps li { margin-bottom: .5rem; font-size: 1.05rem; }
 .pms-steps li::marker { font-weight: 700; color: var(--bs-primary); }
+
+/* Slider of featured titles on the home page */
+.pms-slider {
+    position: relative;
+}
+
+.pms-slider .carousel-indicators {
+    margin-block-end: .75rem;
+}
+
+.pms-slider .carousel-indicators [data-bs-target] {
+    inline-size: .6rem;
+    block-size: .6rem;
+    border: 0;
+    border-radius: 50%;
+}
+
+.pms-slider .carousel-control-prev,
+.pms-slider .carousel-control-next {
+    inline-size: 3.5rem;
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+.pms-slider:hover .carousel-control-prev,
+.pms-slider:hover .carousel-control-next,
+.pms-slider:focus-within .carousel-control-prev,
+.pms-slider:focus-within .carousel-control-next {
+    opacity: .85;
+}
+
+@media (hover: none) {
+    .pms-slider .carousel-control-prev,
+    .pms-slider .carousel-control-next {
+        opacity: .6;
+    }
+}
+
+/* Room for the dots under the text */
+.pms-slider .pms-hero {
+    padding-block-end: clamp(2.25rem, 5vw, 3.25rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pms-slider .carousel-item {
+        transition: none;
+    }
+}
