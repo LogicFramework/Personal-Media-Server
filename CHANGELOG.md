@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- A published container image: a release tag builds `ghcr.io/logicframework/personal-media-server` for amd64 and arm64, and `compose.image.yaml` runs it without a clone (`docker compose up -d`). The README now opens with what the server is for, an honest comparison with Plex and Jellyfin, and a quick start from the image; installing from source stays as it was.
+- 2026-12-14: Home has two more rows: *Episodes you have not watched* (the next episode to watch of the newest shows that have one, a card per show, without the shows already in *Continue and next up*) and *Movies you have not watched* (movies not started, newest first). Each links to the list filtered by *Unwatched*.
 - 2026-12-14: `docs/PRIVACY.md`: what a server stores about its members and for how long, what leaves it (mail server, reCAPTCHA, TMDB, GitHub, subtitle provider, Cast), what an administrator can do on a request, and a notice to copy for invited members. Not legal advice.
 - Correction page: each suggested or searched TMDB record now shows its cover, full description, release date, popularity and a link to its TMDB page, so the right film is easy to recognise. Covers are fetched by the server (small size), cached under `writable/cache/tmdb-posters` for 14 days and served from `/admin/tmdb-poster/{file}` to administrators only; browsers still never contact TMDB (MET-02).
 - 2026-12-14: Home shows a row for each of the six most common genres (movies and shows, newest first; a genre needs four titles), each with links to the movie and show lists of that genre. The horizontal scroll bar of rows is thin and appears only while the row is hovered or focused.

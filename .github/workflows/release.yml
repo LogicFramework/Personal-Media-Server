@@ -37,3 +37,44 @@ jobs:
           case "$version" in 0.*|*-*) flag="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "$version" \
             --notes-file "$RUNNER_TEMP/notes.md" $flag
+
+  image:
+    name: Container image (GitHub Container Registry)
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The image holds no secrets and no media: the key is made on the first start, in the volume.
+      - name: Tags
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tags="--tag ${image}:${version}"
+          # 1.2.3 also moves 1.2 and "latest"; a version with a suffix (1.0.0-rc.1) only its own tag.
+          case "$version" in
+            *-*) ;;
+            *) tags="$tags --tag ${image}:${version%.*} --tag ${image}:latest" ;;
+          esac
+          echo "IMAGE_TAGS=$tags" >> "$GITHUB_ENV"
+      - name: Emulation for the arm64 build (Raspberry Pi, Apple silicon, NAS)
+        run: docker run --privileged --rm tonistiigi/binfmt --install arm64
+      - name: Sign in
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push
+        run: |
+          docker buildx create --use --name pms-builder
+          # shellcheck disable=SC2086
+          docker buildx build --file docker/aio/Dockerfile --platform linux/amd64,linux/arm64 \
+            --build-arg "PMS_COMMIT=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            $IMAGE_TAGS --push .

@@ -4,17 +4,70 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![PHP 8.3 | 8.4](https://img.shields.io/badge/PHP-8.3%20%7C%208.4-777BB4.svg)
 
-A lightweight, self-hosted application for organizing and streaming a personal movie and TV show collection. Built for modest hardware, direct playback and privacy.
+**Your movies and shows, on your own hardware.** A lightweight, self-hosted server for your own collection, made for a family: you invite people by email, they sign in with a code, and nobody needs an account with a third party. Built for modest hardware, direct playback and privacy.
 
 **Project page:** <https://logicframework.github.io/Personal-Media-Server/> · **Android app:** [Personal-Media-Android](https://github.com/LogicFramework/Personal-Media-Android)
 
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and casting are still being proven on real devices.
 
-## Install
+<!-- Screenshots: add three or four to docs/images/ (home, a title page, the invitation page, the web player), made with
+     freely licensed films (for example the Blender Foundation's), and show them here:
+     ![Home](docs/images/home.png) -->
 
-You need [Docker](https://docs.docker.com/get-docker/), Git and a folder with your movies and shows (PMS only reads it).
+## Why this one
 
-Get the code:
+- **No account with anyone.** The server runs on your machine and depends on no central service. Members you invite sign in with a code sent to their email; there are no passwords to forget and nothing to create elsewhere.
+- **Made for a household.** Invitations, access to chosen libraries or titles only, limits per member, and a page showing who watches what.
+- **Light on hardware.** Direct Play first: the file goes to the player as it is. Video conversion exists but is off until you switch it on, so a small box or an old NAS is enough.
+- **Your files stay yours.** The media folder is mounted read-only; no code path writes to it.
+- **One container.** Web server, worker, scheduler and FFmpeg in one image, one SQLite file, a daily backup.
+
+### Compared with Plex and Jellyfin
+
+Both are far more mature and have many more apps. This is an early project with a narrower aim; the table is meant to help you pick, and corrections are welcome.
+
+| | Personal Media Server | Jellyfin | Plex |
+|---|---|---|---|
+| Account with a third party | No | No | Yes (a Plex account) |
+| How members sign in | Invitation, then an emailed code | Username and password the administrator creates | Plex accounts |
+| Source | Open, MIT | Open, GPL | Closed; some features paid |
+| Apps for phones and TVs | Browser and Google Cast; Android app in progress | Many platforms | Many platforms |
+| Video conversion (transcoding) | Optional, off by default | Yes | Yes |
+| Music, live TV, recording, photos | No | Music and live TV | Yes |
+| Install | One Docker image | Docker, packages and more | Packages and Docker |
+
+Choose this if you want a small, private server for the people you invite and can live with a browser, Chromecast and Android for now. Choose Jellyfin or Plex if you need apps for every television, music, or live TV today.
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/) and a folder with your movies and shows (the server only reads it). Nothing else is installed on the computer: FFmpeg and everything else are in the image.
+
+1. Make a folder for the server, and in it a file called `compose.yaml` with the contents of [compose.image.yaml](compose.image.yaml), and a file called `.env` with one line:
+
+   ```
+   PMS_MEDIA_PATH=/path/to/your/media
+   ```
+
+   On Windows write the path with forward slashes, for example `D:/Movies`.
+
+2. Start it and ask for the code for the first sign-in:
+
+   ```bash
+   docker compose up -d
+   docker compose exec -u www-data pms pms-spark pms:setup:code
+   ```
+
+3. Open <http://localhost:7890>, create the administrator with that code, add a library (pick the folder, give it a name; it is scanned right away and then once a day), and optionally paste your free TMDB token for posters and details (*Admin → Setup*).
+
+To update: `docker compose pull && docker compose up -d`. Database migrations run at start, and a backup is made first when any are waiting.
+
+The image is published for every release ([releases](https://github.com/LogicFramework/Personal-Media-Server/releases)). A fixed version: `PMS_VERSION=0.1.0` in `.env`.
+
+Phones, TVs and other computers need HTTPS: the installer below sets it up for your home network, or give the server a domain ([Deployment](docs/DEPLOYMENT.md#https-in-the-image)).
+
+## Install from source
+
+For HTTPS on your home network, the one-button update, or to build the image yourself. You need [Docker](https://docs.docker.com/get-docker/), Git and your media folder.
 
 ```bash
 git clone https://github.com/LogicFramework/Personal-Media-Server.git personal-media-server
@@ -35,15 +88,11 @@ Linux or macOS:
 ./install.sh
 ```
 
-The script asks for the media folder and whether phones, TVs and other computers on your network should reach the server, picks free ports, starts it and prints the address and a setup code. For other devices it uses HTTPS with the server's own certificate authority, which each device has to trust once; not every TV can ([details and limits](docs/DEPLOYMENT.md#https-on-the-home-network)). In the browser:
-
-1. Create the administrator with the setup code.
-2. Add a library: pick the folder, give it a name. It is scanned right away and then once a day.
-3. Optionally paste your free TMDB token for posters and details (*Admin → Setup*).
+The script asks for the media folder and whether phones, TVs and other computers on your network should reach the server, picks free ports, starts it and prints the address and a setup code. For other devices it uses HTTPS with the server's own certificate authority, which each device has to trust once; not every TV can ([details and limits](docs/DEPLOYMENT.md#https-on-the-home-network)). Then continue with step 3 above.
 
 A backup is made every day, and before an upgrade changes the database. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
 
-## Update
+### Update
 
 In the folder you installed from:
 

@@ -109,6 +109,12 @@ Then open the address in `PMS_BASE_URL` (default `http://localhost:7890/`). The 
 
 Other dotted names in `.env` (`app.baseURL`, `database.*`, `encryption.key`, `cookie.*`) belong to development or native setups: the image removes them, so they cannot replace its database, address or key. `CI_ENVIRONMENT` is always `production`. A value with `$` must be in single quotes. `env_file` with `required: false` needs Docker Compose 2.24 or newer.
 
+### The published image
+
+Every release (a `vX.Y.Z` tag, see `.github/workflows/release.yml`) publishes the same image that `compose.prod.yaml` builds to `ghcr.io/logicframework/personal-media-server`, for `linux/amd64` and `linux/arm64`, tagged `X.Y.Z`, `X.Y` and (without a suffix such as `-rc.1`) `latest`. `compose.image.yaml` runs it without a clone: the README's quick start. Update with `docker compose pull && docker compose up -d`. This path has no one-button update (that needs the host script and a checkout, [Updates](#updates)); the check for a newer version still runs.
+
+The package is private until its visibility is set to public once under the repository's *Packages* settings on GitHub. The arm64 build runs under emulation in CI and has not been tried on a device **(validate)**.
+
 ### HTTPS on the home network
 
 By default the server is reachable only from the computer it runs on. For phones, TVs and other computers answer yes in the install script, or set in `.env` and run `docker compose -f compose.prod.yaml up -d`:

@@ -1,0 +1,45 @@
+# Runs the published image: no clone, no build. Save this file as compose.yaml next to a .env that
+# says where your movies are (PMS_MEDIA_PATH=/path/to/media), then:
+#   docker compose up -d
+#   docker compose exec -u www-data pms pms-spark pms:setup:code      # the code for the first sign-in
+# Open http://localhost:7890. To update: docker compose pull && docker compose up -d
+# For other devices on the network or a domain name (HTTPS), start from compose.prod.yaml instead
+# and read docs/DEPLOYMENT.md. A fixed version: PMS_VERSION=0.1.0 in .env (default: the latest release).
+name: pms-server
+
+services:
+  pms:
+    image: ghcr.io/logicframework/personal-media-server:${PMS_VERSION:-latest}
+    init: true
+    restart: unless-stopped
+    # Time to finish the job in hand.
+    stop_grace_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      # This computer only. Sign-in needs HTTPS or localhost.
+      - "127.0.0.1:${PMS_HTTP_PORT:-7890}:80"
+    environment:
+      CI_ENVIRONMENT: production
+      PMS_HTTP_PORT: ${PMS_HTTP_PORT:-7890}
+    volumes:
+      # The database, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
+      - data:/data
+      # A backup is made every day. Set PMS_BACKUP_PATH to a folder on another disk to keep them there.
+      - ${PMS_BACKUP_PATH:-backups}:/backup
+      # Read-only: the server never writes to your media.
+      - ${PMS_MEDIA_PATH:?Set PMS_MEDIA_PATH in .env to the folder with your movies and shows}:/media/main:ro
+      # Up to three more folders: PMS_MEDIA_PATH_2, _3, _4. Unset ones are empty volumes.
+      - ${PMS_MEDIA_PATH_2:-media2}:/media/media2:ro
+      - ${PMS_MEDIA_PATH_3:-media3}:/media/media3:ro
+      - ${PMS_MEDIA_PATH_4:-media4}:/media/media4:ro
+
+volumes:
+  data:
+  backups:
+  media2:
+  media3:
+  media4:
