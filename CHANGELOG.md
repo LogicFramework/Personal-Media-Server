@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 
 - A published container image: a release tag builds `ghcr.io/logicframework/personal-media-server` for amd64 and arm64, and `compose.image.yaml` runs it without a clone (`docker compose up -d`). The README now opens with what the server is for, an honest comparison with Plex and Jellyfin, and a quick start from the image; installing from source stays as it was.
