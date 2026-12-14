@@ -1,4 +1,4 @@
-<?php /** Variables: $slides, $continue, $recent, $genres. */ ?>
+<?php /** Variables: $slides, $continue, $recent, $unwatchedEpisodes, $unwatchedMovies, $genres. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?php $ambient = $slides[0]['card']->poster ?? $slides[0]['backdrop'] ?? null ?>
@@ -74,6 +74,24 @@
             'cards'   => $continue,
             'quick'   => true,
             'links'   => ['/history' => lang('Browse.home.history')],
+        ], ['saveData' => false]) ?>
+    <?php endif ?>
+    <?php if ($unwatchedEpisodes !== []): ?>
+        <?= view('Modules\Browse\Views\row', [
+            'id'      => 'row-unwatched-episodes',
+            'heading' => lang('Browse.home.unwatchedEpisodes'),
+            'cards'   => $unwatchedEpisodes,
+            'quick'   => true,
+            'links'   => ['/shows?state=unwatched' => lang('App.nav.shows')],
+        ], ['saveData' => false]) ?>
+    <?php endif ?>
+    <?php if ($unwatchedMovies !== []): ?>
+        <?= view('Modules\Browse\Views\row', [
+            'id'      => 'row-unwatched-movies',
+            'heading' => lang('Browse.home.unwatchedMovies'),
+            'cards'   => $unwatchedMovies,
+            'quick'   => false,
+            'links'   => ['/movies?state=unwatched' => lang('App.nav.movies')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
     <?php if ($recent !== []): ?>

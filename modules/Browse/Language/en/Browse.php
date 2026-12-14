@@ -23,6 +23,8 @@ return [
     'home'          => [
         'continue' => 'Continue and next up',
         'recent'   => 'Recently added',
+        'unwatchedEpisodes' => 'Episodes you have not watched',
+        'unwatchedMovies'   => 'Movies you have not watched',
         'remove'   => 'Remove',
         'removeTitle' => 'Remove from Continue watching: {0}',
         'removed'  => 'Removed from Continue watching. It returns when you play it again.',

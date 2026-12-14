@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Services;
 
+use Modules\Activity\Services\ActivityException;
 use Modules\Activity\Services\Rules\WatchState;
+use Modules\Activity\Services\StateOverview;
+use Modules\Activity\Services\TitleState;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\BrowseQuery;
@@ -40,6 +43,7 @@ class HomeContent
         private readonly ViewingService $viewing,
         private readonly Cards $cards,
         private readonly TitleFacts $facts,
+        private readonly StateOverview $states,
     ) {
     }
 
@@ -100,6 +104,83 @@ class HomeContent
         );
 
         return $this->cards->of($actor, $profileId, $titles);
+    }
+
+    /**
+     * Movies the profile has not started, newest first.
+     *
+     * @return list<Card>
+     */
+    public function unwatchedMovies(Actor $actor, int $profileId): array
+    {
+        $except = array_keys(array_filter(
+            $this->states->played($profileId),
+            static fn (TitleState $state): bool => $state->state !== WatchState::Unwatched,
+        ));
+        $titles = $this->browser->first(
+            $actor,
+            new BrowseQuery([TitleKind::Movie], enabledOnly: true, exceptIds: $except, sort: BrowseSort::Added),
+            self::ROW,
+        );
+
+        return $this->cards->of($actor, $profileId, $titles);
+    }
+
+    /**
+     * The next episode still to watch of the newest shows that have one. A show that is in
+     * "Continue watching" is left out: it is there already.
+     *
+     * @param list<Card> $continue
+     *
+     * @return list<Card> episode cards, one per show
+     */
+    public function unwatchedEpisodes(Actor $actor, int $profileId, array $continue): array
+    {
+        $inContinue = array_flip(array_filter(array_map(static fn (Card $card): ?int => $card->dismissId, $continue)));
+        $shows      = $this->browser->first(
+            $actor,
+            new BrowseQuery([TitleKind::Show], enabledOnly: true, sort: BrowseSort::Added),
+            self::ROW * 2,
+        );
+        $cards = [];
+
+        foreach ($this->cards->of($actor, $profileId, $shows) as $show) {
+            if (count($cards) >= self::ROW) {
+                break;
+            }
+
+            if (($show->remaining ?? 0) < 1 || isset($inContinue[$show->id])) {
+                continue;
+            }
+
+            try {
+                $next = $this->viewing->upNext($actor, $profileId, $show->id);
+            } catch (ActivityException) {
+                continue;
+            }
+
+            // "resume" is in "Continue watching"; "again" is a show with nothing left.
+            if ($next === null || ! in_array($next['kind'], ['start', 'next'], true)) {
+                continue;
+            }
+
+            $episode = $next['title'];
+            $cards[] = new Card(
+                $episode->id,
+                TitleKind::Episode,
+                $show->name,
+                null,
+                '/titles/' . $show->id . '?season=' . $episode->seasonNumber . '#episode-' . $episode->id,
+                $show->poster,
+                WatchState::Unwatched,
+                playFileId: $next['fileId'],
+                episode: lang('Browse.code', [$episode->seasonNumber, $episode->episodeNumber]),
+                seasonNumber: $episode->seasonNumber,
+                episodeNumber: $episode->episodeNumber,
+            );
+        }
+
+        return $cards;
     }
 
     /**

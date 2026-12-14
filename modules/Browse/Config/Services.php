@@ -68,7 +68,7 @@ class Services extends BaseService
             return static::getSharedInstance('homeContent');
         }
 
-        return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'));
+        return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'), service('stateOverview'));
     }
 
     public static function titlePages(bool $getShared = true): TitlePages

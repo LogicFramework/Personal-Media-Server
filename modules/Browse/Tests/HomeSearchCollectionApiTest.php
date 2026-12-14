@@ -35,7 +35,10 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
 
         $home = $this->read200($token, 'home');
 
-        [$continue, $recent] = explode('id="row-recent"', explode('id="row-continue"', $page, 2)[1], 2);
+        // The rows of what is not watched sit between the two; each segment ends where the next row begins.
+        $afterContinue = explode('id="row-continue"', $page, 2)[1];
+        $continue      = preg_split('/id="row-(?:unwatched-episodes|unwatched-movies|recent)"/', $afterContinue, 2)[0];
+        $recent        = explode('id="row-recent"', $afterContinue, 2)[1];
         $this->assertSame($this->names($continue), array_column($home['continue'], 'name'));
         $this->assertSame($this->names($recent), array_column($home['recent'], 'name'));
         $this->assertSame([$amber['id'], $show['episodes']['1x1']], array_column($home['continue'], 'id'));
@@ -64,7 +67,7 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
         // The library is gone by the second query.
         $gone = $this->createStub(Catalog::class);
         $gone->method('contexts')->willReturn([]);
-        $home = new HomeContent(service('catalogBrowser'), $gone, service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'));
+        $home = new HomeContent(service('catalogBrowser'), $gone, service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'), service('stateOverview'));
 
         $cards = $home->continueRow($this->actorOf($this->ana), $this->profiles[(int) $this->ana->id]->id);
 

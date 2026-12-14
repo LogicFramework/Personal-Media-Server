@@ -23,6 +23,8 @@ return [
     'home'          => [
         'continue' => 'Continuați vizionarea sau mergeți mai departe',
         'recent'   => 'Adăugate recent',
+        'unwatchedEpisodes' => 'Episoade nevăzute',
+        'unwatchedMovies'   => 'Filme nevăzute',
         'remove'   => 'Eliminați',
         'removeTitle' => 'Eliminați din lista de continuare: {0}',
         'removed'  => 'Eliminat din lista de continuare. Revine când îl redați din nou.',

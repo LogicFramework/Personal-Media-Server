@@ -23,6 +23,8 @@ class HomeController extends BrowseController
             'slides'   => $home->slides($actor, $profile, $continue, $recent),
             'continue' => $continue,
             'recent'   => $recent,
+            'unwatchedEpisodes' => $home->unwatchedEpisodes($actor, $profile, $continue),
+            'unwatchedMovies'   => $home->unwatchedMovies($actor, $profile),
             'genres'   => $home->genreRows($actor, $profile),
         ]);
     }
