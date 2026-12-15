@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Access\Tests\Support;
 
 use CodeIgniter\Shield\Entities\User;
+use Config\Pms;
 use Config\Services;
 use Modules\Identity\Services\AccountService;
 use Modules\Identity\Tests\Support\DeviceTestCase;
@@ -21,6 +22,8 @@ abstract class AccessTestCase extends DeviceTestCase
     {
         parent::setUp();
 
+        // Admin pages build services that need the cache folder; CI has no `pms_cachePath` (nothing is written there).
+        config(Pms::class)->cachePath = sys_get_temp_dir() . '/pms-access-test-cache';
         $this->mail = new FakeMail();
         $this->configureMail();
     }
