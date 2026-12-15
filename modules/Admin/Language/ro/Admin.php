@@ -101,6 +101,11 @@ return [
             'stale'      => 'ultimul backup are {0} ore. Motivul e în jurnalul serverului.',
             'lastFailed' => 'ultima încercare a eșuat; cel mai recent backup are {0} ore, iar serverul încearcă din nou în fiecare oră',
             'recent'     => 'ultimul backup are {0} ore',
+            'trialLabel' => 'Restaurare de probă a ultimului backup',
+            'trialNone'  => 'niciun backup nu a fost încă restaurat de probă; se face o dată pe săptămână',
+            'trialFailed' => 'ultima restaurare de probă, de acum {0} zile, a eșuat: cel mai nou backup nu a putut fi restaurat. Vezi jurnalul serverului.',
+            'trialStale' => 'ultima restaurare de probă a fost acum {0} zile; se face o dată pe săptămână',
+            'trialOk'    => 'cel mai nou backup a fost restaurat într-un folder temporar și deschis acum {0} zile',
         ],
         'tmdb' => [
             'noToken' => 'niciun token configurat',

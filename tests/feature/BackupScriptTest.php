@@ -298,10 +298,11 @@ final class BackupScriptTest extends CIUnitTestCase
         touch("{$this->base}/backups/pms-20261216T100000Z.partial", 1_800_090_000);
         $status = "{$this->base}/status/backup";
 
-        // Only the function itself: the rest of the script starts real work.
+        // Only the two functions: the rest of the script starts real work.
         [$code, $output] = $this->command([
             'bash', '-c',
-            'eval "$(sed -n "/^record()/,/^}/p" "$1")"; PMS_BACKUP_PATH="$2"; pms_backupStatusPath="$3"; record failed; cat "$3"; stat -c %a "$3"',
+            'eval "$(sed -n "/^previous()/,/^}/p;/^record()/,/^}/p" "$1")"; PMS_BACKUP_PATH="$2"; status_file="$3"; '
+            . 'trial_at=1800000500; trial_result=ok; record failed; trial_at=; trial_result=; record failed; cat "$3"; stat -c %a "$3"',
             'x', ROOTPATH . 'docker/aio/backup.sh', "{$this->base}/backups", $status,
         ], ['PATH' => '/usr/local/bin:/usr/bin:/bin']);
 
@@ -309,8 +310,39 @@ final class BackupScriptTest extends CIUnitTestCase
         // The newest complete backup counts; one still being written does not.
         $this->assertStringContainsString("last_success=1800000000\n", $output);
         $this->assertStringContainsString("last_result=failed\n", $output);
+        // The weekly test restore is remembered by the runs that make no new one.
+        $this->assertStringContainsString("last_trial=1800000500\nlast_trial_result=ok\n", $output);
         $this->assertMatchesRegularExpression('/last_attempt=\d{10}\n/', $output);
         $this->assertStringEndsWith("644\n", $output);
+    }
+
+    public function testATrialRestoreOpensTheBackupAwayFromEverythingLive(): void
+    {
+        $this->assertSame(0, $this->script(['backup'])[0]);
+        $backup = $this->backups()[0];
+        mkdir("{$this->base}/trial");
+        $before = [sha1_file($this->database), file_get_contents("{$this->base}/app/writable/uploads/avatar.webp")];
+
+        [$status, $output] = $this->script(['trial', $backup], ['PMS_TRIAL_DIR' => "{$this->base}/trial"]);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertStringContainsString('trial restore succeeded', $output);
+        $this->assertSame($before, [sha1_file($this->database), file_get_contents("{$this->base}/app/writable/uploads/avatar.webp")]);
+        $this->assertSame([], glob("{$this->base}/trial/*"), 'the scratch folder is removed');
+        $this->assertSame([], glob("{$this->base}/app/writable/.restore.*"));
+    }
+
+    public function testATrialRestoreOfADamagedBackupFailsAndLeavesNothing(): void
+    {
+        $this->assertSame(0, $this->script(['backup'])[0]);
+        $backup = $this->backups()[0];
+        file_put_contents("{$backup}/uploads.tar.gz", 'not an archive');
+        mkdir("{$this->base}/trial");
+
+        [$status] = $this->script(['trial', $backup], ['PMS_TRIAL_DIR' => "{$this->base}/trial"]);
+
+        $this->assertNotSame(0, $status);
+        $this->assertSame([], glob("{$this->base}/trial/*"));
     }
 
     public function testSqliteRestoreReplacesTheFileAndKeepsTheOldOne(): void

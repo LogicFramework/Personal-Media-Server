@@ -5,6 +5,7 @@
 #
 #   pms-backup.sh backup
 #   pms-backup.sh verify <backup directory>
+#   pms-backup.sh trial <backup directory>     restores it into a scratch folder and opens it; touches nothing else
 #   pms-backup.sh restore <backup directory> --yes [--replace]
 #
 # Environment:
@@ -31,6 +32,7 @@ FILES="database.sqlite uploads.tar.gz config.tar.gz manifest.txt"
 
 WORK=''
 PARTIAL=''
+TRIAL=''
 STAGED_SUBTITLES=''
 STAGED_DATABASE=''
 
@@ -39,6 +41,7 @@ cleanup() {
     [ -z "$WORK" ] || rm -rf -- "$WORK"
     [ -z "$PARTIAL" ] || rm -rf -- "$PARTIAL"
     [ -z "$STAGED_SUBTITLES" ] || rm -rf -- "$STAGED_SUBTITLES"
+    [ -z "$TRIAL" ] || rm -rf -- "$TRIAL"
 }
 trap cleanup EXIT
 trap 'exit 130' INT HUP TERM
@@ -47,7 +50,7 @@ say() { printf '%s\n' "$*"; }
 die() { printf 'pms-backup: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-    die 'usage: pms-backup.sh backup | verify <directory> | restore <directory> --yes [--replace]'
+    die 'usage: pms-backup.sh backup | verify <directory> | trial <directory> | restore <directory> --yes [--replace]'
 }
 
 # Value of one key in .env, without running the file.
@@ -523,6 +526,22 @@ restore_sqlite() {
     say "make sure the web and worker account can write $target and its folder"
 }
 
+# A real restore of one backup into a scratch folder, then a look at what came back. The live
+# database, uploads and subtitles are not touched: every path the restore uses points into the
+# scratch folder, and the folder is removed afterwards.
+trial() {
+    TRIAL=$(mktemp -d "${PMS_TRIAL_DIR:-${TMPDIR:-/tmp}}/pms-trial.XXXXXX") || die 'cannot create a scratch folder'
+    mkdir -- "$TRIAL/app" "$TRIAL/app/writable" || die 'cannot prepare the scratch folder'
+    # The restore refuses media folders; the scratch folder has no .env, so it is told which they are.
+    roots=$(media_roots | awk '{ printf "%sroot%d:%s", (NR > 1 ? "," : ""), NR, $0 }')
+    pms_mediaRoots=$roots PMS_APP_ROOT="$TRIAL/app" PMS_SQLITE_PATH="$TRIAL/app/pms.db" PMS_SUBTITLES_PATH="$TRIAL/app/subtitles" \
+        sh "$0" restore "$1" --yes > /dev/null || die 'the trial restore failed'
+    sqlite_intact "$TRIAL/app/pms.db" || die 'the restored database is damaged'
+    migrations=$(sqlite_run "$TRIAL/app/pms.db" 'SELECT count(*) FROM migrations' ro) || die 'the restored database has no migration list'
+    [ "${migrations:-0}" -gt 0 ] || die 'the restored database has no migrations'
+    say "trial restore succeeded: $1 ($migrations migrations)"
+}
+
 APP_ROOT=${PMS_APP_ROOT:-$(dirname -- "$(readlink -f -- "$0")")/../..}
 APP_ROOT=$(readlink -f -- "$APP_ROOT") || die 'application directory not found'
 
@@ -539,6 +558,11 @@ case "$command" in
         [ -d "$1" ] || die "no such backup: $1"
         check "$(readlink -f -- "$1")"
         say "backup is complete and readable: $1"
+        ;;
+    trial)
+        [ "$#" -eq 1 ] || usage
+        [ -d "$1" ] || die "no such backup: $1"
+        trial "$(readlink -f -- "$1")"
         ;;
     restore)
         [ "$#" -ge 1 ] || usage

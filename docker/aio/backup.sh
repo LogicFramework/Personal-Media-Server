@@ -2,6 +2,7 @@
 # Backups of the all-in-one installation, with the same script and format as the other stack.
 #   pms-backup                      one backup now
 #   pms-backup daily                one a day, forever (the supervisor runs this)
+#   pms-backup trial <name>         restores one backup into a scratch folder and opens it
 #   pms-backup restore <name> --yes [--replace]
 set -euo pipefail
 
@@ -27,11 +28,22 @@ as_web() { runuser -u www-data -- "$@"; }
 export pms_mediaRoots="${pms_mediaRoots:-main:/media/main}"
 script=/usr/local/lib/pms/pms-backup.sh
 
+status_file=${pms_backupStatusPath:-}
+
+# One value of the word left by the last run, or nothing.
+previous() {
+    [ -f "$status_file" ] || return 0
+    sed -n "s/^$1=//p" "$status_file" | tail -n 1
+}
+
 # Leaves word of the last run for the health check, which runs as another account: when the newest
-# complete backup was made, when this was tried, and how it went. Never holds more than that.
+# complete backup was made, when this was tried and how it went, and when a backup was last
+# restored as a test and how that went. Never holds more than that.
 record() {
-    local status=${pms_backupStatusPath:-} newest tmp
+    local status=$status_file newest tmp
     [ -n "$status" ] || return 0
+    trial_at=${trial_at:-$(previous last_trial)}
+    trial_result=${trial_result:-$(previous last_trial_result)}
     newest=$(find "$PMS_BACKUP_PATH" -maxdepth 1 -type d -name 'pms-*' ! -name '*.partial' -printf '%T@\n' | sort -n | tail -n 1 | cut -d. -f1)
     mkdir -p -- "$(dirname -- "$status")"
     tmp=$status.$$
@@ -39,6 +51,10 @@ record() {
         echo "last_success=${newest:-0}"
         echo "last_attempt=$(date +%s)"
         echo "last_result=$1"
+        if [ -n "$trial_at" ]; then
+            echo "last_trial=$trial_at"
+            echo "last_trial_result=${trial_result:-failed}"
+        fi
     } > "$tmp"
     chmod 644 "$tmp"
     mv -f -- "$tmp" "$status"
@@ -49,12 +65,24 @@ case "${1:-backup}" in
         chmod 700 "$PMS_BACKUP_PATH"
         sh "$script" backup
         ;;
+    trial)
+        [ -n "${2:-}" ] || { echo "Which backup? One of:" >&2; ls -1 "$PMS_BACKUP_PATH" >&2; exit 1; }
+        sh "$script" trial "$PMS_BACKUP_PATH/$(basename -- "$2")"
+        ;;
     daily)
         while true; do
             result=ok
             # Nothing newer than 23 hours: also right after a restart that missed a day.
             if [ -z "$(find "$PMS_BACKUP_PATH" -maxdepth 1 -type d -name 'pms-*' -mmin -1380 -print -quit)" ]; then
                 "$0" backup || { echo "Backup failed; trying again in an hour." >&2; result=failed; }
+            fi
+            trial_at='' trial_result=''
+            # A backup that cannot be restored is no backup: once a week the newest one is restored into
+            # a scratch folder and opened.
+            newest=$(find "$PMS_BACKUP_PATH" -maxdepth 1 -type d -name 'pms-????????T??????Z' | sort | tail -n 1)
+            if [ -n "$newest" ] && [ $(( $(date +%s) - $(previous last_trial | grep -E '^[0-9]+$' || echo 0) )) -ge 604800 ]; then
+                if sh "$script" trial "$newest" >&2; then trial_result=ok; else trial_result=failed; echo "Test restore failed." >&2; fi
+                trial_at=$(date +%s)
             fi
             record "$result"
             sleep 3600 &
@@ -87,7 +115,7 @@ case "${1:-backup}" in
         echo "Now start the server: docker compose -f compose.prod.yaml up -d"
         ;;
     *)
-        echo "usage: pms-backup [backup | daily | restore <name> --yes [--replace]]" >&2
+        echo "usage: pms-backup [backup | daily | trial <name> | restore <name> --yes [--replace]]" >&2
         exit 1
         ;;
 esac

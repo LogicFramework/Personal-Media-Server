@@ -50,6 +50,24 @@ final class BackupCheckTest extends HealthTestCase
         $this->assertSame(Status::Skipped, (new BackupCheck(new FakeFileAccess(), '', static fn (): int => self::NOW))->run()[0]->status);
     }
 
+    public function testTheWeeklyTestRestoreIsJudgedAlongside(): void
+    {
+        $recent = self::NOW - 3600;
+        $cases  = [
+            ['', Status::Warning],
+            ['last_trial=' . (self::NOW - 2 * 86_400) . "\nlast_trial_result=ok\n", Status::Ok],
+            ['last_trial=' . (self::NOW - 11 * 86_400) . "\nlast_trial_result=ok\n", Status::Warning],
+            ['last_trial=' . (self::NOW - 2 * 86_400) . "\nlast_trial_result=failed\n", Status::Failed],
+        ];
+
+        foreach ($cases as [$trial, $expected]) {
+            $results = $this->check($this->word($recent, 'ok', $trial));
+
+            $this->assertCount(2, $results);
+            $this->assertSame($expected, $results[1]->status, $trial);
+        }
+    }
+
     public function testAnythingButTheThreeKnownLinesIsIgnored(): void
     {
         $content = "last_success=" . (self::NOW - 3600) . "\nlast_result=ok\nsurprise=<script>\nlast_attempt=never!\n";
@@ -57,9 +75,9 @@ final class BackupCheckTest extends HealthTestCase
         $this->assertSame(Status::Ok, $this->check($content)[0]->status);
     }
 
-    private function word(int $success, string $result): string
+    private function word(int $success, string $result, string $trial = ''): string
     {
-        return "last_success={$success}\nlast_attempt=" . self::NOW . "\nlast_result={$result}\n";
+        return "last_success={$success}\nlast_attempt=" . self::NOW . "\nlast_result={$result}\n" . $trial;
     }
 
     /** @return list<\Modules\Admin\Health\CheckResult> */

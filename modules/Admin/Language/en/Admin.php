@@ -101,6 +101,11 @@ return [
             'stale'      => 'the last backup is {0} hours old. See the server log for the reason.',
             'lastFailed' => 'the last attempt failed; the latest backup is {0} hours old and the server tries again every hour',
             'recent'     => 'the last backup is {0} hours old',
+            'trialLabel' => 'Test restore of the newest backup',
+            'trialNone'  => 'no backup has been restored as a test yet; this is done once a week',
+            'trialFailed' => 'the last test restore, {0} days ago, failed: the newest backup could not be restored. See the server log.',
+            'trialStale' => 'the last test restore was {0} days ago; it is done once a week',
+            'trialOk'    => 'the newest backup was restored into a scratch folder and opened {0} days ago',
         ],
         'tmdb' => [
             'noToken'     => 'no token configured',
