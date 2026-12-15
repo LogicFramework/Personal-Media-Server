@@ -13,6 +13,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
   - Host and container: restore no longer follows links planted by the web account; `update/` is no longer world-writable; recovery and invitation links are kept out of the Nginx logs.
   - Other: expired sign-in rows and anonymous sessions are removed; a crafted subtitle line can no longer stall a worker; search and title requests are bounded; the Cast sender ignores media it could not have created.
 
+### Added
+
+- 2026-12-15: `pms:playback:probe <path of the file>` prepares the first seconds of a media file exactly like a stream would (remux, or `--mode audio_transcode`) and says whether FFmpeg produced a segment, with FFmpeg's own message and command line when it did not. It reads the file and writes only to `<cache>/probe`, never to a media root. Run it where the media is: `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:playback:probe /media/main/<path>`.
+
 ### Fixed
 
 - 2026-12-15: Updating is safer.

@@ -121,4 +121,20 @@ return [
             'hls_unsupported'  => 'Browserul nu poate reda fluxuri convertite.',
         ],
     ],
+    'probe' => [
+        'usage' => 'Utilizare: pms:playback:probe <calea absolută a fișierului> [--mode remux|audio_transcode] [--seconds 1-600]',
+        'notInRoot' => 'Calea nu este un fișier dintr-un folder media.',
+        'start' => 'Pregătesc începutul fișierului {0} ({1}) ...',
+        'streams' => 'Video: {0}; fluxuri audio (canale): {1}',
+        'ok' => 'OK: FFmpeg a produs primul segment ({0}, {1} s).',
+        'failed' => 'EȘEC: {0} ({1} s). FFmpeg a spus:',
+        'reason' => [
+            'ok' => 'gata',
+            'unreadable' => 'FFprobe nu a putut citi fișierul',
+            'no_video' => 'fișierul nu are flux video',
+            'cannot_start' => 'FFmpeg nu a putut porni',
+            'ended' => 'FFmpeg s-a oprit fără niciun segment',
+            'timeout' => 'niciun segment la timp',
+        ],
+    ],
 ];

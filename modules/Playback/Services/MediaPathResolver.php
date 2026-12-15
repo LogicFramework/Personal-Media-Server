@@ -32,6 +32,24 @@ final class MediaPathResolver
         return array_values($this->roots);
     }
 
+    /** The file at an absolute path, when it lies inside one of the roots. */
+    public function locate(string $absolutePath): ?MediaFile
+    {
+        foreach ($this->roots as $key => $root) {
+            $prefix = rtrim($root, '/') . '/';
+
+            if (str_starts_with($absolutePath, $prefix)) {
+                $file = $this->resolve($key, substr($absolutePath, strlen($prefix)));
+
+                if ($file !== null) {
+                    return $file;
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function resolve(string $rootKey, string $relativePath): ?MediaFile
     {
         if (! isset($this->roots[$rootKey]) || str_contains($relativePath, "\0")) {

@@ -15,6 +15,7 @@ use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\HlsCache;
 use Modules\Playback\Services\Hls\OrphanReaper;
+use Modules\Playback\Services\Hls\RemuxProbe;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\Hls\SupervisorLock;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
@@ -184,6 +185,20 @@ class Services extends BaseService
             $config->readRateBurstSeconds,
             $config->videoAccelDevice,
             $config->videoThreads,
+        );
+    }
+
+    /** CLI only. */
+    public static function remuxProbe(): RemuxProbe
+    {
+        $config = config(Pms::class);
+
+        return new RemuxProbe(
+            new FfprobeInspector($config->ffprobePath),
+            static::ffmpegCommand(),
+            new SystemProcessRunner($config->setprivPath),
+            // Beside the stream cache, not in it: the supervisor removes every folder there that no session owns.
+            new HlsCache(rtrim($config->cachePath, '/') . '/probe'),
         );
     }
 

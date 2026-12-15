@@ -121,4 +121,20 @@ return [
             'hls_unsupported'  => 'This browser cannot play converted streams.',
         ],
     ],
+    'probe' => [
+        'usage' => 'Usage: pms:playback:probe <absolute path of the file> [--mode remux|audio_transcode] [--seconds 1-600]',
+        'notInRoot' => 'That path is not a file inside a media root.',
+        'start' => 'Preparing the start of {0} ({1}) ...',
+        'streams' => 'Video: {0}; audio streams (channels): {1}',
+        'ok' => 'OK: FFmpeg produced the first segment ({0}, {1} s).',
+        'failed' => 'FAILED: {0} ({1} s). FFmpeg said:',
+        'reason' => [
+            'ok' => 'ready',
+            'unreadable' => 'FFprobe could not read the file',
+            'no_video' => 'the file has no video stream',
+            'cannot_start' => 'FFmpeg could not be started',
+            'ended' => 'FFmpeg ended without a segment',
+            'timeout' => 'no segment in time',
+        ],
+    ],
 ];

@@ -335,6 +335,8 @@ The cache can be emptied: missing pictures are downloaded again within 15 minute
 
 Each line is `OK`, `WARN`, `FAIL` or `SKIP`. The command exits non-zero if anything failed; warnings do not change the exit code. It changes nothing by default: permissions are asked, never tried, external programs run without a shell, and no token, password or key is printed. `php spark pms:doctor --fix` first creates the writable subdirectories and the cache directory when they are missing, as the account that runs it, and then checks; it never creates anything inside a media root, never changes permissions or ownership, never touches a file, and does not migrate the database or start processes (those lines in the results say what to run). Run it as the web or worker account, so that the new directories belong to it.
 
+**One file that will not stream.** `pms:playback:probe <absolute path of the file>` (in Docker: `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:playback:probe /media/main/Shows/<file>`) prepares the first seconds of the file the way a stream does and reports `OK` or the reason, with FFmpeg's message and command line. `--mode audio_transcode` tries the sound converted to AAC; `--seconds` is how long to wait for the first segment. It reads the file and writes only below `<cache>/probe`, never into a media root. It tells whether the server can prepare the file, not whether a television accepts it: a Cast receiver can still refuse a stream that FFmpeg prepared **(validate on the device)**.
+
 ```
 docker compose exec -u www-data php php spark pms:doctor
 ```
