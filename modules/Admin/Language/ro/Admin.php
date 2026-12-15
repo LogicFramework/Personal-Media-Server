@@ -93,6 +93,15 @@ return [
             'free' => '{0} GiB liberi din {1} GiB',
             'unknown' => 'spațiul liber pentru {0} nu poate fi aflat',
         ],
+        'backup' => [
+            'label'      => 'Backup zilnic',
+            'notKept'    => 'această instalare nu înregistrează backup-urile',
+            'noWord'     => 'nu există încă nicio înregistrare; primul backup se face la scurt timp după pornirea serverului',
+            'none'       => 'nu s-a făcut încă niciun backup. Motivul e în jurnalul serverului.',
+            'stale'      => 'ultimul backup are {0} ore. Motivul e în jurnalul serverului.',
+            'lastFailed' => 'ultima încercare a eșuat; cel mai recent backup are {0} ore, iar serverul încearcă din nou în fiecare oră',
+            'recent'     => 'ultimul backup are {0} ore',
+        ],
         'tmdb' => [
             'noToken' => 'niciun token configurat',
             'reachable' => 'accesibil, token acceptat',

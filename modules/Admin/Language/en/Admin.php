@@ -93,6 +93,15 @@ return [
             'free'     => '{0} GiB free of {1} GiB',
             'unknown'  => 'the free space for {0} cannot be told',
         ],
+        'backup' => [
+            'label'      => 'Daily backup',
+            'notKept'    => 'this installation does not record its backups',
+            'noWord'     => 'no record of a backup yet; the first one is made soon after the server starts',
+            'none'       => 'no backup has been made yet. See the server log for the reason.',
+            'stale'      => 'the last backup is {0} hours old. See the server log for the reason.',
+            'lastFailed' => 'the last attempt failed; the latest backup is {0} hours old and the server tries again every hour',
+            'recent'     => 'the last backup is {0} hours old',
+        ],
         'tmdb' => [
             'noToken'     => 'no token configured',
             'reachable'   => 'reachable, token accepted',

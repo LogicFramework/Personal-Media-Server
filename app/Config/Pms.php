@@ -23,6 +23,9 @@ class Pms extends BaseConfig
     /** Directory for derived files; Nginx serves it as /_cache/. */
     public string $cachePath = '';
 
+    /** The file in which the backup loop of the Docker image records its last run; empty elsewhere. */
+    public string $backupStatusPath = '';
+
     /**
      * Where downloaded subtitles are kept: the application's own storage, never
      * below a media root. Empty means writable/subtitles.

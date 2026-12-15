@@ -290,6 +290,29 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertSame(1, $db->querySingle('SELECT count(*) FROM refresh_tokens'));
     }
 
+    public function testTheDailyLoopLeavesWordOfItsLastRunForTheHealthCheck(): void
+    {
+        mkdir("{$this->base}/backups/pms-20261215T100000Z", 0700);
+        mkdir("{$this->base}/backups/pms-20261216T100000Z.partial", 0700);
+        touch("{$this->base}/backups/pms-20261215T100000Z", 1_800_000_000);
+        touch("{$this->base}/backups/pms-20261216T100000Z.partial", 1_800_090_000);
+        $status = "{$this->base}/status/backup";
+
+        // Only the function itself: the rest of the script starts real work.
+        [$code, $output] = $this->command([
+            'bash', '-c',
+            'eval "$(sed -n "/^record()/,/^}/p" "$1")"; PMS_BACKUP_PATH="$2"; pms_backupStatusPath="$3"; record failed; cat "$3"; stat -c %a "$3"',
+            'x', ROOTPATH . 'docker/aio/backup.sh', "{$this->base}/backups", $status,
+        ], ['PATH' => '/usr/local/bin:/usr/bin:/bin']);
+
+        $this->assertSame(0, $code, $output);
+        // The newest complete backup counts; one still being written does not.
+        $this->assertStringContainsString("last_success=1800000000\n", $output);
+        $this->assertStringContainsString("last_result=failed\n", $output);
+        $this->assertMatchesRegularExpression('/last_attempt=\d{10}\n/', $output);
+        $this->assertStringEndsWith("644\n", $output);
+    }
+
     public function testSqliteRestoreReplacesTheFileAndKeepsTheOldOne(): void
     {
         $database = $this->database;

@@ -27,6 +27,23 @@ as_web() { runuser -u www-data -- "$@"; }
 export pms_mediaRoots="${pms_mediaRoots:-main:/media/main}"
 script=/usr/local/lib/pms/pms-backup.sh
 
+# Leaves word of the last run for the health check, which runs as another account: when the newest
+# complete backup was made, when this was tried, and how it went. Never holds more than that.
+record() {
+    local status=${pms_backupStatusPath:-} newest tmp
+    [ -n "$status" ] || return 0
+    newest=$(find "$PMS_BACKUP_PATH" -maxdepth 1 -type d -name 'pms-*' ! -name '*.partial' -printf '%T@\n' | sort -n | tail -n 1 | cut -d. -f1)
+    mkdir -p -- "$(dirname -- "$status")"
+    tmp=$status.$$
+    {
+        echo "last_success=${newest:-0}"
+        echo "last_attempt=$(date +%s)"
+        echo "last_result=$1"
+    } > "$tmp"
+    chmod 644 "$tmp"
+    mv -f -- "$tmp" "$status"
+}
+
 case "${1:-backup}" in
     backup)
         chmod 700 "$PMS_BACKUP_PATH"
@@ -34,10 +51,12 @@ case "${1:-backup}" in
         ;;
     daily)
         while true; do
+            result=ok
             # Nothing newer than 23 hours: also right after a restart that missed a day.
             if [ -z "$(find "$PMS_BACKUP_PATH" -maxdepth 1 -type d -name 'pms-*' -mmin -1380 -print -quit)" ]; then
-                "$0" backup || echo "Backup failed; trying again in an hour." >&2
+                "$0" backup || { echo "Backup failed; trying again in an hour." >&2; result=failed; }
             fi
+            record "$result"
             sleep 3600 &
             wait $!
         done

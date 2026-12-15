@@ -4,7 +4,7 @@ set -euo pipefail
 
 DATA=/data
 
-mkdir -p "$DATA/db" "$DATA/config" "$DATA/cache" "$DATA/caddy" /run/pms
+mkdir -p "$DATA/db" "$DATA/config" "$DATA/cache" "$DATA/caddy" "$DATA/status" /run/pms
 mkdir -p "$DATA"/writable/{cache,logs,session,uploads,subtitles,debugbar}
 chown -R www-data:www-data "$DATA/db" "$DATA/writable" "$DATA/cache" "$DATA/caddy"
 chmod 700 "$DATA/db"
@@ -120,6 +120,8 @@ ENVFILE=/run/pms/env
     printf 'export pms_mediaRoots=%q\n' "$ROOTS"
     # Nginx serves the cache from here (pms-paths.conf).
     printf 'export pms_cachePath=%q\n' "$DATA/cache"
+    # Where the backup loop leaves word of its last run, for the health check.
+    printf 'export pms_backupStatusPath=%q\n' "$DATA/status/backup"
     [ -n "${PMS_TMDB_TOKEN:-}" ] && printf 'export pms_tmdbToken=%q\n' "$PMS_TMDB_TOKEN"
     true
 } > "$ENVFILE"

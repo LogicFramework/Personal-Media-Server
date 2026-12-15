@@ -12,6 +12,7 @@ use Config\Services as AppServices;
 use Modules\Admin\Health\Checks\BinariesCheck;
 use Modules\Admin\Health\Checks\DatabaseCheck;
 use Modules\Admin\Health\Checks\DirectoriesCheck;
+use Modules\Admin\Health\Checks\BackupCheck;
 use Modules\Admin\Health\Checks\DiskSpaceCheck;
 use Modules\Admin\Health\Checks\GuessItCheck;
 use Modules\Admin\Health\Checks\MediaRootsCheck;
@@ -192,6 +193,7 @@ class Services extends BaseService
                 new DirectoriesCheck($files, $php, WRITEPATH, $pms->cachePath, $mediaPaths),
                 new MediaRootsCheck($files, $pms->mediaRoots),
                 new DiskSpaceCheck($files, WRITEPATH, $pms->cachePath),
+                new BackupCheck($files, $pms->backupStatusPath),
                 new TmdbCheck(self::tmdbProbe()),
                 new ProcessesCheck($connect, PlaybackServices::supervisorLock(), config(Jobs::class)),
             ],
