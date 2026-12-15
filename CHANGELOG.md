@@ -15,6 +15,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Fixed
 
+- 2026-12-15: Updating is safer.
+  - `install.sh` keeps the running image; when the new version stops at its own backup (the database is untouched), it starts the previous one again instead of leaving the site down. After the migrations began, nothing is replaced.
+  - `install.sh` refuses a revision whose checks failed on GitHub (`PMS_SKIP_CI_CHECK=true` to override).
+  - A failed job-queue query now says why in the log.
+  - Tests: the schema test checks that what depends on the rows a backup removes cascades; the tests run without `pms_cachePath` like CI; `phpunit --testsuite Fast` runs the safety rules in about three minutes.
 - 2026-12-15: The backup copy no longer fails its own check ("the SQLite copy is damaged") when it holds rows that depend on a removed device. Removing the devices and sessions from the copy now removes what depends on them too. Before this, an upgrade could stop at the backup made before the migrations and leave the site unreachable.
 
 ### Changed

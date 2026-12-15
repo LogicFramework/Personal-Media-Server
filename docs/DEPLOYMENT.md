@@ -105,6 +105,7 @@ Then open the address in `PMS_BASE_URL` (default `http://localhost:7890/`). The 
 | `PMS_TMDB_TOKEN` | TMDB token. Optional: it can be typed on *Admin → Setup*, which stores it encrypted; one set here wins. |
 | `PMS_BACKUP_PATH`, `PMS_BACKUP_KEEP` | Where the daily backups go (default: the `backups` volume) and how many are kept (14). |
 | `PMS_SKIP_UPGRADE_BACKUP` | `true` upgrades without the backup that is otherwise made before migrations. |
+| `PMS_SKIP_CI_CHECK` | `true` makes `install.sh` install a revision even when its checks failed on GitHub. Read from `.env`. |
 | `pms.*`, `metadata.*`, `activity.*` (or with underscores) | Any other setting of this document. |
 
 Other dotted names in `.env` (`app.baseURL`, `database.*`, `encryption.key`, `cookie.*`) belong to development or native setups: the image removes them, so they cannot replace its database, address or key. `CI_ENVIRONMENT` is always `production`. A value with `$` must be in single quotes. `env_file` with `required: false` needs Docker Compose 2.24 or newer.
@@ -357,7 +358,7 @@ Right after the first start, give the worker and scheduler about a minute. A wor
 
 ## Updates
 
-`git pull`, then `./install.sh` or `install.ps1`: the image is rebuilt and the migrations run at start. Roll back by checking out the previous revision and restoring the backup made before the upgrade (the image makes one before it runs new migrations).
+`git pull`, then `./install.sh` or `install.ps1`: the image is rebuilt and the migrations run at start. `install.sh` first asks GitHub whether the checks of this revision failed and stops if they did (no answer never stops it; `PMS_SKIP_CI_CHECK=true` skips the question). If the new version does not start because its backup failed, the database is untouched and `install.sh` starts the previous image again; if it failed later, nothing is replaced and the script says how to go back. Roll back by checking out the previous revision and restoring the backup made before the upgrade (the image makes one before it runs new migrations).
 
 **Notice of a new version.** Once a day the server asks `api.github.com` for the latest commit on `main` of this repository (a public address, no account data sent; set `PMS_UPDATE_REPO=owner/name` for a fork) and compares it with the revision it was built from (`install.sh` passes it as `PMS_COMMIT`). Administrators see a notice on every administration page, and *Administration > Updates* and *About* have *Check for updates*. The daily check can be switched off on the Updates page. A build that does not know its revision (for example one made without `install.sh`) can show the latest version but cannot compare.
 

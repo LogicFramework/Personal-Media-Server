@@ -15,6 +15,19 @@
             <directory>./tests</directory>
             <directory suffix="Test.php">./modules</directory>
         </testsuite>
+        <!-- The rules that decide whether a change is safe, in minutes: run the Fast suite. CI runs everything. -->
+        <testsuite name="Fast">
+            <directory suffix="Test.php">./tests/database</directory>
+            <file>./tests/feature/BackupScriptTest.php</file>
+            <file>./tests/feature/InstallScriptTest.php</file>
+            <file>./tests/feature/SecurityHeadersTest.php</file>
+            <file>./tests/feature/UiStringsTest.php</file>
+            <directory suffix="Test.php">./modules/Access/Tests</directory>
+            <directory suffix="Test.php">./modules/Playback/Tests/Decision</directory>
+            <file>./modules/Playback/Tests/GrantServiceTest.php</file>
+            <file>./modules/Playback/Tests/PlaybackAuthorizationTest.php</file>
+            <file>./modules/Playback/Tests/PlayerProgressTest.php</file>
+        </testsuite>
     </testsuites>
 
     <source>
@@ -29,6 +42,8 @@
         <server name="CODEIGNITER_SCREAM_DEPRECATIONS" value="0"/>
         <!-- Tests never use a developer's TMDB token or reach TMDB. -->
         <server name="pms.tmdbToken" value=""/>
+        <!-- CI has no cache folder set; neither do the tests here, so a test that needs one says so itself. -->
+        <env name="pms_cachePath" value="" force="true"/>
         <server name="metadata.tmdbToken" value=""/>
         <const name="HOMEPATH" value="./"/>
         <const name="CONFIGPATH" value="./app/Config/"/>

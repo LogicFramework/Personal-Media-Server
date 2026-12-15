@@ -105,6 +105,25 @@ final class SqliteSchemaTest extends CIUnitTestCase
         $this->assertSame([], array_values($left));
     }
 
+    /**
+     * pms-backup.sh removes these rows from its copy; what depends on them has to go with them,
+     * or the copy keeps orphans and its own check refuses it.
+     */
+    public function testWhatDependsOnTheRowsABackupRemovesGoesWithThem(): void
+    {
+        $this->runner()->setNamespace(null)->latest();
+
+        $removed = ['ci_sessions', 'playback_sessions', 'devices', 'device_pairings', 'auth_identities'];
+
+        foreach ($this->tables() as $table) {
+            foreach ($this->conn->query('PRAGMA foreign_key_list("' . $table . '")')->getResultArray() as $key) {
+                if (in_array($key['table'], $removed, true)) {
+                    $this->assertContains($key['on_delete'], ['CASCADE', 'SET NULL'], "{$table}.{$key['from']} -> {$key['table']}");
+                }
+            }
+        }
+    }
+
     private function runner(): MigrationRunner
     {
         $config          = new Migrations();

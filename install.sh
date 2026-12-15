@@ -79,9 +79,47 @@ mkdir -p update
 [ -z "${SUDO_UID:-}" ] || chown "$SUDO_UID" update 2>/dev/null || true
 chmod o-w update 2>/dev/null || true
 
+# A revision whose checks failed on GitHub is not installed by accident. Only a clear "failure" stops
+# this; no answer (offline, no curl, a fork without runs) never does. PMS_SKIP_CI_CHECK=true skips it.
+if [ -n "$PMS_COMMIT" ] && [ "${PMS_SKIP_CI_CHECK:-$(setting PMS_SKIP_CI_CHECK)}" != true ] && command -v curl >/dev/null 2>&1; then
+    repo=${PMS_UPDATE_REPO:-$(setting PMS_UPDATE_REPO)}
+    runs=$(curl -fsS --max-time 5 "https://api.github.com/repos/${repo:-LogicFramework/Personal-Media-Server}/actions/runs?head_sha=$PMS_COMMIT&per_page=1" 2>/dev/null || true)
+    if grep -q '"conclusion": *"failure"' <<< "$runs"; then
+        fail "The checks of revision ${PMS_COMMIT:0:9} failed on GitHub, so it is not installed. Pull again once it is fixed, or set PMS_SKIP_CI_CHECK=true in .env to install it anyway."
+    fi
+fi
+
 echo "Media folder: $media (mounted read-only)"
 echo "Building and starting. The first time this takes several minutes."
-"${compose[@]}" up -d --build --wait
+
+# Keep the image that runs now, so that a start that fails before it touched the database can go back.
+image=pms-server
+if docker image inspect "$image" >/dev/null 2>&1; then
+    docker tag "$image" "$image:previous"
+fi
+
+if ! "${compose[@]}" up -d --build --wait; then
+    log=$("${compose[@]}" logs --no-color --tail 40 pms 2>&1 || true)
+    echo >&2
+    echo "ERROR: the new version did not start. The end of its log:" >&2
+    printf '%s\n' "$log" >&2
+    # Only when the upgrade stopped at its own backup is the database still as it was; after the
+    # migrations began, the old code might not fit it, so nothing is replaced then.
+    if grep -q 'so the database was not changed' <<< "$log" && docker image inspect "$image:previous" >/dev/null 2>&1; then
+        echo >&2
+        echo "The database was not changed. Starting the previous version again." >&2
+        docker tag "$image:previous" "$image"
+        if "${compose[@]}" up -d --no-build --force-recreate --wait; then
+            echo "The previous version is running. Fix the cause above, then run this script again." >&2
+        else
+            echo "The previous version did not start either: docker compose -f compose.prod.yaml logs pms" >&2
+        fi
+    else
+        echo >&2
+        echo "To go back: git checkout <old revision>, then run this script; the backup made before the upgrade is in the backup folder (docs/DEPLOYMENT.md)." >&2
+    fi
+    exit 1
+fi
 
 address=$(setting PMS_BASE_URL)
 domain=$(setting PMS_TLS_DOMAIN)

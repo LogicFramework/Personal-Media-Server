@@ -410,7 +410,7 @@ final class JobQueue
 
         // Only reachable with DBDebug off; otherwise the driver has thrown.
         if ($result === false) {
-            throw new DatabaseException('Job queue query failed.');
+            throw new DatabaseException($this->failure());
         }
 
         return $result->getResultArray()[0] ?? null;
@@ -424,9 +424,17 @@ final class JobQueue
     private function write(string $sql, array $binds): int
     {
         if ($this->db->query($sql, $binds) === false) {
-            throw new DatabaseException('Job queue query failed.');
+            throw new DatabaseException($this->failure());
         }
 
         return $this->db->affectedRows();
+    }
+
+    /** The message of the failed query, so that a log line says why (the binds are never included). */
+    private function failure(): string
+    {
+        $error = $this->db->error();
+
+        return 'Job queue query failed: ' . (trim((string) ($error['message'] ?? '')) ?: 'the driver gave no reason') . '.';
     }
 }
