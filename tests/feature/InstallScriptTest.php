@@ -93,7 +93,7 @@ final class InstallScriptTest extends CIUnitTestCase
     private function install(string $containerLog): array
     {
         file_put_contents("{$this->base}/log.txt", $containerLog);
-        $process = proc_open(['bash', "{$this->base}/app/install.sh"], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, null, [
+        $process = proc_open(['bash', "{$this->base}/app/install.sh"], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, [
             'PATH'          => "{$this->base}/bin:/usr/local/bin:/usr/bin:/bin",
             'FAKE_LOG'      => "{$this->base}/calls.txt",
             'FAKE_LOG_TEXT' => "{$this->base}/log.txt",
