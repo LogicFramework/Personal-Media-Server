@@ -13,6 +13,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
   - Host and container: restore no longer follows links planted by the web account; `update/` is no longer world-writable; recovery and invitation links are kept out of the Nginx logs.
   - Other: expired sign-in rows and anonymous sessions are removed; a crafted subtitle line can no longer stall a worker; search and title requests are bounded; the Cast sender ignores media it could not have created.
 
+### Fixed
+
+- 2026-12-15: The backup copy no longer fails its own check ("the SQLite copy is damaged") when it holds rows that depend on a removed device. Removing the devices and sessions from the copy now removes what depends on them too. Before this, an upgrade could stop at the backup made before the migrations and leave the site unreachable.
+
 ### Changed
 
 - 2026-12-14: The README no longer compares the server with Plex and Jellyfin; comparisons are left to reviewers and to people who try it.

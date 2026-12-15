@@ -127,7 +127,8 @@ subtitles_path() {
     printf '%s' "$path"
 }
 
-# sqlite_run <file> <sql> [ro|probe]: runs one statement, prints the first column of each row.
+# sqlite_run <file> <sql> [ro|probe|fk]: runs one statement, prints the first column of each row.
+# fk switches the foreign keys on, so that deleting a row also deletes what depends on it.
 # `probe` fails at once when another process is writing, `ro` never writes.
 sqlite_run() {
     "${PMS_PHP_BIN:-php}" -r '
@@ -135,6 +136,9 @@ sqlite_run() {
         $db = new SQLite3($argv[1], $mode === "ro" ? SQLITE3_OPEN_READONLY : SQLITE3_OPEN_READWRITE);
         $db->enableExceptions(true);
         $db->busyTimeout($mode === "probe" ? 0 : 20000);
+        if ($mode === "fk") {
+            $db->exec("PRAGMA foreign_keys = ON");
+        }
         $result = $db->query($argv[2]);
         // A statement without columns has run already; reading it would run it again.
         while ($result->numColumns() > 0 && ($row = $result->fetchArray(SQLITE3_NUM))) {
@@ -146,7 +150,7 @@ sqlite_run() {
 # copy_delete <file> <table> [where]: deletes the rows from a copy; an older database may lack the table.
 copy_delete() {
     [ "$(sqlite_run "$1" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '$2'")" = 0 ] \
-        || sqlite_run "$1" "DELETE FROM $2${3:+ WHERE $3}" || die "emptying $2 failed"
+        || sqlite_run "$1" "DELETE FROM $2${3:+ WHERE $3}" fk || die "emptying $2 failed"
 }
 
 # A SQLite file that opens, is intact and keeps its foreign keys.

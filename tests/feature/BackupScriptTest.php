@@ -272,6 +272,24 @@ final class BackupScriptTest extends CIUnitTestCase
         $this->assertSame(2, $db->querySingle('SELECT count(*) FROM auth_identities'));
     }
 
+    public function testWhatDependsOnADeviceGoesWithItSoTheCopyKeepsItsForeignKeys(): void
+    {
+        $db = new SQLite3($this->database);
+        $db->exec('CREATE TABLE auth_identities (id INTEGER PRIMARY KEY, type TEXT)');
+        $db->exec('CREATE TABLE devices (id INTEGER PRIMARY KEY, identity_id INTEGER REFERENCES auth_identities(id) ON DELETE CASCADE)');
+        $db->exec('CREATE TABLE refresh_tokens (id INTEGER PRIMARY KEY, device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE)');
+        $db->exec("INSERT INTO auth_identities (id, type) VALUES (1, 'email_password'), (2, 'access_token')");
+        $db->exec('INSERT INTO devices (id, identity_id) VALUES (1, 2)');
+        $db->exec('INSERT INTO refresh_tokens (device_id) VALUES (1)');
+
+        [$status, $output] = $this->script(['backup']);
+        $this->assertSame(0, $status, $output);
+
+        $copy = new SQLite3($this->backups()[0] . '/database.sqlite', SQLITE3_OPEN_READONLY);
+        $this->assertSame(0, $copy->querySingle('SELECT count(*) FROM refresh_tokens'));
+        $this->assertSame(1, $db->querySingle('SELECT count(*) FROM refresh_tokens'));
+    }
+
     public function testSqliteRestoreReplacesTheFileAndKeepsTheOldOne(): void
     {
         $database = $this->database;
