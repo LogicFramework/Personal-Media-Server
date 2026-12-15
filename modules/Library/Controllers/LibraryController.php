@@ -98,6 +98,7 @@ class LibraryController extends WebController
                 'search'        => $search,
                 'kinds'         => [LibraryKind::Mixed, LibraryKind::Movies, LibraryKind::Shows],
                 'manages'       => $manages,
+                'isAdmin'       => $actor->isAdmin,
                 'owners'        => $this->usernames(),
                 'accounts'      => $manages ? $access->shareCandidates($actor, $library) : [],
                 'sharedWith'    => $manages ? $access->sharedWith($actor, $id) : [],

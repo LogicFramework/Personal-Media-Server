@@ -21,6 +21,7 @@ use Modules\Playback\Services\Hls\SupervisorLock;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
 use Modules\Playback\Services\ImageSubtitles;
 use Modules\Playback\Services\MediaInfoMapper;
+use Modules\Playback\Services\PlaybackDiagnosis;
 use Modules\Playback\Services\MediaPathResolver;
 use Modules\Playback\Services\PlaybackAccess;
 use Modules\Playback\Services\PlaybackLimits;
@@ -186,6 +187,15 @@ class Services extends BaseService
             $config->videoAccelDevice,
             $config->videoThreads,
         );
+    }
+
+    public static function playbackDiagnosis(bool $getShared = true): PlaybackDiagnosis
+    {
+        if ($getShared) {
+            return static::getSharedInstance('playbackDiagnosis');
+        }
+
+        return new PlaybackDiagnosis(service('playableFiles'), service('mediaDetails'), new MediaInfoMapper(), new PlaybackDecisionEngine());
     }
 
     /** CLI only. */

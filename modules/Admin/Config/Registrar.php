@@ -6,6 +6,7 @@ namespace Modules\Admin\Config;
 
 use Modules\Admin\Jobs\AlertJob;
 use Modules\Admin\Jobs\HealthCheckJob;
+use Modules\Admin\Jobs\PlaybackCheckJob;
 use Modules\Admin\Jobs\UpdateCheckJob;
 
 /**
@@ -19,7 +20,7 @@ class Registrar
     public static function Jobs(): array
     {
         return [
-            'handlers' => [HealthCheckJob::TYPE => HealthCheckJob::class, UpdateCheckJob::TYPE => UpdateCheckJob::class, AlertJob::TYPE => AlertJob::class],
+            'handlers' => [HealthCheckJob::TYPE => HealthCheckJob::class, UpdateCheckJob::TYPE => UpdateCheckJob::class, AlertJob::TYPE => AlertJob::class, PlaybackCheckJob::TYPE => PlaybackCheckJob::class],
             'schedule' => [
                 'health-check' => ['type' => HealthCheckJob::TYPE, 'everyMinutes' => 60],
                 'admin-alerts' => ['type' => AlertJob::TYPE, 'everyMinutes' => 60],

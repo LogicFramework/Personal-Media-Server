@@ -99,6 +99,10 @@ $password = static fn (string $prefix): string => $needsPassword
                         <a class="btn btn-sm btn-quiet align-self-start flex-shrink-0" href="/play/<?= (int) $file['id'] ?>"
                            aria-label="<?= esc(lang('Library.web.playFile', [$file['relative_path']]), 'attr') ?>"><?= icon('play') ?><span class="d-none d-sm-inline"><?= esc(lang('Library.web.play')) ?></span></a>
                     <?php endif ?>
+                    <?php if ($isAdmin && $file['status'] === 'present'): ?>
+                        <a class="btn btn-sm btn-quiet align-self-start flex-shrink-0" href="/admin/playback-check/<?= (int) $file['id'] ?>"
+                           aria-label="<?= esc(lang('Admin.playbackCheck.linkLabel', [$file['relative_path']]), 'attr') ?>"><?= esc(lang('Admin.playbackCheck.link')) ?></a>
+                    <?php endif ?>
                 </li>
             <?php endforeach ?>
         </ul>

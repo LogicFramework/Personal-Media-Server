@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-16: *Why not?* beside each file in a library (administrators): a page with what the server knows about the file, what it would do for the two Cast reference devices and why, and a trial run of its stream preparation that the worker makes on request (the same as `pms:playback:probe`). Nothing is written below a media root; the result of the last trial is kept per file.
 - 2026-12-16: The health check watches the daily backup (Docker installation). The backup loop records when the newest complete backup was made and how its last try went; a backup older than a day and a half is a failure of the health check, which emails the administrators (when alerts and email are set up), and a failed last try after a recent backup is a warning. A server that is down cannot send mail: for that, watch the site from outside (an uptime monitor on the public address).
 - 2026-12-15: `pms:playback:probe <path of the file>` prepares the first seconds of a media file exactly like a stream would (remux, or `--mode audio_transcode`) and says whether FFmpeg produced a segment, with FFmpeg's own message and command line when it did not. It reads the file and writes only to `<cache>/probe`, never to a media root. Run it where the media is: `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:playback:probe /media/main/<path>`.
 

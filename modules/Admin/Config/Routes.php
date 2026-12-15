@@ -40,6 +40,8 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
 
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
+    $routes->get('playback-check/(:num)', 'PlaybackCheckController::show/$1');
+    $routes->post('playback-check/(:num)', 'PlaybackCheckController::run/$1');
 
     $routes->get('server', 'ServerController::index');
     $routes->post('server/clean', 'ServerController::clean');

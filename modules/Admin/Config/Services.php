@@ -35,6 +35,7 @@ use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\JobControl;
 use Modules\Admin\Services\Overview;
 use Modules\Admin\Services\ServerSettings;
+use Modules\Admin\Services\PlaybackChecks;
 use Modules\Admin\Services\SetupChecklist;
 use Modules\Admin\Services\TmdbSetup;
 use Modules\Admin\Services\UpdateBridge;
@@ -245,6 +246,15 @@ class Services extends BaseService
             service('accounts'),
             PlaybackServices::streamMonitor(),
         );
+    }
+
+    public static function playbackChecks(bool $getShared = true): PlaybackChecks
+    {
+        if ($getShared) {
+            return static::getSharedInstance('playbackChecks');
+        }
+
+        return new PlaybackChecks(service('jobQueue'), service('auditLog'));
     }
 
     public static function jobControl(bool $getShared = true): JobControl
