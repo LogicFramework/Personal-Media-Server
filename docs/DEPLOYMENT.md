@@ -170,7 +170,7 @@ Processes and logs: `docker compose -f compose.prod.yaml logs -f pms` shows ever
 
 The container is *unhealthy* when it is not ready, when a process (web server, either job worker, stream supervisor, scheduler, Caddy) is not running, or when Nginx does not answer. Docker does not restart an unhealthy container by itself; processes that exit are restarted inside it.
 
-**Backups.** The `data` volume is the whole state (database, secrets, uploads, subtitles, logs, cache). The container saves the database, the uploads, the downloaded subtitles, the encryption key and, with `PMS_TLS_INTERNAL`, the certificate authority once a day to `/backup`, in the format of [Backups](#backups), and keeps the newest 14 (`PMS_BACKUP_KEEP`). By default that is a second Docker volume on the same disk; set `PMS_BACKUP_PATH` to a folder on another disk. A backup holds the key and every account: keep it as safe as the server.
+**Backups.** The `data` volume is the whole state (database, secrets, uploads, subtitles, logs, cache). The container saves the database, the uploads, the downloaded subtitles, the encryption key and, with `PMS_TLS_INTERNAL`, the certificate authority once a day to `/backup`, in the format of [Backups](#backups), and keeps the newest 14 (`PMS_BACKUP_KEEP`). By default that is a second Docker volume on the same disk; set `PMS_BACKUP_PATH` to a folder on another disk. A backup holds the key and every account: keep it as safe as the server. The certificate authority files are read and written as the web account, so a link planted by it cannot reach other files.
 
 ```
 docker compose -f compose.prod.yaml exec pms pms-backup                    # one now
@@ -225,6 +225,8 @@ Other points:
 
 - A proxy that sends plain HTTP to the HTTPS port (`connection reset by peer` in its log) or the old default port 8080 (`connection refused`) has the wrong upstream.
 - Behind Cloudflare, free plans restrict video through the proxy; a stream that starts late or is cut (`upstream prematurely closed connection`) is a reason to try the host name with the proxy switched off (DNS only) **(validate)**. Certificate issuance by file challenge also fails when `/.well-known/acme-challenge/` is not served from the proxy's site root; use DNS validation instead.
+
+Set `PMS_TRUSTED_PROXIES` (in `.env` or the shell) to the address or CIDR range the server sees the proxy as; with Docker this is usually the bridge gateway, not `127.0.0.1`. The proxy must send `X-Forwarded-For`. Without it every visitor shares the proxy's address, so one of them can use up the sign-in limits for all. Leave it empty when clients connect directly.
 
 ### More media folders
 
@@ -359,7 +361,7 @@ Right after the first start, give the worker and scheduler about a minute. A wor
 
 **Notice of a new version.** Once a day the server asks `api.github.com` for the latest commit on `main` of this repository (a public address, no account data sent; set `PMS_UPDATE_REPO=owner/name` for a fork) and compares it with the revision it was built from (`install.sh` passes it as `PMS_COMMIT`). Administrators see a notice on every administration page, and *Administration > Updates* and *About* have *Check for updates*. The daily check can be switched off on the Updates page. A build that does not know its revision (for example one made without `install.sh`) can show the latest version but cannot compare.
 
-**The Update now button.** The container never controls Docker. The button writes a request into `./update/` (mounted at `/update`), and a small script on the host answers it: `deploy/update/pms-update.sh` runs `git pull --ff-only` and `docker compose -f compose.prod.yaml up -d --build --wait` with the new revision, and writes its result to `update/status.json` (details in `update/last.log`). It never resets, cleans or deletes: with local changes to tracked files or a branch that cannot fast-forward it stops and says so. Install it with one cron line, every minute (the script touches `update/alive`, which is how the interface knows it is there):
+**The Update now button.** The container gives `./update/` to group 33 (its web account), mode 1770; the user that runs the cron line must own the folder (`sudo chown <user> update` if it does not). The container never controls Docker. The button writes a request into `./update/` (mounted at `/update`), and a small script on the host answers it: `deploy/update/pms-update.sh` runs `git pull --ff-only` and `docker compose -f compose.prod.yaml up -d --build --wait` with the new revision, and writes its result to `update/status.json` (details in `update/last.log`). It never resets, cleans or deletes: with local changes to tracked files or a branch that cannot fast-forward it stops and says so. Install it with one cron line, every minute (the script touches `update/alive`, which is how the interface knows it is there):
 
 ```
 * * * * * /path/to/Personal-Media-Server/deploy/update/pms-update.sh

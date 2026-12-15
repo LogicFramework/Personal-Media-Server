@@ -22,7 +22,7 @@ class PairingService
     public const INTERVAL = 5;
 
     /** Pairings that may wait at the same time, from all addresses together. */
-    public const MAX_LIVE = 100;
+    public const MAX_LIVE = 1000;
 
     /** No vowels, so no words; no 0, 1, I or O, which look alike. */
     private const ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ23456789';
@@ -140,6 +140,12 @@ class PairingService
             return false;
         }
 
+        $limit = $approve ? $this->devices->reachedLimit($userId) : null;
+
+        if ($limit !== null) {
+            throw IdentityException::deviceLimit($limit);
+        }
+
         $this->db->transException(true)->transStart();
 
         $this->db->table('device_pairings')
@@ -211,6 +217,8 @@ class PairingService
                 || $account->isBanned()
                 || ! $this->signIn->mayStillUse((int) $account->id)
                 || (int) $row['decided_at'] <= $this->signIn->revokedAt((int) $account->id)
+                // Also here: several codes can be approved before any television collects.
+                || $this->devices->reachedLimit((int) $account->id) !== null
                     ? PairingState::Denied
                     : $this->devices->create($account, $row['name'], $row['platform'], true, $address);
         }

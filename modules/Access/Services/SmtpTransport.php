@@ -24,6 +24,11 @@ final class SmtpTransport implements MailTransport
             throw new MailFailure('not_configured');
         }
 
+        // The library splits and rewrites what it is given: it gets one plain address or nothing.
+        if (Members::normalizeEmail($to) !== mb_strtolower($to)) {
+            throw new MailFailure('recipient');
+        }
+
         $c      = $this->settings->get();
         $config = new EmailConfig();
 

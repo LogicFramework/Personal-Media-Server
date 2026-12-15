@@ -48,11 +48,11 @@ class CatalogCollections
     /**
      * @return list<CollectionEntry> closest first
      */
-    public function search(Actor $actor, string $text, int $limit): array
+    public function search(Actor $actor, string $text, int $limit, bool $typos = true): array
     {
         $libraries = $this->libraryIds($actor);
 
-        return $this->entries($this->collections->search($libraries, $this->key($text), $limit), $libraries);
+        return $this->entries($this->collections->search($libraries, $this->key($text), $limit, $typos), $libraries);
     }
 
     /**

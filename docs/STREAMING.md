@@ -291,7 +291,7 @@ Stage 1 is built (2026-12-10): the sender in the web player with Google's Defaul
 
 - Side-loaded tracks with the Default Media Receiver, their appearance, and whether it fetches inactive ones.
 - A growing (`EVENT`) playlist: that the receiver starts at the requested position and not at the live end, and what it shows as duration.
-- Whether `customData` of the media comes back in its status; a page opened later takes over the television only through it.
+- Whether `customData` of the media comes back in its status; a page opened later takes over the television only through it, and only if it has the shape the sender writes (session id, `/stream/` addresses, http(s) base).
 - A stream paused longer than the idle timeout: its files are removed (§5) and the receiver must cope with `503` while FFmpeg starts again.
 - AC-3/E-AC-3 passthrough, HEVC in fMP4, the Cast button's colours, behaviour after the sender's browser reloads.
 

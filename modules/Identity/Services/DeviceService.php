@@ -144,7 +144,8 @@ class DeviceService
         /** @var User $account */
         $account = $result->extraInfo();
 
-        if ($account->isBanned()) {
+        // An ended membership has no credential left, also one that never expires by itself.
+        if ($account->isBanned() || ! $this->signIn->mayStillUse((int) $account->id)) {
             return null;
         }
 
@@ -178,6 +179,23 @@ class DeviceService
             ->getResultArray();
 
         return array_map(Device::fromRow(...), $rows);
+    }
+
+    /**
+     * The device limit of a member who has reached it; null when another device is allowed.
+     * Administrators and accounts without a limit have none.
+     */
+    public function reachedLimit(int $userId): ?int
+    {
+        $row = $this->db->table('account_access')->select('max_devices')->where('user_id', $userId)->get()->getRowArray();
+
+        if (! isset($row['max_devices']) || service('accounts')->isAdmin($userId)) {
+            return null;
+        }
+
+        $limit = (int) $row['max_devices'];
+
+        return count($this->forAccount($userId)) >= $limit ? $limit : null;
     }
 
     /**

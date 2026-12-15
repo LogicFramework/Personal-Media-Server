@@ -105,7 +105,7 @@ class FactsRepository
      *
      * @return list<array{name: string, titles: list<int>}>
      */
-    public function actors(string $text, int $limit): array
+    public function actors(string $text, int $limit, bool $typos = true): array
     {
         $sql = Dialect::of($this->db);
 
@@ -114,7 +114,7 @@ class FactsRepository
         $match = $sql->like($name, $sql->fold('?'));
         $binds = [$part];
 
-        if (mb_strlen($text) >= self::FUZZY_FROM) {
+        if ($typos && mb_strlen($text) >= self::FUZZY_FROM) {
             $match .= ' OR ' . $sql->typo('?', $name, self::SIMILARITY);
             $binds[] = $text;
         }

@@ -12,6 +12,7 @@ use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\IssuedDevice;
 use Modules\Identity\Services\Pairing;
+use Modules\Identity\Services\PairingService;
 use Modules\Identity\Services\PairingState;
 use Modules\Identity\Tests\Support\DeviceTestCase;
 
@@ -260,13 +261,13 @@ final class PairingTest extends DeviceTestCase
         $this->assertProblem($blocked, 429, 'too_many_attempts');
         $this->assertGreaterThan(0, (int) $blocked->response()->getHeaderLine('Retry-After'));
 
-        // No more than 100 live pairings, from however many addresses.
-        for ($i = 10; $i < 100; $i++) {
+        // No more than MAX_LIVE live pairings, from however many addresses.
+        for ($i = 10; $i < PairingService::MAX_LIVE; $i++) {
             service('pairing')->start('TV', 'webos', '10.1.0.' . intdiv($i, 10));
         }
 
         $this->assertSame('too_many_attempts', $this->refusal(fn () => service('pairing')->start('TV', 'webos', '10.2.0.1')));
-        $this->assertSame(100, db_connect()->table('device_pairings')->countAllResults());
+        $this->assertSame(PairingService::MAX_LIVE, db_connect()->table('device_pairings')->countAllResults());
 
         $this->travel(601);
         service('pairing')->start('TV', 'webos', '10.2.0.1');

@@ -38,7 +38,8 @@ final class ArtworkAccess
     {
         $account = auth()->getProvider()->findById($accountId);
 
-        return $account === null || $account->isBanned()
+        // Library visibility does not stop a suspended administrator, so that is asked here.
+        return $account === null || $account->isBanned() || service('members')->state($accountId) === 'suspended'
             ? null
             : $this->find(new Actor($accountId, $account->inGroup(AccountService::ROLE_ADMIN)), $imageId);
     }

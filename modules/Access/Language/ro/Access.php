@@ -129,6 +129,9 @@ return [
     'native' => [
         'title'    => 'Conectează o aplicație',
         'question' => 'Conectezi {0} ({1}) la {2}?',
+        'from'     => 'Cerere trimisă de la adresa',
+        'asked'    => 'Trimisă',
+        'minutesAgo' => '{0, plural, =0{acum mai puțin de un minut} one{acum # minut} few{acum # minute} other{acum # de minute}}',
         'warning'  => 'Aprobă doar o aplicație pe care tocmai ai pornit-o tu. Va vedea ce are voie să urmărească contul tău.',
         'approve'  => 'Aprobă',
         'deny'     => 'Refuză',

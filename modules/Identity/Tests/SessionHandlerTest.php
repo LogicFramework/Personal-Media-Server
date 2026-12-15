@@ -53,7 +53,8 @@ final class SessionHandlerTest extends IdentityTestCase
         $handler = $this->handler();
         $handler->open('', 'ci_session');
         $handler->read(self::ID);
-        $handler->write(self::ID, 'x');
+        // A signed-in session: an anonymous one is kept for a day only (SecurityFindingsTest).
+        $handler->write(self::ID, 'user|a:1:{s:2:"id";i:7;}');
         $handler->close();
         $this->db->table('ci_sessions')->insert(['id' => 'ci_session:old', 'ip_address' => '10.0.0.1', 'timestamp' => '2020-01-01 00:00:00', 'data' => '']);
 

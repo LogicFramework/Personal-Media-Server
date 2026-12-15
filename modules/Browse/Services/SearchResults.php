@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Services;
 
+use CodeIgniter\Throttle\ThrottlerInterface;
 use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\CatalogBrowser;
@@ -20,6 +21,9 @@ use Modules\Metadata\Services\TitleFacts;
 class SearchResults
 {
     public const MIN_TEXT = 2;
+
+    /** Typo matching reads every name in PHP: searches above this rate match parts of names only. */
+    public const TYPO_SEARCHES_PER_MINUTE = 60;
 
     private const TITLES = 24;
 
@@ -39,6 +43,7 @@ class SearchResults
         private readonly Cards $cards,
         private readonly CatalogCollections $collections,
         private readonly CollectionCards $collectionCards,
+        private readonly ThrottlerInterface $throttler,
     ) {
     }
 
@@ -47,7 +52,9 @@ class SearchResults
      */
     public function find(Actor $actor, int $profileId, string $text): array
     {
-        $hits     = $this->browser->search($actor, $text, self::TITLES, self::EPISODES);
+        // Never refused, so that live search and apps keep working.
+        $typos    = $this->throttler->check('search_typos_' . $actor->userId, self::TYPO_SEARCHES_PER_MINUTE, 60, 1);
+        $hits     = $this->browser->search($actor, $text, self::TITLES, self::EPISODES, $typos);
         $contexts = $this->catalog->contexts($actor, array_map(static fn (array $hit): int => $hit['episode']->id, $hits->episodes));
         $episodes = [];
 
@@ -58,20 +65,20 @@ class SearchResults
         }
 
         return [
-            'collections' => $this->collectionCards->of($profileId, $this->collections->search($actor, $text, self::TITLES)),
+            'collections' => $this->collectionCards->of($profileId, $this->collections->search($actor, $text, self::TITLES, $typos)),
             'movies'   => $this->cards->of($actor, $profileId, $hits->movies),
             'shows'    => $this->cards->of($actor, $profileId, $hits->shows),
             'episodes' => $episodes,
-            'people'   => $this->people($actor, $text),
+            'people'   => $this->people($actor, $text, $typos),
         ];
     }
 
     /**
      * @return list<array{name: string, titles: list<Title>}>
      */
-    private function people(Actor $actor, string $text): array
+    private function people(Actor $actor, string $text, bool $typos): array
     {
-        $actors = $this->facts->actors($text, self::NAMES);
+        $actors = $this->facts->actors($text, self::NAMES, $typos);
 
         if ($actors === []) {
             return [];

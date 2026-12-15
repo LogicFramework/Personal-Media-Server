@@ -30,7 +30,12 @@ final class Members
     {
         $email = mb_strtolower(trim($email));
 
-        if ($email === '' || strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        // Quoted local parts and address literals are valid to PHP, but the mail library reads the
+        // commas and angle brackets inside them as more, or other, recipients.
+        if (
+            $email === '' || strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || preg_match('/[\s"(),:;<>\[\]\\\\]/', $email) === 1
+        ) {
             return null;
         }
 

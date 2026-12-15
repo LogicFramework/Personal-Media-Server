@@ -11,6 +11,8 @@
 #   PMS_BACKUP_PATH         existing directory that receives backups (backup only)
 #   PMS_BACKUP_KEEP         backups to keep, default 14; 0 keeps all
 #   PMS_BACKUP_EXTRA_FILES  more configuration files to include, colon separated absolute paths
+#   PMS_BACKUP_UNTRUSTED_DIR   folder that the account PMS_BACKUP_UNTRUSTED_USER can write; extra
+#   PMS_BACKUP_UNTRUSTED_USER  files below it are read with that account's rights (needs runuser)
 #   PMS_APP_ROOT            application directory, default two levels above this script
 #   PMS_SQLITE_PATH         the SQLite file; default: database.default.database in .env (a bare
 #                           name lives in writable/)
@@ -30,8 +32,10 @@ FILES="database.sqlite uploads.tar.gz config.tar.gz manifest.txt"
 WORK=''
 PARTIAL=''
 STAGED_SUBTITLES=''
+STAGED_DATABASE=''
 
 cleanup() {
+    [ -z "$STAGED_DATABASE" ] || rm -f -- "$STAGED_DATABASE"
     [ -z "$WORK" ] || rm -rf -- "$WORK"
     [ -z "$PARTIAL" ] || rm -rf -- "$PARTIAL"
     [ -z "$STAGED_SUBTITLES" ] || rm -rf -- "$STAGED_SUBTITLES"
@@ -313,7 +317,14 @@ backup() {
         esac
         [ -f "$file" ] || die "extra file not found: $file"
         mkdir -p -- "$WORK/extra$(dirname -- "$file")"
-        cp -- "$file" "$WORK/extra$file"
+        case "$file" in
+            # Root must not follow a link that another account planted there.
+            "${PMS_BACKUP_UNTRUSTED_DIR:-//none}"/*)
+                runuser -u "$PMS_BACKUP_UNTRUSTED_USER" -- cat -- "$file" > "$WORK/extra$file" \
+                    || die "cannot read as $PMS_BACKUP_UNTRUSTED_USER: $file"
+                ;;
+            *) cp -- "$file" "$WORK/extra$file" ;;
+        esac
     done
     tar -C "$WORK" -czf "$PARTIAL/config.tar.gz" . || die 'archiving the configuration failed'
     rm -rf -- "$WORK"
@@ -421,7 +432,7 @@ restore() {
 
     if [ -e "$writable/uploads" ]; then
         previous="$writable/uploads.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
-        [ ! -e "$previous" ] || die "already exists: $previous"
+        [ ! -e "$previous" ] && [ ! -L "$previous" ] || die "already exists: $previous"
         mv -- "$writable/uploads" "$previous"
         say "previous uploads kept in: $previous (delete when no longer needed)"
     fi
@@ -446,7 +457,7 @@ stage_subtitles() {
 place_subtitles() {
     if [ -e "$subtitles" ]; then
         previous="$subtitles.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
-        [ ! -e "$previous" ] || die "already exists: $previous"
+        [ ! -e "$previous" ] && [ ! -L "$previous" ] || die "already exists: $previous"
         mv -- "$subtitles" "$previous"
         say "previous subtitles kept in: $previous (delete when no longer needed)"
     fi
@@ -479,27 +490,31 @@ restore_sqlite() {
     # Everything that can fail without touching current data happens first.
     WORK=$(mktemp -d "$writable/.restore.XXXXXX")
     tar -C "$WORK" -xzpf "$source/uploads.tar.gz" || die 'cannot unpack the uploads'
-    staged="$target.restoring"
+    # A new file under a name nobody can predict: the folder belongs to the web account, and root
+    # must not write through a link left there.
+    staged=$(mktemp "$target.restoring.XXXXXX") || die 'cannot copy the database'
+    STAGED_DATABASE=$staged
     cp -- "$source/database.sqlite" "$staged" || die 'cannot copy the database'
-    sqlite_intact "$staged" || { rm -f -- "$staged"; die 'the copy of the database is damaged'; }
+    sqlite_intact "$staged" || die 'the copy of the database is damaged'
 
     if [ "$existing" = yes ]; then
         stamp=$(date -u +%Y%m%dT%H%M%SZ)
         for suffix in '' -wal -shm; do
-            [ ! -e "$target$suffix" ] || [ ! -e "$target.before-restore-$stamp$suffix" ]                 || die "already exists: $target.before-restore-$stamp$suffix"
+            [ ! -e "$target$suffix" ] || { [ ! -e "$target.before-restore-$stamp$suffix" ] && [ ! -L "$target.before-restore-$stamp$suffix" ]; }                 || die "already exists: $target.before-restore-$stamp$suffix"
         done
         # The new file must not meet the log of the old one.
         for suffix in '' -wal -shm; do
             [ ! -e "$target$suffix" ] || mv -- "$target$suffix" "$target.before-restore-$stamp$suffix"
         done
         say "previous database kept in: $target.before-restore-$stamp (delete when no longer needed)"
-        chown --reference="$target.before-restore-$stamp" -- "$staged" 2>/dev/null || true
+        chown -h --reference="$target.before-restore-$stamp" -- "$staged" 2>/dev/null || true
         chmod --reference="$target.before-restore-$stamp" -- "$staged" 2>/dev/null || true
     else
-        chown --reference="$folder" -- "$staged" 2>/dev/null || true
+        chown -h --reference="$folder" -- "$staged" 2>/dev/null || true
         chmod 660 -- "$staged" 2>/dev/null || true
     fi
     mv -- "$staged" "$target"
+    STAGED_DATABASE=''
     say "database restored: $target"
     say "make sure the web and worker account can write $target and its folder"
 }

@@ -171,13 +171,13 @@ class BrowseRepository
      *
      * @return list<Title>
      */
-    public function search(TitleKind $kind, array $libraryIds, string $key, int $limit): array
+    public function search(TitleKind $kind, array $libraryIds, string $key, int $limit, bool $typos = true): array
     {
         if ($libraryIds === [] || $key === '') {
             return [];
         }
 
-        [$where, $binds] = $this->where(new BrowseQuery([$kind], text: $key), $libraryIds);
+        [$where, $binds] = $this->where(new BrowseQuery([$kind], text: $key), $libraryIds, $typos);
         [$rank, $more]   = $this->relevance('t', $key);
 
         return $this->titles(
@@ -193,7 +193,7 @@ class BrowseRepository
      *
      * @return list<array{episode: Title, showId: int}>
      */
-    public function searchEpisodes(array $libraryIds, string $key, int $limit): array
+    public function searchEpisodes(array $libraryIds, string $key, int $limit, bool $typos = true): array
     {
         if ($libraryIds === [] || $key === '') {
             return [];
@@ -201,7 +201,7 @@ class BrowseRepository
 
         $titles          = $this->table('titles');
         $files           = $this->table('title_files');
-        [$match, $binds] = $this->matches('e', $key);
+        [$match, $binds] = $this->matches('e', $key, $typos);
         [$rank, $more]   = $this->relevance('e', $key);
         $scopeBinds      = [];
         $scope           = Scope::condition('p', $libraryIds, $scopeBinds);
@@ -226,7 +226,7 @@ class BrowseRepository
      *
      * @return array{string, list<mixed>} the condition on "t" and its binds
      */
-    private function where(BrowseQuery $query, array $libraryIds): array
+    private function where(BrowseQuery $query, array $libraryIds, bool $typos = true): array
     {
         $kinds = array_map(static fn (TitleKind $kind): string => $kind->value, $query->kinds);
         $binds = [$kinds];
@@ -238,7 +238,7 @@ class BrowseRepository
         }
 
         if ($query->text !== '') {
-            [$match, $more] = $this->matches('t', TitleKey::of($query->text));
+            [$match, $more] = $this->matches('t', TitleKey::of($query->text), $typos);
             $where[]        = $match;
             array_push($binds, ...$more);
         }
@@ -410,7 +410,7 @@ class BrowseRepository
      *
      * @return array{string, list<string>}
      */
-    private function matches(string $alias, string $key): array
+    private function matches(string $alias, string $key, bool $typos): array
     {
         $part  = (mb_strlen($key) < 2 ? '' : '%') . $this->escaped($key) . '%';
         $sql   = Dialect::of($this->db);
@@ -421,7 +421,7 @@ class BrowseRepository
             $any[]   = $sql->like($name, $sql->fold('?'));
             $binds[] = $part;
 
-            if (mb_strlen($key) >= self::FUZZY_FROM) {
+            if ($typos && mb_strlen($key) >= self::FUZZY_FROM) {
                 $any[]   = $sql->typo('?', $name, self::SIMILARITY);
                 $binds[] = $key;
             }

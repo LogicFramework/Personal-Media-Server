@@ -112,6 +112,18 @@ final class SignedArtworkTest extends ApiTestCase
         $this->assertNoPicture($signed);
     }
 
+    public function testASuspendedAdministratorsAddressStopsWorking(): void
+    {
+        $second = $this->createAccount('second', AccountService::ROLE_ADMIN);
+        $movie  = $this->movie('Heat');
+        $signed = $this->signed($this->picture($movie['id'], 'poster'), $second);
+
+        $this->picked($signed)->assertStatus(200);
+        service('members')->suspend((int) $this->admin->id, (int) $second->id);
+
+        $this->assertNoPicture($signed);
+    }
+
     public function testBadValuesAre404WithCors(): void
     {
         $movie = $this->movie('Heat');

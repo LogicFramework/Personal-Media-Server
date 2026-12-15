@@ -15,7 +15,8 @@ use Throwable;
  * Email codes (contract §3). A code is six decimal characters with leading zeros, valid 15 minutes,
  * single use, at most five guesses, and a resend after 60 seconds replaces it. It is bound to its
  * purpose, email, invitation and transaction by a keyed hash; the plain code exists only in the
- * message. Every well-formed email gets the same answer: a message goes only to an eligible address.
+ * message. Every well-formed email gets the same answer: a message goes only to an eligible address,
+ * and goes after the response so that sending it does not show which addresses are eligible.
  */
 final class LoginChallenges
 {
@@ -24,9 +25,13 @@ final class LoginChallenges
     public const MAX_GUESSES  = 5;
     public const RESEND_AFTER = 60;
 
-    private const PER_ADDRESS   = [30, 600];
-    private const PER_RECIPIENT = [8, 3600];
-    private const PER_TX        = [6, 3600];
+    private const PER_ADDRESS = [30, 600];
+
+    // Per recipient and source, so one caller cannot use up what the owner of the address may ask
+    // for; and a higher total per recipient, which bounds the mail that many sources can cause.
+    private const PER_RECIPIENT       = [8, 3600];
+    private const PER_RECIPIENT_TOTAL = [24, 3600];
+    private const PER_TX              = [6, 3600];
 
     public function __construct(
         private readonly BaseConnection $db,
@@ -37,6 +42,7 @@ final class LoginChallenges
         private readonly MailSettings $mailSettings,
         private readonly AccessMail $mail,
         private readonly AuditLog $audit,
+        private readonly AfterResponse $afterResponse,
     ) {
     }
 
@@ -59,8 +65,10 @@ final class LoginChallenges
             throw AccessException::make('mail_not_configured', 503);
         }
 
-        $this->hit('addr_' . $address, self::PER_ADDRESS);
-        $this->hit('rcpt_' . $email, self::PER_RECIPIENT);
+        $this->hitLimits($email, $address);
+
+        // Anyone can create a row, so none outlives its code.
+        $this->db->table('login_challenges')->where('expires_at <=', Time::now()->getTimestamp())->delete();
 
         $invitation = null;
 
@@ -86,7 +94,8 @@ final class LoginChallenges
             'eligible'        => $eligible ? 1 : 0,
             'client_kind'     => ($client['kind'] ?? 'browser') === 'app' ? 'app' : 'browser',
             'client_name'     => isset($client['name']) ? mb_substr((string) $client['name'], 0, 60) : null,
-            'client_platform' => isset($client['platform']) ? (string) $client['platform'] : null,
+            // Longer than any platform there is; verify() refuses an unknown one.
+            'client_platform' => isset($client['platform']) ? mb_substr((string) $client['platform'], 0, 32) : null,
             'ip'              => $address,
             'created_at'      => $now,
             'expires_at'      => $now + self::CODE_TTL,
@@ -114,8 +123,7 @@ final class LoginChallenges
             throw AccessException::tooMany($wait);
         }
 
-        $this->hit('addr_' . $address, self::PER_ADDRESS);
-        $this->hit('rcpt_' . $row['email'], self::PER_RECIPIENT);
+        $this->hitLimits($row['email'], $address);
         $this->hit('tx_' . $row['id'], self::PER_TX);
 
         // The new code replaces the old one, which stops working at once.
@@ -286,12 +294,14 @@ final class LoginChallenges
             return;
         }
 
-        try {
-            $this->mail->sendCode($email, $code, $purpose, $locale);
-        } catch (MailFailure $e) {
-            // The person is not told (that would reveal the address exists); the administrator is.
-            $this->recordMailFailure($e->category);
-        }
+        $this->afterResponse->run(function () use ($email, $code, $purpose, $locale): void {
+            try {
+                $this->mail->sendCode($email, $code, $purpose, $locale);
+            } catch (MailFailure $e) {
+                // The person is not told (that would reveal the address exists); the administrator is.
+                $this->recordMailFailure($e->category);
+            }
+        });
     }
 
     public function recordMailFailure(string $category): void
@@ -335,6 +345,16 @@ final class LoginChallenges
             'resend_after'   => self::RESEND_AFTER,
             'attempts_left'  => $left,
         ];
+    }
+
+    /** @throws AccessException */
+    private function hitLimits(string $email, string $address): void
+    {
+        $source = ClientSource::of($address);
+
+        $this->hit('addr_' . $source, self::PER_ADDRESS);
+        $this->hit('rcpt_' . $email . '|' . $source, self::PER_RECIPIENT);
+        $this->hit('rcpt_' . $email, self::PER_RECIPIENT_TOTAL);
     }
 
     /** @param array{0: int, 1: int} $limit capacity and window seconds */

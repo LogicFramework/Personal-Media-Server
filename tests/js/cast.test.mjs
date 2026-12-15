@@ -390,6 +390,33 @@ test('a page opened while the television plays this file takes it over', async (
     assert.deepEqual(second.log.created, []);
 });
 
+test('media on the television with values the server never issues is left alone', async () => {
+    const first = await casting();
+    const good = first.tv.castSession.current.media.customData.pms;
+    const hostile = [
+        { sessionId: '../devices/7' }, { sessionId: 'a?b' }, { sessionId: 'a/seek' }, { sessionId: 7 },
+        { url: '/api/v1/titles/1/watched' }, { url: '/stream/../api/v1/file' }, { url: 'https://evil.example/stream/a/file' },
+        { base: 'javascript:alert(1)' }, { base: 'nonsense' },
+        { subtitles: [{ id: 5, url: '/api/v1/devices' }] }, { subtitles: 'x' }, { offsetMs: '0' },
+    ];
+
+    for (const over of hostile) {
+        const second = sender({ fake: fakeFramework() });
+        second.tv.emit('SESSION_RESUMED');
+        const current = { ...first.tv.castSession.current, media: { customData: { pms: { ...good, ...over } } } };
+        second.tv.castSession.current = current;
+        second.tv.changed();
+        await settle();
+
+        assert.equal(second.controller.active, false, JSON.stringify(over));
+        assert.equal(second.log.handedOff, 0, JSON.stringify(over));
+
+        await second.controller.load();
+        assert.deepEqual(second.log.released, [], JSON.stringify(over));
+        assert.deepEqual(second.log.stopped, [], JSON.stringify(over));
+    }
+});
+
 test('the position is reported while playing, on pause and when the page is left', async () => {
     const { controller, log, tv } = await casting();
     const report = log.timers.find((t) => t.ms === 10_000).fn;

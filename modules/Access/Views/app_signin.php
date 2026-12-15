@@ -5,6 +5,12 @@
     <h1 class="h3 mb-3"><?= esc(lang('Access.native.title')) ?></h1>
     <?php if ($app !== null): ?>
         <p><?= esc(lang('Access.native.question', [$app['name'], $app['platform'], $server])) ?></p>
+        <dl>
+            <dt><?= esc(lang('Access.native.from')) ?></dt>
+            <dd dir="ltr"><?= esc($app['address']) ?></dd>
+            <dt><?= esc(lang('Access.native.asked')) ?></dt>
+            <dd><?= esc(lang('Access.native.minutesAgo', [$app['minutes_ago']])) ?></dd>
+        </dl>
         <p class="small text-body-secondary"><?= esc(lang('Access.native.warning')) ?></p>
         <form method="post" action="/app-signin" class="d-flex gap-2">
             <?= csrf_field() ?>

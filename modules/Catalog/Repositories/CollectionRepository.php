@@ -185,13 +185,13 @@ class CollectionRepository
      *
      * @return list<Collection>
      */
-    public function search(array $libraryIds, string $key, int $limit): array
+    public function search(array $libraryIds, string $key, int $limit, bool $typos = true): array
     {
         if ($libraryIds === [] || $key === '') {
             return [];
         }
 
-        [$where, $binds] = $this->listed($libraryIds, $key);
+        [$where, $binds] = $this->listed($libraryIds, $key, $typos);
         $sql             = Dialect::of($this->db);
         $name            = $sql->fold('c.search_name');
 
@@ -261,7 +261,7 @@ class CollectionRepository
      *
      * @return array{string, list<mixed>}
      */
-    private function listed(array $libraryIds, string $key): array
+    private function listed(array $libraryIds, string $key, bool $typos = true): array
     {
         $binds = [];
         $scope = Scope::condition('t', $libraryIds, $binds);
@@ -276,7 +276,7 @@ class CollectionRepository
             $any     = [$sql->like($name, $sql->fold('?'))];
             $binds[] = (mb_strlen($key) < 2 ? '' : '%') . addcslashes($key, '\\%_') . '%';
 
-            if (mb_strlen($key) >= self::FUZZY_FROM) {
+            if ($typos && mb_strlen($key) >= self::FUZZY_FROM) {
                 $any[]   = $sql->typo('?', $name, self::SIMILARITY);
                 $binds[] = $key;
             }

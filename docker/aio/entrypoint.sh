@@ -9,6 +9,14 @@ mkdir -p "$DATA"/writable/{cache,logs,session,uploads,subtitles,debugbar}
 chown -R www-data:www-data "$DATA/db" "$DATA/writable" "$DATA/cache" "$DATA/caddy"
 chmod 700 "$DATA/db"
 
+# The hand-over folder of the update button (compose.prod.yaml). The account of the host keeps
+# owning it; besides that only the group of www-data may write, so that other users of the host
+# cannot ask for an update.
+if [ -d /update ]; then
+    { chgrp www-data /update && chmod 1770 /update; } \
+        || echo "Cannot set the permissions of the update folder; \"Update now\" may not work." >&2
+fi
+
 # A graphics card given to the container (hardware video conversion): its device belongs to a group
 # of the host, which www-data must be a member of. `group_add` would not do: supervisor takes the
 # groups of www-data from this container's own list.

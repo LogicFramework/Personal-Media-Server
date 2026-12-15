@@ -104,17 +104,19 @@ class CatalogBrowser
 
     /**
      * Titles meant by a typed text, by name or original name (BRW-01).
+     *
+     * @param bool $typos false to match parts of names only, which costs much less
      */
-    public function search(Actor $actor, string $text, int $limit, int $episodeLimit): SearchHits
+    public function search(Actor $actor, string $text, int $limit, int $episodeLimit, bool $typos = true): SearchHits
     {
         $text      = trim(mb_substr($text, 0, self::MAX_SEARCH));
         $key       = $text === '' ? '' : TitleKey::of($text);
         $libraries = $this->libraryIds($actor, new BrowseQuery([TitleKind::Movie, TitleKind::Show]));
 
         return new SearchHits(
-            $this->titles->search(TitleKind::Movie, $libraries, $key, $limit),
-            $this->titles->search(TitleKind::Show, $libraries, $key, $limit),
-            $this->titles->searchEpisodes($libraries, $key, $episodeLimit),
+            $this->titles->search(TitleKind::Movie, $libraries, $key, $limit, $typos),
+            $this->titles->search(TitleKind::Show, $libraries, $key, $limit, $typos),
+            $this->titles->searchEpisodes($libraries, $key, $episodeLimit, $typos),
         );
     }
 

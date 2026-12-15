@@ -20,9 +20,15 @@ final class SubtitleMarkup
         return (string) preg_replace_callback(
             '/^Dialogue:[^\r\n]*/m',
             static function (array $line): string {
-                $text = preg_replace('/\{[^{}]*\\\\p[1-9][^{}]*\}.*?(?=\{[^{}]*\\\\p0[^{}]*\}|$)/', '', $line[0]);
+                // From a block that starts drawing up to the block that ends it. Every part is
+                // possessive or stays inside one pair of braces, so a hostile line costs linear time.
+                $text = preg_replace(
+                    '/\{(?=[^{}]*\\\\p[1-9])[^{}]*+\}(?:[^{]++|(?!\{(?=[^{}]*+\})[^{}]*\\\\p0)\{)*+/',
+                    '',
+                    $line[0],
+                );
 
-                return str_replace('\h', "\u{00A0}", (string) $text);
+                return str_replace('\h', "\u{00A0}", $text ?? $line[0]);
             },
             $ass,
         );

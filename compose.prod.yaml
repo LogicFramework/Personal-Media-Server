@@ -45,6 +45,8 @@ services:
       # The address devices use, with the trailing slash. Sign-in needs HTTPS (or localhost). Left
       # empty it is https://<PMS_TLS_DOMAIN>/ or http://localhost:<PMS_HTTP_PORT>/.
       PMS_BASE_URL: ${PMS_BASE_URL:-}
+      # Behind your own reverse proxy: its address(es), so that client addresses are told apart.
+      PMS_TRUSTED_PROXIES: ${PMS_TRUSTED_PROXIES:-}
       PMS_HTTP_PORT: ${PMS_HTTP_PORT:-7890}
       PMS_HTTPS_PORT: ${PMS_HTTPS_PORT:-8443}
       # HTTPS from the image (Caddy, Let's Encrypt): the public host name, optionally an e-mail for

@@ -216,6 +216,9 @@ $pickers  = ['movie' => 'movies', 'series' => 'series', 'collection' => 'collect
                                             <form method="post" action="/admin/invitations/<?= (int) $i['id'] ?>/resend" class="mt-2">
                                                 <?= csrf_field() ?>
                                                 <p class="small"><?= esc(lang('AccessAdmin.list.resendWarning')) ?></p>
+                                                <?php if ($needsPassword): ?>
+                                                    <?= view('Modules\Library\Views\libraries\password', ['prefix' => 'resend-' . (int) $i['id']], ['saveData' => false]) ?>
+                                                <?php endif ?>
                                                 <button class="btn btn-sm btn-outline-primary" type="submit"><?= esc(lang('AccessAdmin.list.resend')) ?></button>
                                             </form>
                                         </details>

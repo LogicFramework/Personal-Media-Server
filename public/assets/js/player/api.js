@@ -49,8 +49,8 @@ async function call(method, path, body, options = {}) {
 }
 
 export const createSession = (body) => call('POST', '', body);
-export const sessionStatus = (id) => call('GET', `/${id}`);
-export const seekSession = (id, positionMs) => call('POST', `/${id}/seek`, { position_ms: positionMs });
+export const sessionStatus = (id) => call('GET', `/${encodeURIComponent(id)}`);
+export const seekSession = (id, positionMs) => call('POST', `/${encodeURIComponent(id)}/seek`, { position_ms: positionMs });
 
 // keepalive lets the request finish while the page is being left.
-export const stopSession = (id) => call('DELETE', `/${id}`, undefined, { keepalive: true }).catch(() => {});
+export const stopSession = (id) => call('DELETE', `/${encodeURIComponent(id)}`, undefined, { keepalive: true }).catch(() => {});

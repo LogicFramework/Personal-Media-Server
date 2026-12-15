@@ -216,6 +216,7 @@ return [
         'deviceNotFound'       => 'There is no such device.',
         'pairingDenied'        => 'Connecting this device was refused.',
         'pairingExpired'       => 'The code has expired. Start again on the device.',
+        'deviceLimit'          => 'This account already has as many devices as it may ({0}). Remove one first.',
         'profileName'          => 'Enter a name of up to {0} characters.',
         'profileNameTaken'     => 'You already have a profile with this name.',
         'avatar'               => 'Choose one of the avatars.',

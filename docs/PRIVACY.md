@@ -10,7 +10,8 @@ Every server is independent. There is no central service operated by the project
 |---|---|---|---|
 | E-mail address, display name, avatar, language, playback preferences, role, status (active or suspended), access expiry, limits | To sign you in and to apply what you may watch | `account_access`, `users`, `profiles` | Until the account is deleted |
 | Password hash (administrators who use a password) | Sign-in | `auth_identities` | Until changed or the account is deleted |
-| Sign-in codes: a keyed hash, the address, attempt count, expiry | Proving you own the address | `login_challenges` | Valid 15 minutes, single use |
+| Sign-in codes: a keyed hash, the address, attempt count, expiry | Proving you own the address | `login_challenges` | Valid 15 minutes, single use; expired rows are removed at the next code request |
+| App sign-in requests: codes (hashed), the requester's address and time | Showing the person who approves where the request came from | `native_authorizations` | About 10 minutes; removed at the next request |
 | Invitations (address for named invitations, hashed link token, use count, expiry) and what each one granted | Admission by invitation | `invitations`, `invitation_redemptions`, `access_grants` | Kept as history until the administrator removes them |
 | Browser sessions and device tokens (hashes only), device name and platform, last use | Staying signed in; listing and revoking devices | `web_sessions`, `refresh_tokens`, `devices`, `auth_identities` | A browser session lasts six months; an app stays signed in until you sign out, it is revoked or access ends |
 | What you watched: position, watched state, number of plays, when each viewing started and ended, whether it was played in the browser or cast | Resume, *Continue watching*, history | `playback_progress`, `watch_history` | Until the account is deleted; history can be cleared |

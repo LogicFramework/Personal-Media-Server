@@ -74,7 +74,10 @@ fi
 PMS_COMMIT=$(git rev-parse HEAD 2>/dev/null || true)
 export PMS_COMMIT
 # Where the web interface leaves an update request (see deploy/update/pms-update.sh).
-mkdir -p update && chmod 1777 update
+# Who else may write there is set when the container starts: never everybody.
+mkdir -p update
+[ -z "${SUDO_UID:-}" ] || chown "$SUDO_UID" update 2>/dev/null || true
+chmod o-w update 2>/dev/null || true
 
 echo "Media folder: $media (mounted read-only)"
 echo "Building and starting. The first time this takes several minutes."

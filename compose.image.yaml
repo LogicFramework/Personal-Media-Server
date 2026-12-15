@@ -25,6 +25,8 @@ services:
     environment:
       CI_ENVIRONMENT: production
       PMS_HTTP_PORT: ${PMS_HTTP_PORT:-7890}
+      # Behind your own reverse proxy: its address(es), so that client addresses are told apart.
+      PMS_TRUSTED_PROXIES: ${PMS_TRUSTED_PROXIES:-}
     volumes:
       # The database, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
       - data:/data

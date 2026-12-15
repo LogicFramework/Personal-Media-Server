@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Session;
 
 use CodeIgniter\Session\Handlers\DatabaseHandler;
+use Config\Auth;
+use Config\Session;
 
 /**
  * Sessions in the `ci_sessions` table of the SQLite file (ADR-18). CodeIgniter's own database handler
@@ -13,12 +15,17 @@ use CodeIgniter\Session\Handlers\DatabaseHandler;
  * - the session data is stored as base64, so that bytes PHP puts in it (NUL, for example) survive a text column;
  * - old rows are removed with the `seconds_ago()` function of the SQLite driver;
  * - there is no database lock to hold, so a lock file serializes the requests of one session on this
- *   machine, as PHP's file handler does (SQLite never has a second machine).
+ *   machine, as PHP's file handler does (SQLite never has a second machine);
+ * - a session nobody signed in to is kept for a day, not for the six months of a sign-in: every
+ *   request without a cookie makes one, so they must not pile up in the database file.
  */
 final class SqliteHandler extends DatabaseHandler
 {
     /** Sessions share this many lock files, chosen by the session id. */
     private const LOCK_FILES = 64;
+
+    /** How long a session without a signed-in account is kept after its last request. */
+    private const ANONYMOUS_LIFETIME = 86_400;
 
     /** @var resource|null */
     private $lockHandle;
@@ -36,6 +43,29 @@ final class SqliteHandler extends DatabaseHandler
     protected function prepareData(string $data): string
     {
         return base64_encode($data);
+    }
+
+    /**
+     * gc() knows one lifetime, so the row of an anonymous session is dated back to have only its
+     * own left of it.
+     */
+    public function write($id, $data): bool
+    {
+        if (! parent::write($id, $data)) {
+            return false;
+        }
+
+        $back  = config(Session::class)->expiration - self::ANONYMOUS_LIFETIME;
+        $field = preg_quote(config(Auth::class)->sessionConfig['field'], '/');
+
+        if ($back <= 0 || preg_match('/(?:\A|[;}])' . $field . '\|/', $data) === 1) {
+            return true;
+        }
+
+        return $this->db->table($this->table)
+            ->where('id', $this->idPrefix . $id)
+            ->set('timestamp', "seconds_ago({$back})", false)
+            ->update() ? true : $this->fail();
     }
 
     public function gc($max_lifetime): false|int

@@ -56,9 +56,16 @@ $limits[] = lang($v['allow_download'] ? 'AccessAdmin.review.downloadOn' : 'Acces
         <p class="small text-body-secondary"><?= esc(lang('AccessAdmin.review.mailNote')) ?></p>
     <?php endif ?>
 
-    <form method="post" action="/admin/invitations" class="d-inline">
+    <?php if ($refusal !== null): ?>
+        <div class="alert alert-danger" role="alert"><?= esc($refusal) ?></div>
+    <?php endif ?>
+
+    <form method="post" action="/admin/invitations">
         <?= csrf_field() ?>
         <?= view('Modules\Access\Views\admin\_invitation_hidden', ['form' => $form], ['saveData' => false]) ?>
+        <?php if ($needsPassword): ?>
+            <?= view('Modules\Library\Views\libraries\password', ['prefix' => 'invite'], ['saveData' => false]) ?>
+        <?php endif ?>
         <button class="btn btn-primary" type="submit"><?= esc(lang($isLink ? 'AccessAdmin.review.createLink' : 'AccessAdmin.review.createEmail')) ?></button>
         <button class="btn btn-quiet" type="submit" formaction="/admin/invitations/edit" formnovalidate><?= esc(lang('AccessAdmin.review.back')) ?></button>
     </form>

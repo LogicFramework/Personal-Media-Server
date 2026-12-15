@@ -27,13 +27,17 @@ final class TitleRequests
             throw new InvalidArgumentException('Browse.requests.errText');
         }
 
-        $open = (int) ($this->db->table('title_requests')->where('user_id', $userId)->where('status', 'open')->countAllResults());
+        // Counted and inserted in one statement: parallel requests cannot pass the cap together.
+        $table = $this->db->prefixTable('title_requests');
+        $this->db->query(
+            "INSERT INTO {$table} (user_id, text) SELECT ?, ?
+             WHERE (SELECT COUNT(*) FROM {$table} WHERE user_id = ? AND status = 'open') < ?",
+            [$userId, $text, $userId, self::MAX_OPEN],
+        );
 
-        if ($open >= self::MAX_OPEN) {
+        if ($this->db->affectedRows() === 0) {
             throw new InvalidArgumentException('Browse.requests.errMany');
         }
-
-        $this->db->table('title_requests')->insert(['user_id' => $userId, 'text' => $text]);
     }
 
     /** @return list<array{id: int, text: string, status: string, createdAt: string}> */

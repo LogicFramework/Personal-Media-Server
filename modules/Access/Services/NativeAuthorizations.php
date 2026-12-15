@@ -23,6 +23,9 @@ final class NativeAuthorizations
     public const INTERVAL   = 5;
     private const ALPHABET  = 'BCDFGHJKLMNPQRSTVWXZ23456789';
 
+    // Far above what the per-source limit lets a few sources hold: it only bounds the table.
+    private const MAX_LIVE = 2000;
+
     public function __construct(
         private readonly BaseConnection $db,
         private readonly ThrottlerInterface $throttler,
@@ -59,13 +62,13 @@ final class NativeAuthorizations
             throw AccessException::invalid($errors);
         }
 
-        if (! $this->throttler->check('native_start_' . hash('sha256', $address), 10, 600, 1)) {
+        if (! $this->throttler->check('native_start_' . hash('sha256', ClientSource::of($address)), 10, 600, 1)) {
             throw AccessException::tooMany(max(1, $this->throttler->getTokenTime()));
         }
 
-        $live = $this->db->table('native_authorizations')->where('expires_at >', Time::now()->getTimestamp())->countAllResults();
+        $this->db->table('native_authorizations')->where('expires_at <=', Time::now()->getTimestamp())->delete();
 
-        if ($live >= 100) {
+        if ($this->db->table('native_authorizations')->countAllResults() >= self::MAX_LIVE) {
             throw AccessException::tooMany(60);
         }
 
@@ -85,6 +88,8 @@ final class NativeAuthorizations
             'state'            => $state,
             'code_challenge'   => $challenge,
             'expires_at'       => $now + self::EXPIRES_IN,
+            'ip'               => $address,
+            'created_at'       => $now,
         ]);
 
         $shown = substr($userCode, 0, 4) . '-' . substr($userCode, 4);
@@ -98,12 +103,22 @@ final class NativeAuthorizations
         ];
     }
 
-    /** What waits behind a user code, for the approval page; null when nothing does. @return array{name: string, platform: string}|null */
+    /**
+     * What waits behind a user code, for the approval page; null when nothing does. Where and when
+     * it was asked lets the person tell their own request from one somebody sent them a link to.
+     *
+     * @return array{name: string, platform: string, address: string, minutes_ago: int}|null
+     */
     public function find(string $userCode): ?array
     {
         $row = $this->pending($userCode);
 
-        return $row === null ? null : ['name' => $row['name'], 'platform' => $row['platform']];
+        return $row === null ? null : [
+            'name'        => $row['name'],
+            'platform'    => $row['platform'],
+            'address'     => (string) $row['ip'],
+            'minutes_ago' => intdiv(max(0, Time::now()->getTimestamp() - (int) $row['created_at']), 60),
+        ];
     }
 
     public function decide(User $account, string $userCode, bool $approve): bool

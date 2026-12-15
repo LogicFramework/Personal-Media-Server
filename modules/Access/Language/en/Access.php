@@ -129,6 +129,9 @@ return [
     'native' => [
         'title'    => 'Connect an app',
         'question' => 'Connect {0} ({1}) to {2}?',
+        'from'     => 'Requested from the address',
+        'asked'    => 'Requested',
+        'minutesAgo' => '{0, plural, =0{less than a minute ago} one{# minute ago} other{# minutes ago}}',
         'warning'  => 'Only approve an app you started yourself just now. It will see what your account may watch.',
         'approve'  => 'Approve',
         'deny'     => 'Refuse',

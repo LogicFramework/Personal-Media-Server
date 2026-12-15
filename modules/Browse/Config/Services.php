@@ -110,6 +110,6 @@ class Services extends BaseService
             return static::getSharedInstance('searchResults');
         }
 
-        return new SearchResults(service('catalogBrowser'), service('catalog'), service('titleFacts'), service('titleCards'), service('catalogCollections'), service('collectionCards'));
+        return new SearchResults(service('catalogBrowser'), service('catalog'), service('titleFacts'), service('titleCards'), service('catalogCollections'), service('collectionCards'), service('throttler'));
     }
 }

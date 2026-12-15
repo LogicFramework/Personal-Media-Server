@@ -7,6 +7,7 @@ namespace Modules\Access\Config;
 use CodeIgniter\Config\BaseService;
 use Modules\Access\Services\AccessLogin;
 use Modules\Access\Services\AccessMail;
+use Modules\Access\Services\AfterResponse;
 use Modules\Access\Services\AppCredentials;
 use Modules\Access\Services\Captcha;
 use Modules\Access\Services\CaptchaSettings;
@@ -86,7 +87,13 @@ class Services extends BaseService
             static::mailSettings(),
             static::accessMail(),
             service('auditLog'),
+            static::afterResponse(),
         );
+    }
+
+    public static function afterResponse(bool $getShared = true): AfterResponse
+    {
+        return $getShared ? static::getSharedInstance('afterResponse') : AfterResponse::forThisProcess();
     }
 
     public static function appCredentials(bool $getShared = true): AppCredentials

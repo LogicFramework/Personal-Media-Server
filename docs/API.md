@@ -61,7 +61,7 @@ Apps and televisions sign in once and keep a token of their own. Platforms: `and
 | GET | `/api/v1/devices` | account | The account's devices that can still sign in |
 | DELETE | `/api/v1/devices/{id}` | account | Remove one; `204`. A `view` device only itself (`403 forbidden` otherwise) |
 
-The anonymous routes need no CSRF token, open no session and ignore an `Authorization` header, so an app may sign in again while still sending its old token.
+The anonymous routes need no CSRF token, open no session and ignore an `Authorization` header, so an app may sign in again while still sending its old token. A browser (a request with `Origin` or `Sec-Fetch-Site`) that posts to `auth/code/verify` or `auth/password` must send JSON.
 
 **With a password.** Body `{ "username", "password", "name", "platform" }`. `name` is 1 to 60 characters without control or invisible formatting characters. Answer:
 
@@ -150,7 +150,7 @@ JSON for apps and televisions: the same services, visibility and filtering as th
 A card is `{ "id", "kind", "name", "year", "poster", "state", "percent", "position_ms", "duration_ms", "remaining_episodes", "resolution", "media_file_id", "season_number", "episode_number", "show_id" }`. `position_ms` is `0` unless partly watched. In `titles`, search results and the `recent` row, `resolution` and `media_file_id` are `null`, as in the web grid; `continue` has `media_file_id`, and the movies of a collection have both. `duration_ms` is the runtime of the title in `titles`, search results and the `recent` row; in `continue` and in the movies of a collection it is the duration of the file that plays (for a movie of a collection the runtime when no file can be played). It may be `null` while `position_ms` is above `0`, so take the progress from `percent`.
 
 - **Home:** `{ "featured": { "title", "media_file_id", "backdrop", "overview" } | null, "continue": [card], "recent": [card] }`. `featured` is the first of `continue`, otherwise of `recent`; its `title` is a card. Each row holds at most 20. An account with nothing to show gets `featured: null` and empty rows.
-- **Search:** `{ "collections": [collection], "movies": [card], "shows": [card], "episodes": [title], "people": [{ "name", "titles": [title] }] }`, where a `title` is as in [Activity](#activity). `q` as on `/search`; under 2 characters every list is empty, with `200`.
+- **Search:** `{ "collections": [collection], "movies": [card], "shows": [card], "episodes": [title], "people": [{ "name", "titles": [title] }] }`, where a `title` is as in [Activity](#activity). `q` as on `/search`; under 2 characters every list is empty, with `200`. Typos are forgiven for up to 60 searches a minute per account, then names are matched by their parts only (never `429`).
 - **Collection** (list entry): `id`, `name`, `poster`, `state`, `movies`, `watched`; counted over the movies the account may see. A page past the end of `collections` is empty.
 - **One collection:** `id`, `name`, `overview`, `poster`, `backdrop`, `state`, `movies`, `watched`, `next` (the first movie not watched to the end that can be played, or `null`) and `items` (cards in release order). `404 not_found` when the account may see none of its movies.
 

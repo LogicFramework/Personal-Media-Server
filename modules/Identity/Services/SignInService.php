@@ -9,6 +9,7 @@ use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\LoginModel;
+use Config\Auth;
 use LogicException;
 use Modules\Identity\Config\Identity;
 use SensitiveParameter;
@@ -84,7 +85,7 @@ class SignInService
     {
         $username = $this->normalize($username, $password);
 
-        $this->throttle->hit($username, $address);
+        $this->throttle->hit($username, $address, $this->hasSignedInFrom($username, $address));
 
         $authenticator = $this->authenticator();
 
@@ -100,7 +101,7 @@ class SignInService
         return $user;
     }
 
-    /** Suspension and access expiry end browser sessions at the next request. */
+    /** Suspension and access expiry end browser sessions and device tokens at the next request. */
     public function mayStillUse(int $userId): bool
     {
         $row = db_connect()->table('account_access')->select('status, access_expires_at')->where('user_id', $userId)->get()->getRowArray();
@@ -128,7 +129,7 @@ class SignInService
     {
         $username = $this->normalize($username, $password);
 
-        $this->throttle->hit($username, $address);
+        $this->throttle->hit($username, $address, $this->hasSignedInFrom($username, $address));
 
         $result = $this->authenticator()->check(['username' => $username, 'password' => $password]);
         /** @var User|null $user */
@@ -181,7 +182,10 @@ class SignInService
             $user = $this->tokens()->getUser();
 
             // Ended during this request, for instance by a ban.
-            if ($user === null || $user->isBanned() || $device->createdAt <= $this->revokedAt((int) $user->id)) {
+            if (
+                $user === null || $user->isBanned() || $device->createdAt <= $this->revokedAt((int) $user->id)
+                || ! $this->mayStillUse((int) $user->id)
+            ) {
                 return null;
             }
 
@@ -288,7 +292,7 @@ class SignInService
      */
     public function verifyPassword(User $user, #[SensitiveParameter] string $password, string $address): void
     {
-        $this->throttle->hit((string) $user->username, $address);
+        $this->throttle->hitConfirmation((string) $user->username, $address);
 
         if (strlen($password) > 255 || ! service('passwords')->verify($password, (string) $user->getPasswordHash())) {
             throw IdentityException::invalidPassword();
@@ -313,6 +317,13 @@ class SignInService
     public function isPasswordRecentlyConfirmed(): bool
     {
         return Time::now()->getTimestamp() - (int) $this->context()->get(self::CONFIRMED) <= $this->config->passwordConfirmationSeconds;
+    }
+
+    private function hasSignedInFrom(string $username, string $address): bool
+    {
+        return db_connect()->table(config(Auth::class)->tables['logins'])
+            ->where(['id_type' => Session::ID_TYPE_USERNAME, 'identifier' => $username, 'ip_address' => $address, 'success' => 1])
+            ->countAllResults() > 0;
     }
 
     /**

@@ -23,8 +23,12 @@ class InvitationController extends AccessAdminController
         return $this->form(InvitationForm::blank(), []);
     }
 
-    /** Step 2: what exactly would be shared, before anything exists. */
-    public function review(): string
+    /**
+     * Step 2: what exactly would be shared, before anything exists.
+     *
+     * @param string|null $refusal why step 3 did not go on
+     */
+    public function review(?string $refusal = null): string
     {
         $form   = InvitationForm::read($this->request);
         $errors = $form->errors;
@@ -65,6 +69,7 @@ class InvitationController extends AccessAdminController
             'accessEnd'  => $input['grant_expires_at'],
             'maxUses'    => $input['max_uses'],
             'serverName' => service('instanceInfo')->serverName(),
+            'refusal'    => $refusal,
         ]);
     }
 
@@ -82,6 +87,11 @@ class InvitationController extends AccessAdminController
 
         if ($form->errors !== []) {
             return $this->form($form, $form->errors);
+        }
+
+        // Admitting people is a change of access like any other: the password again.
+        if (($refusal = $this->unconfirmed()) !== null) {
+            return $this->review($refusal);
         }
 
         $invitations = service('invitations');
@@ -116,6 +126,10 @@ class InvitationController extends AccessAdminController
 
     public function resend(int $id): string|RedirectResponse
     {
+        if (($refusal = $this->unconfirmed()) !== null) {
+            return $this->failed(self::ADDRESS, $refusal);
+        }
+
         $invitations = service('invitations');
         $new         = $invitations->rotate($this->actorId(), $id);
 

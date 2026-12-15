@@ -7,7 +7,7 @@
 // "released" ({positionMs}: this page's file is no longer on the television, so
 // the local player takes over again) and "finished" (the television reached the end).
 
-import { describeSession, loadRequest, playlist, subtitleUrl } from './cast-media.js';
+import { describeSession, isSessionMedia, loadRequest, playlist, subtitleUrl } from './cast-media.js';
 
 const REPORT_MS = 10_000;
 const KEEP_ALIVE_MS = 240_000;
@@ -342,7 +342,7 @@ export class CastController extends EventTarget {
     #onTv() {
         const media = this.#mediaSession()?.media?.customData?.pms;
 
-        return media?.version === 1 ? media : null;
+        return isSessionMedia(media) ? media : null;
     }
 
     #tvPosition(media) {

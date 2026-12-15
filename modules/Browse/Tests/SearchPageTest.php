@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Tests;
 
+use Modules\Browse\Services\SearchResults;
 use Modules\Browse\Tests\Support\BrowseTestCase;
 
 /**
@@ -42,6 +43,26 @@ final class SearchPageTest extends BrowseTestCase
         $this->assertFinds('quite river', ['Quiet River']);
         $this->assertFinds('zzzzzz', []);
         $this->assertStringContainsString(esc(lang('Browse.search.nothing', ['zzzzzz'])), $this->results('search?q=zzzzzz'));
+    }
+
+    public function testASearchFloodLosesTypoToleranceButKeepsAnswering(): void
+    {
+        $movie = $this->movie('Interstellar');
+        $this->actor($movie['id'], 'Renee Ionescu');
+        $this->watchAs($this->ana);
+
+        for ($i = 0; $i < SearchResults::TYPO_SEARCHES_PER_MINUTE; $i++) {
+            $this->results('search?q=zzzz');
+        }
+
+        $this->assertFinds('intersteller', []);
+        $this->assertStringNotContainsString('Renee Ionescu', $this->results('search?q=Ionesco'));
+        $this->assertFinds('interstel', ['Interstellar']);
+        $this->assertStringContainsString('Renee Ionescu', $this->results('search?q=ionescu'));
+
+        // Another account has its own allowance.
+        $this->watchAs($this->admin);
+        $this->assertFinds('intersteller', ['Interstellar']);
     }
 
     public function testTheOriginalTitleIsSearchedAndEqualNamesComeFirst(): void

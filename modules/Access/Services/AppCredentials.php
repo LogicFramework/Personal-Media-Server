@@ -8,6 +8,7 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\AccessTokens;
 use CodeIgniter\Shield\Entities\User;
+use Config\AuthToken;
 use Modules\Identity\Services\AuditLog;
 use Modules\Identity\Services\DeviceService;
 
@@ -76,6 +77,17 @@ final class AppCredentials
         $userId = (int) $device['user_id'];
         $now    = Time::now()->getTimestamp();
 
+        // A device ends after this long unused, also for its refresh token. Each refresh and
+        // each request with the access token counts as use.
+        $identity = $this->db->table('auth_identities')->select('last_used_at')->where('id', $device['identity_id'])->get()->getRowArray();
+        $unused   = gmdate('Y-m-d H:i:s', $now - config(AuthToken::class)->unusedTokenLifetime);
+
+        if (! isset($identity['last_used_at']) || $identity['last_used_at'] < $unused) {
+            $this->devices->revoke($userId, (int) $device['id'], $address);
+
+            throw AccessException::make('invalid_refresh_token', 401);
+        }
+
         if ($row['status'] === 'rotated') {
             if ($now - (int) $row['rotated_at'] <= self::REUSE_GRACE) {
                 throw AccessException::make('refresh_conflict', 409, retryAfter: 1);
@@ -133,23 +145,20 @@ final class AppCredentials
     /** How many devices the account has; admins and unlimited members have no cap. */
     private function assertDeviceLimit(int $userId): void
     {
-        $row = $this->members->byUser($userId);
+        $limit = $this->devices->reachedLimit($userId);
 
-        if ($row === null || $row['max_devices'] === null || $this->members->isAdmin($userId)) {
-            return;
-        }
-
-        if (count($this->devices->forAccount($userId)) >= (int) $row['max_devices']) {
-            throw AccessException::make('device_limit_reached', 409, ['limit' => (int) $row['max_devices']]);
+        if ($limit !== null) {
+            throw AccessException::make('device_limit_reached', 409, ['limit' => $limit]);
         }
     }
 
     private function shorten(int $identityId, bool $used = false): void
     {
-        $set = ['expires' => gmdate('Y-m-d H:i:s', Time::now()->getTimestamp() + self::ACCESS_TTL)];
+        $now = Time::now()->getTimestamp();
+        $set = ['expires' => gmdate('Y-m-d H:i:s', $now + self::ACCESS_TTL)];
 
         if ($used) {
-            $set['last_used_at'] = gmdate('Y-m-d H:i:s');
+            $set['last_used_at'] = gmdate('Y-m-d H:i:s', $now);
         }
 
         $this->db->table('auth_identities')->where('id', $identityId)->update($set);

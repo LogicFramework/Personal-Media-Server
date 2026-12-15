@@ -21,6 +21,28 @@ export function playlist(text) {
 /** A stream that starts part way through needs its cues moved: the server does it. */
 export const subtitleUrl = (url, offsetMs) => (offsetMs > 0 ? `${url}?offset_ms=${offsetMs}` : url);
 
+const SESSION_ID = /^[A-Za-z0-9-]+$/;
+const STREAM_URL = /^\/stream\/[A-Za-z0-9_-]+\/(file|hls\/[A-Za-z0-9_-]+\.m3u8)$/;
+const SUBTITLE_URL = /^\/stream\/[A-Za-z0-9_-]+\/subtitles\/\d+\.vtt$/;
+
+const matches = (pattern, value) => typeof value === 'string' && pattern.test(value);
+
+/**
+ * Whether what a television says it plays is something describeSession could have
+ * made. Any sender can put media there, and its values end up in addresses this
+ * page calls with the viewer's sign-in.
+ */
+export function isSessionMedia(media) {
+    return media?.version === 1
+        && matches(SESSION_ID, media.sessionId)
+        && matches(STREAM_URL, media.url)
+        && matches(/^https?:\/\/[^/]/, media.base) && URL.canParse(media.base)
+        && [media.fileId, media.offsetMs, media.durationMs].every(Number.isFinite)
+        && Array.isArray(media.audio)
+        && Array.isArray(media.subtitles)
+        && media.subtitles.every((track) => track?.url === null || matches(SUBTITLE_URL, track?.url));
+}
+
 /**
  * A new session of the API as the sender keeps it. It travels with the media on
  * the television, so that another page of this server can take over.

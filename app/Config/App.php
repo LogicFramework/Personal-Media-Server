@@ -183,6 +183,21 @@ class App extends BaseConfig
     public array $proxyIPs = [];
 
     /**
+     * PMS_TRUSTED_PROXIES: the addresses or subnets (IP or CIDR, separated by commas or spaces) of
+     * the reverse proxies in front of this server. Only from them is X-Forwarded-For believed, so
+     * that limits and logs see the visitor and not the proxy. Empty by default: a client that
+     * reaches the server directly must not choose its own address.
+     */
+    public function __construct()
+    {
+        parent::__construct();
+
+        foreach (preg_split('/[\s,]+/', (string) env('PMS_TRUSTED_PROXIES', ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $proxy) {
+            $this->proxyIPs[$proxy] = 'X-Forwarded-For';
+        }
+    }
+
+    /**
      * --------------------------------------------------------------------------
      * Content Security Policy
      * --------------------------------------------------------------------------

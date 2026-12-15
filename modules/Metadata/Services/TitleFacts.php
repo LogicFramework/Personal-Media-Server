@@ -83,7 +83,7 @@ class TitleFacts
      *
      * @return list<array{name: string, titles: list<int>}> closest first
      */
-    public function actors(string $text, int $limit): array
+    public function actors(string $text, int $limit, bool $typos = true): array
     {
         $text = trim(mb_substr(str_replace("\0", '', mb_scrub($text, 'UTF-8')), 0, self::MAX_SEARCH));
 
@@ -91,7 +91,7 @@ class TitleFacts
             return [];
         }
 
-        $found = $this->facts->actors($text, $limit);
+        $found = $this->facts->actors($text, $limit, $typos);
         $ids   = $found === [] ? [] : $this->catalog->matched(array_values(array_unique(array_merge(...array_column($found, 'titles')))));
         $ids   = array_flip($ids);
 

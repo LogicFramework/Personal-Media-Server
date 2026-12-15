@@ -29,6 +29,15 @@ class Services extends BaseService
         return new AccountService(static::auditLog(), static::signIn());
     }
 
+    public static function attemptThrottle(bool $getShared = true): AttemptThrottle
+    {
+        if ($getShared) {
+            return static::getSharedInstance('attemptThrottle');
+        }
+
+        return new AttemptThrottle(service('throttler'), config(Identity::class));
+    }
+
     public static function signIn(bool $getShared = true): SignInService
     {
         if ($getShared) {
@@ -36,7 +45,7 @@ class Services extends BaseService
         }
 
         return new SignInService(
-            new AttemptThrottle(service('throttler'), config(Identity::class)),
+            static::attemptThrottle(false),
             config(Identity::class),
         );
     }
@@ -60,7 +69,7 @@ class Services extends BaseService
             db_connect(),
             static::devices(),
             static::signIn(),
-            new AttemptThrottle(service('throttler'), config(Identity::class)),
+            static::attemptThrottle(false),
             static::auditLog(),
         );
     }
@@ -87,7 +96,7 @@ class Services extends BaseService
             WRITEPATH . 'setup.code',
             static::accounts(),
             static::signIn(),
-            new AttemptThrottle(service('throttler'), config(Identity::class)),
+            static::attemptThrottle(false),
             static::auditLog(),
         );
     }

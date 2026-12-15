@@ -216,6 +216,7 @@ return [
         'deviceNotFound'       => 'Nu există un astfel de dispozitiv.',
         'pairingDenied'        => 'Conectarea acestui dispozitiv a fost refuzată.',
         'pairingExpired'       => 'Codul a expirat. Ia-o de la capăt pe dispozitiv.',
+        'deviceLimit'          => 'Contul are deja numărul maxim de dispozitive permis ({0}). Elimină mai întâi unul.',
         'profileName'          => 'Introdu un nume de cel mult {0} caractere.',
         'profileNameTaken'     => 'Ai deja un profil cu acest nume.',
         'avatar'               => 'Alege unul dintre avataruri.',

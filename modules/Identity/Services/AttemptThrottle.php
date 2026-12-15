@@ -11,7 +11,8 @@ use Modules\Identity\Config\Identity;
  * Limits password guessing per client address, per username from one address
  * and, much higher, per username from everywhere: a stranger who knows a name
  * cannot lock its owner out from one address. Also limits connecting a device
- * with a code.
+ * with a code. An IPv6 address counts as its /64 network, which one host has
+ * all of.
  */
 class AttemptThrottle
 {
@@ -22,16 +23,27 @@ class AttemptThrottle
     }
 
     /**
-     * Counts one attempt, or refuses it.
+     * Counts one sign-in attempt, or refuses it.
+     *
+     * @param bool $known the password of this username worked from this address before: the
+     *                    counter that strangers share does not apply, the others do
      *
      * @throws IdentityException
      */
-    public function hit(string $username, string $address): void
+    public function hit(string $username, string $address, bool $known = false): void
     {
-        // In this order: an address that is refused uses up nothing of the others.
-        $this->consume($this->key('address', $address), $this->config->attemptsPerAddress);
-        $this->consume($this->key('pair', $username . "\n" . $address), $this->config->attemptsPerUsername);
-        $this->consume($this->key('username', $username), $this->config->attemptsPerUsernameGlobal);
+        $this->count($username, $address, $known ? null : 'username');
+    }
+
+    /**
+     * Counts one re-entry of the password by a signed-in account, or refuses it. Its counter for
+     * all addresses is its own, so that failed sign-ins of strangers do not use it up.
+     *
+     * @throws IdentityException
+     */
+    public function hitConfirmation(string $username, string $address): void
+    {
+        $this->count($username, $address, 'confirm');
     }
 
     /**
@@ -43,7 +55,7 @@ class AttemptThrottle
      */
     public function hitSetup(string $address): void
     {
-        $this->consume('setup_address_' . hash('sha256', $address), $this->config->attemptsPerAddress);
+        $this->consume('setup_address_' . hash('sha256', $this->network($address)), $this->config->attemptsPerAddress);
     }
 
     /**
@@ -54,7 +66,7 @@ class AttemptThrottle
     public function hitPairingStart(string $address): void
     {
         $this->consume(
-            'pairing_start_' . hash('sha256', $address),
+            'pairing_start_' . hash('sha256', $this->network($address)),
             $this->config->pairingStartsPerAddress,
             $this->config->pairingStartWindowSeconds,
         );
@@ -68,7 +80,7 @@ class AttemptThrottle
     public function hitPairingPoll(string $address): void
     {
         $this->consume(
-            'pairing_poll_' . hash('sha256', $address),
+            'pairing_poll_' . hash('sha256', $this->network($address)),
             $this->config->pairingPollsPerAddress,
             $this->config->pairingPollWindowSeconds,
         );
@@ -95,9 +107,37 @@ class AttemptThrottle
      */
     public function clear(string $username, string $address): void
     {
-        foreach ([$this->key('pair', $username . "\n" . $address), $this->key('username', $username)] as $key) {
+        $pair = $this->key('pair', $username . "\n" . $this->network($address));
+
+        foreach ([$pair, $this->key('username', $username), $this->key('confirm', $username)] as $key) {
             $this->throttler->remove($key);
         }
+    }
+
+    /** @param string|null $shared the counter of the username for all addresses, or none */
+    private function count(string $username, string $address, ?string $shared): void
+    {
+        $address = $this->network($address);
+
+        // In this order: an address that is refused uses up nothing of the others.
+        $this->consume($this->key('address', $address), $this->config->attemptsPerAddress);
+        $this->consume($this->key('pair', $username . "\n" . $address), $this->config->attemptsPerUsername);
+
+        if ($shared !== null) {
+            $this->consume($this->key($shared, $username), $this->config->attemptsPerUsernameGlobal);
+        }
+    }
+
+    /** The /64 of an IPv6 address; anything else, IPv4 written as IPv6 too, as it is. */
+    private function network(string $address): string
+    {
+        $bytes = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false ? false : inet_pton($address);
+
+        if ($bytes === false || str_starts_with($bytes, str_repeat("\0", 10) . "\xff\xff")) {
+            return $address;
+        }
+
+        return bin2hex(substr($bytes, 0, 8)) . '/64';
     }
 
     private function consume(string $key, int $capacity, ?int $seconds = null, int $cost = 1): void

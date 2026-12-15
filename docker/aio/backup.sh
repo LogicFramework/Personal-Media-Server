@@ -19,6 +19,11 @@ CA=/data/caddy/data/caddy/pki/authorities/local
 if [ -f "$CA/root.crt" ] && [ -f "$CA/root.key" ]; then
     PMS_BACKUP_EXTRA_FILES="$PMS_BACKUP_EXTRA_FILES:$CA/root.crt:$CA/root.key"
 fi
+# Caddy's account owns that folder, and this script runs as root: whatever is read or written there
+# is done as that account, so that a planted link reaches nothing it could not reach itself.
+export PMS_BACKUP_UNTRUSTED_DIR=/data/caddy
+export PMS_BACKUP_UNTRUSTED_USER=www-data
+as_web() { runuser -u www-data -- "$@"; }
 export pms_mediaRoots="${pms_mediaRoots:-main:/media/main}"
 script=/usr/local/lib/pms/pms-backup.sh
 
@@ -49,14 +54,15 @@ case "${1:-backup}" in
             echo "encryption key restored"
         fi
         if tar -tzf "$source/config.tar.gz" | grep -q "extra$CA/root.key$"; then
-            mkdir -p "$CA"
+            as_web mkdir -p -- "$CA"
             for file in root.crt root.key; do
-                (umask 077; tar -xzOf "$source/config.tar.gz" "./extra$CA/$file" > "$CA/$file")
+                # shellcheck disable=SC2016
+                tar -xzOf "$source/config.tar.gz" "./extra$CA/$file" \
+                    | as_web sh -c 'umask 077; rm -f -- "$1" && cat > "$1"' sh "$CA/$file"
             done
             # What was issued by another authority is made again.
-            rm -f -- "$CA/intermediate.crt" "$CA/intermediate.key"
-            rm -rf -- /data/caddy/data/caddy/certificates/local
-            chown -R www-data:www-data /data/caddy
+            as_web rm -f -- "$CA/intermediate.crt" "$CA/intermediate.key"
+            as_web rm -rf -- /data/caddy/data/caddy/certificates/local
             echo "certificate authority restored"
         fi
         echo "Now start the server: docker compose -f compose.prod.yaml up -d"

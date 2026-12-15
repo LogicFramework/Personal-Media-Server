@@ -4,6 +4,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Security
+
+- 2026-12-14: Fixes from a security scan of the whole code.
+  - Sign-in: code mail is sent after the response (timing no longer shows who has an account); anonymous callers can no longer easily block app sign-in, a member's codes or television pairing; strangers cannot lock an administrator out of an address that signed in before; addresses that could redirect mail are refused; cross-site sign-in forms are refused; the app approval page shows where and when the request came from (database migration).
+  - Access: idle devices can no longer be revived with a refresh token; ended memberships stop device tokens; paired televisions count toward the device limit; creating or resending an invitation asks for the password; a suspended administrator's picture addresses stop working.
+  - New optional `PMS_TRUSTED_PROXIES` for installations behind a reverse proxy.
+  - Host and container: restore no longer follows links planted by the web account; `update/` is no longer world-writable; recovery and invitation links are kept out of the Nginx logs.
+  - Other: expired sign-in rows and anonymous sessions are removed; a crafted subtitle line can no longer stall a worker; search and title requests are bounded; the Cast sender ignores media it could not have created.
+
 ### Changed
 
 - 2026-12-14: The README no longer compares the server with Plex and Jellyfin; comparisons are left to reviewers and to people who try it.

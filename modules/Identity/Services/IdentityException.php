@@ -109,6 +109,12 @@ final class IdentityException extends RuntimeException
         return new self('access_denied', 403, lang('Identity.error.pairingDenied'));
     }
 
+    /** The account has as many devices as its member limit allows. */
+    public static function deviceLimit(int $limit): self
+    {
+        return new self('device_limit_reached', 409, lang('Identity.error.deviceLimit', [$limit]));
+    }
+
     /** A pairing code that ran out, was used or never existed. */
     public static function pairingExpired(): self
     {
