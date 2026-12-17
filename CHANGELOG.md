@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-17: The administration menu looks like the sidebars of well-liked admin templates: a panel with an icon before each section, a soft highlight on hover, a tinted entry with an accent bar for the page you are on, thin lines between the groups, tighter rows so the whole menu fits on a laptop screen, and room under the menu button on phones.
+
 ## [0.2.0] - 2026-12-17
 
 ### Security

@@ -15,6 +15,14 @@ $badges = [
     'setup'  => $counts['setup_open'] ? 1 : 0,
 ];
 
+// One icon per section, from the sprite (public/assets/icons.svg).
+$icons = [
+    'overview' => 'dashboard', 'users' => 'user', 'members' => 'users', 'invitations' => 'mail', 'folders' => 'folder',
+    'libraries' => 'collection', 'review' => 'search', 'report' => 'chart', 'episodes' => 'tv',
+    'jobs' => 'list', 'streams' => 'play', 'viewing' => 'eye', 'requests' => 'inbox',
+    'server' => 'server', 'setup' => 'check', 'settings' => 'settings', 'mail' => 'mail', 'update' => 'download', 'health' => 'heart',
+];
+
 $label = static fn (string $key): string => lang(in_array($key, ['members', 'invitations', 'mail'], true) ? 'AccessAdmin.nav.' . $key : 'Admin.web.sections.' . $key);
 ?>
 <?php if (service('updateChecker')->isAvailable() && $section !== 'update'): ?>
@@ -42,7 +50,8 @@ $label = static fn (string $key): string => lang(in_array($key, ['members', 'inv
                         <li class="nav-item">
                             <a class="nav-link <?= $section === $key ? 'active' : '' ?>" href="<?= esc($href, 'attr') ?>"
                                <?= $section === $key ? 'aria-current="page"' : '' ?>>
-                                <span><?= esc($label($key)) ?></span>
+                                <?= icon($icons[$key] ?? 'chevron') ?>
+                                <span class="pms-adminnav-label"><?= esc($label($key)) ?></span>
                                 <?php if (($badges[$key] ?? 0) > 0): ?>
                                     <span class="badge rounded-pill pms-adminnav-badge"><?= $key === 'setup' ? '!' : (int) $badges[$key] ?><span class="visually-hidden"> <?= esc(lang('Admin.web.needsAttention')) ?></span></span>
                                 <?php endif ?>

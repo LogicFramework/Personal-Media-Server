@@ -34,7 +34,7 @@ final class AdminNavTest extends AdminTestCase
 
             $this->assertStringContainsString('class="pms-adminnav"', $body, $path);
             $this->assertStringContainsString('id="pms-adminmenu"', $body, $path);
-            $this->assertSame(1, preg_match_all('~aria-current="page">\s*<span>' . preg_quote(lang($label), '~') . '</span>~', $body), $path);
+            $this->assertSame(1, preg_match_all('~aria-current="page">\s*<svg.*?</svg>\s*<span class="pms-adminnav-label">' . preg_quote(lang($label), '~') . '</span>~s', $body), $path);
 
             foreach (['/admin/users', '/admin/jobs', '/admin/health', '/admin/server', '/admin/settings', '/admin/streams'] as $href) {
                 $this->assertStringContainsString('href="' . esc($href, 'attr') . '"', $body, "{$path} lacks {$href}");

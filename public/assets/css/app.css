@@ -1918,3 +1918,93 @@ main:has(> .pms-adminnav) .table th {
 .pms-report-group:last-child {
     margin-block-end: 0;
 }
+
+/* Administration menu, after the sidebars of Tabler and AdminLTE: a panel, an icon before each name, a soft
+   highlight on hover and a tinted entry with an accent bar for the page you are on. */
+.pms-adminnav .nav-link {
+    position: relative;
+    justify-content: flex-start;
+    gap: .65rem;
+    padding: .38rem .75rem;
+    border-radius: .5rem;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+    transition: background-color .12s ease, color .12s ease;
+}
+
+.pms-adminnav .nav-link .pms-icon {
+    opacity: .75;
+}
+
+.pms-adminnav .nav-link:hover,
+.pms-adminnav .nav-link:focus-visible {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+}
+
+.pms-adminnav .nav-link:hover .pms-icon,
+.pms-adminnav .nav-link.active .pms-icon {
+    opacity: 1;
+}
+
+.pms-adminnav .nav-link.active {
+    background: color-mix(in srgb, var(--pms-accent) 16%, transparent);
+    color: var(--pms-accent-text);
+    font-weight: 600;
+}
+
+.pms-adminnav .nav-link.active::before {
+    content: "";
+    position: absolute;
+    inset-block: .4rem;
+    inset-inline-start: 0;
+    inline-size: .2rem;
+    border-radius: .2rem;
+    background: var(--pms-accent);
+}
+
+.pms-adminnav-label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+}
+
+.pms-adminnav-badge {
+    margin-inline-start: auto;
+}
+
+.pms-adminnav .nav-pills {
+    gap: .125rem !important;
+}
+
+.pms-adminnav-group + .pms-adminnav-group {
+    margin-block-start: .6rem;
+    padding-block-start: .6rem;
+    border-block-start: 1px solid var(--bs-border-color);
+}
+
+.pms-adminnav-title {
+    margin-block: 0 .3rem;
+    padding-inline: .75rem;
+    font-size: .7rem;
+    letter-spacing: .08em;
+}
+
+@media (min-width: 992px) {
+    main:has(> .pms-adminnav) {
+        grid-template-columns: 15rem minmax(0, 1fr);
+    }
+
+    main:has(> .pms-adminnav) > .pms-adminnav {
+        padding: .75rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: .75rem;
+        background: var(--pms-surface);
+    }
+}
+
+@media (max-width: 991.98px) {
+    #pms-adminmenu {
+        padding-block-start: .75rem;
+    }
+}
