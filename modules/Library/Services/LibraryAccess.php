@@ -246,12 +246,15 @@ class LibraryAccess
     /**
      * Asks for a scan of every enabled library the person manages (one already queued or running is left as it is).
      *
-     * @return array{queued: int, managed: int}
+     * "skipped" names the libraries that could not be scanned (a folder no longer granted), so they are not taken for ones already waiting.
+     *
+     * @return array{queued: int, managed: int, skipped: list<string>}
      */
     public function scanAll(Actor $actor): array
     {
         $queued  = 0;
         $managed = 0;
+        $skipped = [];
 
         foreach ($this->visible($actor) as $library) {
             if (! $library->enabled) {
@@ -260,17 +263,22 @@ class LibraryAccess
 
             try {
                 $this->manage($actor, (int) $library->id);
-                $managed++;
+            } catch (LibraryException) {
+                continue; // Not theirs to manage.
+            }
 
+            $managed++;
+
+            try {
                 if ($this->scan($actor, (int) $library->id)) {
                     $queued++;
                 }
             } catch (LibraryException) {
-                // Not theirs to manage, or a folder no longer granted: the others still go.
+                $skipped[] = $library->name; // A folder no longer granted: the others still go.
             }
         }
 
-        return ['queued' => $queued, 'managed' => $managed];
+        return ['queued' => $queued, 'managed' => $managed, 'skipped' => $skipped];
     }
 
     /**

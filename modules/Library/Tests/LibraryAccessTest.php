@@ -262,6 +262,22 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->visit('/movies')->assertDontSee('action="/libraries/scan-all"');
     }
 
+    public function testScanAllNamesTheLibrariesItCouldNotScanInsteadOfCallingThemWaiting(): void
+    {
+        $library = $this->anasLibrary();
+        $this->db->table('account_folders')->where('user_id', $this->ana->id)->delete();
+        $this->db->table('account_folders')->insert(['user_id' => $this->ana->id, 'root_key' => 'main', 'relative_path' => 'elsewhere']);
+
+        $this->db->table('jobs')->where('dedupe_key', ScanLibraryJob::TYPE . ':' . $library->id)->delete(); // the one made with the library
+        $result = service('libraryAccess')->scanAll(new \Modules\Library\Services\Actor((int) $this->ana->id, false));
+        $this->assertSame(['queued' => 0, 'managed' => 1, 'skipped' => [$library->name]], $result);
+
+        $this->submit('/libraries/scan-all');
+        $this->assertStringContainsString(lang('Library.web.scanAllSkipped', [$library->name]), $_SESSION['message'] ?? '');
+        $this->assertStringNotContainsString(lang('Library.web.scanAllWaiting', [1]), $_SESSION['message'] ?? '');
+        $this->dontSeeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+    }
+
     public function testTheOwnerScansAndDeletesWithoutTouchingMedia(): void
     {
         $library = $this->anasLibrary();

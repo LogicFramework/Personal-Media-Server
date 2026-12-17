@@ -147,9 +147,18 @@ class LibraryController extends WebController
         $return = $this->field('return');
         $to     = preg_match('#^/(?!/)[A-Za-z0-9._~/-]*$#D', $return) === 1 ? $return : '/libraries';
 
-        return $this->done($to, $result['managed'] === 0
-            ? lang('Library.web.scanAllNone')
-            : lang('Library.web.scanAllQueued', [$result['queued'], $result['managed']]));
+        $message = lang('Library.web.scanAllNone');
+
+        if ($result['managed'] > 0) {
+            $waiting = $result['managed'] - $result['queued'] - count($result['skipped']);
+            $message = lang('Library.web.scanAllQueued', [$result['queued'], $result['managed']]);
+            $message .= $waiting > 0 ? ' ' . lang('Library.web.scanAllWaiting', [$waiting]) : '';
+            $message .= $result['skipped'] !== []
+                ? ' ' . lang('Library.web.scanAllSkipped', [implode(', ', $result['skipped'])])
+                : '';
+        }
+
+        return $this->done($to, $message);
     }
 
     public function kind(int $id): ResponseInterface

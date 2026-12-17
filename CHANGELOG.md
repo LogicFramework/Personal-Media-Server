@@ -23,6 +23,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Fixed
 
+- 2026-12-17: *Scan all now* and the header scan button said that the libraries they could not scan (a folder no longer granted) were "already queued or running". The message now counts those apart and names them.
 - 2026-12-15: Updating is safer.
   - `install.sh` keeps the running image; when the new version stops at its own backup (the database is untouched), it starts the previous one again instead of leaving the site down. After the migrations began, nothing is replaced.
   - `install.sh` refuses a revision whose checks failed on GitHub (`PMS_SKIP_CI_CHECK=true` to override).
