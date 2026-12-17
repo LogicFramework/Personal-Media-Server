@@ -258,7 +258,7 @@ class TitleMetadataRepository
                  SELECT id FROM {$titles} WHERE id = ?
                  {$down}
              )
-             SELECT t.id, t.match_locked FROM {$titles} AS t JOIN tree ON tree.id = t.id",
+             SELECT t.id, t.kind, t.match_locked FROM {$titles} AS t JOIN tree ON tree.id = t.id",
             [$id],
         );
 
@@ -280,6 +280,12 @@ class TitleMetadataRepository
             $values['metadata_attempted_at'] = null;
             $values['metadata_fetched_at']   = null;
             $this->update((int) $row['id'], $values);
+
+            // What TMDB said a show has goes with the rest of its data; a new lookup says it again.
+            if ($row['kind'] === TitleKind::Show->value) {
+                $this->db->query('DELETE FROM ' . $this->table('expected_episodes') . ' WHERE show_id = ?', [(int) $row['id']]);
+                $this->db->query('DELETE FROM ' . $this->table('expected_shows') . ' WHERE show_id = ?', [(int) $row['id']]);
+            }
         }
 
         return array_map('intval', array_column($rows, 'id'));

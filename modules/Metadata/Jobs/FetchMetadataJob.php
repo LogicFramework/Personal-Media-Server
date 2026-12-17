@@ -45,6 +45,7 @@ final class FetchMetadataJob implements JobHandler
 
         try {
             service('metadataSync')->run($tick);
+            service('expectedEpisodesSync')->run($tick);
             service('artworkSync')?->download($tick);
         } catch (RateLimitedException $e) {
             $context->postpone(min(self::MAX_WAIT_SECONDS, max(self::MIN_WAIT_SECONDS, $e->retryAfterSeconds ?? 60)));

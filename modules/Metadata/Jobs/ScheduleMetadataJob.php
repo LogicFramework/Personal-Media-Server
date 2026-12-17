@@ -35,7 +35,7 @@ final class ScheduleMetadataJob implements JobHandler
 
         $retention->requeue();
 
-        if ($retention->hasWork() || ($artwork?->hasWaiting() ?? false)) {
+        if ($retention->hasWork() || ($artwork?->hasWaiting() ?? false) || service('expectedEpisodes')->hasDue()) {
             FetchRequest::push();
         }
     }

@@ -156,6 +156,7 @@ PostgreSQL leaves the application. Work in this order; each task is its own pull
 
 ## Follow-ups
 
+- [x] **T12.3** Missing episodes (ADM-06, asked on 2026-12-17). **AC:** the administrator sees, per show, the aired episodes without a file and the next one to air; TMDB is asked at most daily per show; nothing is written to a media root; members get 403. *Done: `expected_shows` and `expected_episodes` (migration `2026-12-20-000001`), `ExpectedEpisodesSync` after the metadata lookup in `fetch_metadata`, `ExpectedEpisodes::report`, page `/admin/episodes`; tests `ExpectedEpisodesSyncTest` and `MissingEpisodesTest`. TMDB gives the original air date, which can differ by a day or two where the file appears **(validate)**.*
 - [x] **T12.1** Installation and use follow-ups (asked on 2026-12-10). **AC:** `.env` reaches the container; own password, profile preferences and list filters; backups include subtitles; tests pass. *Done: see CHANGELOG. LAN HTTPS is not tried on a phone or TV.*
 - [x] **T12.2** Optional video transcoding (PLY-03, PLY-07 burn-in). **AC:** off by default; real FFmpeg tests for software encoding. *Done; hardware encoding is unverified and the benchmark of T1.9 is still open.*
 

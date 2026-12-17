@@ -25,6 +25,7 @@ use Modules\Metadata\Services\MetadataProvider;
 use Modules\Metadata\Services\Review\ReviewQueue;
 use Modules\Metadata\Services\Review\TitleCorrections;
 use Modules\Metadata\Services\Review\TitleReview;
+use Modules\Metadata\Services\Sync\ExpectedEpisodesSync;
 use Modules\Metadata\Services\Sync\MetadataRetention;
 use Modules\Metadata\Services\Sync\MetadataSync;
 use Modules\Metadata\Services\TitleFacts;
@@ -128,6 +129,15 @@ class Services extends BaseService
             AppServices::logger(),
             config(Metadata::class)->refreshAfterDays,
         );
+    }
+
+    public static function expectedEpisodesSync(bool $getShared = true): ExpectedEpisodesSync
+    {
+        if ($getShared) {
+            return static::getSharedInstance('expectedEpisodesSync');
+        }
+
+        return new ExpectedEpisodesSync(service('expectedEpisodes'), static::metadataProvider(), AppServices::logger());
     }
 
     public static function metadataRetention(bool $getShared = true): MetadataRetention

@@ -243,6 +243,10 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **title_requests**: `user_id` (FK users, cascade), `text` (up to 200 characters), `status` (`open`, `done`, `declined`), `created_at`, `updated_at`. What members ask the administrator to add; at most ten open per account.
 
+**expected_shows**: `show_id` (PK, FK titles, cascade), `checked_at`, `next_check_at` (UTC). Which shows TMDB was asked about for their episode lists (ADM-06) and when to ask again: a day later while an episode aired in the last 45 days or the newest season has an undated one, 30 days otherwise.
+
+**expected_episodes**: primary key (`show_id`, `season_number`, `episode_number`), `show_id` FK titles (cascade), `name` (up to 200 characters), `air_date` (`YYYY-MM-DD`, null while TMDB has no date). Every episode TMDB lists for a show, with or without a file; specials (season 0) are not stored. What is missing is worked out when the page is read: an episode with `air_date` up to today and no episode title of the same numbers linked to a `present` file, in a season that has a present file or began in the last 90 days. A forgotten or re-matched show loses its rows with the rest of its TMDB data.
+
 **watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
 **favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.

@@ -167,6 +167,7 @@ return [
             'viewing' => 'Vizionări',
             'report' => 'Raport bibliotecă',
             'requests' => 'Cereri',
+            'episodes' => 'Episoade lipsă',
             'setup' => 'Configurare',
         ],
     ],
@@ -619,6 +620,14 @@ return [
         'unreadable' => 'Fișiere care nu au putut fi citite',
         'missing' => 'Episoade lipsă',
         'noneFound' => 'Nu s-a găsit nimic.',
+    ],
+    'episodes' => [
+        'title' => 'Episoade lipsă',
+        'help' => 'Episoadele care au apărut și nu sunt în bibliotecă, pe seriale. Caută aceste fișiere; serverul nu descarcă nimic.',
+        'none' => 'Nu lipsește nimic: toate episoadele apărute sunt în bibliotecă.',
+        'count' => '{0, plural, one{# episod} few{# episoade} other{# de episoade}}',
+        'next' => 'Următorul: {0} pe {1}',
+        'note' => 'Lista vine de la TMDB și se verifică o dată pe zi pentru serialele în difuzare și o dată pe lună pentru celelalte. TMDB dă data originală de difuzare, care poate diferi cu o zi sau două la tine.',
     ],
     'requests' => [
         'title' => 'Cereri',

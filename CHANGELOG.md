@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-17: *Missing episodes* in the administration menu (Content): per show, the episodes that have aired and have no file, with their air dates, and the next one to air, so you know what to look for. The list of episodes comes from TMDB, once a day for shows that are airing and once a month for the others; nothing is downloaded and no media file is touched (database migration).
 - 2026-12-17: A scan button in the header, on every page, for whoever sets up libraries (the same people who see *Libraries*). It scans all the libraries that person manages, like *Scan all now* on the libraries page, and returns to the page it was pressed on.
 - 2026-12-16: Once a week the backup loop restores the newest backup into a scratch folder and opens it (`pms-backup trial <name>`, also usable by hand: `docker compose -f compose.prod.yaml exec pms pms-backup trial <name>`). Nothing live is touched and the folder is removed. The health check shows the result; a failed test restore is a failure (administrators are emailed), none for ten days a warning.
 - 2026-12-16: *Why not?* beside each file in a library (administrators): a page with what the server knows about the file, what it would do for the two Cast reference devices and why, and a trial run of its stream preparation that the worker makes on request (the same as `pms:playback:probe`). Nothing is written below a media root; the result of the last trial is kept per file.

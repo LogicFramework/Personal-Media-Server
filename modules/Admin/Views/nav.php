@@ -2,7 +2,7 @@
 $groups = [
     'overview'  => ['overview' => '/admin'],
     'accounts'  => ['users' => '/admin/users', 'members' => '/admin/members', 'invitations' => '/admin/invitations', 'folders' => '/admin/folders'],
-    'content'   => ['libraries' => '/libraries', 'review' => '/admin/review', 'report' => '/admin/report'],
+    'content'   => ['libraries' => '/libraries', 'review' => '/admin/review', 'report' => '/admin/report', 'episodes' => '/admin/episodes'],
     'activity'  => ['jobs' => '/admin/jobs', 'streams' => '/admin/streams', 'viewing' => '/admin/viewing', 'requests' => '/admin/requests'],
     'system'    => ['server' => '/admin/server', 'setup' => '/admin/setup', 'settings' => '/admin/settings', 'mail' => '/admin/mail', 'update' => '/admin/update', 'health' => '/admin/health'],
 ];

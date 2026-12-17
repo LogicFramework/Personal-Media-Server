@@ -167,6 +167,7 @@ return [
             'viewing' => 'Viewing',
             'report' => 'Library report',
             'requests' => 'Requests',
+            'episodes' => 'Missing episodes',
             'setup' => 'Setup',
         ],
     ],
@@ -619,6 +620,14 @@ return [
         'unreadable' => 'Files that could not be read',
         'missing' => 'Missing episodes',
         'noneFound' => 'Nothing found.',
+    ],
+    'episodes' => [
+        'title' => 'Missing episodes',
+        'help' => 'Episodes that have aired and are not in the library, by show. Look for these files; the server downloads nothing.',
+        'none' => 'Nothing is missing: every episode that has aired is in the library.',
+        'count' => '{0, plural, one{# episode} other{# episodes}}',
+        'next' => 'Next: {0} on {1}',
+        'note' => 'The list comes from TMDB and is checked once a day for shows that are airing, once a month for the others. TMDB gives the original air date, which may differ by a day or two where you live.',
     ],
     'requests' => [
         'title' => 'Requests',

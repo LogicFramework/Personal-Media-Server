@@ -113,6 +113,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | ADM-03 | M | View background jobs and scan results; retry or cancel jobs. |
 | ADM-04 | S | View active playback sessions and stop them. |
 | ADM-05 | S | System health page: FFmpeg, FFprobe, GuessIt, TMDB, database, disk space, folder access. |
+| ADM-06 | S | *Missing episodes* page: per show in an enabled library, the episodes TMDB says have aired that have no present file, and the next one to air. TMDB is asked once a day for shows with something airing or undated, once a month for the others. Read-only: nothing is downloaded and nothing is written to a media root. |
 
 ### 3.7 External media sources
 
