@@ -240,6 +240,28 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->dontSeeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
     }
 
+    public function testTheHeaderOffersAScanToWhoeverSetsUpLibrariesAndComesBackToTheSamePage(): void
+    {
+        $library = $this->anasLibrary();
+        $this->signIn($this->ana);
+
+        $this->visit('/movies')->assertSee('action="/libraries/scan-all"');
+        $this->submit('/libraries/scan-all', ['return' => '/movies'])->assertRedirectTo('/movies');
+        $this->seeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+
+        // Only a path of this site is followed.
+        foreach (['https://evil.example/', '//evil.example/x', '/\\evil.example', 'movies'] as $return) {
+            $this->submit('/libraries/scan-all', ['return' => $return])->assertRedirectTo('/libraries');
+        }
+    }
+
+    public function testSomeoneWhoCannotSetUpLibrariesIsNotOfferedTheScan(): void
+    {
+        $this->signIn($this->bob);
+
+        $this->visit('/movies')->assertDontSee('action="/libraries/scan-all"');
+    }
+
     public function testTheOwnerScansAndDeletesWithoutTouchingMedia(): void
     {
         $library = $this->anasLibrary();

@@ -68,6 +68,16 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
                     <a class="btn btn-sm btn-quiet d-none d-md-inline-flex" href="/search"
                        aria-label="<?= esc(lang('App.nav.search'), 'attr') ?>"><?= icon('search') ?></a>
                 <?php endif ?>
+                <?php if ($hasNav && ! $preview && isset($entries['libraries'])): ?>
+                    <?php // For whoever sets up libraries: new files are found without opening the libraries first. ?>
+                    <form method="post" action="/libraries/scan-all" class="d-inline-flex">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="return" value="<?= esc('/' . ltrim(service('request')->getUri()->getPath(), '/'), 'attr') ?>">
+                        <button type="submit" class="btn btn-sm btn-quiet"
+                                aria-label="<?= esc(lang('App.nav.scan'), 'attr') ?>"
+                                title="<?= esc(lang('App.nav.scan'), 'attr') ?>"><?= icon('refresh') ?></button>
+                    </form>
+                <?php endif ?>
                 <?php if ($hasNav && auth()->user()->inGroup('admin')): ?>
                     <a class="pms-activity" href="/admin/jobs" data-activity-pill data-url="/admin/jobs/status" data-state="idle"
                        title="<?= esc(lang('Admin.activity.open'), 'attr') ?>">

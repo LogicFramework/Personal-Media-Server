@@ -22,6 +22,7 @@ return [
         'collections' => 'Colecții',
         'libraries' => 'Biblioteci',
         'search' => 'Căutare',
+        'scan'   => 'Scanează bibliotecile mele acum',
         'theme'  => 'Comută tema luminoasă sau întunecată',
         'short'  => [
             'home'   => 'Acasă',

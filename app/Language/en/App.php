@@ -23,6 +23,7 @@ return [
         'libraries' => 'Libraries',
         'search' => 'Search',
         'theme'  => 'Switch light or dark theme',
+        'scan'   => 'Scan my libraries now',
         'short'  => [
             'home'   => 'Home',
             'movies' => 'Movies',

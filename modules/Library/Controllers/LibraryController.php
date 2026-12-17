@@ -143,7 +143,11 @@ class LibraryController extends WebController
     {
         $result = service('libraryAccess')->scanAll($this->actor());
 
-        return $this->done('/libraries', $result['managed'] === 0
+        // The page the button was pressed on, when it is a path of this site; anything else goes to the libraries.
+        $return = $this->field('return');
+        $to     = preg_match('#^/(?!/)[A-Za-z0-9._~/-]*$#D', $return) === 1 ? $return : '/libraries';
+
+        return $this->done($to, $result['managed'] === 0
             ? lang('Library.web.scanAllNone')
             : lang('Library.web.scanAllQueued', [$result['queued'], $result['managed']]));
     }
