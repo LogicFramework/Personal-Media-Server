@@ -510,7 +510,7 @@ Additive changes stay in `v1`. Breaking changes create `v2`.
 
 ## Web routes added 2026-12-10
 
-- `POST /titles/{id}/continue/remove` (profile), `POST /titles/{id}/rescan` (library manager), `POST /titles/{id}/refresh` (administrator)
+- `POST /titles/{id}/continue/remove` (profile; marks the movie or show unwatched, the history stays), `POST /titles/{id}/rescan` (library manager), `POST /titles/{id}/refresh` (administrator)
 - `GET /account`, `POST /account/password`, `POST /account/devices/{id}/delete`
 - `GET /pair` (account; `?code=`), `POST /pair` (`code`, `action` = `approve` or `deny`)
 - `POST /admin/users/{id}/devices/{device}/delete` (administrator, *password*)

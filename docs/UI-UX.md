@@ -80,7 +80,7 @@ Built (T5.1 to T5.5): Home, Movies and Shows, movie and show pages, search and h
 - *Select* on the movie and show lists puts a checkbox on every card (the grid, one page of 60 at a time) with *Select all on this page*, *Mark as watched* and *Mark as unwatched*; the filters stay, so one can narrow first.
 - On title pages the poster and name overlap the faded backdrop and the main actions share one row. Episodes are compact rows: play (or the still) on the left, name, length and progress, the watched mark on the right; files fold under each.
 - A show page lists the newest first (latest season open, specials last, last episode on top), plays what comes next, switches seasons with links, and marks an episode, a season or the show watched or unwatched.
-- The lists also filter by resolution, audio language and subtitle language; one file must match all of them. *Continue and next up* cards have *Remove*. Title pages offer *Rescan library* and *Refresh metadata* to those allowed. Library managers also have *Libraries* in the navigation.
+- The lists also filter by resolution, audio language and subtitle language; one file must match all of them. *Continue and next up* cards have *Mark as unwatched*: the movie, or the whole show, becomes unwatched for the profile (the history stays) and leaves the row. Title pages offer *Rescan library* and *Refresh metadata* to those allowed. Library managers also have *Libraries* in the navigation.
 
 **Player (2026-12-10).** The back link leads to the movie or show page and the heading names the title and episode. It has a speed menu, a picture-in-picture button and system media controls, and remembers volume and subtitle delay. *Account*, in the account menu, holds the personal details and sessions.
 

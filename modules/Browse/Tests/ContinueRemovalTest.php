@@ -7,14 +7,14 @@ namespace Modules\Browse\Tests;
 use Modules\Browse\Tests\Support\ApiTestCase;
 
 /**
- * Taking a movie or show off "Continue watching": for one profile, without
- * losing what was watched, until it is played again.
+ * The button of a "Continue and next up" card marks the movie or show unwatched for
+ * one profile (the history stays); the API's DELETE only takes it off the list.
  *
  * @internal
  */
 final class ContinueRemovalTest extends ApiTestCase
 {
-    public function testARemovedTitleReturnsWhenPlayedAgain(): void
+    public function testTheCardButtonMarksTheTitleUnwatchedAndItReturnsWhenPlayedAgain(): void
     {
         $amber = $this->movie('Amber');
         $show  = $this->show('Going', ['1x1', '1x2']);
@@ -32,9 +32,9 @@ final class ContinueRemovalTest extends ApiTestCase
         $this->assertSame([], $this->entries());
         $this->assertStringNotContainsString('/continue/remove', $this->page('/'));
 
-        // Nothing watched is lost.
-        $kept = static fn (array $rows): array => array_map(static fn (array $row): array => array_diff_key($row, ['continue_hidden' => 0]), $rows);
-        $this->assertSame($kept($progress), $kept($this->progressRows()));
+        // Both are unwatched now; only the history of what was watched stays.
+        $this->assertCount(2, $progress);
+        $this->assertSame([], $this->progressRows());
         $this->assertSame($history, $this->db->table('watch_history')->orderBy('id')->get()->getResultArray());
         $this->assertCount(2, $this->read('history')['data']);
 
@@ -56,7 +56,7 @@ final class ContinueRemovalTest extends ApiTestCase
 
         $this->assertSubmitNotFound("titles/{$secret['id']}/continue/remove", []);
         $this->assertSubmitNotFound('titles/999999/continue/remove', []);
-        $this->assertSame(1, $this->db->table('playback_progress')->where('continue_hidden', 1)->countAllResults());
+        $this->assertSame([], $this->progressRows());
     }
 
     public function testTheApiRemovesATitle(): void

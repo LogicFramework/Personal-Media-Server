@@ -57,7 +57,7 @@ $meta  = array_filter([
         <form method="post" action="/titles/<?= $card->dismissId ?>/continue/remove">
             <?= csrf_field() ?>
             <button type="submit" class="btn btn-link pms-card-more p-0"
-                    aria-label="<?= esc(lang('Browse.home.removeTitle', [$card->name]), 'attr') ?>"><?= esc(lang('Browse.home.remove')) ?></button>
+                    aria-label="<?= esc(lang('Browse.home.unwatchedTitle', [$card->name]), 'attr') ?>"><?= esc(lang('Browse.home.unwatched')) ?></button>
         </form>
     <?php endif ?>
 </div>
