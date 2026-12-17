@@ -1678,3 +1678,59 @@ body {
     flex: 1 1 0;
     min-inline-size: 0;
 }
+
+/* Administration: the section menu is a sidebar from the large breakpoint up. The page's own area becomes a
+   two-column grid when it holds the menu; elsewhere (or where :has() is unknown) the menu simply sits on top. */
+.pms-adminnav {
+    margin-block-end: 1rem;
+}
+
+.pms-adminnav-title {
+    margin-block: .75rem .25rem;
+    padding-inline: 1rem;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.pms-adminnav-group:first-child .pms-adminnav-title {
+    margin-block-start: 0;
+}
+
+.pms-adminnav-toggle {
+    inline-size: 100%;
+    justify-content: flex-start;
+    text-align: start;
+}
+
+.pms-adminnav .nav-link {
+    padding: .3rem 1rem;
+}
+
+@media (min-width: 992px) {
+    main:has(> .pms-adminnav) {
+        display: grid;
+        grid-template-columns: 14rem minmax(0, 1fr);
+        column-gap: 1.75rem;
+        align-items: start;
+    }
+
+    main:has(> .pms-adminnav) > * {
+        grid-column: 2;
+        min-inline-size: 0;
+    }
+
+    main:has(> .pms-adminnav) > .pms-adminnav {
+        grid-column: 1;
+        grid-row: 1 / span 40;
+        position: sticky;
+        inset-block-start: 1rem;
+        max-block-size: calc(100vh - 2rem);
+        overflow-y: auto;
+        margin-block-end: 0;
+        padding-inline-end: .75rem;
+        border-inline-end: 1px solid var(--bs-border-color);
+    }
+}

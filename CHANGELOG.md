@@ -33,6 +33,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-17: The administration pages have their menu as a sidebar on the left (from 992 px wide up; it stays in view while the page scrolls). On a narrower screen it is one button that unfolds the same menu. The sections and their grouping are unchanged.
 - 2026-12-17: The *Remove* button of a *Continue and next up* card is now *Mark as unwatched* (*Marchează ca nevăzut*): the movie, or the whole show, becomes unwatched, the history stays, and the title is no longer lost from the home page. The API's `DELETE /titles/{id}/continue` still only takes it off the list.
 - 2026-12-14: The README no longer compares the server with Plex and Jellyfin; comparisons are left to reviewers and to people who try it.
 
