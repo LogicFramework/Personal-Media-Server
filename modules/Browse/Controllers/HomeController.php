@@ -26,6 +26,7 @@ class HomeController extends BrowseController
             'unwatchedEpisodes' => $home->unwatchedEpisodes($actor, $profile, $continue),
             'unwatchedMovies'   => $home->unwatchedMovies($actor, $profile),
             'genres'   => $home->genreRows($actor, $profile),
+            'missing'  => $home->missingRow($actor, $profile),
         ]);
     }
 }

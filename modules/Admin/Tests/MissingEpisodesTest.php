@@ -151,4 +151,23 @@ final class MissingEpisodesTest extends ActivityTestCase
         $this->assertSame($files, $this->db->table('media_files')->countAllResults());
         $this->assertSame($titles, $this->db->table('titles')->countAllResults());
     }
+
+    public function testTheHomePageShowsAdministratorsARowOfShowsToLookFor(): void
+    {
+        $this->expecting('Harbor Lights', ['1x1'], [1 => [[1, 'Pilot', '2020-01-01'], [2, 'Second', '2020-01-08'], [3, 'Third', '2020-01-15']]]);
+        $this->expecting('Night Train', ['1x1', '1x2'], [1 => [[1, 'Pilot', '2020-01-01'], [2, 'Second', '2020-01-08']]]);
+
+        $this->watchAs($this->admin);
+        $page = (string) $this->visit('/')->response()->getBody();
+        $row  = substr($page, (int) strpos($page, 'id="row-missing"'));
+
+        $this->assertStringContainsString(lang('Browse.home.missing'), $page);
+        $this->assertStringContainsString('Harbor Lights', $row);
+        $this->assertStringContainsString(esc(lang('Browse.home.missingLine', [2, 'S01E02'])), $row);
+        $this->assertStringContainsString('href="/admin/episodes"', $row);
+        $this->assertStringNotContainsString('Night Train', substr($row, 0, (int) strpos($row, '</section>')));
+
+        $this->watchAs($this->ana);
+        $this->assertStringNotContainsString('row-missing', (string) $this->visit('/')->response()->getBody());
+    }
 }

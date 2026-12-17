@@ -14,6 +14,8 @@ use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\BrowseSort;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\CatalogBrowser;
+use Modules\Catalog\Services\ExpectedEpisodes;
+use Modules\Catalog\Services\ShowGaps;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Library\Services\Actor;
@@ -44,6 +46,7 @@ class HomeContent
         private readonly Cards $cards,
         private readonly TitleFacts $facts,
         private readonly StateOverview $states,
+        private readonly ?ExpectedEpisodes $expected = null,
     ) {
     }
 
@@ -104,6 +107,63 @@ class HomeContent
         );
 
         return $this->cards->of($actor, $profileId, $titles);
+    }
+
+    /**
+     * Shows with aired episodes that have no file, for administrators only: what to look for
+     * (ADM-06). The show whose newest missing episode aired last comes first; the card says how
+     * many are missing and which is the oldest. Read-only, like the page /admin/episodes.
+     *
+     * @return list<Card>
+     */
+    public function missingRow(Actor $actor, int $profileId): array
+    {
+        if (! $actor->isAdmin || $this->expected === null) {
+            return [];
+        }
+
+        $gaps = [];
+
+        foreach ($this->expected->report() as $show) {
+            $gaps[$show->showId] = $show;
+        }
+
+        $latest = static fn (ShowGaps $s): string => (string) $s->missing[array_key_last($s->missing)]->airDate;
+        uasort($gaps, static fn (ShowGaps $a, ShowGaps $b): int => strcmp($latest($b), $latest($a)));
+        $gaps = array_slice($gaps, 0, self::ROW, true);
+
+        if ($gaps === []) {
+            return [];
+        }
+
+        $titles = $this->browser->first($actor, new BrowseQuery([TitleKind::Show], onlyIds: array_keys($gaps)), self::ROW);
+        $cards  = [];
+
+        foreach ($this->cards->of($actor, $profileId, $titles) as $card) {
+            $cards[$card->id] = $card;
+        }
+
+        $row = [];
+
+        foreach ($gaps as $id => $show) {
+            if (! isset($cards[$id])) {
+                continue;
+            }
+
+            $first = $show->missing[0];
+            $card  = $cards[$id];
+            $row[] = new Card(
+                $card->id,
+                $card->kind,
+                $card->name,
+                null,
+                $card->url,
+                $card->poster,
+                episode: lang('Browse.home.missingLine', [count($show->missing), sprintf('S%02dE%02d', $first->season, $first->episode)]),
+            );
+        }
+
+        return $row;
     }
 
     /**

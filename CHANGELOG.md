@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-17: The home page shows administrators a row *Aired but not on the server* after *Recently added*: the shows with aired episodes that have no file, newest gap first, each card with how many are missing and from which episode, and a link to *Missing episodes*.
+
 ### Changed
 
 - 2026-12-17: The administration menu looks like the sidebars of well-liked admin templates: a panel with an icon before each section, a soft highlight on hover, a tinted entry with an accent bar for the page you are on, thin lines between the groups, tighter rows so the whole menu fits on a laptop screen, and room under the menu button on phones.

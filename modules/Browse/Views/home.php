@@ -1,4 +1,4 @@
-<?php /** Variables: $slides, $continue, $recent, $unwatchedEpisodes, $unwatchedMovies, $genres. */ ?>
+<?php /** Variables: $slides, $continue, $recent, $unwatchedEpisodes, $unwatchedMovies, $genres, $missing. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?php $ambient = $slides[0]['card']->poster ?? $slides[0]['backdrop'] ?? null ?>
@@ -101,6 +101,15 @@
             'cards'   => $recent,
             'quick'   => false,
             'links'   => ['/movies?sort=added' => lang('App.nav.movies'), '/shows?sort=added' => lang('App.nav.shows')],
+        ], ['saveData' => false]) ?>
+    <?php endif ?>
+    <?php if (($missing ?? []) !== []): ?>
+        <?= view('Modules\Browse\Views\row', [
+            'id'      => 'row-missing',
+            'heading' => lang('Browse.home.missing'),
+            'cards'   => $missing,
+            'quick'   => false,
+            'links'   => ['/admin/episodes' => lang('Browse.home.missingAll')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
     <?php foreach ($genres as $genre): ?>
