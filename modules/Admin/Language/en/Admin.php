@@ -391,6 +391,9 @@ return [
             'schedule_catalog_links' => 'Planning recognition',
             'schedule_metadata' => 'Planning information updates',
             'prune_playback_sessions' => 'Removing ended playback sessions',
+            'admin_alerts' => 'Looking for something to tell the administrators',
+            'update_check' => 'Looking for a new version',
+            'playback_check' => 'Trial run of a file',
         ],
     ],
     'jobs' => [
@@ -604,7 +607,7 @@ return [
         'time' => 'Time',
         'last' => 'Last seen',
         'top' => 'Most watched, last 30 days',
-        'topLine' => '{0} people, {1} viewings',
+        'topLine' => '{0, plural, one{# person} other{# people}}, {1, plural, one{# viewing} other{# viewings}}',
         'none' => 'Nothing watched yet.',
         'history' => 'History',
         'everyone' => 'Show everyone',

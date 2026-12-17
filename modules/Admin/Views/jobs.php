@@ -30,7 +30,7 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
             <li class="list-group-item px-0">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <strong class="me-auto text-break" dir="auto">#<?= $job->id ?> <?= esc($entry['name']) ?></strong>
-                    <span class="pms-tag <?= $job->status->value === 'failed' ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.jobs.statuses.' . $job->status->value)) ?></span>
+                    <span class="pms-tag <?= ['done' => 'pms-tag-ok', 'failed' => 'pms-tag-danger', 'running' => 'pms-tag-warning'][$job->status->value] ?? '' ?>"><?= esc(lang('Admin.jobs.statuses.' . $job->status->value)) ?></span>
                     <?php if ($job->status->value === 'running'): ?>
                         <span class="pms-tag"><?= $job->progress ?>%</span>
                     <?php endif ?>
@@ -54,7 +54,7 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
                 <?php elseif ($job->status->value === 'queued' || ($job->status->value === 'running' && ! $job->cancelRequested)): ?>
                     <form method="post" action="/admin/jobs/<?= $job->id ?>/cancel">
                         <?= csrf_field() ?>
-                        <button class="btn btn-sm btn-danger" type="submit"><?= esc(lang('Admin.jobs.cancel')) ?></button>
+                        <button class="btn btn-sm btn-outline-danger" type="submit"><?= esc(lang('Admin.jobs.cancel')) ?></button>
                     </form>
                 <?php elseif ($job->cancelRequested && $job->status->value === 'running'): ?>
                     <p class="small mb-0"><?= esc(lang('Admin.jobs.cancelRequested')) ?></p>

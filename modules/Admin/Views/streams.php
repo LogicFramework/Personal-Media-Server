@@ -22,7 +22,7 @@
                     <span class="pms-tag"><?= esc(lang('Admin.streams.modes.' . $session['mode'])) ?></span>
                     <span class="pms-tag"><?= esc(lang('Admin.streams.targets.' . $session['target'])) ?></span>
                     <?php if ($session['status'] !== null): ?>
-                        <span class="pms-tag <?= $session['status'] === 'failed' ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.streams.statuses.' . $session['status'])) ?></span>
+                        <span class="pms-tag <?= $session['status'] === 'failed' ? 'pms-tag-danger' : '' ?>"><?= esc(lang('Admin.streams.statuses.' . $session['status'])) ?></span>
                     <?php endif ?>
                 </div>
                 <p class="small text-break mb-1" dir="ltr"><?= esc($session['file']) ?></p>
@@ -32,7 +32,7 @@
                 </p>
                 <form method="post" action="/admin/streams/<?= esc($session['id'], 'attr') ?>/stop">
                     <?= csrf_field() ?>
-                    <button class="btn btn-sm btn-danger" type="submit"><?= icon('stop') ?><?= esc(lang('Admin.streams.stop')) ?></button>
+                    <button class="btn btn-sm btn-outline-danger" type="submit"><?= icon('stop') ?><?= esc(lang('Admin.streams.stop')) ?></button>
                 </form>
             </li>
         <?php endforeach ?>

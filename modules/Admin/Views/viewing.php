@@ -9,7 +9,7 @@ $hours = static fn (int $seconds): string => $seconds < 3600 ? (int) round($seco
 <h1 class="h3"><?= esc(lang('Admin.viewing.title')) ?></h1>
 <p class="text-body-secondary"><?= esc(lang('Admin.viewing.help')) ?> <a href="/admin/streams"><?= esc(lang('Admin.viewing.nowLink')) ?></a></p>
 <div class="row g-3 mb-3">
-    <div class="col-lg-7">
+    <div class="col-xl-7">
         <section class="pms-panel h-100">
             <h2 class="h5"><?= esc(lang('Admin.viewing.members')) ?></h2>
             <div class="table-responsive"><table class="table table-sm align-middle mb-0">
@@ -27,13 +27,13 @@ $hours = static fn (int $seconds): string => $seconds < 3600 ? (int) round($seco
             </table></div>
         </section>
     </div>
-    <div class="col-lg-5">
+    <div class="col-xl-5">
         <section class="pms-panel h-100">
             <h2 class="h5"><?= esc(lang('Admin.viewing.top')) ?></h2>
             <?php if ($summary['titles'] === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.viewing.none')) ?></p><?php endif ?>
             <ol class="mb-0 ps-3">
                 <?php foreach ($summary['titles'] as $t): ?>
-                    <li><span dir="auto"><?= esc($t['title']) ?></span> <span class="small text-body-secondary"><?= esc(lang('Admin.viewing.topLine', [$t['viewers'], $t['viewings']])) ?></span></li>
+                    <li><span dir="auto"><?= esc($t['title']) ?></span> <span class="small text-body-secondary"><?= esc(lang('Admin.viewing.topLine', [(int) $t['viewers'], (int) $t['viewings']])) ?></span></li>
                 <?php endforeach ?>
             </ol>
         </section>

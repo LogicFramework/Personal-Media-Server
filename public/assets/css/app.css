@@ -1880,3 +1880,28 @@ body {
         text-decoration: underline;
     }
 }
+
+/* A header that stays on one line at the width where the sidebar begins, and a quiet scrollbar for the menu. */
+.pms-topnav a {
+    white-space: nowrap;
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .pms-topnav {
+        gap: .25rem !important;
+    }
+
+    .pms-topnav a {
+        padding-inline: .6rem;
+    }
+}
+
+.pms-adminnav {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pms-control-border) transparent;
+}
+
+main:has(> .pms-adminnav) .table td[dir="ltr"],
+main:has(> .pms-adminnav) .table th {
+    white-space: nowrap;
+}

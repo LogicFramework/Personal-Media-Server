@@ -391,6 +391,9 @@ return [
             'schedule_catalog_links' => 'Planificarea recunoașterii',
             'schedule_metadata' => 'Planificarea actualizării informațiilor',
             'prune_playback_sessions' => 'Ștergerea sesiunilor de redare încheiate',
+            'admin_alerts' => 'Căutarea a ceva de comunicat administratorilor',
+            'update_check' => 'Căutarea unei versiuni noi',
+            'playback_check' => 'Încercare de redare a unui fișier',
         ],
     ],
     'jobs' => [
@@ -604,7 +607,7 @@ return [
         'time' => 'Timp',
         'last' => 'Văzut ultima dată',
         'top' => 'Cele mai urmărite, ultimele 30 de zile',
-        'topLine' => '{0} persoane, {1} vizionări',
+        'topLine' => '{0, plural, one{# persoană} few{# persoane} other{# de persoane}}, {1, plural, one{# vizionare} few{# vizionări} other{# de vizionări}}',
         'none' => 'Nu s-a urmărit nimic încă.',
         'history' => 'Istoric',
         'everyone' => 'Arată pe toți',
