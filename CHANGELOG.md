@@ -33,6 +33,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-17: Administration design pass. The menu is now on every administration page, including *Folder access* and the review pages (*Titles*, *Files*, one title, one file), which had none. It marks what needs a look with a number: failed jobs on *Jobs and scans*, failed health checks on *Health*, and an open setup. The overview has cards (accounts, streams, jobs, failed jobs, health) that link to their pages, a *Needs attention* list, and quick actions (invite someone, scan all, run a health check). Health results are coloured by state (ok, warning, failed), and tables and lists in the administration are quieter: small uppercase headings, a row highlight and no stray scrollbars.
 - 2026-12-17: The administration pages have their menu as a sidebar on the left (from 992 px wide up; it stays in view while the page scrolls). On a narrower screen it is one button that unfolds the same menu. The sections and their grouping are unchanged.
 - 2026-12-17: The *Remove* button of a *Continue and next up* card is now *Mark as unwatched* (*Marchează ca nevăzut*): the movie, or the whole show, becomes unwatched, the history stays, and the title is no longer lost from the home page. The API's `DELETE /titles/{id}/continue` still only takes it off the list.
 - 2026-12-14: The README no longer compares the server with Plex and Jellyfin; comparisons are left to reviewers and to people who try it.

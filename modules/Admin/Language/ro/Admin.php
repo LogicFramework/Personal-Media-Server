@@ -144,6 +144,7 @@ return [
     'web' => [
         'title' => 'Administrare',
         'nav' => 'Secțiuni de administrare',
+        'needsAttention' => 'necesită atenție',
         'groups' => [
             'overview' => 'General',
             'accounts' => 'Persoane',
@@ -249,6 +250,15 @@ return [
         'failed' => 'Sarcini eșuate',
         'problems' => 'Verificări eșuate',
         'unchecked' => 'neverificat',
+        'help' => 'Serverul dintr-o privire.',
+        'attention' => 'Necesită atenție',
+        'allClear' => 'Nimic nu necesită atenția ta.',
+        'setupOpen' => 'Configurarea nu este terminată.',
+        'failedJobs' => '{0} sarcini au eșuat.',
+        'failedChecks' => '{0} verificări de sănătate au eșuat.',
+        'noCheck' => 'Nicio verificare de sănătate nu a rulat încă.',
+        'open' => 'Deschide',
+        'actions' => 'Acțiuni rapide',
     ],
     'users' => [
         'title' => 'Conturi',

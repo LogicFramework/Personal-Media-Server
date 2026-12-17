@@ -28,7 +28,7 @@
         <ul class="list-group list-group-flush">
             <?php foreach ($report['results'] as $result): ?>
                 <li class="list-group-item d-flex align-items-start gap-2 px-0">
-                    <span class="pms-tag <?= in_array($result->status->value, ['failed', 'warning'], true) ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.health.statuses.' . $result->status->value)) ?></span>
+                    <span class="pms-tag <?= ['ok' => 'pms-tag-ok', 'warning' => 'pms-tag-warning', 'failed' => 'pms-tag-danger'][$result->status->value] ?? '' ?>"><?= esc(lang('Admin.health.statuses.' . $result->status->value)) ?></span>
                     <div class="flex-grow-1 overflow-hidden">
                         <strong class="d-block" dir="auto"><?= esc($result->name) ?></strong>
                         <span class="small text-body-secondary text-break" dir="auto"><?= esc($result->detail) ?></span>

@@ -42,7 +42,7 @@ final class SetupChecklistTest extends AdminTestCase
 
         $this->assertFalse(Services::setupChecklist()->state()['roots']);
         $this->assertFalse(Services::setupChecklist()->isComplete());
-        $this->assertStringContainsString('/admin/setup', $this->body('admin'));
+        $this->assertStringContainsString(lang('Admin.overview.setupOpen'), $this->body('admin'));
         $this->assertStringContainsString(lang('Admin.setup.steps.roots.todoText'), $this->body('admin/setup'));
     }
 

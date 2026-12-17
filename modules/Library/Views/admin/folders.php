@@ -1,6 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
+<?= view('Modules\Admin\Views\nav', ['section' => 'folders'], ['saveData' => false]) ?>
 <?php
 $password = static fn (string $prefix): string => $needsPassword
     ? view('Modules\Library\Views\libraries\password', ['prefix' => $prefix], ['saveData' => false])

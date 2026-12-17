@@ -7,6 +7,14 @@ $groups = [
     'system'    => ['server' => '/admin/server', 'setup' => '/admin/setup', 'settings' => '/admin/settings', 'mail' => '/admin/mail', 'update' => '/admin/update', 'health' => '/admin/health'],
 ];
 
+// What needs a look, shown as a number beside the section that deals with it.
+$counts = service('overview')->counts();
+$badges = [
+    'jobs'   => (int) $counts['failed'],
+    'health' => (int) ($counts['problems'] ?? 0),
+    'setup'  => $counts['setup_open'] ? 1 : 0,
+];
+
 $label = static fn (string $key): string => lang(in_array($key, ['members', 'invitations', 'mail'], true) ? 'AccessAdmin.nav.' . $key : 'Admin.web.sections.' . $key);
 ?>
 <?php if (service('updateChecker')->isAvailable() && $section !== 'update'): ?>
@@ -33,7 +41,12 @@ $label = static fn (string $key): string => lang(in_array($key, ['members', 'inv
                     <?php foreach ($entries as $key => $href): ?>
                         <li class="nav-item">
                             <a class="nav-link <?= $section === $key ? 'active' : '' ?>" href="<?= esc($href, 'attr') ?>"
-                               <?= $section === $key ? 'aria-current="page"' : '' ?>><?= esc($label($key)) ?></a>
+                               <?= $section === $key ? 'aria-current="page"' : '' ?>>
+                                <span><?= esc($label($key)) ?></span>
+                                <?php if (($badges[$key] ?? 0) > 0): ?>
+                                    <span class="badge rounded-pill pms-adminnav-badge"><?= $key === 'setup' ? '!' : (int) $badges[$key] ?><span class="visually-hidden"> <?= esc(lang('Admin.web.needsAttention')) ?></span></span>
+                                <?php endif ?>
+                            </a>
                         </li>
                     <?php endforeach ?>
                 </ul>

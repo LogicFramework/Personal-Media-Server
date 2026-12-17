@@ -2,6 +2,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
+<?= view('Modules\Admin\Views\nav', ['section' => 'review'], ['saveData' => false]) ?>
 <h1 class="h3"><?= esc(lang('Catalog.correction.review')) ?></h1>
 <?= view('Modules\Catalog\Views\admin\tabs', ['current' => 'titles'], ['saveData' => false]) ?>
 <section class="pms-panel mb-3">

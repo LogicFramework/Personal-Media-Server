@@ -42,7 +42,10 @@ final class LibraryAccessTest extends IdentityTestCase
         }
 
         $this->media->file('root/ana/films/Movie (2001).mkv', 'original');
+        mkdir($this->media->path . '/cache');
         config(Pms::class)->mediaRoots = 'main:' . $this->root;
+        // The administration menu, which the folder pages carry, looks at the cache's disk.
+        config(Pms::class)->cachePath = $this->media->path . '/cache';
         $this->freshServices();
 
         $this->admin = $this->createAccount('keeper', AccountService::ROLE_ADMIN);

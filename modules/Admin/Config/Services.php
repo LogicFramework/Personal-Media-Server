@@ -79,7 +79,14 @@ class Services extends BaseService
             $sizes['subtitles'] = rtrim($pms->cachePath, '/') . '/subtitles';
         }
 
-        if (is_dir('/backup')) {
+        // Where the all-in-one image keeps its backups. A PHP that may not look outside its own folders (open_basedir) says no.
+        try {
+            $backups = is_dir('/backup');
+        } catch (\Throwable) {
+            $backups = false;
+        }
+
+        if ($backups) {
             $sizes['backups'] = '/backup';
         }
 

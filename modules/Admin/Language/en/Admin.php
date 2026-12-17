@@ -144,6 +144,7 @@ return [
     'web' => [
         'title' => 'Administration',
         'nav' => 'Administration sections',
+        'needsAttention' => 'needs attention',
         'groups' => [
             'overview' => 'General',
             'accounts' => 'People',
@@ -249,6 +250,15 @@ return [
         'failed' => 'Failed jobs',
         'problems' => 'Failed health checks',
         'unchecked' => 'not checked',
+        'help' => 'The server at a glance.',
+        'attention' => 'Needs attention',
+        'allClear' => 'Nothing needs your attention.',
+        'setupOpen' => 'The setup is not finished.',
+        'failedJobs' => '{0} jobs failed.',
+        'failedChecks' => '{0} health checks failed.',
+        'noCheck' => 'No health check has run yet.',
+        'open' => 'Open',
+        'actions' => 'Quick actions',
     ],
     'users' => [
         'title' => 'Accounts',

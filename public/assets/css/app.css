@@ -1734,3 +1734,149 @@ body {
         border-inline-end: 1px solid var(--bs-border-color);
     }
 }
+
+/* Administration: overview cards, menu badges and the polish of the pages around them. */
+.pms-adminnav .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.pms-adminnav-badge {
+    background: var(--pms-accent);
+    color: var(--pms-on-accent);
+    font-weight: 700;
+}
+
+.pms-admin-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: .75rem;
+    margin-block-end: 1rem;
+}
+
+.pms-admin-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "icon value" "label label";
+    align-items: center;
+    gap: .25rem .75rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--pms-surface);
+    color: var(--bs-body-color);
+    text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+.pms-admin-card:hover,
+.pms-admin-card:focus-visible {
+    border-color: var(--pms-accent);
+    color: var(--bs-body-color);
+    transform: translateY(-1px);
+}
+
+.pms-admin-card-icon {
+    grid-area: icon;
+    display: inline-flex;
+    padding: .5rem;
+    border-radius: .75rem;
+    background: var(--bs-secondary-bg);
+    color: var(--pms-accent-text);
+}
+
+.pms-admin-card-value {
+    grid-area: value;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: end;
+}
+
+.pms-admin-card-value.is-text {
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.pms-admin-card-label {
+    grid-area: label;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+.pms-admin-card.is-attention {
+    border-color: var(--pms-accent);
+}
+
+.pms-admin-card.is-attention .pms-admin-card-icon {
+    background: var(--pms-accent);
+    color: var(--pms-on-accent);
+}
+
+.pms-admin-clear {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--bs-secondary-color);
+}
+
+.pms-admin-clear .pms-icon {
+    color: #3fb950;
+}
+
+[data-bs-theme="light"] .pms-admin-clear .pms-icon {
+    color: #1a7f37;
+}
+
+/* Health and state tags: the colour says how it is, the text says it too. */
+.pms-tag-ok {
+    border-color: #2ea043;
+    color: #3fb950;
+}
+
+.pms-tag-danger {
+    border-color: #f85149;
+    color: #ff7b72;
+}
+
+[data-bs-theme="light"] .pms-tag-ok {
+    border-color: #1a7f37;
+    color: #1a7f37;
+}
+
+[data-bs-theme="light"] .pms-tag-danger {
+    border-color: #cf222e;
+    color: #cf222e;
+}
+
+@media (min-width: 992px) {
+    /* Inside the administration (the page holds the menu): quieter tables and lists. */
+    main:has(> .pms-adminnav) .table-responsive {
+        overflow-y: hidden;
+    }
+
+    main:has(> .pms-adminnav) .table > thead th {
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+        color: var(--bs-secondary-color);
+        white-space: nowrap;
+    }
+
+    main:has(> .pms-adminnav) .table > tbody > tr:hover > * {
+        background: var(--bs-secondary-bg);
+    }
+
+    main:has(> .pms-adminnav) .list-group-item a:not(.btn) {
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    main:has(> .pms-adminnav) .list-group-item a:not(.btn):hover {
+        text-decoration: underline;
+    }
+}
