@@ -8,7 +8,7 @@
     <h2 class="h5"><?= esc(lang('Admin.report.duplicates')) ?></h2>
     <?php if ($duplicates === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.report.noneFound')) ?></p><?php endif ?>
     <?php foreach ($duplicates as $group): ?>
-        <ul class="small mb-2">
+        <ul class="small pms-report-group">
             <?php foreach ($group as $file): ?><li class="text-break" dir="ltr"><?= esc($file) ?></li><?php endforeach ?>
         </ul>
     <?php endforeach ?>
@@ -16,8 +16,13 @@
 <section class="pms-panel mb-3">
     <h2 class="h5"><?= esc(lang('Admin.report.unreadable')) ?></h2>
     <?php if ($unreadable === []): ?><p class="text-body-secondary mb-0"><?= esc(lang('Admin.report.noneFound')) ?></p><?php endif ?>
-    <ul class="small mb-0">
-        <?php foreach ($unreadable as $u): ?><li class="text-break"><span dir="ltr"><?= esc($u['file']) ?></span> <span class="text-body-secondary" dir="auto"><?= esc($u['error']) ?></span></li><?php endforeach ?>
+    <ul class="small mb-0 list-unstyled">
+        <?php foreach ($unreadable as $u): ?>
+            <li class="text-break py-1">
+                <span class="d-block fw-semibold" dir="ltr"><?= esc($u['file']) ?></span>
+                <?php if ($u['error'] !== ''): ?><span class="d-block text-body-secondary" dir="auto"><?= esc($u['error']) ?></span><?php endif ?>
+            </li>
+        <?php endforeach ?>
     </ul>
 </section>
 <section class="pms-panel">

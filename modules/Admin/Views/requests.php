@@ -11,7 +11,7 @@
             <li class="list-group-item px-0">
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <span class="me-auto text-break" dir="auto"><strong><?= esc($r['username']) ?></strong>: <?= esc($r['text']) ?></span>
-                    <span class="pms-tag <?= $r['status'] === 'open' ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.requests.status.' . $r['status'])) ?></span>
+                    <span class="pms-tag <?= ['open' => 'pms-tag-warning', 'done' => 'pms-tag-ok'][$r['status']] ?? '' ?>"><?= esc(lang('Admin.requests.status.' . $r['status'])) ?></span>
                 </div>
                 <div class="d-flex flex-wrap gap-2 align-items-center mt-1">
                     <span class="small text-body-secondary" dir="ltr"><?= esc($r['createdAt'] . ' UTC') ?></span>

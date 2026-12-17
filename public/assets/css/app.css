@@ -1905,3 +1905,16 @@ main:has(> .pms-adminnav) .table td[dir="ltr"],
 main:has(> .pms-adminnav) .table th {
     white-space: nowrap;
 }
+
+/* The library report: files that are the same file twice stand together. */
+.pms-report-group {
+    margin-block-end: .75rem;
+    padding: .5rem .75rem .5rem 1.75rem;
+    border-inline-start: 3px solid var(--pms-accent);
+    border-radius: .25rem;
+    background: var(--bs-secondary-bg);
+}
+
+.pms-report-group:last-child {
+    margin-block-end: 0;
+}
