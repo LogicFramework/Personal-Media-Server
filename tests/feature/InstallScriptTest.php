@@ -39,7 +39,7 @@ final class InstallScriptTest extends CIUnitTestCase
             echo "$*" >> "$FAKE_LOG"
             case "$*" in
                 *" logs "*) cat "$FAKE_LOG_TEXT" ;;
-                *"up -d --build"*) exit 1 ;;
+                *"up -d --build"*) [ -n "$FAKE_UP_OK" ] || exit 1 ;;
             esac
             exit 0
             SH);
@@ -87,21 +87,31 @@ final class InstallScriptTest extends CIUnitTestCase
         $this->assertStringNotContainsString('up -d', $calls);
     }
 
+    public function testASuccessfulInstallEndsWithTheAddress(): void
+    {
+        [$status, , $output] = $this->install('', true);
+
+        $this->assertSame(0, $status);
+        $lines = array_values(array_filter(explode("\n", trim($output)), static fn (string $line): bool => trim($line, " =") !== ''));
+        $this->assertSame(['  Personal Media Server is running', '  Open:            http://localhost:7890/', '  Administration:  http://localhost:7890/admin'], array_slice($lines, -3));
+    }
+
     /**
-     * @return array{int, string} exit status and the docker calls
+     * @return array{int, string, string} exit status, the docker calls and what the script printed
      */
-    private function install(string $containerLog): array
+    private function install(string $containerLog, bool $starts = false): array
     {
         file_put_contents("{$this->base}/log.txt", $containerLog);
         $process = proc_open(['bash', "{$this->base}/app/install.sh"], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, [
             'PATH'          => "{$this->base}/bin:/usr/local/bin:/usr/bin:/bin",
             'FAKE_LOG'      => "{$this->base}/calls.txt",
             'FAKE_LOG_TEXT' => "{$this->base}/log.txt",
+            'FAKE_UP_OK'    => $starts ? '1' : '',
         ]);
         $this->assertIsResource($process);
-        stream_get_contents($pipes[1]);
+        $output = (string) stream_get_contents($pipes[1]);
         fclose($pipes[1]);
 
-        return [proc_close($process), (string) file_get_contents("{$this->base}/calls.txt")];
+        return [proc_close($process), (string) file_get_contents("{$this->base}/calls.txt"), $output];
     }
 }

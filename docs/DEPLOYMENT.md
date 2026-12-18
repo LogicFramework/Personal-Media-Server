@@ -91,7 +91,7 @@ git clone <repository> pms && cd pms
 powershell -ExecutionPolicy Bypass -File .\install.ps1        # Windows
 ```
 
-The script asks for the media folder and whether other devices on the network should reach the server ([HTTPS on the home network](#https-on-the-home-network)), writes both to `.env` with free ports (from 7890 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the address and the setup code. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
+The script asks for the media folder and whether other devices on the network should reach the server ([HTTPS on the home network](#https-on-the-home-network)), writes both to `.env` with free ports (from 7890 and 8443), runs `docker compose -f compose.prod.yaml up -d --build --wait` and prints the setup code, then ends every run (first install or update) with a framed block that gives the access address and the administration address. It keeps what `.env` already says, so running it again updates the installation. By hand: copy `.env.example` to `.env`, set `PMS_MEDIA_PATH`, run that `up` command, then `docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code`.
 
 Then open the address in `PMS_BASE_URL` (default `http://localhost:7890/`). The first start creates the database file (`/data/db/pms.db`), runs the migrations and generates the encryption key; it is kept in the `data` volume (`/data/config/secrets.env`) and never printed. Nothing else has to be installed on the host.
 

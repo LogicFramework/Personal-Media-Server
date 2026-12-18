@@ -132,7 +132,6 @@ fi
 [ -n "$address" ] || address="http://localhost:$port/"
 
 echo
-echo "Personal Media Server is running: $address"
 if [ "$internal" = true ]; then
     echo "Browsers warn until a device trusts this server's certificate authority. Copy its certificate with"
     echo "  docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt"
@@ -149,3 +148,12 @@ esac
 echo "One-button updates from the administration need a small script on this computer: docs/DEPLOYMENT.md, \"Updates\"."
 echo "Locked out of the administration? On this computer run: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:admin:recovery <username>"
 "${compose[@]}" exec -T -u www-data pms pms-spark pms:setup:code
+
+# Last, so that the address is the first thing seen when the script ends.
+echo
+echo "=================================================================="
+echo "  Personal Media Server is running"
+echo
+echo "  Open:            $address"
+echo "  Administration:  ${address%/}/admin"
+echo "=================================================================="

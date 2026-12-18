@@ -122,7 +122,6 @@ if (-not $address) {
 }
 
 Write-Host ''
-Write-Host "Personal Media Server is running: $address" -ForegroundColor Green
 if ($internal) {
     Write-Host "Browsers warn until a device trusts this server's certificate authority. Copy its certificate with"
     Write-Host '  docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt'
@@ -136,3 +135,13 @@ Write-Host 'only administrators with a password can sign in. Nothing about mail 
 if ($address -match '^https?://\d+\.\d+\.\d+\.\d+') { Write-Host 'reCAPTCHA does not accept a bare IP address: use a host name for this server if you turn it on.' }
 Write-Host 'Locked out of the administration? On this computer run: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:admin:recovery <username>'
 docker compose -f compose.prod.yaml exec -T -u www-data pms pms-spark pms:setup:code
+
+# Last, so that the address is the first thing seen when the script ends.
+$line = '=' * 66
+Write-Host ''
+Write-Host $line -ForegroundColor Green
+Write-Host '  Personal Media Server is running' -ForegroundColor Green
+Write-Host ''
+Write-Host "  Open:            $address" -ForegroundColor Green
+Write-Host "  Administration:  $($address.TrimEnd('/'))/admin" -ForegroundColor Green
+Write-Host $line -ForegroundColor Green
