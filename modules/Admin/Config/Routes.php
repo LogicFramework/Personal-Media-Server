@@ -22,6 +22,8 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
 
     $routes->get('jobs', 'JobController::index');
     $routes->get('jobs/status', 'JobController::status');
+    $routes->post('jobs/failed/retry', 'JobController::retryFailed');
+    $routes->post('jobs/failed/delete', 'JobController::deleteFailed');
     $routes->post('jobs/(:num)/retry', 'JobController::retry/$1');
     $routes->post('jobs/(:num)/cancel', 'JobController::cancel/$1');
 

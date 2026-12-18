@@ -20,6 +20,23 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
     <?php endforeach ?>
 </nav>
 
+<?php if ($status?->value === 'failed' && $counts['failed'] > 0): ?>
+    <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+        <form method="post" action="/admin/jobs/failed/retry">
+            <?= csrf_field() ?>
+            <button class="btn btn-sm btn-primary" type="submit"><?= esc(lang('Admin.jobs.retryAll', [$counts['failed']])) ?></button>
+        </form>
+        <details class="pms-confirm">
+            <summary class="btn btn-sm btn-outline-danger"><?= esc(lang('Admin.jobs.deleteAll')) ?></summary>
+            <form class="d-flex flex-wrap align-items-center gap-2 mt-2" method="post" action="/admin/jobs/failed/delete">
+                <?= csrf_field() ?>
+                <span class="small"><?= esc(lang('Admin.jobs.deleteAllHelp', [$counts['failed']])) ?></span>
+                <button class="btn btn-sm btn-danger" type="submit"><?= esc(lang('Admin.jobs.deleteAllConfirm')) ?></button>
+            </form>
+        </details>
+    </div>
+<?php endif ?>
+
 <section class="pms-panel mb-3">
     <?php if ($jobs === []): ?>
         <p class="text-body-secondary mb-0"><?= esc(lang('Admin.jobs.none')) ?></p>

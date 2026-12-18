@@ -410,6 +410,7 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | POST | `/admin/streams/{id}/stop` | Revoke a session |
 | GET | `/admin/jobs?status=&page=` | Jobs and recent scans |
 | POST | `/admin/jobs/{id}/retry`, `/cancel` | Retry or cancel a job |
+| POST | `/admin/jobs/failed/retry`, `/admin/jobs/failed/delete` | Retry every failed job (one per kind of work), or delete them; the last run of a schedule entry stays |
 | GET, POST | `/admin/settings` | Playback limits; save (*password*) |
 | POST | `/admin/settings/cast` | Switch casting on or off (`castEnabled`) and choose `castDevice` (*password*) |
 | POST | `/admin/settings/transcoding` | Switch video conversion on or off (`videoTranscodeEnabled`) and choose `videoTranscodeMaxHeight` and `videoEncoder` (*password*) |

@@ -65,6 +65,46 @@ final class OperationsTest extends AdminTestCase
         $this->assertCount(1, $this->audited('job.retried'));
     }
 
+    public function testFailedJobsAreRetriedOrDeletedTogether(): void
+    {
+        $queue = service('jobQueue');
+        $fail  = static function (string $type, ?string $key = null, string $line = 'default') use ($queue): int {
+            $id = $queue->push($type, queue: $line, maxAttempts: 1, dedupeKey: $key)->id;
+            $queue->fail($queue->reserve([$line]), 'The worker stopped responding.');
+
+            return $id;
+        };
+        $plain = $fail('broken_work');
+        $older = $fail('refresh', 'refresh:1');
+        $newer = $fail('refresh', 'refresh:1');
+        $this->watchAs($this->admin);
+
+        $page = $this->body('admin/jobs?status=failed');
+        $this->assertStringContainsString(lang('Admin.jobs.retryAll', [3]), $page);
+        $this->assertStringContainsString('action="/admin/jobs/failed/delete"', $page);
+        $this->assertStringNotContainsString('action="/admin/jobs/failed/retry"', $this->body('admin/jobs'));
+
+        // Of two failed jobs doing the same work only the newest waits in the queue.
+        $this->submit('admin/jobs/failed/retry');
+        $this->assertSame(JobStatus::Queued, $queue->find($plain)->status);
+        $this->assertSame(JobStatus::Queued, $queue->find($newer)->status);
+        $this->assertSame(JobStatus::Failed, $queue->find($older)->status);
+        $this->assertSame(lang('Admin.jobs.allRetried', [2]) . ' ' . lang('Admin.jobs.someLeft', [1]), $this->flashed('message'));
+        $this->assertSame(['count' => 2], json_decode($this->audited('jobs.failed_retried')[0]['context'], true));
+
+        $this->submit('admin/jobs/failed/retry');
+        $this->assertSame(lang('Admin.jobs.noneRetried'), $this->flashed('error'));
+
+        // The newest job of a schedule entry stays: the scheduler reads its last run from it.
+        $scheduled = $fail('nightly', 'schedule:nightly', 'other');
+        $this->submit('admin/jobs/failed/delete');
+        $this->assertNull($queue->find($older));
+        $this->assertNotNull($queue->find($scheduled));
+        $this->assertNotNull($queue->find($plain));
+        $this->assertSame(lang('Admin.jobs.allDeleted', [1]), $this->flashed('message'));
+        $this->assertCount(1, $this->audited('jobs.failed_deleted'));
+    }
+
     public function testShowsScanResults(): void
     {
         $this->db->table('scan_runs')->insert(['library_id' => $this->films->id, 'kind' => 'full', 'status' => 'failed', 'files_seen' => 41, 'message' => 'The disk went away.']);

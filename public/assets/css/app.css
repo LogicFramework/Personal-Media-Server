@@ -2008,3 +2008,7 @@ main:has(> .pms-adminnav) .table th {
         padding-block-start: .75rem;
     }
 }
+
+/* A destructive action asked twice: the summary opens the real button. */
+.pms-confirm > summary { list-style: none; }
+.pms-confirm > summary::-webkit-details-marker { display: none; }

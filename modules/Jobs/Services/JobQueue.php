@@ -286,6 +286,44 @@ final class JobQueue
     }
 
     /**
+     * Failed jobs, newest first, for retrying them all.
+     *
+     * @return list<int>
+     */
+    public function failedIds(int $limit = 1000): array
+    {
+        $rows = $this->db->query("SELECT id FROM {$this->table} WHERE status = 'failed' ORDER BY id DESC LIMIT ?", [$limit]);
+
+        if ($rows === false) {
+            throw new DatabaseException($this->failure());
+        }
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows->getResultArray());
+    }
+
+    /**
+     * Deletes every failed job except the newest job of a schedule entry,
+     * because the scheduler reads from it when the entry last ran (as prune does).
+     *
+     * @return int number of jobs deleted
+     */
+    public function deleteFailed(): int
+    {
+        return $this->write(
+            "DELETE FROM {$this->table} AS j
+             WHERE j.status = 'failed'
+               AND NOT (
+                     COALESCE(j.dedupe_key, '') LIKE ?
+                     AND NOT EXISTS (
+                         SELECT 1 FROM {$this->table} AS newer
+                         WHERE newer.dedupe_key = j.dedupe_key AND newer.id > j.id
+                     )
+                 )",
+            [Scheduler::KEY_PREFIX . '%'],
+        );
+    }
+
+    /**
      * Recovers running jobs whose worker stopped reporting: queued again in
      * their old place, failed when no attempt is left, or cancelled when that was requested.
      *

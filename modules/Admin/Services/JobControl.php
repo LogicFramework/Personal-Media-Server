@@ -67,6 +67,40 @@ class JobControl
     }
 
     /**
+     * Queues every failed job again. Of failed jobs doing the same work only
+     * one can wait in the queue; the others stay failed.
+     *
+     * @return array{retried: int, left: int}
+     */
+    public function retryFailed(int $actorId, ?string $address): array
+    {
+        $ids     = $this->queue->failedIds();
+        $retried = count(array_filter($ids, fn (int $id): bool => $this->queue->retry($id)));
+
+        if ($retried > 0) {
+            $this->audit->record('jobs.failed_retried', $actorId, address: $address, context: ['count' => $retried]);
+        }
+
+        return ['retried' => $retried, 'left' => count($ids) - $retried];
+    }
+
+    /**
+     * Deletes the failed jobs; the last run of a schedule entry stays.
+     *
+     * @return int number of jobs deleted
+     */
+    public function deleteFailed(int $actorId, ?string $address): int
+    {
+        $deleted = $this->queue->deleteFailed();
+
+        if ($deleted > 0) {
+            $this->audit->record('jobs.failed_deleted', $actorId, address: $address, context: ['count' => $deleted]);
+        }
+
+        return $deleted;
+    }
+
+    /**
      * @param Closure(int): bool $change
      */
     private function change(string $event, Closure $change, int $actorId, int $jobId, ?string $address): ?bool

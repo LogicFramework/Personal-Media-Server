@@ -68,6 +68,30 @@ class JobController extends AdminController
         };
     }
 
+    public function retryFailed(): RedirectResponse
+    {
+        $result = service('jobControl')->retryFailed($this->actorId(), $this->address());
+
+        if ($result['retried'] === 0) {
+            return $this->failed('/admin/jobs?status=failed', lang('Admin.jobs.noneRetried'));
+        }
+
+        $message = lang('Admin.jobs.allRetried', [$result['retried']]);
+
+        if ($result['left'] > 0) {
+            $message .= ' ' . lang('Admin.jobs.someLeft', [$result['left']]);
+        }
+
+        return $this->done('/admin/jobs?status=failed', $message);
+    }
+
+    public function deleteFailed(): RedirectResponse
+    {
+        $deleted = service('jobControl')->deleteFailed($this->actorId(), $this->address());
+
+        return $this->done('/admin/jobs?status=failed', lang('Admin.jobs.allDeleted', [$deleted]));
+    }
+
     public function cancel(int $id): RedirectResponse
     {
         return match (service('jobControl')->cancel($this->actorId(), $id, $this->address())) {
