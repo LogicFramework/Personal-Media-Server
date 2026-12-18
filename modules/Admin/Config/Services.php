@@ -28,6 +28,7 @@ use Modules\Admin\Health\PhpRuntime;
 use Modules\Admin\Services\AccountAdministration;
 use Modules\Admin\Services\AdminAlerts;
 use Modules\Admin\Services\LibraryReport;
+use Modules\Admin\Services\StorageReport;
 use Modules\Admin\Services\ServerResources;
 use Modules\Admin\Services\ViewingReport;
 use Modules\Admin\Services\Activity;
@@ -101,6 +102,11 @@ class Services extends BaseService
     public static function libraryReport(bool $getShared = true): LibraryReport
     {
         return $getShared ? static::getSharedInstance('libraryReport') : new LibraryReport(Database::connect());
+    }
+
+    public static function storageReport(bool $getShared = true): StorageReport
+    {
+        return $getShared ? static::getSharedInstance('storageReport') : new StorageReport(Database::connect());
     }
 
     public static function adminAlerts(bool $getShared = true): AdminAlerts

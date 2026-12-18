@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-18: *Disk space* in the administration: the movies and shows that take most room, with how many profiles watched each to the end, and a filter for those everyone watched. It deletes nothing.
 - 2026-12-18: *Calendar*: the episodes that air in the next 30 days, by day, of the shows the profile has started or of all shows on the server.
 - 2026-12-18: A show page says which aired episodes of the season are not on the server: an episode whose file is gone is tagged *Not on the server* instead of only lacking its play button, and an episode that was never there gets a dimmed row in its place with its name and air date, so the count of *Aired but not on the server* can be checked on the page.
 - 2026-12-18: *Jobs and scans*, filtered to failed jobs, has *Retry all* and *Delete all* (asked twice). Of failed jobs doing the same work only the newest is queued again; deleting keeps the last run of each schedule entry, which the scheduler reads. Both are recorded in the audit log.
