@@ -45,6 +45,8 @@
         <!-- CI has no cache folder set; neither do the tests here, so a test that needs one says so itself. -->
         <env name="pms_cachePath" value="" force="true"/>
         <server name="metadata.tmdbToken" value=""/>
+        <!-- The tests check the password asked again; installations have it off by default. -->
+        <server name="identity.askPasswordAgain" value="true"/>
         <const name="HOMEPATH" value="./"/>
         <const name="CONFIGPATH" value="./app/Config/"/>
         <const name="PUBLICPATH" value="./public/"/>

@@ -316,6 +316,10 @@ class SignInService
     /** Per browser session, or per device. */
     public function isPasswordRecentlyConfirmed(): bool
     {
+        if (! $this->config->askPasswordAgain) {
+            return true;
+        }
+
         return Time::now()->getTimestamp() - (int) $this->context()->get(self::CONFIRMED) <= $this->config->passwordConfirmationSeconds;
     }
 

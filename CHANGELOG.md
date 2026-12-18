@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Security
+
+- 2026-12-18: Settings, invitation links, access changes and deletions no longer ask for the account password again; being signed in is enough. `identity.askPasswordAgain = true` in `.env` turns the old behavior back on (docs/SECURITY.md).
+
 ### Added
 
 - 2026-12-17: The home page shows administrators a row *Aired but not on the server* after *Recently added*: the shows with aired episodes that have no file, newest gap first, each card with how many are missing and from which episode, and a link to *Missing episodes*.

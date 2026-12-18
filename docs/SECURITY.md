@@ -54,6 +54,7 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 ### Administration
 
 - Everything under `/admin` needs the `admin` role and a selected profile.
+- **The password asked again is off by default** (since 2026-12-18): being signed in is enough for everything below that says it needs the password again, and the forms show no password field. An installation turns it back on with `identity.askPasswordAgain = true` in `.env`; the tests run with it on, so the rules below stay checked. With it off, a browser left signed in can change settings, invitations, access and accounts without anyone knowing the password.
 - Creating, changing, disabling and deleting accounts, removing a PIN, a device or a profile of an account, and saving or restoring settings need the password again. An account removes its own devices without it, since that only takes access away. Stopping a stream, retrying or cancelling a job and asking for a health check do not: they lose no data. All of these are audited.
 - Administrators cannot change their own role, or disable or delete their own account. Changes of rights take turns under a database lock, and the one acting must still be an administrator, so two cannot remove each other.
 - A new password or disabling an account ends its sign-ins on every device (at their next request) and revokes its playback grants. Making an administrator a member disables its libraries that hold folders not given to it. An account that owns libraries cannot be deleted.

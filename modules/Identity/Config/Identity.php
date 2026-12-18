@@ -57,7 +57,14 @@ class Identity extends BaseConfig
 
     public int $pinMaxLockSeconds = 86_400;
 
-    /** How long a re-entered account password counts as recent. */
+    /**
+     * Whether settings, invitations, access changes and deletions ask for the account password
+     * again. Off: being signed in is enough. Set `identity.askPasswordAgain = true` in `.env` to
+     * turn it back on (docs/SECURITY.md).
+     */
+    public bool $askPasswordAgain = false;
+
+    /** How long a re-entered account password counts as recent, when it is asked again. */
     public int $passwordConfirmationSeconds = 900;
 
     /** How long a device remembers a profile that has no PIN. */

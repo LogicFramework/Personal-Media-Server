@@ -122,6 +122,21 @@ final class AdminAuthorizationTest extends AdminTestCase
         $this->assertFalse($this->account($ana)->isBanned());
     }
 
+    public function testWithThePasswordNotAskedAgainBeingSignedInIsEnough(): void
+    {
+        config('Identity')->askPasswordAgain = false;
+        $this->watchAs($this->admin);
+        $ana = (int) $this->ana->id;
+
+        $this->assertStringNotContainsString('name="password"', $this->body('admin/settings'));
+        $this->submit("admin/users/{$ana}/disable")->assertStatus(302);
+        $this->assertTrue($this->account($ana)->isBanned());
+
+        $this->travel(config('Identity')->passwordConfirmationSeconds + 1);
+        $this->submit("admin/users/{$ana}/enable")->assertStatus(302);
+        $this->assertFalse($this->account($ana)->isBanned());
+    }
+
     public function testFormsWithoutACsrfTokenAreRejected(): void
     {
         $this->watchAs($this->admin);
