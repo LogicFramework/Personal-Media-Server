@@ -104,6 +104,28 @@ class ExpectedEpisodes
     }
 
     /**
+     * The aired episodes of one show that have no file, by season and number.
+     *
+     * @return array<int, array<int, ExpectedEpisode>>
+     */
+    public function missingOf(int $showId, ?DateTimeImmutable $now = null): array
+    {
+        $missing = [];
+
+        foreach ($this->report($now) as $show) {
+            if ($show->showId !== $showId) {
+                continue;
+            }
+
+            foreach ($show->missing as $episode) {
+                $missing[$episode->season][$episode->episode] = $episode;
+            }
+        }
+
+        return $missing;
+    }
+
+    /**
      * Soon after an episode aired or while one still has to, later when the show is quiet. An
      * episode without a date only counts in the newest season fetched: old ones may never get one.
      *

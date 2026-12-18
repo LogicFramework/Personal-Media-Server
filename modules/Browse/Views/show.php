@@ -5,6 +5,25 @@ use Modules\Browse\Services\Card;
 
 $seasonName = static fn (int $number): string => $number === 0 ? lang('Catalog.specials') : lang('Catalog.season', [$number]);
 $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
+$missing  ??= [];
+// Aired episodes with no entry at all are put among the others, newest first like them.
+$listed = array_map(static fn (array $row): int => (int) $row['episode']->episodeNumber, $episodes);
+$absent = array_filter($missing, static fn ($e): bool => ! in_array($e->episode, $listed, true));
+krsort($absent);
+$absentRow = static function ($expected): string {
+    $name = $expected->name !== '' ? $expected->name : lang('Catalog.episode', [$expected->episode]);
+
+    return '<li class="list-group-item pms-episode pms-episode-absent" id="missing-' . $expected->episode . '">'
+        . '<div class="pms-episode-lead"><span class="pms-art pms-still pms-still-empty" aria-hidden="true">' . icon('download') . '</span></div>'
+        . '<div class="pms-episode-text"><h3 class="h6 mb-1 text-break">'
+        . '<span class="text-body-secondary" aria-hidden="true">' . $expected->episode . '.</span> '
+        . '<span class="visually-hidden">' . esc(lang('Catalog.episode', [$expected->episode])) . ':</span>'
+        . '<span dir="auto">' . esc($name) . '</span></h3>'
+        . '<p class="d-flex flex-wrap align-items-center column-gap-3 small text-body-secondary mb-0">'
+        . '<span class="pms-tag pms-tag-warning">' . esc(lang('Browse.title.notOnServer')) . '</span>'
+        . ($expected->airDate !== null ? '<span>' . esc(lang('Browse.title.airedOn', [$expected->airDate])) . '</span>' : '')
+        . '</p></div></li>';
+};
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -78,6 +97,13 @@ $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
         <ul class="list-group">
             <?php foreach ($episodes as ['episode' => $episode, 'files' => $episodeFiles]): ?>
                 <?php
+                foreach ($absent as $key => $expected) {
+                    if ($expected->episode > (int) $episode->episodeNumber) {
+                        echo $absentRow($expected);
+                        unset($absent[$key]);
+                    }
+                }
+                $gone = isset($missing[(int) $episode->episodeNumber]) && ! isset($play[$episode->id]);
                 $own                     = $progress[$episode->id] ?? null;
                 $watched                 = $own?->state->value === 'watched';
                 [$percent, $minutesLeft] = Card::position($own?->resumePositionMs() ?? 0, $own?->durationMs);
@@ -115,6 +141,9 @@ $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
                             <?php endif ?>
                         </h3>
                         <p class="d-flex flex-wrap align-items-center column-gap-3 small text-body-secondary mb-0">
+                            <?php if ($gone): ?>
+                                <span class="pms-tag pms-tag-warning"><?= esc(lang('Browse.title.notOnServer')) ?></span>
+                            <?php endif ?>
                             <?php if ($duration !== null): ?>
                                 <span><?= esc(lang('Catalog.minutes', [max(1, (int) round($duration / 60000))])) ?></span>
                             <?php endif ?>
@@ -150,6 +179,9 @@ $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
                         <?php endif ?>
                     </div>
                 </li>
+            <?php endforeach ?>
+            <?php foreach ($absent as $expected): ?>
+                <?= $absentRow($expected) ?>
             <?php endforeach ?>
         </ul>
     </section>

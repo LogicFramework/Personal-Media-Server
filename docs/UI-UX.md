@@ -46,7 +46,7 @@ Show → season → episode → player
 | List view | Dense rows: small poster, title, year, duration, resolution, watch state, quick play. |
 | Grid view | Posters with title, year, state badge and progress bar. |
 | Movie detail | Wide art, title and facts, large *Play on TV* button, play here, watched, version/audio/subtitle choice, overview, cast. |
-| Show detail | Header, season selector, episode list with state and progress, *Play next*. |
+| Show detail | Header, season selector, episode list with state and progress, *Play next*. An aired episode of the season without a file is tagged *Not on the server*: one whose file is gone keeps its row without play, and one never on the server gets a dimmed row in its place with its name and air date (from TMDB, as on *Missing episodes*). |
 | Collections | A grid of poster cards, one per collection, with the number of movies the libraries hold and, once something was watched, how many are left (a check badge when all are watched), a name filter and numbered pages. A collection page has its poster and backdrop, the description, *Play next* or *Resume* for the first movie not watched to the end, and the movies in release order as quick-play cards. Only movies with a file in a library the account may see are listed; nothing marks the missing parts. A movie page links to its collection (*Part of: …*). |
 | Search | Results as you type (debounced), grouped by Collections, Movies, Shows, Episodes, People. |
 | History | What the profile watched, newest first (`/history`, from the home page). |

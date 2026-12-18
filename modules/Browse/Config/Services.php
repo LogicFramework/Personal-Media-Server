@@ -84,6 +84,7 @@ class Services extends BaseService
             service('viewing'),
             service('fileMatching'),
             service('catalogCollections'),
+            service('expectedEpisodes'),
         );
     }
 

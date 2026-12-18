@@ -96,6 +96,8 @@ return [
         'episodes'             => 'Episoade',
         'watchedOf'            => 'Episoade văzute: {0, number, integer} din {1, number, integer}',
         'notPlayable'          => 'Aici nu se poate reda nimic acum.',
+        'notOnServer'          => 'Nu este pe server',
+        'airedOn'              => 'difuzat pe {0}',
         'disabled'             => 'Biblioteca acestui titlu este dezactivată, deci nu se redă nimic din ea.',
         'playFile'             => 'Redați acest fișier',
         'progress'             => 'Văzut până acum: {0, number, integer}%',

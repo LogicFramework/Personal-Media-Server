@@ -9,6 +9,7 @@ use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\CatalogCollections;
+use Modules\Catalog\Services\ExpectedEpisodes;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleFile;
 use Modules\Catalog\Services\TitleKind;
@@ -31,6 +32,7 @@ class TitlePages
         private readonly ViewingService $viewing,
         private readonly FileMatching $files,
         private readonly CatalogCollections $collections,
+        private readonly ?ExpectedEpisodes $expected = null,
     ) {
     }
 
@@ -72,7 +74,8 @@ class TitlePages
      *
      * @param int|null $season the season asked for; otherwise the latest one
      *
-     * @return array<string, mixed>|null null when no episode has a file
+     * @return array<string, mixed>|null null when no episode has a file; `missing` holds the aired
+     *                                   episodes of the season without a file, by number
      */
     public function show(Actor $actor, int $profileId, Title $show, ?int $season): ?array
     {
@@ -92,6 +95,7 @@ class TitlePages
         $found['episodes'] = array_reverse($found['episodes']);
 
         return $overview + $found + [
+            'missing'     => $this->expected?->missingOf($show->id)[$number] ?? [],
             'season'      => $number,
             'seasonState' => $this->viewing->state($actor, $profileId, $found['seasonId']),
         ];

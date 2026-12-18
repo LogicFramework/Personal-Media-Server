@@ -96,6 +96,8 @@ return [
         'episodes'            => 'Episodes',
         'watchedOf'           => 'Episodes watched: {0, number, integer} of {1, number, integer}',
         'notPlayable'         => 'Nothing can be played here now.',
+        'notOnServer'         => 'Not on the server',
+        'airedOn'             => 'aired {0}',
         'disabled'            => 'The library of this title is disabled, so nothing plays from it.',
         'playFile'            => 'Play this file',
         'progress'            => 'Watched so far: {0, number, integer}%',

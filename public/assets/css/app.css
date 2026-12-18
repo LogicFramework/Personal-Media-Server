@@ -2012,3 +2012,13 @@ main:has(> .pms-adminnav) .table th {
 /* A destructive action asked twice: the summary opens the real button. */
 .pms-confirm > summary { list-style: none; }
 .pms-confirm > summary::-webkit-details-marker { display: none; }
+
+/* An aired episode with no file: a dimmed row with an empty frame where the still would be. */
+.pms-episode-absent h3 { color: var(--bs-secondary-color); }
+.pms-still-empty {
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    color: var(--bs-secondary-color);
+}

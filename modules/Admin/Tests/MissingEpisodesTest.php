@@ -170,4 +170,32 @@ final class MissingEpisodesTest extends ActivityTestCase
         $this->watchAs($this->ana);
         $this->assertStringNotContainsString('row-missing', (string) $this->visit('/')->response()->getBody());
     }
+
+    public function testTheShowPageNamesTheEpisodesThatAreNotOnTheServer(): void
+    {
+        $show = $this->expecting('Harbor Lights', ['1x1', '1x2', '1x4'], [1 => [
+            [1, 'Pilot', '2020-01-01'],
+            [2, 'Second', '2020-01-08'],
+            [3, 'Third', '2020-01-15'],
+            [4, 'Fourth', '2020-01-22'],
+            [5, 'Fifth', '2020-01-29'],
+        ]]);
+        // The file of episode 2 is gone: it keeps its row, without a way to play it.
+        $this->db->table('media_files')->where('id', $show['files']['1x2'])->update(['status' => 'missing', 'missing_since' => '2020-02-01 00:00:00+00']);
+
+        $this->watchAs($this->ana);
+        $page = (string) $this->visit("/titles/{$show['id']}")->response()->getBody();
+        $tag  = esc(lang('Browse.title.notOnServer'));
+
+        // Episodes 2, 3 and 5 are not on the server; 3 and 5 have no row of their own otherwise.
+        $this->assertSame(3, substr_count($page, $tag));
+        $this->assertStringContainsString('id="missing-3"', $page);
+        $this->assertStringContainsString('id="missing-5"', $page);
+        $this->assertStringContainsString(esc(lang('Browse.title.airedOn', ['2020-01-15'])), $page);
+        // Newest first, the missing ones in their place.
+        $order = array_map(static fn (string $id): int => (int) strpos($page, $id), ['id="missing-5"', 'id="episode-' . $show['episodes']['1x4'] . '"', 'id="missing-3"', 'id="episode-' . $show['episodes']['1x2'] . '"']);
+        $sorted = $order;
+        sort($sorted);
+        $this->assertSame($sorted, $order);
+    }
 }
