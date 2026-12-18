@@ -20,6 +20,9 @@ import { initMediaSession } from './media-session.js';
 import { activeMarker } from './markers.js';
 import { pointerFraction, previewLeft, thumbnailAt } from './thumbnails.js';
 import { initRemoteControl } from './remote.js';
+import { NightMode, nightSupported } from './night.js';
+import { saveNightAudio } from './api.js';
+import { hasMediaSource } from './capabilities.js';
 import { initParty } from './party.js';
 import { takeContinue } from './cast-media.js';
 
@@ -716,6 +719,53 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     renderVolume();
     renderDelay();
     initParty(root, { video, fileId, strings, position: () => playback.positionMs, seekTo });
+
+    // Night mode for sound: remembered for the person, built at the first click or key press.
+    const nightButton = find('night');
+    const night = new NightMode(video);
+    // Until the first click or key press, a remembered choice shows as on though nothing is routed yet.
+    let nightWoken = false;
+
+    function renderNight() {
+        const supported = nightSupported({
+            audioContext: 'AudioContext' in window || 'webkitAudioContext' in window,
+            nativeHls: !hasMediaSource() && video.canPlayType('application/vnd.apple.mpegurl') !== '',
+            hls: (playback.session?.mode ?? 'direct') !== 'direct',
+            casting: Boolean(cast?.active),
+        });
+        nightButton.hidden = !supported;
+        const pressed = night.enabled || (root.dataset.nightAudio === '1' && !nightWoken);
+        nightButton.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+        nightButton.classList.toggle('active', pressed);
+
+        return supported;
+    }
+
+    if (root.dataset.nightAudio === '1') {
+        // Remembered: on as soon as a person does something, which lets the sound be routed. A
+        // press of the night button itself is left to its own handler.
+        const wanted = (event) => {
+            nightWoken = true;
+
+            if (!nightButton.contains(event.target) && renderNight()) {
+                night.set(true);
+                renderNight();
+            }
+        };
+        document.addEventListener('pointerdown', wanted, { once: true, capture: true });
+        document.addEventListener('keydown', wanted, { once: true, capture: true });
+    }
+
+    nightButton.addEventListener('click', () => {
+        const on = !(night.enabled || (root.dataset.nightAudio === '1' && !nightWoken));
+        nightWoken = true;
+        root.dataset.nightAudio = on ? '1' : '0';
+        night.set(on);
+        renderNight();
+        saveNightAudio(on);
+    });
+    video.addEventListener('loadedmetadata', renderNight);
+    setInterval(renderNight, 2000);
 
     // A phone of the same account can control this player (/remote).
     const choices = (menu, key) => [...menu.options]

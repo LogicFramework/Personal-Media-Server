@@ -80,6 +80,8 @@ class PlayerController extends BaseController
             'next'           => $this->episodeLink($around['next']),
             // The watch party this page plays in, when it was opened from one; null otherwise.
             'party'          => $party,
+            // The person listens with night mode; the player turns it on with the first click.
+            'nightAudio'     => $profile->nightAudio,
         ]);
     }
 

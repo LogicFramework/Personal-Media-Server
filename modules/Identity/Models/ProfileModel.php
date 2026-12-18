@@ -28,6 +28,7 @@ class ProfileModel extends Model
         'autoplay_next',
         'episode_view',
         'episode_order',
+        'night_audio',
         'updated_at',
     ];
 

@@ -33,6 +33,8 @@ return [
         'speed'           => 'Speed',
         'pip'             => 'Picture in picture',
         'exitPip'         => 'Leave picture in picture',
+        'night'           => 'Night mode: even out the sound',
+        'nightHelp'       => 'Night mode: quiet dialogue comes up and loud scenes come down, for listening at a low volume',
         'play'            => 'Play',
         'pause'           => 'Pause',
         'rewind'          => 'Back 10 seconds',

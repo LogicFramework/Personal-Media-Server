@@ -24,7 +24,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
 <?= $this->section('content') ?>
 <div class="pms-player" data-player data-file="<?= $fileId ?>" data-start-ms="<?= $startMs ?>"
      data-title="<?= $titleId ?>" data-next-part="<?= $nextPartFileId ?>"
-     data-audio-index="<?= $audioIndex ?>" data-subtitle-id="<?= $subtitleId ?>"
+     data-audio-index="<?= $audioIndex ?>" data-subtitle-id="<?= $subtitleId ?>" data-night-audio="<?= $nightAudio ? '1' : '0' ?>"
      <?php if ($party !== null): ?>data-party="<?= esc($party, 'attr') ?>"<?php endif ?>
      data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>"
      <?php if ($cast !== null && $cast['problem'] === null): ?>data-cast-sdk="<?= esc(\Modules\Playback\Services\CastSupport::SDK_URL, 'attr') ?>" data-cast-base="<?= esc($cast['baseUrl'], 'attr') ?>"<?php endif ?>>
@@ -93,6 +93,9 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 <span class="pms-time small" data-time dir="ltr"></span>
                 <button type="button" class="btn btn-quiet ms-auto" data-mute <?= $switch('volume', 'volume-off', 'mute', 'unmute') ?></button>
                 <input type="range" class="form-range pms-volume d-none d-sm-block" data-volume min="0" max="1" step="0.05" value="1" aria-label="<?= $attr('volume') ?>">
+                <?php // Shown by the script where night mode can work (not while casting). ?>
+                <button type="button" class="btn btn-quiet" data-night hidden aria-pressed="false"
+                        aria-label="<?= $attr('night') ?>" title="<?= $attr('nightHelp') ?>"><?= icon('night') ?></button>
                 <button type="button" class="btn btn-quiet" data-pip hidden <?= $switch('pip', 'pip-exit', 'pip', 'exitPip') ?></button>
                 <button type="button" class="btn btn-quiet" data-fullscreen <?= $switch('fullscreen', 'fullscreen-exit', 'fullscreen', 'exitFullscreen') ?></button>
             </div>

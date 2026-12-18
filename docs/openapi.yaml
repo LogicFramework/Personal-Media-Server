@@ -378,6 +378,9 @@
                   },
                   "autoplay_next": {
                     "type": "boolean"
+                  },
+                  "night_audio": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -14475,7 +14478,8 @@
           "preferred_subtitle_lang",
           "subtitle_mode",
           "view_mode",
-          "autoplay_next"
+          "autoplay_next",
+          "night_audio"
         ],
         "properties": {
           "display_name": {
@@ -14517,6 +14521,10 @@
           },
           "autoplay_next": {
             "type": "boolean"
+          },
+          "night_audio": {
+            "type": "boolean",
+            "description": "The web player evens out loudness (night mode); remembered for the person"
           }
         }
       },

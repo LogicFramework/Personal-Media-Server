@@ -100,7 +100,7 @@ Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 
 - read `me`, `devices`, the activity lists, the catalog (home, search, collections and titles), title `state` and `next`;
 - create, read, seek and stop its playback sessions; search and download subtitles;
 - set and clear watched, favorites and watchlist; take a title off *Continue watching*;
-- `PATCH` its own identity with `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next`.;
+- `PATCH` its own identity with `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode`, `autoplay_next` and `night_audio` (boolean: the web player's night mode, remembered for the person).;
 - sign out and remove itself.
 
 Everything else is `403 forbidden`.
@@ -557,6 +557,6 @@ Additive changes stay in `v1`. Breaking changes create `v2`.
 - `POST /libraries/{id}/kind`, `GET /libraries/{id}?q=&page=`
 - `GET /admin/setup`, `POST /admin/setup/tmdb`, `POST /admin/setup/tmdb/remove`, `GET /admin/jobs/status`
 
-Profile bodies also take `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode` and `autoplay_next`.
+Profile bodies also take `preferred_audio_lang`, `preferred_subtitle_lang`, `subtitle_mode`, `view_mode`, `autoplay_next` and `night_audio`.
 
 `POST /api/v1/playback` may set the `pms_playback` cookie. `stream_limit_reached` also applies per account; a subtitle download `error` can be `interrupted`.

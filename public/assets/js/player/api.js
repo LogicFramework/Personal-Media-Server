@@ -70,3 +70,6 @@ export const reportRemote = (id, state) => remote('PUT', `/players/${encodeURICo
 export const closeRemote = (id) => remote('DELETE', `/players/${encodeURIComponent(id)}`, undefined, { keepalive: true }).catch(() => {});
 export const remotePlayers = () => remote('GET', '/players');
 export const remoteCommand = (id, command, value) => remote('POST', `/players/${encodeURIComponent(id)}/commands`, value === undefined ? { command } : { command, value });
+
+// The person's preferences (docs/API.md, Sessions and identity).
+export const saveNightAudio = (on) => call('PATCH', '/me', { night_audio: on }, {}, '/api/v1').catch(() => {});

@@ -96,6 +96,7 @@ Removing or signing out a device deletes both rows. Rows of devices ended otherw
 | episode_view | text | `list` (default), `grid`: the episodes of a show page |
 | episode_order | text | `desc` (default, newest first), `asc` |
 | autoplay_next | boolean | default true |
+| night_audio | boolean | default false: the web player evens out loudness (night mode) |
 
 ## Access (contract revision 2)
 

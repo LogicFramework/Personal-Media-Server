@@ -33,6 +33,8 @@ return [
         'speed'           => 'Viteză',
         'pip'             => 'Imagine în imagine',
         'exitPip'         => 'Ieșire din imagine în imagine',
+        'night'           => 'Mod de noapte: sunet egalizat',
+        'nightHelp'       => 'Mod de noapte: dialogurile se aud mai tare, scenele zgomotoase mai încet, pentru volum redus',
         'play'            => 'Redare',
         'pause'           => 'Pauză',
         'rewind'          => 'Înapoi 10 secunde',

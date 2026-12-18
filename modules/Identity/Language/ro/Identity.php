@@ -227,6 +227,7 @@ return [
         'viewMode'             => 'Afișarea trebuie să fie grid sau list.',
         'episodeView'          => 'Afișarea episoadelor trebuie să fie list sau grid.',
         'episodeOrder'         => 'Ordinea episoadelor trebuie să fie asc sau desc.',
+        'nightAudio'           => 'Modul de noapte e pornit (true) sau oprit (false).',
         'autoplayNext'         => 'Redarea automată trebuie să fie pornită sau oprită.',
         'pinFormat'            => 'Un PIN are între 4 și 8 cifre.',
         'pairingCodeInvalid'   => 'Acesta este un cod de autentificare primit prin email. Dispozitivul afișează alt cod, de opt litere și cifre.',

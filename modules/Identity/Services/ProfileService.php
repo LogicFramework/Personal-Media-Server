@@ -148,7 +148,7 @@ class ProfileService
 
     /**
      * The preferences among the input, checked and as stored: preferred_audio_lang,
-     * preferred_subtitle_lang, subtitle_mode, view_mode, episode_view, episode_order and autoplay_next.
+     * preferred_subtitle_lang, subtitle_mode, view_mode, episode_view, episode_order, night_audio and autoplay_next.
      *
      * @param array<string, mixed>               $input
      * @param array<string, list<string>|string> $errors
@@ -189,6 +189,14 @@ class ProfileService
             if (! in_array($input[$field], $allowed, true)) {
                 $errors[$field] = lang('Identity.error.' . $message);
             }
+        }
+
+        if (array_key_exists('night_audio', $input)) {
+            if (! is_bool($input['night_audio'])) {
+                $errors['night_audio'] = lang('Identity.error.nightAudio');
+            }
+
+            $changes['night_audio'] = (int) ($input['night_audio'] === true);
         }
 
         if (array_key_exists('autoplay_next', $input)) {

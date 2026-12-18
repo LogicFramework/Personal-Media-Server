@@ -24,6 +24,8 @@ final readonly class Profile
         public string $episodeView = 'list',
         /** "desc": newest first, "asc": oldest first. */
         public string $episodeOrder = 'desc',
+        /** The player evens out loudness (night mode), in the browser. */
+        public bool $nightAudio = false,
     ) {
     }
 
@@ -45,6 +47,7 @@ final readonly class Profile
             in_array($row['autoplay_next'], [true, 't', '1', 1], true),
             (string) ($row['episode_view'] ?? 'list'),
             (string) ($row['episode_order'] ?? 'desc'),
+            in_array($row['night_audio'] ?? 0, [true, 't', '1', 1], true),
         );
     }
 
@@ -65,6 +68,7 @@ final readonly class Profile
             'subtitle_mode'           => $this->subtitleMode,
             'view_mode'               => $this->viewMode,
             'autoplay_next'           => $this->autoplayNext,
+            'night_audio'             => $this->nightAudio,
         ];
     }
 
@@ -84,6 +88,7 @@ final readonly class Profile
             'subtitle_mode'           => $this->subtitleMode,
             'view_mode'               => $this->viewMode,
             'autoplay_next'           => $this->autoplayNext,
+            'night_audio'             => $this->nightAudio,
         ];
     }
 }
