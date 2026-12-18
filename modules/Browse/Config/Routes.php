@@ -24,6 +24,7 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->post('requests', 'RequestController::create');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');
     $routes->post('titles/(:num)/continue/remove', 'MarkController::unwatched/$1');
+    $routes->post('titles/(:num)/episodes/layout', 'TitleController::episodeLayout/$1');
     // Who may rescan is decided by LibraryAccess; both only queue a job.
     $routes->post('titles/(:num)/rescan', 'TitleController::rescan/$1');
 });

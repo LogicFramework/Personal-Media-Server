@@ -20,6 +20,10 @@ final readonly class Profile
         public string $subtitleMode,
         public string $viewMode,
         public bool $autoplayNext,
+        /** How the episodes of a show are shown: "list" or "grid". */
+        public string $episodeView = 'list',
+        /** "desc": newest first, "asc": oldest first. */
+        public string $episodeOrder = 'desc',
     ) {
     }
 
@@ -39,6 +43,8 @@ final readonly class Profile
             $row['subtitle_mode'],
             $row['view_mode'],
             in_array($row['autoplay_next'], [true, 't', '1', 1], true),
+            (string) ($row['episode_view'] ?? 'list'),
+            (string) ($row['episode_order'] ?? 'desc'),
         );
     }
 

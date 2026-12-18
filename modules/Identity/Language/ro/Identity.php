@@ -225,6 +225,8 @@ return [
         'audioLanguage'        => 'Alege una dintre limbile audio disponibile.',
         'subtitleMode'         => 'Modul de subtitrare trebuie să fie off, forced sau always.',
         'viewMode'             => 'Afișarea trebuie să fie grid sau list.',
+        'episodeView'          => 'Afișarea episoadelor trebuie să fie list sau grid.',
+        'episodeOrder'         => 'Ordinea episoadelor trebuie să fie asc sau desc.',
         'autoplayNext'         => 'Redarea automată trebuie să fie pornită sau oprită.',
         'pinFormat'            => 'Un PIN are între 4 și 8 cifre.',
         'pairingCodeInvalid'   => 'Acesta este un cod de autentificare primit prin email. Dispozitivul afișează alt cod, de opt litere și cifre.',

@@ -1324,6 +1324,30 @@ summary {
     box-shadow: inset .25rem 0 0 var(--pms-accent);
 }
 
+/* Episodes as a grid of cards: the picture on top, the text and buttons under it. */
+.pms-episodes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: .875rem;
+}
+
+.pms-episodes-grid > .pms-episode {
+    flex-direction: column;
+    gap: .5rem;
+    padding: .75rem;
+    border: var(--bs-list-group-border-width) solid var(--bs-list-group-border-color);
+    border-radius: var(--bs-border-radius-lg);
+}
+
+.pms-episodes-grid .pms-episode-lead,
+.pms-episodes-grid .pms-still {
+    inline-size: 100%;
+}
+
+.pms-episodes-grid .pms-episode-text {
+    inline-size: 100%;
+}
+
 .pagination {
     --bs-pagination-color: var(--bs-body-color);
     --bs-pagination-bg: var(--pms-surface);

@@ -225,6 +225,8 @@ return [
         'audioLanguage'        => 'Choose one of the available audio languages.',
         'subtitleMode'         => 'The subtitle mode must be off, forced or always.',
         'viewMode'             => 'The view must be grid or list.',
+        'episodeView'          => 'The episode view must be list or grid.',
+        'episodeOrder'         => 'The episode order must be asc or desc.',
         'autoplayNext'         => 'Autoplay must be on or off.',
         'pinFormat'            => 'A PIN has 4 to 8 digits.',
         'pairingCodeInvalid'   => 'That is a sign-in code from an email. A device shows a different code of eight letters and digits.',

@@ -9,6 +9,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
+use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\LibraryException;
 
@@ -45,13 +46,45 @@ class TitleController extends BrowseController
             throw PageNotFoundException::forPageNotFound();
         }
 
+        $profile = $this->profile();
+
         return view('Modules\Browse\Views\\' . ($isShow ? 'show' : 'movie'), $data + [
+            'episodeView'  => $profile->episodeView,
+            'episodeOrder' => $profile->episodeOrder,
             'title'   => $title->name,
             'nav'     => $isShow ? 'shows' : 'movies',
             'correct' => $actor->isAdmin,
             'rescan'  => $this->mayScan($actor, $title),
             'refresh' => $actor->isAdmin && service('titleReview')->canRefresh(),
         ]);
+    }
+
+    /**
+     * Keeps how the person likes the episodes of a show (a list or a grid, newest or oldest
+     * first) and goes back to the season they were on. Every show uses it afterwards.
+     */
+    public function episodeLayout(string $id): RedirectResponse
+    {
+        $input = [];
+
+        foreach (['view' => 'episode_view', 'order' => 'episode_order'] as $field => $column) {
+            $value = $this->request->getPost($field);
+
+            if (is_string($value) && $value !== '') {
+                $input[$column] = $value;
+            }
+        }
+
+        $season = $this->request->getPost('season');
+        $back   = '/titles/' . $this->id($id) . (is_string($season) && preg_match('/^\d{1,6}$/D', $season) === 1 ? '?season=' . $season : '') . '#episodes';
+
+        try {
+            service('profiles')->update(auth()->user(), $input);
+        } catch (IdentityException) {
+            // Only a forged form sends anything else; the page stays as it was.
+        }
+
+        return redirect()->to($back);
     }
 
     /** Queues a scan of the library of a title, for whoever manages the library. */

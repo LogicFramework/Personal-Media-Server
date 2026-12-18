@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-18: A show page can show its episodes as a list or a grid, newest or oldest first. The choice is kept for the person and used on every show (migration `AddEpisodePreferences`: `profiles.episode_view`, `profiles.episode_order`).
 - 2026-12-18: A folder added to a library is scanned at once, as a new library already was; the scan goes before the background file checks and intro search, which now have a lower priority. The name of a new library starts as the name of the chosen folder (*Movies*, *Shows*, …) and can be changed.
 - 2026-12-18: `install.sh` and `install.ps1` end every run, first install or update, with a framed block: the access and administration address, the version (on an update, from which revision to which), whether the server is open to the network (with this computer's address there), the command for the next update and the warnings and failures of `pms:doctor`, which gains `--brief` for that.
 - 2026-12-18: *Watch together* in the player: a link for people on this server who may watch the same title, who are then kept at the same place, with play, pause and moving shared by everyone. Each person watches their own stream, and access is checked for each.
@@ -28,6 +29,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-18: A movie or show whose files were all deleted from the disk is no longer listed (home rows, Movies, TV Shows, search) once a scan marks them missing. Its catalog entry and watch data stay, and it is listed again when a file comes back; *Remove missing entries* still deletes it for good.
 - 2026-12-17: The administration menu looks like the sidebars of well-liked admin templates: a panel with an icon before each section, a soft highlight on hover, a tinted entry with an accent bar for the page you are on, thin lines between the groups, tighter rows so the whole menu fits on a laptop screen, and room under the menu button on phones.
 
 ## [0.2.0] - 2026-12-17

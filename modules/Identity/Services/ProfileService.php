@@ -24,6 +24,11 @@ class ProfileService
 
     public const VIEW_MODES = ['grid', 'list'];
 
+    /** The values of profiles.episode_view and profiles.episode_order, the default first. */
+    public const EPISODE_VIEWS = ['list', 'grid'];
+
+    public const EPISODE_ORDERS = ['desc', 'asc'];
+
     public function __construct(
         private readonly ProfileModel $profiles,
         private readonly Identity $config,
@@ -143,7 +148,7 @@ class ProfileService
 
     /**
      * The preferences among the input, checked and as stored: preferred_audio_lang,
-     * preferred_subtitle_lang, subtitle_mode, view_mode and autoplay_next.
+     * preferred_subtitle_lang, subtitle_mode, view_mode, episode_view, episode_order and autoplay_next.
      *
      * @param array<string, mixed>               $input
      * @param array<string, list<string>|string> $errors
@@ -167,7 +172,12 @@ class ProfileService
             }
         }
 
-        $choices = ['subtitle_mode' => [self::SUBTITLE_MODES, 'subtitleMode'], 'view_mode' => [self::VIEW_MODES, 'viewMode']];
+        $choices = [
+            'subtitle_mode' => [self::SUBTITLE_MODES, 'subtitleMode'],
+            'view_mode'     => [self::VIEW_MODES, 'viewMode'],
+            'episode_view'  => [self::EPISODE_VIEWS, 'episodeView'],
+            'episode_order' => [self::EPISODE_ORDERS, 'episodeOrder'],
+        ];
 
         foreach ($choices as $field => [$allowed, $message]) {
             if (! array_key_exists($field, $input)) {

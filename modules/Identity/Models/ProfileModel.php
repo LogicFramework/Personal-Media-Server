@@ -26,6 +26,8 @@ class ProfileModel extends Model
         'subtitle_mode',
         'view_mode',
         'autoplay_next',
+        'episode_view',
+        'episode_order',
         'updated_at',
     ];
 

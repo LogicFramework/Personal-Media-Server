@@ -93,6 +93,8 @@ Removing or signing out a device deletes both rows. Rows of devices ended otherw
 | preferred_audio_lang, preferred_subtitle_lang | text null | ISO 639 |
 | subtitle_mode | text | `off`, `forced`, `always` |
 | view_mode | text | `grid`, `list` |
+| episode_view | text | `list` (default), `grid`: the episodes of a show page |
+| episode_order | text | `desc` (default, newest first), `asc` |
 | autoplay_next | boolean | default true |
 
 ## Access (contract revision 2)

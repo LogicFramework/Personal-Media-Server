@@ -1,15 +1,27 @@
 <?php
-/** One show. Variables: those of TitlePages::show(), $nav and $correct. */
+/** One show. Variables: those of TitlePages::show(), $nav, $correct, $episodeView and $episodeOrder. */
 
 use Modules\Browse\Services\Card;
 
 $seasonName = static fn (int $number): string => $number === 0 ? lang('Catalog.specials') : lang('Catalog.season', [$number]);
 $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
 $missing  ??= [];
-// Aired episodes with no entry at all are put among the others, newest first like them.
+$episodeView  = ($episodeView ?? 'list') === 'grid' ? 'grid' : 'list';
+$episodeOrder = ($episodeOrder ?? 'desc') === 'asc' ? 'asc' : 'desc';
+// Aired episodes with no entry at all are put among the others, in the order the person chose.
 $listed = array_map(static fn (array $row): int => (int) $row['episode']->episodeNumber, $episodes);
 $absent = array_filter($missing, static fn ($e): bool => ! in_array($e->episode, $listed, true));
-krsort($absent);
+$rows   = [];
+
+foreach ($episodes as $row) {
+    $rows[] = ['number' => (int) $row['episode']->episodeNumber, 'row' => $row];
+}
+
+foreach ($absent as $expected) {
+    $rows[] = ['number' => (int) $expected->episode, 'absent' => $expected];
+}
+
+usort($rows, static fn (array $a, array $b): int => $episodeOrder === 'asc' ? $a['number'] <=> $b['number'] : $b['number'] <=> $a['number']);
 $absentRow = static function ($expected): string {
     $name = $expected->name !== '' ? $expected->name : lang('Catalog.episode', [$expected->episode]);
 
@@ -79,7 +91,23 @@ $absentRow = static function ($expected): string {
         </nav>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
         <h2 class="pms-section-title m-0" id="season-heading"><?= esc($seasonName($season)) ?></h2>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="post" action="/titles/<?= $item->id ?>/episodes/layout" class="d-flex flex-wrap gap-2">
+                <?= csrf_field() ?>
+                <input type="hidden" name="season" value="<?= (int) $season ?>">
+                <div class="btn-group" role="group" aria-label="<?= esc(lang('Browse.title.episodeView'), 'attr') ?>">
+                    <?php foreach (['list' => 'rows', 'grid' => 'grid'] as $choice => $label): ?>
+                        <button type="submit" name="view" value="<?= $choice ?>" class="btn btn-sm btn-quiet<?= $episodeView === $choice ? ' active' : '' ?>"
+                                aria-pressed="<?= $episodeView === $choice ? 'true' : 'false' ?>"><?= esc(lang('Browse.list.' . $label)) ?></button>
+                    <?php endforeach ?>
+                </div>
+                <div class="btn-group" role="group" aria-label="<?= esc(lang('Browse.title.episodeOrder'), 'attr') ?>">
+                    <?php foreach (['desc' => 'newestFirst', 'asc' => 'oldestFirst'] as $choice => $label): ?>
+                        <button type="submit" name="order" value="<?= $choice ?>" class="btn btn-sm btn-quiet<?= $episodeOrder === $choice ? ' active' : '' ?>"
+                                aria-pressed="<?= $episodeOrder === $choice ? 'true' : 'false' ?>"><?= esc(lang('Browse.title.' . $label)) ?></button>
+                    <?php endforeach ?>
+                </div>
+            </form>
             <?php if ($seasonState['state'] !== 'watched'): ?>
                 <?= view('Modules\Browse\Views\mark', $mark + [
                     'titleId' => $seasonId, 'action' => 'watched', 'value' => '1',
@@ -94,15 +122,15 @@ $absentRow = static function ($expected): string {
             <?php endif ?>
         </div>
         </div>
-        <ul class="list-group">
-            <?php foreach ($episodes as ['episode' => $episode, 'files' => $episodeFiles]): ?>
+        <ul class="list-group pms-episodes pms-episodes-<?= $episodeView ?>">
+            <?php foreach ($rows as $entry): ?>
                 <?php
-                foreach ($absent as $key => $expected) {
-                    if ($expected->episode > (int) $episode->episodeNumber) {
-                        echo $absentRow($expected);
-                        unset($absent[$key]);
-                    }
+                if (isset($entry['absent'])) {
+                    echo $absentRow($entry['absent']);
+
+                    continue;
                 }
+                ['episode' => $episode, 'files' => $episodeFiles] = $entry['row'];
                 $gone = isset($missing[(int) $episode->episodeNumber]) && ! isset($play[$episode->id]);
                 $own                     = $progress[$episode->id] ?? null;
                 $watched                 = $own?->state->value === 'watched';
@@ -179,9 +207,6 @@ $absentRow = static function ($expected): string {
                         <?php endif ?>
                     </div>
                 </li>
-            <?php endforeach ?>
-            <?php foreach ($absent as $expected): ?>
-                <?= $absentRow($expected) ?>
             <?php endforeach ?>
         </ul>
     </section>
