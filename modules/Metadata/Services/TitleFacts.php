@@ -93,6 +93,23 @@ class TitleFacts
     }
 
     /**
+     * Genres and original language of many movies and shows at once, for counting.
+     *
+     * @param list<int> $titleIds
+     *
+     * @return array{genres: array<int, list<string>>, languages: array<int, string>} by title id
+     */
+    public function factsOf(array $titleIds): array
+    {
+        $current = $this->catalog->matched($titleIds);
+
+        return [
+            'genres'    => $this->facts->genresOfTitles($current),
+            'languages' => $this->facts->languagesOfTitles($current),
+        ];
+    }
+
+    /**
      * @param TitleSubquery|null $titles the catalog's statement of titles with current metadata; null for none
      *
      * @return array<string, int> how many of these titles were made in each language, by code, most first

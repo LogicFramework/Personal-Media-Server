@@ -2206,3 +2206,45 @@ main:has(> .pms-adminnav) .table th {
 .min-w-0 {
     min-inline-size: 0;
 }
+
+/* Viewing statistics: tables whose bars are drawn beside the numbers. */
+.pms-stats-table caption {
+    caption-side: top;
+    color: var(--bs-body-color);
+    font-weight: 600;
+}
+
+.pms-stats-bar {
+    inline-size: 40%;
+    vertical-align: middle;
+}
+
+.pms-bar {
+    display: block;
+    inline-size: 100%;
+    block-size: .5rem;
+    border-radius: .25rem;
+    background: var(--bs-secondary-bg);
+}
+
+.pms-bar rect {
+    fill: var(--pms-accent);
+}
+
+.pms-stats-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 1rem;
+}
+
+.pms-stats-figures dt {
+    font-weight: 400;
+    font-size: .875rem;
+    color: var(--bs-secondary-color);
+}
+
+.pms-stats-figures dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}

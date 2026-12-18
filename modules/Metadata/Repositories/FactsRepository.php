@@ -129,6 +129,47 @@ class FactsRepository
     }
 
     /**
+     * @param list<int> $titleIds
+     *
+     * @return array<int, list<string>> the genres of each of these titles that has any, by title id
+     */
+    public function genresOfTitles(array $titleIds): array
+    {
+        $found = [];
+
+        if ($titleIds !== []) {
+            foreach (
+                $this->rows(
+                    'SELECT t.title_id, g.name FROM ' . $this->table('title_genres') . ' AS t
+                 JOIN ' . $this->table('genres') . ' AS g ON g.id = t.genre_id WHERE t.title_id IN ? ORDER BY g.name',
+                    [$titleIds],
+                ) as $row
+            ) {
+                $found[(int) $row['title_id']][] = (string) $row['name'];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return array<int, string> the original language (ISO 639-1) of each of these titles that has one, by title id
+     */
+    public function languagesOfTitles(array $titleIds): array
+    {
+        if ($titleIds === []) {
+            return [];
+        }
+
+        return array_column($this->rows(
+            'SELECT title_id, original_language FROM ' . $this->table('title_extras') . ' WHERE original_language IS NOT NULL AND title_id IN ?',
+            [$titleIds],
+        ), 'original_language', 'title_id');
+    }
+
+    /**
      * @return list<int> TMDB ids of what TMDB recommends beside a title, the closest first
      */
     public function recommendedOf(int $titleId): array

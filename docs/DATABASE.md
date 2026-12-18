@@ -268,6 +268,8 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **custom_lists**: `profile_id` (the owner, cascade), `name` (1 to 100 characters), `created_at`, `updated_at`. **custom_list_items**: primary key (`list_id` cascade, `title_id` cascade), `position`, `added_at`. **custom_list_shares**: primary key (`list_id` cascade, `user_id` cascade): accounts that may read the list. A reader sees and counts only titles their own libraries hold; when titles merge, the place on a list follows like favorites do.
 
+Viewing statistics (`/statistics`, `/admin/statistics`) read `watch_history` only: per viewing `ended_at − started_at`, grouped by the movie or the show (episode → season → show), by month (`substr(ended_at, 1, 7)`, UTC) and by profile; index `watch_history_ended (ended_at, started_at)` serves the server-wide year. Measured 2026-12-19 in the development container on 100 000 viewings spread over three years, all of one profile (the worst case for a person's page): 110–190 ms per query, three queries a page. The history of a title deleted from the catalog is deleted with it (cascade, and `HistoryRepository::forgetTitle`), so such viewings no longer count; titles the reader cannot open any more still do.
+
 **favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
 
 All activity rows cascade from the profile and from the title. Titles are deleted only with their library, never by a scan or a purge, so a missing or purged file leaves activity untouched (LIB-05, LIB-06).

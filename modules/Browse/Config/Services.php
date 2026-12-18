@@ -16,6 +16,7 @@ use Modules\Browse\Services\SearchResults;
 use Modules\Browse\Services\TitleDocuments;
 use Modules\Browse\Services\TitleList;
 use Modules\Browse\Services\TitlePages;
+use Modules\Browse\Services\ViewingStatistics;
 
 class Services extends BaseService
 {
@@ -100,6 +101,15 @@ class Services extends BaseService
             service('titleCards'),
             service('profileLists'),
         );
+    }
+
+    public static function viewingStatistics(bool $getShared = true): ViewingStatistics
+    {
+        if ($getShared) {
+            return static::getSharedInstance('viewingStatistics');
+        }
+
+        return new ViewingStatistics(service('viewing'), service('catalog'), service('titleFacts'));
     }
 
     public static function personPages(bool $getShared = true): PersonPages

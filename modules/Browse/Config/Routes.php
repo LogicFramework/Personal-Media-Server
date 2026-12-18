@@ -20,6 +20,7 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('people/(:num)', 'PersonController::show/$1');
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
+    $routes->get('statistics', 'StatisticsController::index');
     $routes->get('calendar', 'CalendarController::index');
     // The lists a person names themselves; who may read or change one is decided by ListService.
     $routes->get('lists', 'CustomListController::index');

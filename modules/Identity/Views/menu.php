@@ -15,6 +15,7 @@
         <?php if ($profile !== null): ?>
             <li class="d-md-none"><a class="dropdown-item" href="/calendar"><?= esc(lang('App.nav.calendar')) ?></a></li>
             <li><a class="dropdown-item" href="/lists"><?= esc(lang('Browse.lists.title')) ?></a></li>
+            <li><a class="dropdown-item" href="/statistics"><?= esc(lang('Browse.stats.title')) ?></a></li>
             <li><a class="dropdown-item" href="/remote"><?= esc(lang('Playback.remote.title')) ?></a></li>
         <?php endif ?>
         <li><a class="dropdown-item" href="/servers"><?= esc(lang('Identity.menu.servers')) ?></a></li>

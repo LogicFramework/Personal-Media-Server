@@ -157,6 +157,7 @@ return [
             'requests' => 'Cereri',
             'episodes' => 'Episoade lipsă',
             'storage' => 'Spațiu pe disc',
+            'statistics' => 'Statistici',
             'setup' => 'Configurare',
         ],
     ],
@@ -633,6 +634,10 @@ return [
             'decode_errors' => 'Imagine sau sunet deteriorate',
             'timeout' => 'Se citește prea încet',
         ],
+    ],
+    'statistics' => [
+        'title' => 'Statistici',
+        'help' => 'Ce au vizionat toți cei de pe acest server și cât a vizionat fiecare persoană.',
     ],
     'storage' => [
         'title' => 'Spațiu pe disc',

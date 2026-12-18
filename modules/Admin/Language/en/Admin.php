@@ -157,6 +157,7 @@ return [
             'requests' => 'Requests',
             'episodes' => 'Missing episodes',
             'storage' => 'Disk space',
+            'statistics' => 'Statistics',
             'setup' => 'Setup',
         ],
     ],
@@ -633,6 +634,10 @@ return [
             'decode_errors' => 'Damaged picture or sound',
             'timeout' => 'Too slow to read',
         ],
+    ],
+    'statistics' => [
+        'title' => 'Statistics',
+        'help' => 'What everyone on this server watched, and how long each person watched.',
     ],
     'storage' => [
         'title' => 'Disk space',

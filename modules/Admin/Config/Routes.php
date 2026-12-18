@@ -52,6 +52,7 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('report', 'ReportController::index');
     $routes->get('episodes', 'EpisodeController::index');
     $routes->get('storage', 'StorageController::index');
+    $routes->get('statistics', 'StatisticsController::index');
     $routes->get('requests', 'RequestController::index');
     $routes->post('requests/(:num)', 'RequestController::update/$1');
 

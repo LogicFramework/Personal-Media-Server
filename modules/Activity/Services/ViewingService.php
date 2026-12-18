@@ -221,6 +221,31 @@ class ViewingService
     }
 
     /**
+     * What was watched between two times, as the history counts it: one viewing per row (reports
+     * at most 30 minutes apart make one), lasting from its first report to its last, and finished
+     * when the rules marked it so. Of one profile, or of everyone for null. Titles are named
+     * whatever the reader may see; the caller decides what to link.
+     *
+     * @return array{
+     *     titles: list<array{title_id: int, kind: string, name: string, viewings: int, seconds: float, completed: int, cast: int}>,
+     *     months: array<string, array{viewings: int, seconds: float, cast: int}>,
+     *     profiles: list<array{profile_id: int, name: string, viewings: int, seconds: float}>,
+     *     firstYear: int|null
+     * } `months` by `YYYY-MM` (UTC); `profiles` only for everyone
+     */
+    public function watchedBetween(?int $profileId, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeImmutable $monthsFrom): array
+    {
+        $utc = static fn (DateTimeImmutable $at): string => $at->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+
+        return [
+            'titles'    => $this->history->totalsByTitle($profileId, $utc($from), $utc($to)),
+            'months'    => $this->history->totalsByMonth($profileId, $utc($monthsFrom), $utc($to)),
+            'profiles'  => $profileId === null ? $this->history->totalsByProfile($utc($from), $utc($to)) : [],
+            'firstYear' => $this->history->firstYear($profileId),
+        ];
+    }
+
+    /**
      * The profile's state of one title: where to resume a movie or episode, and
      * the derived state of a season or show (ACT-03).
      *
