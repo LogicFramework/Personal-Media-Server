@@ -25,6 +25,7 @@ final class PostgresImporter
     private const LATER_TABLES = [
         'devices', 'device_pairings', 'account_access', 'invitations', 'invitation_redemptions', 'access_grants',
         'login_challenges', 'web_sessions', 'refresh_tokens', 'native_authorizations', 'title_requests', 'expected_shows', 'expected_episodes',
+        'media_file_checks', 'audio_fingerprints', 'media_markers', 'watch_parties', 'watch_party_members',
     ];
 
     /** Tables of the removed external sources module: they stay behind in PostgreSQL, with their migrations. */
