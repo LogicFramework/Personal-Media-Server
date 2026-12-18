@@ -21,6 +21,17 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
     $routes->get('calendar', 'CalendarController::index');
+    // The lists a person names themselves; who may read or change one is decided by ListService.
+    $routes->get('lists', 'CustomListController::index');
+    $routes->post('lists', 'CustomListController::create');
+    $routes->post('lists/items', 'CustomListController::addChosen');
+    $routes->get('lists/(:num)', 'CustomListController::show/$1');
+    $routes->post('lists/(:num)/rename', 'CustomListController::rename/$1');
+    $routes->post('lists/(:num)/delete', 'CustomListController::delete/$1');
+    $routes->post('lists/(:num)/share', 'CustomListController::share/$1');
+    $routes->post('lists/(:num)/items', 'CustomListController::add/$1');
+    $routes->post('lists/(:num)/items/(:num)/delete', 'CustomListController::remove/$1/$2');
+    $routes->post('lists/(:num)/items/(:num)/move', 'CustomListController::move/$1/$2');
     $routes->get('requests', 'RequestController::index');
     $routes->post('requests', 'RequestController::create');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');
@@ -47,6 +58,14 @@ $routes->group('api/v1', ['namespace' => 'Modules\Browse\Controllers\Api', 'filt
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('titles/(:num)/children', 'TitleController::children/$1');
     $routes->get('people/(:num)', 'PersonController::show/$1');
+    $routes->get('lists', 'CustomListController::index');
+    $routes->post('lists', 'CustomListController::create');
+    $routes->get('lists/(:num)', 'CustomListController::show/$1');
+    $routes->patch('lists/(:num)', 'CustomListController::update/$1');
+    $routes->delete('lists/(:num)', 'CustomListController::delete/$1');
+    $routes->put('lists/(:num)/items/(:num)', 'CustomListController::add/$1/$2');
+    $routes->delete('lists/(:num)/items/(:num)', 'CustomListController::remove/$1/$2');
+    $routes->put('lists/(:num)/order', 'CustomListController::order/$1');
     // Who may scan is decided by LibraryAccess.
     $routes->post('libraries/titles/(:num)/scan', 'TitleActionController::scan/$1');
 });

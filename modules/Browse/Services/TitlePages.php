@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Browse\Services;
 
 use Modules\Activity\Services\Rules\Progress;
+use Modules\Activity\Services\ListService;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\BrowseQuery;
@@ -40,6 +41,7 @@ class TitlePages
         private readonly ?ExpectedEpisodes $expected = null,
         private readonly ?CatalogBrowser $browser = null,
         private readonly ?Cards $cards = null,
+        private readonly ?ListService $lists = null,
     ) {
     }
 
@@ -218,6 +220,8 @@ class TitlePages
             'poster'    => $this->artwork->urls([$title->id], Artwork::POSTER)[$title->id] ?? null,
             'backdrop'  => $this->artwork->urls([$title->id], Artwork::BACKDROP)[$title->id] ?? null,
             'logo'      => $this->artwork->urls([$title->id], Artwork::LOGO)[$title->id] ?? null,
+            // The person's own lists, and which of them hold this title.
+            'lists'     => $this->lists === null ? null : ['own' => $this->lists->ownLists($profileId), 'holding' => $this->lists->listsHolding($profileId, $title->id)],
             'genres'    => $this->facts->genresOf($title->id),
             'actors'    => array_slice($credits['actors'], 0, self::CAST),
             'directors' => array_values(array_unique($credits['directors'])),

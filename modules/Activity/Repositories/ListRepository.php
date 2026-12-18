@@ -9,7 +9,7 @@ use Modules\Activity\Services\ProfileList;
 
 /**
  * The favorites and watchlist_items tables. Every method but follow() is limited
- * to one profile.
+ * to one profile; follow() also moves what the lists of CustomListRepository hold.
  */
 class ListRepository extends Repository
 {
@@ -79,5 +79,8 @@ class ListRepository extends Repository
 
             $this->execute("DELETE FROM {$table} WHERE title_id = ?", [$fromTitleId]);
         }
+
+        // And the lists a person named themselves.
+        (new CustomListRepository($this->db))->follow($fromTitleId, $toTitleIds);
     }
 }

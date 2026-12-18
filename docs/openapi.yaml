@@ -3827,6 +3827,634 @@
         }
       }
     },
+    "/api/v1/lists": {
+      "get": {
+        "operationId": "listCustomLists",
+        "tags": [
+          "activity"
+        ],
+        "summary": "The person's own lists and those shared with them",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The lists, by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "own",
+                    "shared"
+                  ],
+                  "properties": {
+                    "own": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomListSummary"
+                      }
+                    },
+                    "shared": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SharedListSummary"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "A new list",
+        "description": "At most 100 lists of 1000 titles each.",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`: a name that is empty or too long, or too many lists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lists/{id}": {
+      "get": {
+        "operationId": "getCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "One list, for its owner or an account it is shared with",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "List id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomListDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such list, or one the account may not read or change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Rename a list or choose who may read it (owner only)",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "List id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "shared_with": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Every account that may read it; replaces the earlier choice. Other accounts of this server only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomListDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such list, or one the account may not read or change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Delete a list (owner only); the titles stay",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "List id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such list, or one the account may not read or change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lists/{id}/items/{title_id}": {
+      "put": {
+        "operationId": "addToCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Put a movie or show at the end of a list (owner only)",
+        "description": "A title already on it keeps its place.",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "List id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "title_id",
+            "in": "path",
+            "required": true,
+            "description": "A movie or show",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "On the list"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such list, or one the account may not read or change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`: not a movie or show, or the list is full",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeFromCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Take a title off a list (owner only)",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "List id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "title_id",
+            "in": "path",
+            "required": true,
+            "description": "A movie or show",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Off the list"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such list, or one the account may not read or change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lists/{id}/order": {
+      "put": {
+        "operationId": "orderCustomList",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Put the titles of a list in a new order (owner only)",
+        "description": "Titles not named keep their order after those named; ids that are not on the list are ignored.",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "List id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title_ids"
+                ],
+                "properties": {
+                  "title_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ordered"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such list, or one the account may not read or change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/titles/{id}/continue": {
       "delete": {
         "operationId": "removeFromContinue",
@@ -15425,6 +16053,98 @@
               "integer",
               "null"
             ]
+          }
+        }
+      },
+      "CustomListSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "count",
+          "shared_with"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Titles of it this account may see"
+          },
+          "shared_with": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Account ids that may read it"
+          }
+        }
+      },
+      "SharedListSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "count"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string",
+            "description": "The owner's display name"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Titles of it this account may see"
+          }
+        }
+      },
+      "CustomListDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "mine",
+          "shared_with",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "shared_with": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Empty unless the list is the account's own"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "description": "In the owner's order; only the titles this account may see"
           }
         }
       }

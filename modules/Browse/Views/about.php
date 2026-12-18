@@ -60,6 +60,49 @@ $made     = array_filter([$country, $spoken === null || $spoken === ($extras['or
         <?php endforeach ?>
     </ul>
 <?php endif ?>
+<?php if (($lists ?? null) !== null): ?>
+    <?php $absent = array_values(array_filter($lists['own'], static fn (array $l): bool => ! in_array($l['id'], $lists['holding'], true))) ?>
+    <section class="mb-3" aria-labelledby="title-lists">
+        <h2 class="pms-section-title" id="title-lists"><?= esc(lang('Browse.lists.onLists')) ?></h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <?php foreach ($lists['own'] as $list): ?>
+                <?php if (in_array($list['id'], $lists['holding'], true)): ?>
+                    <form method="post" action="/lists/<?= $list['id'] ?>/items/<?= $item->id ?>/delete">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="from" value="/titles/<?= $item->id ?>">
+                        <span class="pms-tag d-inline-flex align-items-center gap-1">
+                            <a href="/lists/<?= $list['id'] ?>" dir="auto"><?= esc($list['name']) ?></a>
+                            <button type="submit" class="btn btn-sm btn-link p-0 lh-1" aria-label="<?= esc(lang('Browse.lists.removeFrom', [$list['name']]), 'attr') ?>"><?= icon('close') ?></button>
+                        </span>
+                    </form>
+                <?php endif ?>
+            <?php endforeach ?>
+            <?php if ($absent !== []): ?>
+                <form class="d-flex gap-2" method="post" action="/lists/items">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="title_id" value="<?= $item->id ?>">
+                    <input type="hidden" name="from" value="/titles/<?= $item->id ?>">
+                    <label class="visually-hidden" for="add-to-list"><?= esc(lang('Browse.lists.addTo')) ?></label>
+                    <select class="form-select form-select-sm" id="add-to-list" name="list_id">
+                        <?php foreach ($absent as $list): ?>
+                            <option value="<?= $list['id'] ?>" dir="auto"><?= esc($list['name']) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-quiet text-nowrap"><?= icon('plus') ?><?= esc(lang('Browse.lists.add')) ?></button>
+                </form>
+            <?php endif ?>
+            <form class="d-flex gap-2" method="post" action="/lists">
+                <?= csrf_field() ?>
+                <input type="hidden" name="title_id" value="<?= $item->id ?>">
+                <input type="hidden" name="from" value="/titles/<?= $item->id ?>">
+                <label class="visually-hidden" for="new-list"><?= esc(lang('Browse.lists.name')) ?></label>
+                <input class="form-control form-control-sm" id="new-list" name="name" type="text" maxlength="100" required dir="auto" autocomplete="off"
+                       placeholder="<?= esc(lang('Browse.lists.newWithThis'), 'attr') ?>">
+                <button type="submit" class="btn btn-sm btn-quiet text-nowrap"><?= icon('plus') ?><?= esc(lang('Browse.lists.create')) ?></button>
+            </form>
+        </div>
+    </section>
+<?php endif ?>
 <?php if ($similar !== []): ?>
     <?= view('Modules\Browse\Views\row', ['heading' => lang('Browse.title.similar'), 'cards' => $similar, 'id' => 'similar-heading', 'quick' => false, 'links' => []], ['saveData' => false]) ?>
 <?php endif ?>

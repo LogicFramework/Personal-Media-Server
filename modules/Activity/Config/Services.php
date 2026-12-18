@@ -8,6 +8,7 @@ use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Modules\Activity\Listeners\MoveActivity;
 use Modules\Activity\Repositories\HistoryRepository;
+use Modules\Activity\Repositories\CustomListRepository;
 use Modules\Activity\Repositories\ListRepository;
 use Modules\Activity\Repositories\ProgressRepository;
 use Modules\Activity\Services\ListService;
@@ -77,7 +78,7 @@ class Services extends BaseService
             return static::getSharedInstance('profileLists');
         }
 
-        return new ListService(service('catalog'), new ListRepository(Database::connect()));
+        return new ListService(service('catalog'), new ListRepository(Database::connect()), new CustomListRepository(Database::connect()));
     }
 
     public static function stateOverview(bool $getShared = true): StateOverview

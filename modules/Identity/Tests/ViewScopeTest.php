@@ -43,6 +43,8 @@ final class ViewScopeTest extends DeviceTestCase
         'GET api/v1/collections',
         'GET api/v1/collections/{id}',
         'GET api/v1/people/{id}',
+        'GET api/v1/lists',
+        'GET api/v1/lists/{id}',
         'DELETE api/v1/titles/{id}/continue',
         'PUT api/v1/titles/{id}/watched',
         'DELETE api/v1/titles/{id}/watched',
@@ -61,6 +63,13 @@ final class ViewScopeTest extends DeviceTestCase
     ];
 
     private const REFUSED = [
+        // A television reads lists; changing them is for a full sign-in.
+        'POST api/v1/lists',
+        'PATCH api/v1/lists/{id}',
+        'DELETE api/v1/lists/{id}',
+        'PUT api/v1/lists/{id}/items/{id}',
+        'DELETE api/v1/lists/{id}/items/{id}',
+        'PUT api/v1/lists/{id}/order',
         // A phone of a full sign-in controls a player; a television token only watches.
         'GET api/v1/remote/players',
         'POST api/v1/remote/players',

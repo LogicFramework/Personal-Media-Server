@@ -187,6 +187,13 @@ Everything here belongs to the profile selected in the session or on the device;
 | PUT / DELETE | `/api/v1/titles/{id}/favorite` | profile | Add to or remove from favorites; `204`, also when nothing changed. A season or episode: `422 validation_failed` |
 | PUT / DELETE | `/api/v1/titles/{id}/watchlist` | profile | The same for the watchlist |
 | GET | `/api/v1/favorites`, `/api/v1/watchlist` | profile | Entries `title`, `added_at`; latest first; paginated |
+| GET | `/api/v1/lists` | profile | The person's own lists (`id`, `name`, `count`, `shared_with`: account ids) and those shared with them (`id`, `name`, `owner`, `count`), by name. `count` is of the titles this account may see |
+| POST | `/api/v1/lists` | profile | `{ "name" }` (1 to 100 characters) → `201 { "id" }`. At most 100 lists of 1000 titles |
+| GET | `/api/v1/lists/{id}` | profile | `id`, `name`, `owner`, `mine`, `shared_with` (empty unless `mine`), `items`: cards in the owner's order, only those this account may see. `404` for a list that is neither the person's nor shared with the account |
+| PATCH | `/api/v1/lists/{id}` | profile | Owner only: `name`, and/or `shared_with` (every account that may read it, replacing the earlier choice; other accounts of the server only) → the list |
+| DELETE | `/api/v1/lists/{id}` | profile | Owner only; the titles stay. `204` |
+| PUT / DELETE | `/api/v1/lists/{id}/items/{title_id}` | profile | Owner only: a movie or show the person may see goes to the end of the list (one already on it keeps its place), or off it. `204` |
+| PUT | `/api/v1/lists/{id}/order` | profile | Owner only: `{ "title_ids": [...] }`; titles not named keep their order after those named. `204` |
 
 A `title` in these answers is `{ "id", "kind", "name", "year", "season_number", "episode_number", "show": { "id", "name", "year" } | null }`. `name` is empty for a season and for an episode without a known name.
 

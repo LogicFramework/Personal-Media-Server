@@ -215,6 +215,6 @@ $absentRow = static function ($expected): string {
         </ul>
     </section>
 
-    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh') + ['extras' => $extras ?? [], 'similar' => $similar ?? []], ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh') + ['extras' => $extras ?? [], 'similar' => $similar ?? [], 'lists' => $lists ?? null], ['saveData' => false]) ?>
 </article>
 <?= $this->endSection() ?>

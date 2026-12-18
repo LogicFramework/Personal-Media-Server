@@ -266,6 +266,8 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **watch_history**: `profile_id`, `title_id`, `started_at`, `ended_at`, `completed`, `target` (`browser`, `cast`). One row per viewing: a report continues the latest row of the title and target if that ended at most 30 minutes earlier, unless it was completed and the report is not.
 
+**custom_lists**: `profile_id` (the owner, cascade), `name` (1 to 100 characters), `created_at`, `updated_at`. **custom_list_items**: primary key (`list_id` cascade, `title_id` cascade), `position`, `added_at`. **custom_list_shares**: primary key (`list_id` cascade, `user_id` cascade): accounts that may read the list. A reader sees and counts only titles their own libraries hold; when titles merge, the place on a list follows like favorites do.
+
 **favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
 
 All activity rows cascade from the profile and from the title. Titles are deleted only with their library, never by a scan or a purge, so a missing or purged file leaves activity untouched (LIB-05, LIB-06).

@@ -25,6 +25,7 @@ final class ViewScope
             'libraries|titles|genres|years',
             'home|search|collections(?:/' . self::ID . ')?',
             'people/' . self::ID,
+            'lists(?:/' . self::ID . ')?',
             'titles/' . self::ID . '(?:/(?:children|state|next))?',
             'playback/' . self::SESSION,
             'files/' . self::ID . '/subtitle-search',

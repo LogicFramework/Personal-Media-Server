@@ -63,7 +63,7 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
         <?php endif ?>
     </div>
 
-    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh') + ['extras' => $extras ?? [], 'similar' => $similar ?? []], ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh') + ['extras' => $extras ?? [], 'similar' => $similar ?? [], 'lists' => $lists ?? null], ['saveData' => false]) ?>
 
     <section class="pms-panel mt-3">
         <h2 class="h5"><?= esc(lang('Browse.title.versions')) ?></h2>

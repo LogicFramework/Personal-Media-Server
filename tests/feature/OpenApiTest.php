@@ -62,7 +62,7 @@ final class OpenApiTest extends CIUnitTestCase
 
             if (str_starts_with($path, '/api/')) {
                 // A path with two ids has to name them apart; the routes do not.
-                $described[] = $method . ' ' . ltrim(preg_replace('/\{(?:id|device|folder|token)\}/', '{id}', $path), '/');
+                $described[] = $method . ' ' . ltrim(preg_replace('/\{(?:id|device|folder|token|title_id)\}/', '{id}', $path), '/');
             }
         }
 

@@ -98,6 +98,7 @@ class Services extends BaseService
             service('expectedEpisodes'),
             service('catalogBrowser'),
             service('titleCards'),
+            service('profileLists'),
         );
     }
 

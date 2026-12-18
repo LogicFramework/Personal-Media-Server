@@ -2187,3 +2187,22 @@ main:has(> .pms-adminnav) .table th {
 .pms-remote-quiet .form-range {
     opacity: .45;
 }
+
+/* The lists a person names themselves. */
+.pms-list-name {
+    flex: 1 1 14rem;
+    max-inline-size: 28rem;
+}
+
+.pms-list-poster {
+    flex: none;
+    inline-size: 2.5rem;
+}
+
+.pms-flip-y .pms-icon {
+    transform: rotate(180deg);
+}
+
+.min-w-0 {
+    min-inline-size: 0;
+}
