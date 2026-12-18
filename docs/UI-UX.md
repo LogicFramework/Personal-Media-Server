@@ -125,6 +125,7 @@ Show and season cards display the unwatched episode count. State is never convey
 - Shows the playback mode on demand ("Direct Play", "Remux", …) with reasons.
 - Next episode: countdown card near the end, cancellable; "still watching?" after three automatic episodes.
 - Watch together: under the player, *Watch together* starts a party for the file at the current place and reloads the player in it. In a party a bar names the others watching (*Nobody else yet. Send the link.* when alone), with *Copy the invitation link* and *Leave*. Play, pause and moving are shared: whoever does it, everyone follows within about two seconds; the page does not start by itself but waits for the party. Anyone on the server who may play the file can join with the link; others get *not found*. Not while casting.
+- Seek-bar pictures: hovering over the seek bar with a mouse or pen shows the frame at that place above the bar, with its time. Dragging with a finger or moving with the arrow keys (also a television remote in TV mode) shows it too, for a moment after the last step. Nothing shows for a file whose pictures are not made yet. Browser player only.
 - Skip intro and Skip credits: a button low on the right of the picture while the position is inside the intro or the credits the worker found for the episode (docs/DATABASE.md, `media_markers`), until two seconds before their end; it seeks to the end. Browser player only; not while casting.
 - While casting: see [Casting](#casting).
 - Errors explain the cause and offer an action.

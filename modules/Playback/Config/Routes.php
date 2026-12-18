@@ -21,5 +21,6 @@ $routes->group('api/v1', ['namespace' => 'Modules\Playback\Controllers\Api', 'fi
 $routes->match(['GET', 'HEAD', 'OPTIONS'], 'stream/(:segment)/file', '\Modules\Playback\Controllers\StreamController::file/$1');
 $routes->match(['GET', 'HEAD', 'OPTIONS'], 'stream/(:segment)/hls/(:segment)', '\Modules\Playback\Controllers\StreamController::hls/$1/$2');
 $routes->match(['GET', 'HEAD', 'OPTIONS'], 'stream/(:segment)/subtitles/(:segment)', '\Modules\Playback\Controllers\StreamController::subtitle/$1/$2');
+$routes->match(['GET', 'HEAD', 'OPTIONS'], 'stream/(:segment)/thumbnails/(:segment)', '\Modules\Playback\Controllers\StreamController::thumbnail/$1/$2');
 $routes->match(['GET', 'HEAD', 'OPTIONS'], 'stream/(:segment)/poster', '\Modules\Playback\Controllers\StreamController::poster/$1');
 $routes->match(['POST', 'OPTIONS'], 'stream/(:segment)/progress', '\Modules\Playback\Controllers\StreamController::progress/$1');

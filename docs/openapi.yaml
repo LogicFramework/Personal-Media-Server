@@ -10762,7 +10762,8 @@
           "audio_tracks",
           "subtitles",
           "expires_at",
-          "markers"
+          "markers",
+          "thumbnails"
         ],
         "properties": {
           "id": {
@@ -10892,6 +10893,55 @@
                 }
               }
             }
+          },
+          "thumbnails": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "description": "Small frames of the file for the seek bar, in sheets of `columns` \u00d7 `rows`, read left to right and top to bottom; frame `n` (from 0) shows the source position `n * interval_ms`. Null until the background job made them.",
+                "required": [
+                  "urls",
+                  "interval_ms",
+                  "width",
+                  "height",
+                  "columns",
+                  "rows",
+                  "count"
+                ],
+                "properties": {
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The sheets in order, addresses of this grant (JPEG)"
+                  },
+                  "interval_ms": {
+                    "type": "integer"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "description": "Of one frame, in pixels"
+                  },
+                  "height": {
+                    "type": "integer"
+                  },
+                  "columns": {
+                    "type": "integer"
+                  },
+                  "rows": {
+                    "type": "integer"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "Frames that show the file; the rest of the last sheet is black"
+                  }
+                }
+              }
+            ]
           }
         }
       },

@@ -53,7 +53,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
 | `Activity` | Progress, history, watched state, next episode (favorites and watchlist API unused) | Identity, Library, Catalog |
 | `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, collections, title pages, search, viewing history, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
-| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, Cast | Identity, Jobs, Library, Catalog, Activity |
+| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, seek-bar pictures (it writes the stream caches; Library writes nothing), Cast | Identity, Jobs, Library, Catalog, Activity |
 | `Subtitles` | Subtitle search and download from the internet: provider adapters (`SubtitleProvider`), the `search_subtitles` and `download_subtitle` jobs, cached results, storage of downloaded files, the "Find subtitles" panel. The player and the title pages include its view `finder`; no PHP class of it is used outside the module | Identity, Jobs, Library, Catalog, Playback |
 | `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
 

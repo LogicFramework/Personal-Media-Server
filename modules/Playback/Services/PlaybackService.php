@@ -15,6 +15,7 @@ use Modules\Library\Services\MediaDetails;
 use Modules\Library\Services\PlayableFile;
 use Modules\Library\Services\PlayableFiles;
 use Modules\Playback\Services\Decision\CastDevice;
+use Modules\Playback\Services\Thumbnails\MediaThumbnails;
 use Modules\Playback\Services\Decision\ClientProfile;
 use Modules\Playback\Services\Decision\MediaInfo;
 use Modules\Playback\Services\Decision\PlaybackDecision;
@@ -47,6 +48,7 @@ class PlaybackService
         private readonly CastMetadata $castMetadata,
         private readonly Members $members,
         private readonly ?MediaMarkers $markers = null,
+        private readonly ?MediaThumbnails $thumbnails = null,
     ) {
     }
 
@@ -477,8 +479,32 @@ class PlaybackService
             'subtitles'       => $tracks,
             // The intro and credits found by comparing the episodes of the season; null when none was.
             'markers'         => $this->markers?->of($file->id) ?? ['intro' => null, 'credits' => null],
+            // Small frames to show above the seek bar, in sheets; null until they are made.
+            'thumbnails'      => $this->thumbnailsOf($file->id, $base),
             'expires_at'      => $this->iso($grant->expiresAt),
         ];
+    }
+
+    /**
+     * @return array{urls: list<string>, interval_ms: int, width: int, height: int, columns: int, rows: int, count: int}|null
+     */
+    private function thumbnailsOf(int $mediaFileId, string $base): ?array
+    {
+        $found = $this->thumbnails?->of($mediaFileId);
+
+        if ($found === null) {
+            return null;
+        }
+
+        $urls = [];
+
+        for ($sheet = 1; $sheet <= $found['sheets']; $sheet++) {
+            $urls[] = sprintf('%s/thumbnails/sheet-%03d.jpg', $base, $sheet);
+        }
+
+        unset($found['sheets']);
+
+        return ['urls' => $urls] + $found;
     }
 
     private function iso(int $unixTime): string

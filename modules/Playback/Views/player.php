@@ -68,7 +68,14 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
             </div>
         </div>
         <div class="pms-controls">
-            <input type="range" class="form-range" data-timeline min="0" max="0" step="1" value="0" dir="ltr" aria-label="<?= $attr('position') ?>">
+            <div class="pms-timeline">
+                <?php // The frame at the place being looked for; filled in by the player when the file has them. ?>
+                <div class="pms-thumb" data-thumb hidden aria-hidden="true">
+                    <div class="pms-thumb-frame" data-thumb-frame></div>
+                    <span class="pms-thumb-time" data-thumb-time dir="ltr"></span>
+                </div>
+                <input type="range" class="form-range" data-timeline min="0" max="0" step="1" value="0" dir="ltr" aria-label="<?= $attr('position') ?>">
+            </div>
             <div class="pms-control-row">
                 <?php if ($previous !== null): ?>
                     <a class="btn btn-quiet" href="/play/<?= $previous['fileId'] ?>" rel="prev" data-episode-link

@@ -121,6 +121,17 @@ class StreamController extends Controller
         });
     }
 
+    /** A sheet of the seek-bar pictures of the grant's own file. */
+    public function thumbnail(string $token, string $name): ResponseInterface
+    {
+        return $this->guarded(function () use ($token, $name): ResponseInterface {
+            $grant = Services::grants()->authorize($token, false);
+            $uri   = $grant?->mediaFileId === null ? null : service('mediaThumbnails')->sheetUri($grant->mediaFileId, $name);
+
+            return $uri === null ? $this->response->setStatusCode(404) : $this->deliver($uri, 'image/jpeg');
+        });
+    }
+
     /** The picture a television shows for the title of a cast session. */
     public function poster(string $token): ResponseInterface
     {

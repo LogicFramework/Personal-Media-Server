@@ -244,9 +244,12 @@ Response:
   "audio_tracks": [{ "index": 1, "codec": "aac", "channels": 2, "language": "en", "label": null, "default": true, "selected": true }],
   "subtitles": [{ "id": 3, "language": "en", "forced": false, "sdh": false, "format": "srt", "url": "/stream/{token}/subtitles/3.vtt", "burn_in": false, "selected": false }],
   "markers": { "intro": { "start_ms": 62000, "end_ms": 141000 }, "credits": null },
+  "thumbnails": { "urls": ["/stream/{token}/thumbnails/sheet-001.jpg"], "interval_ms": 10000, "width": 160, "height": 90, "columns": 10, "rows": 10, "count": 60 },
   "expires_at": "2026-12-04T22:00:00Z"
 }
 ```
+
+`thumbnails`: small frames of the file for the seek bar, or null until the background job made them. Frame `n` (from 0, up to `count - 1`) shows the source position `n × interval_ms` and sits on sheet `floor(n / (columns × rows))`, at column `n mod columns` and row `floor((n mod (columns × rows)) / columns)`, each `width` × `height` pixels. The rest of the last sheet is black. Positions are in the time of the file, like `markers`, whatever `start_offset_ms` is.
 
 `markers`: the intro and the credits found by comparing the sound of the episodes of a season (docs/DATABASE.md, `media_markers`); each is null when none was found, always for movies. A client offers *Skip intro* or *Skip credits* while the position is inside one and seeks to its `end_ms`.
 
@@ -344,6 +347,7 @@ State: `{ "code", "media_file_id", "playing", "position_ms", "changed_at_ms", "c
 | GET | `/stream/{token}/hls/index.m3u8` | Playlist |
 | GET | `/stream/{token}/hls/{segment}` | Init and media segments; `503` with `Retry-After` while a stream is starting |
 | GET | `/stream/{token}/subtitles/{subtitle_id}.vtt` | WebVTT of a subtitle of the grant's file, in source time; with `?offset_ms=` the cues are moved that much earlier (Cast); `503` with `Retry-After` while a worker converts it |
+| GET, HEAD | `/stream/{token}/thumbnails/sheet-NNN.jpg` | A sheet of seek-bar frames of the grant's own file (`thumbnails.urls` of the session); `404` for another number or file |
 | GET, HEAD | `/stream/{token}/poster` | Poster of the title of a **cast** session; `404` without one |
 | POST | `/stream/{token}/progress` | Where the player is ([below](#progress-reports)); `204` |
 

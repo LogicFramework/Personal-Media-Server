@@ -18,6 +18,7 @@ import { initNext } from './next.js';
 import { PlayerMemory, browserStorage, trackId } from './memory.js';
 import { initMediaSession } from './media-session.js';
 import { activeMarker } from './markers.js';
+import { pointerFraction, previewLeft, thumbnailAt } from './thumbnails.js';
 import { initParty } from './party.js';
 import { takeContinue } from './cast-media.js';
 
@@ -101,6 +102,48 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             skipMarker.textContent = marker.kind === 'intro' ? strings.skipIntro : strings.skipCredits;
         }
     }
+
+    // The frame at the place being looked for, above the seek bar, while the file has frames.
+    const thumb = find('thumb');
+    const thumbFrame = find('thumb-frame');
+    let thumbTimer = 0;
+
+    function showThumb(fraction) {
+        const duration = playback.durationMs;
+        const frame = duration > 0 ? thumbnailAt(playback.session?.thumbnails, fraction * duration) : null;
+
+        if (!frame) {
+            thumb.hidden = true;
+
+            return;
+        }
+
+        thumbFrame.style.width = `${frame.width}px`;
+        thumbFrame.style.height = `${frame.height}px`;
+        thumbFrame.style.backgroundImage = `url("${frame.url}")`;
+        thumbFrame.style.backgroundSize = `${frame.sheetWidth}px ${frame.sheetHeight}px`;
+        thumbFrame.style.backgroundPosition = `-${frame.x}px -${frame.y}px`;
+        find('thumb-time').textContent = clock(fraction * duration);
+        thumb.hidden = false;
+        thumb.style.left = `${previewLeft(fraction, timeline.clientWidth, frame.width)}px`;
+    }
+
+    function hideThumb() {
+        clearTimeout(thumbTimer);
+        thumb.hidden = true;
+    }
+
+    // A mouse or pen shows the frame where it points; a finger shows it while dragging (below).
+    timeline.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'touch' && !scrubbing) {
+            showThumb(pointerFraction(event.clientX, timeline.getBoundingClientRect()));
+        }
+    });
+    timeline.addEventListener('pointerleave', () => {
+        if (!scrubbing) {
+            hideThumb();
+        }
+    });
 
     skipMarker.addEventListener('click', () => {
         if (marker) {
@@ -292,7 +335,16 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             if (cast?.active) {
                 cast.skip(seconds);
             } else {
-                seekTo(playback.positionMs + seconds * 1000);
+                const target = Math.max(0, playback.positionMs + seconds * 1000);
+
+                // A step with the arrows or a remote shows where it lands, for a moment.
+                if (playback.durationMs > 0) {
+                    showThumb(Math.min(1, target / playback.durationMs));
+                    clearTimeout(thumbTimer);
+                    thumbTimer = setTimeout(hideThumb, 1500);
+                }
+
+                seekTo(target);
             }
         },
         next() {
@@ -369,11 +421,19 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     timeline.addEventListener('input', () => {
         scrubbing = true;
         renderTime();
+
+        // Dragging, or the arrow keys of a keyboard or a television remote, move the value.
+        const max = Number(timeline.max);
+        showThumb(max > 0 ? Number(timeline.value) / max : 0);
+        clearTimeout(thumbTimer);
+        thumbTimer = setTimeout(hideThumb, 1500);
     });
     timeline.addEventListener('change', () => {
         scrubbing = false;
+        hideThumb();
         seekTo(Number(timeline.value) * 1000);
     });
+    timeline.addEventListener('blur', hideThumb);
     find('volume').addEventListener('input', (event) => {
         video.volume = Number(event.target.value);
         video.muted = false;

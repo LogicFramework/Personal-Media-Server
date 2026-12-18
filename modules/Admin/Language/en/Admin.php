@@ -386,6 +386,7 @@ return [
             'playback_check' => 'Trial run of a file',
             'file_check' => 'Checking files for damage',
             'find_markers' => 'Finding intros and credits',
+            'make_thumbnails' => 'Making seek-bar pictures',
             'fetch_person' => 'Looking up a person',
             'tmdb_changes' => 'Reading what changed at TMDB',
         ],

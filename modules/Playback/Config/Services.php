@@ -7,6 +7,7 @@ namespace Modules\Playback\Config;
 use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Config\Pms;
+use Modules\Library\Support\MediaRoots;
 use Modules\Playback\Services\CastMetadata;
 use Modules\Playback\Services\CastSupport;
 use Modules\Playback\Services\Decision\PlaybackDecisionEngine;
@@ -29,6 +30,7 @@ use Modules\Playback\Services\PlaybackService;
 use Modules\Playback\Services\PlayerCover;
 use Modules\Playback\Services\StreamMonitor;
 use Modules\Playback\Services\SubtitleCache;
+use Modules\Playback\Services\Thumbnails\MediaThumbnails;
 use Modules\Playback\Services\WatchParties;
 
 class Services extends BaseService
@@ -122,7 +124,19 @@ class Services extends BaseService
             static::castMetadata(),
             service('members'),
             service('mediaMarkers'),
+            static::mediaThumbnails(),
         );
+    }
+
+    public static function mediaThumbnails(bool $getShared = true): MediaThumbnails
+    {
+        if ($getShared) {
+            return static::getSharedInstance('mediaThumbnails');
+        }
+
+        $config = config(Pms::class);
+
+        return new MediaThumbnails(Database::connect(), service('processRunner'), new MediaRoots($config->mediaRoots), $config->ffmpegPath, $config->cachePath);
     }
 
     public static function watchParties(bool $getShared = true): WatchParties

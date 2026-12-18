@@ -694,6 +694,36 @@ html:has(> body.pms-has-dock) {
     border-end-end-radius: 1rem;
 }
 
+/* The seek bar, with the frame of the place being looked for above it. */
+.pms-timeline {
+    position: relative;
+}
+
+.pms-thumb {
+    position: absolute;
+    inset-block-end: calc(100% + .5rem);
+    z-index: 5;
+    overflow: hidden;
+    color: #fff;
+    background: #000;
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: .5rem;
+    box-shadow: 0 .25rem 1rem rgb(0 0 0 / 50%);
+    pointer-events: none;
+}
+
+.pms-thumb-frame {
+    background-repeat: no-repeat;
+}
+
+.pms-thumb-time {
+    display: block;
+    padding: .125rem .5rem;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
 .pms-control-row {
     display: flex;
     flex-wrap: wrap;
