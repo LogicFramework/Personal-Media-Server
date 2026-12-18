@@ -115,6 +115,7 @@ return [
         'scanAlready'        => 'O scanare este deja în așteptare sau în curs.',
         'scanAlreadyUnconfirmed' => 'O scanare așteaptă deja sau rulează, așa că folderele goale nu au fost confirmate. Încearcă din nou după ce se termină.',
         'folderAdded'        => 'Folder adăugat.',
+        'folderAddedScanning' => 'Folder adăugat; biblioteca se scanează.',
         'folderRemoved'      => 'Folder scos.',
         'sharingSaved'       => 'Partajare salvată.',
         'purged'             => 'Intrări eliminate: {0}',

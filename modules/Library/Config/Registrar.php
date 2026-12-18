@@ -29,9 +29,10 @@ class Registrar
             'schedule' => [
                 // Library scan intervals are multiples of this at best.
                 'library-scans' => ['type' => ScheduleScansJob::TYPE, 'everyMinutes' => 5],
-                // A few files at a time, so that playing is never slowed for long.
-                'file-checks' => ['type' => FileCheckJob::TYPE, 'everyMinutes' => 15],
-                'find-markers' => ['type' => MarkerJob::TYPE, 'everyMinutes' => 15],
+                // A few files at a time, so that playing is never slowed for long. Below the
+                // default priority: a scan asked for (a new library or folder) goes first.
+                'file-checks' => ['type' => FileCheckJob::TYPE, 'everyMinutes' => 15, 'priority' => -10],
+                'find-markers' => ['type' => MarkerJob::TYPE, 'everyMinutes' => 15, 'priority' => -10],
             ],
         ];
     }

@@ -144,6 +144,29 @@ class LibraryAccess
     }
 
     /**
+     * A new folder, with a scan of the library asked for, so that its files show up without
+     * pressing Scan.
+     *
+     * @return array{folder: LibraryFolder, scanning: bool} scanning is false when no scan was
+     *                                                     queued (a disabled library); the folder
+     *                                                     is added anyway
+     *
+     * @throws LibraryException when the folder was not added
+     */
+    public function addFolderAndScan(Actor $actor, int $libraryId, string $rootKey, string $path): array
+    {
+        $folder = $this->addFolder($actor, $libraryId, $rootKey, $path);
+
+        try {
+            $this->scan($actor, $libraryId);
+        } catch (LibraryException) {
+            return ['folder' => $folder, 'scanning' => false];
+        }
+
+        return ['folder' => $folder, 'scanning' => true];
+    }
+
+    /**
      * Where a visible library is listed for an account: "own", "shared" or, for
      * an administrator, "server".
      */

@@ -115,6 +115,7 @@ return [
         'scanAlready'        => 'A scan is already queued or running.',
         'scanAlreadyUnconfirmed' => 'A scan is already queued or running, so the empty folders were not confirmed. Try again when it has finished.',
         'folderAdded'        => 'Folder added.',
+        'folderAddedScanning' => 'Folder added; the library is being scanned.',
         'folderRemoved'      => 'Folder removed.',
         'sharingSaved'       => 'Sharing saved.',
         'purged'             => '{0} entries removed.',

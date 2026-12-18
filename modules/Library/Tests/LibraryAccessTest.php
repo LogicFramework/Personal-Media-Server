@@ -225,6 +225,25 @@ final class LibraryAccessTest extends IdentityTestCase
         $this->seeInDatabase('library_folders', ['relative_path' => 'ana/series']);
     }
 
+    public function testANewFolderIsScannedAtOnce(): void
+    {
+        $library = $this->anasLibrary();
+        $this->db->table('jobs')->delete(['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+
+        $this->submit("/libraries/{$library->id}/folders", ['root' => 'main', 'path' => 'ana/series']);
+
+        $this->seeInDatabase('jobs', ['dedupe_key' => ScanLibraryJob::TYPE . ':' . $library->id]);
+        $this->assertSame(lang('Library.web.folderAddedScanning'), $_SESSION['message'] ?? null);
+    }
+
+    public function testTheNameOfANewLibraryStartsAsTheChosenFolder(): void
+    {
+        $this->give($this->ana, 'ana');
+        $this->signIn($this->ana);
+
+        $this->visit('/libraries/new?root=main&path=ana/films')->assertSee('value="films"');
+    }
+
     public function testScanAllQueuesOnlyTheLibrariesThePersonManages(): void
     {
         $library = $this->anasLibrary();

@@ -190,9 +190,9 @@ class LibraryController extends WebController
     public function addFolder(int $id): ResponseInterface
     {
         return $this->change($id, false, function () use ($id): string {
-            service('libraryAccess')->addFolder($this->actor(), $id, $this->field('root'), $this->field('path'));
+            ['scanning' => $scanning] = service('libraryAccess')->addFolderAndScan($this->actor(), $id, $this->field('root'), $this->field('path'));
 
-            return lang('Library.web.folderAdded');
+            return lang($scanning ? 'Library.web.folderAddedScanning' : 'Library.web.folderAdded');
         });
     }
 

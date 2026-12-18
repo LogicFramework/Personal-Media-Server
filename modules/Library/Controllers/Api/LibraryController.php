@@ -196,7 +196,7 @@ class LibraryController extends ManagementController
     {
         return $this->change($id, function (Library $library): ResponseInterface {
             $body   = $this->body();
-            $folder = service('libraryAccess')->addFolder(
+            ['folder' => $folder] = service('libraryAccess')->addFolderAndScan(
                 $this->actor(),
                 $library->id,
                 $this->text($body, 'root'),

@@ -16,7 +16,7 @@
                 <div class="mb-3">
                     <label class="form-label" for="name"><?= esc(lang('Library.web.name')) ?></label>
                     <input class="form-control" id="name" name="name" type="text" maxlength="100" required dir="auto"
-                           autocomplete="off" value="<?= esc((string) session('old_name'), 'attr') ?>">
+                           autocomplete="off" value="<?= esc((string) (session('old_name') ?? basename(str_replace('\\', '/', (string) $folder['path']))), 'attr') ?>">
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="kind"><?= esc(lang('Library.web.kind')) ?></label>

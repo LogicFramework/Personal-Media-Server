@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-18: A folder added to a library is scanned at once, as a new library already was; the scan goes before the background file checks and intro search, which now have a lower priority. The name of a new library starts as the name of the chosen folder (*Movies*, *Shows*, …) and can be changed.
 - 2026-12-18: `install.sh` and `install.ps1` end every run, first install or update, with a framed block that gives the access address and the administration address, so the address is no longer lost among the other messages.
 - 2026-12-18: *Watch together* in the player: a link for people on this server who may watch the same title, who are then kept at the same place, with play, pause and moving shared by everyone. Each person watches their own stream, and access is checked for each.
 - 2026-12-18: *Skip intro* and *Skip credits* in the player. The background process compares the sound of the episodes of each season (audio fingerprints from FFmpeg, which only reads the files) and finds the opening song and the closing credits they share. A new episode is compared when it arrives. The playback session gives apps the same `markers`.
