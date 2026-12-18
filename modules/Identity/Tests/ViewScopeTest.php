@@ -63,6 +63,11 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/auth/confirm',
         // Contract revision 2: a television watches; it does not edit the identity or manage sign-ins.
         'PATCH api/v1/me',
+        // Watching together is for the web player; a television plays through its own session.
+        'POST api/v1/parties',
+        'GET api/v1/parties/{id}',
+        'PUT api/v1/parties/{id}',
+        'DELETE api/v1/parties/{id}',
         'GET api/v1/me/permissions',
         'GET api/v1/sessions',
         'POST api/v1/sessions/revoke-others',

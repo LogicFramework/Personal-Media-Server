@@ -9585,6 +9585,329 @@
           }
         }
       }
+    },
+    "/api/v1/parties": {
+      "post": {
+        "operationId": "createParty",
+        "tags": [
+          "playback"
+        ],
+        "summary": "Start watching a file together",
+        "description": "A party holds only where the file is and whether it plays; each member plays it through their own playback session (docs/API.md, Watch parties).",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "media_file_id"
+                ],
+                "properties": {
+                  "media_file_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "position_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started, with the account in it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "url"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "/party/{code}, the invitation link"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parties/{id}": {
+      "get": {
+        "operationId": "partyState",
+        "tags": [
+          "playback"
+        ],
+        "summary": "Where the party is",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Party code (16 hexadecimal characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The state; the member is marked as present",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeParty",
+        "tags": [
+          "playback"
+        ],
+        "summary": "Play, pause or move for everyone",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Party code (16 hexadecimal characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "playing",
+                  "position_ms"
+                ],
+                "properties": {
+                  "playing": {
+                    "type": "boolean"
+                  },
+                  "position_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "leaveParty",
+        "tags": [
+          "playback"
+        ],
+        "summary": "Leave; the party ends with its last member",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Party code (16 hexadecimal characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Left"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10366,7 +10689,8 @@
           "duration_ms",
           "audio_tracks",
           "subtitles",
-          "expires_at"
+          "expires_at",
+          "markers"
         ],
         "properties": {
           "id": {
@@ -10450,6 +10774,52 @@
               }
             },
             "description": "Only for `target` `cast`"
+          },
+          "markers": {
+            "type": "object",
+            "description": "Intro and credits found by comparing the episodes of a season; null when none was found",
+            "required": [
+              "intro",
+              "credits"
+            ],
+            "properties": {
+              "intro": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "start_ms",
+                  "end_ms"
+                ],
+                "properties": {
+                  "start_ms": {
+                    "type": "integer"
+                  },
+                  "end_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "credits": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "start_ms",
+                  "end_ms"
+                ],
+                "properties": {
+                  "start_ms": {
+                    "type": "integer"
+                  },
+                  "end_ms": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -13924,6 +14294,69 @@
                   ]
                 },
                 "current": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PartyState": {
+        "type": "object",
+        "required": [
+          "code",
+          "media_file_id",
+          "playing",
+          "position_ms",
+          "changed_at_ms",
+          "changed_by",
+          "revision",
+          "now_ms",
+          "members"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "media_file_id": {
+            "type": "integer"
+          },
+          "playing": {
+            "type": "boolean"
+          },
+          "position_ms": {
+            "type": "integer"
+          },
+          "changed_at_ms": {
+            "type": "integer",
+            "description": "Server time of the last change, ms since the epoch"
+          },
+          "changed_by": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "now_ms": {
+            "type": "integer",
+            "description": "Server time now; the party is at position_ms + (now_ms - changed_at_ms) while playing"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "you"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "you": {
                   "type": "boolean"
                 }
               }
