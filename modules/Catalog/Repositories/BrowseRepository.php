@@ -375,13 +375,19 @@ class BrowseRepository
     {
         $files  = $this->table('title_files');
         $titles = $this->table('titles');
+        $media  = $this->table('media_files');
 
+        // A file deleted from the disk is only marked missing (rule 7): the title is kept, with its
+        // watch data, but not listed until a file of it is present again.
         return "CASE WHEN {$alias}.kind = 'show'
             THEN EXISTS (SELECT 1 FROM {$titles} AS s
                      JOIN {$titles} AS e ON e.parent_id = s.id
                      JOIN {$files} AS f ON f.title_id = e.id
+                     JOIN {$media} AS m ON m.id = f.media_file_id AND m.status = 'present'
                      WHERE s.parent_id = {$alias}.id)
-            ELSE EXISTS (SELECT 1 FROM {$files} AS f WHERE f.title_id = {$alias}.id)
+            ELSE EXISTS (SELECT 1 FROM {$files} AS f
+                     JOIN {$media} AS m ON m.id = f.media_file_id AND m.status = 'present'
+                     WHERE f.title_id = {$alias}.id)
         END";
     }
 

@@ -192,8 +192,14 @@ final class CatalogPagesTest extends IdentityTestCase
             ->update(['status' => 'missing', 'missing_since' => '2026-01-01 00:00:00+00']);
         $this->signIn($this->ana);
 
-        $this->visit('movies')->assertSee('Hidden Orchard');
+        // Not listed, but kept: its page still says what happened, and a file that comes back brings it back.
+        $this->visit('movies')->assertDontSee('Hidden Orchard');
         $this->visit("titles/{$movie}")->assertSee(lang('Catalog.statuses.missing'));
+        $this->db->table('media_files')->where('relative_path', 'Hidden Orchard (2001).mkv')
+            ->update(['status' => 'present', 'missing_since' => null]);
+        $this->visit('movies')->assertSee('Hidden Orchard');
+        $this->db->table('media_files')->where('relative_path', 'Hidden Orchard (2001).mkv')
+            ->update(['status' => 'missing', 'missing_since' => '2026-01-01 00:00:00+00']);
 
         service('libraries')->purgeMissing($this->films->id);
 
