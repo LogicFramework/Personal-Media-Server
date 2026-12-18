@@ -396,6 +396,7 @@ return [
             'admin_alerts' => 'Looking for something to tell the administrators',
             'update_check' => 'Looking for a new version',
             'playback_check' => 'Trial run of a file',
+            'file_check' => 'Checking files for damage',
         ],
     ],
     'jobs' => [
@@ -629,6 +630,17 @@ return [
         'unreadable' => 'Files that could not be read',
         'missing' => 'Missing episodes',
         'noneFound' => 'Nothing found.',
+        'damaged' => 'Files that may not play well',
+        'checked' => 'The background process decodes a few seconds at the start, middle and end of every file, a few files every 15 minutes, and again when a file changes. Checked {0, number, integer} of {1, number, integer}; {2, plural, =0{no problem found} one{# with a problem} other{# with a problem}}.',
+        'why' => 'Look at this file',
+        'problems' => [
+            'unreachable' => 'Cannot be opened',
+            'no_video' => 'No picture',
+            'no_audio' => 'No sound',
+            'no_duration' => 'Unknown length',
+            'decode_errors' => 'Damaged picture or sound',
+            'timeout' => 'Too slow to read',
+        ],
     ],
     'storage' => [
         'title' => 'Disk space',

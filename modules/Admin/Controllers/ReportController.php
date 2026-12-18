@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Controllers;
 
-/** Duplicates, unreadable files and missing episodes. Read-only. */
+/** Duplicates, unreadable files, files that do not decode cleanly and missing episodes. Read-only. */
 class ReportController extends AdminController
 {
     public function index(): string
@@ -15,6 +15,8 @@ class ReportController extends AdminController
             'duplicates' => $report->duplicates(),
             'unreadable' => $report->unreadable(),
             'missing'    => $report->missingEpisodes(),
+            'checks'     => service('fileChecks')->counts(),
+            'damaged'    => service('fileChecks')->problems(),
         ]);
     }
 }

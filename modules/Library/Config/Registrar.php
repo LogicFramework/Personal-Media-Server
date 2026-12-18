@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Config;
 
+use Modules\Library\Jobs\FileCheckJob;
 use Modules\Library\Jobs\ScanLibraryJob;
 use Modules\Library\Jobs\ScheduleScansJob;
 
@@ -21,10 +22,13 @@ class Registrar
             'handlers' => [
                 ScanLibraryJob::TYPE   => ScanLibraryJob::class,
                 ScheduleScansJob::TYPE => ScheduleScansJob::class,
+                FileCheckJob::TYPE     => FileCheckJob::class,
             ],
             'schedule' => [
                 // Library scan intervals are multiples of this at best.
                 'library-scans' => ['type' => ScheduleScansJob::TYPE, 'everyMinutes' => 5],
+                // A few files at a time, so that playing is never slowed for long.
+                'file-checks' => ['type' => FileCheckJob::TYPE, 'everyMinutes' => 15],
             ],
         ];
     }

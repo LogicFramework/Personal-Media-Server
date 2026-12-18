@@ -396,6 +396,7 @@ return [
             'admin_alerts' => 'Căutarea a ceva de comunicat administratorilor',
             'update_check' => 'Căutarea unei versiuni noi',
             'playback_check' => 'Încercare de redare a unui fișier',
+            'file_check' => 'Verificarea fișierelor stricate',
         ],
     ],
     'jobs' => [
@@ -629,6 +630,17 @@ return [
         'unreadable' => 'Fișiere care nu au putut fi citite',
         'missing' => 'Episoade lipsă',
         'noneFound' => 'Nu s-a găsit nimic.',
+        'damaged' => 'Fișiere care s-ar putea să nu se redea bine',
+        'checked' => 'Procesul de fundal decodează câteva secunde la începutul, la mijlocul și la sfârșitul fiecărui fișier, câteva fișiere la fiecare 15 minute, și din nou când un fișier se schimbă. Verificate {0, number, integer} din {1, number, integer}; {2, plural, =0{nicio problemă găsită} one{# cu probleme} few{# cu probleme} other{# cu probleme}}.',
+        'why' => 'Vezi fișierul',
+        'problems' => [
+            'unreachable' => 'Nu poate fi deschis',
+            'no_video' => 'Fără imagine',
+            'no_audio' => 'Fără sunet',
+            'no_duration' => 'Durată necunoscută',
+            'decode_errors' => 'Imagine sau sunet deteriorate',
+            'timeout' => 'Se citește prea încet',
+        ],
     ],
     'storage' => [
         'title' => 'Spațiu pe disc',

@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-18: The background process checks every file for damage, a few every 15 minutes and again when a file changes: it decodes a few seconds at the start, middle and end and notes files without picture, sound or length. *Library report* lists *Files that may not play well* with how far the check has got.
 - 2026-12-18: *Disk space* in the administration: the movies and shows that take most room, with how many profiles watched each to the end, and a filter for those everyone watched. It deletes nothing.
 - 2026-12-18: *Calendar*: the episodes that air in the next 30 days, by day, of the shows the profile has started or of all shows on the server.
 - 2026-12-18: A show page says which aired episodes of the season are not on the server: an episode whose file is gone is tagged *Not on the server* instead of only lacking its play button, and an episode that was never there gets a dimmed row in its place with its name and air date, so the count of *Aired but not on the server* can be checked on the page.

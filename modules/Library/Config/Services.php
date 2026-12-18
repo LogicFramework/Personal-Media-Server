@@ -21,6 +21,7 @@ use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
 use Modules\Library\Scan\LibraryScanner;
+use Modules\Library\Services\FileChecks;
 use Modules\Library\Services\FileMatching;
 use Modules\Library\Services\LibraryAccess;
 use Modules\Library\Services\LibraryService;
@@ -100,6 +101,17 @@ class Services extends BaseService
             new MediaRoots(config(Pms::class)->mediaRoots),
             service('jobQueue'),
         );
+    }
+
+    public static function fileChecks(bool $getShared = true): FileChecks
+    {
+        if ($getShared) {
+            return static::getSharedInstance('fileChecks');
+        }
+
+        $config = config(Pms::class);
+
+        return new FileChecks(Database::connect(), static::processRunner(), new MediaRoots($config->mediaRoots), $config->ffmpegPath);
     }
 
     public static function fileMatching(bool $getShared = true): FileMatching
