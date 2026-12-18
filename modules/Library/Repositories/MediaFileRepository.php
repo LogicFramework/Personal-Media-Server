@@ -538,7 +538,7 @@ class MediaFileRepository extends Repository
     }
 
     /**
-     * @param array<string, mixed> $row    As read from PostgreSQL: booleans are "t" and "f".
+     * @param array<string, mixed> $row    As read from the database.
      * @param array<string, mixed> $values
      */
     private function differs(array $row, array $values): bool

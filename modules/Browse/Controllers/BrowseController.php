@@ -47,7 +47,7 @@ abstract class BrowseController extends BaseController
     /** A title id from an address; 0, which no title has, for one too long to be an id. */
     protected function id(string $id): int
     {
-        // Longer numbers than any id would overflow, in PHP and in PostgreSQL.
+        // Longer numbers than any id would overflow, in PHP and in SQLite.
         return strlen($id) <= 18 ? (int) $id : 0;
     }
 

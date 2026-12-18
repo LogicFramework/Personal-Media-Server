@@ -106,7 +106,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | CodeIgniter 4 | 4.7.6 | MIT | Requires PHP ^8.2. |
 | CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
 | codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |
-| SQLite | 3.46 (the PHP image's); 3.27 or newer for `VACUUM INTO` **(validate)** | Public domain | One file, WAL mode, `VACUUM INTO` for backups. The `pgsql` PHP extension and PostgreSQL stay only for the one-time import (T10.8). |
+| SQLite | 3.46 (the PHP image's); 3.27 or newer for `VACUUM INTO` **(validate)** | Public domain | One file, WAL mode, `VACUUM INTO` for backups. Nothing of PostgreSQL is left: no `pgsql` extension, no import (removed 2026-12-18). |
 | Bootstrap | 5.3.9 | MIT | Vendored in `public/assets/vendor/` with its license; no CDN. The bundle includes Popper (MIT) for dropdowns. |
 | hls.js | 1.7.4 | Apache-2.0 | Vendored in `public/assets/vendor/hls.js/` with its license. Loaded only for HLS playback where Media Source is available; native HLS in Chromium cannot seek a growing playlist (STREAMING §10). |
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
@@ -205,7 +205,7 @@ Consequences:
 
 **Transactions (T10.3).** Every transaction of the application begins `BEGIN IMMEDIATE` (`App\Database\Sqlite\Connection`): a deferred one that reads and then writes fails at once with "database is locked" when another writer committed in between, an immediate one waits its turn (`busy_timeout` 5 s). Code inside a transaction is therefore exclusive, which replaces the advisory locks (`App\Database\Locks`). The price: a write transaction must stay short. A job handler does not keep one open across slow work (file reads, FFmpeg, network), or the worker's heartbeat and every web request that writes wait behind it.
 
-**Data on the live server.** A one-time tool reads the PostgreSQL database and writes the SQLite file (T10.8); it is the last thing that needs PostgreSQL.
+**Data on the live server.** A one-time import tool existed (T10.8); the owner did not need the PostgreSQL data, and the tool was removed on 2026-12-18 with the last of PostgreSQL.
 
 ## 7. Technical risks
 

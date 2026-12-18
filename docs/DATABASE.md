@@ -1,6 +1,6 @@
 # Database
 
-SQLite (ADR-18; PostgreSQL until T10.9). Schema changes only through CodeIgniter migrations, kept in the owning module. The definitions in this document are written in the PostgreSQL notation the schema was designed in; the table below maps them to what SQLite stores.
+SQLite (ADR-18), the only database. Schema changes only through CodeIgniter migrations, kept in the owning module. The definitions in this document are written in the PostgreSQL notation the schema was designed in; the table below maps them to what SQLite stores.
 
 ## Conventions
 

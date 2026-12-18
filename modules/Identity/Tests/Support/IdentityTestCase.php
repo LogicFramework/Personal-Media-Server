@@ -17,7 +17,7 @@ use Modules\Identity\Services\Profile;
 use Modules\Identity\Services\WebSessions;
 
 /**
- * PostgreSQL-backed tests with a browser-like session carried between requests.
+ * Database tests with a browser-like session carried between requests.
  * The accounts are throwaway ones that exist only in the test database.
  */
 abstract class IdentityTestCase extends CIUnitTestCase

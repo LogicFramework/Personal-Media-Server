@@ -25,7 +25,7 @@ use Modules\Library\Subtitles\ExternalSubtitleFinder;
 use Modules\Library\Support\MediaRoots;
 
 /**
- * A PostgreSQL catalog and a throwaway media root with the key "main".
+ * A SQLite catalog and a throwaway media root with the key "main".
  */
 abstract class LibraryTestCase extends CIUnitTestCase
 {

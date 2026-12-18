@@ -22,7 +22,6 @@ The names below are CodeIgniter's. In the production image, `.env` is handed to 
 |---|---|
 | `CI_ENVIRONMENT`, `app.baseURL`, `encryption.key` | CodeIgniter basics |
 | `database.default.database` | The SQLite file: a bare name lives in `writable/` (default `pms.db`), an absolute path is used as it is. Keep it on a local disk, not a network share (SQLite needs working file locks) |
-| `database.import.*` | A PostgreSQL database to read once with `pms:import-postgres` ([Moving from PostgreSQL](#moving-from-postgresql)); nothing else uses it |
 | `pms.mediaRoots` | Allow-listed roots as `key:/absolute/path` pairs |
 | `pms.cachePath` | HLS, subtitle and artwork cache |
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
@@ -47,26 +46,6 @@ pms.cachePath = '/path/to/cache'
 ```
 
 `app.baseURL` must be the HTTPS address devices use, with the trailing slash. Add `encryption.key` with `php spark key:generate`. Apps and televisions need it for pictures: their picture addresses (`/artwork/…`) are signed with it, and without a key the API gives them none. The all-in-one image generates it on the first start. A new key ends the addresses given out before.
-
-## Moving from PostgreSQL
-
-Releases up to T10.8 kept everything in PostgreSQL; this one keeps it in one SQLite file (ADR-18). An installation that has data copies it once with `php spark pms:import-postgres`. PostgreSQL is only read, so the old installation stays intact until you delete it.
-
-1. Take a [backup](#backups) with the **old** release and keep it.
-2. Prepare the new release in its own directory (with Deployer: the new release folder, before the site points at it). In its `.env`, remove `database.default.hostname`, `.username`, `.password`, `.port` and `database.default.DBDriver = Postgre`; set `database.default.database = '/path/to/pms.db'` (a new file on a local disk that the web and worker account can write); and put the old connection into `database.import.hostname`, `.database`, `.username`, `.password` (and `.port`). The PHP of the command line needs the `pgsql` extension for this step only.
-3. Stop the worker, the scheduler and the stream supervisor of the old release, so that nothing changes while the copy is made (the copy reads one consistent snapshot either way).
-4. Run it as the account that runs the worker, in the new release:
-
-```
-php spark pms:import-postgres /path/to/pms.db
-```
-
-The command creates the file with the migrations, copies every table, prints the row count of each (equal in both databases), runs `foreign_key_check` and `integrity_check`, and deletes the new file if anything differs. It refuses when the two databases have different migrations (run `php spark migrate --all` on the old installation with the old release first) and when the file already exists. Sign-ins and playback grants are not copied: everyone signs in again.
-
-5. Switch the site to the new release, start the worker, scheduler and supervisor, and check `php spark pms:doctor`.
-6. Keep PostgreSQL and its backup for a few days; remove the `database.import.*` lines once you are sure.
-
-To go back, point the site at the old release and start its processes: nothing in PostgreSQL changed. Rehearse first on a copy of the data (`docker compose --profile postgres up -d --wait db` in the development stack) and compare the row counts.
 
 ## Nginx (shared)
 
@@ -260,7 +239,6 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 |---|---|
 | `nginx` | Shared includes; bound to `127.0.0.1` until authentication and TLS exist |
 | `php` | PHP 8.4 FPM (8.3 with `PMS_PHP_VERSION=8.3` in `.env`, then rebuild), Composer, FFmpeg, Python and GuessIt; runs `composer install` on start |
-| `db` | PostgreSQL 18, only with `--profile postgres`: to rehearse the import of an old database and run its test |
 | `streamer` | Same image, runs `spark stream:supervise` as `www-data`; exactly one instance |
 | `worker`, `worker-interactive` | Same image, run `spark jobs:work` as `www-data` for the queues `default,interactive` and `interactive` ([Background jobs](#background-jobs)) |
 | `scheduler` | Same image, runs `spark jobs:schedule` at the start of every minute as `www-data`; replaces cron |
@@ -272,7 +250,7 @@ Direct Play trial: `php spark poc:grant <path inside the media folder>` prints a
 
 ### Test database
 
-Database tests run on SQLite (ADR-18) and wipe their file, `writable/pms-test.db`. To run parts of the suite at the same time, give each its own file with `-e database_tests_database=/var/www/pms/writable/pms-shard-1.db`: two runs on one file wipe each other's tables. One test (`tests/database/PostgresImporterTest.php`) needs a PostgreSQL server and is skipped without one: `docker compose --profile postgres up -d --wait db` provides it.
+Database tests run on SQLite (ADR-18) and wipe their file, `writable/pms-test.db`. To run parts of the suite at the same time, give each its own file with `-e database_tests_database=/var/www/pms/writable/pms-shard-1.db`: two runs on one file wipe each other's tables.
 
 ```
 docker compose exec php vendor/bin/phpunit
@@ -442,7 +420,7 @@ The uploaded file was placed by hand: avatar upload does not exist yet. The data
 
 ### Browsing speed (NFR-04)
 
-**Measured on PostgreSQL, before ADR-18; repeat on SQLite (T10.9 did not) (validate).** `tools/seed_benchmark.sql` is PostgreSQL SQL and does not load into SQLite. Measured 2026-12-06 with it: 20,000 files (8,000 movies, 400 shows with 12,000 episodes), genres, 75,600 credits, and one profile with progress on 5,000 titles, 20,000 history rows and 840 favorites and watchlist entries. Docker Desktop on a Windows development PC, PostgreSQL 18, `CI_ENVIRONMENT=production`, signed-in requests through Nginx on the same machine, median of 15:
+**Measured on PostgreSQL, before ADR-18; repeat on SQLite (T10.9 did not) (validate).** Measured 2026-12-06 with a PostgreSQL seed script (removed with PostgreSQL): 20,000 files (8,000 movies, 400 shows with 12,000 episodes), genres, 75,600 credits, and one profile with progress on 5,000 titles, 20,000 history rows and 840 favorites and watchlist entries. Docker Desktop on a Windows development PC, PostgreSQL 18, `CI_ENVIRONMENT=production`, signed-in requests through Nginx on the same machine, median of 15:
 
 | Page | Median | Slowest seen |
 |---|---|---|
@@ -458,4 +436,4 @@ The code ran from a Linux volume. With the repository bind-mounted from Windows,
 
 ## Continuous integration
 
-Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), FFmpeg and Python, and a PostgreSQL service for the import test: tests, static analysis, coding standard, dependency audit. A further job builds the production image, starts it with an empty media folder and its own certificate authority, waits until it is healthy and opens the setup page over HTTPS.
+Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), FFmpeg and Python: tests, static analysis, coding standard, dependency audit. A further job builds the production image, starts it with an empty media folder and its own certificate authority, waits until it is healthy and opens the setup page over HTTPS.

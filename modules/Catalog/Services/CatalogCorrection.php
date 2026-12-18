@@ -380,7 +380,7 @@ class CatalogCorrection
 
     private function text(string $text, int $limit): string
     {
-        // PostgreSQL rejects NUL bytes and invalid UTF-8.
+        // Stored text holds no NUL bytes and no invalid UTF-8.
         $text = str_replace(["\0", "\r\n", "\r"], ['', "\n", "\n"], mb_scrub($text, 'UTF-8'));
 
         return mb_substr(trim($text), 0, $limit);

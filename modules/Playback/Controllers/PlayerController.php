@@ -27,7 +27,7 @@ class PlayerController extends BaseController
     {
         /** @var User $account The global filter guarantees a signed-in account. */
         $account = auth()->user();
-        // Longer numbers than any id would overflow, in PHP and in PostgreSQL.
+        // Longer numbers than any id would overflow, in PHP and in SQLite.
         $fileId = strlen($id) <= 18 ? (int) $id : 0;
 
         try {

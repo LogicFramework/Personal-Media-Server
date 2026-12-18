@@ -13,7 +13,7 @@ use Config\Services as AppServices;
 use Modules\Playback\Config\Services;
 
 /**
- * PostgreSQL test database plus a throwaway media root.
+ * SQLite test database plus a throwaway media root.
  */
 abstract class PlaybackTestCase extends CIUnitTestCase
 {

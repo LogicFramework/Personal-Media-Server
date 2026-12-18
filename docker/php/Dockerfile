@@ -7,7 +7,7 @@ RUN apt-get update \
         ffmpeg python3 python3-venv unzip \
         libicu-dev libpq-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
-    && docker-php-ext-install -j"$(nproc)" intl pgsql gd pcntl \
+    && docker-php-ext-install -j"$(nproc)" intl gd pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY tools/requirements.txt /tmp/requirements.txt

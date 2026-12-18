@@ -93,12 +93,12 @@ env_file_value() {
     ' "$APP_ROOT/.env"
 }
 
-# Refuses a database that is not SQLite (an installation not yet moved with pms:import-postgres).
+# Refuses a database that is not SQLite, the only one the server uses (ADR-18).
 require_sqlite() {
     driver=${database_default_DBDriver:-$(env_file_value database.default.DBDriver)}
     case "$driver" in
         '' | *[Ss]qlite*) ;;
-        *) die "database.default.DBDriver is $driver: only SQLite is supported; see docs/DEPLOYMENT.md, \"Moving from PostgreSQL\"" ;;
+        *) die "database.default.DBDriver is $driver: only SQLite is supported" ;;
     esac
 }
 

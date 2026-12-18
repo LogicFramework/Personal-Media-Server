@@ -45,26 +45,6 @@ class Database extends Config
     ];
 
     /**
-     * The PostgreSQL database that `php spark pms:import-postgres` reads once (T10.8), selected with
-     * `database.import.*`. Nothing else uses it.
-     *
-     * @var array<string, mixed>
-     */
-    public array $import = [
-        'DSN'      => '',
-        'hostname' => 'localhost',
-        'username' => '',
-        'password' => '',
-        'database' => '',
-        'DBDriver' => 'Postgre',
-        'DBPrefix' => '',
-        'pConnect' => false,
-        'DBDebug'  => true,
-        'charset'  => 'utf8',
-        'port'     => 5432,
-    ];
-
-    /**
      * This database connection is used when running PHPUnit database tests: a file of its own
      * in `writable/`, wiped by the tests. Give each parallel run its own file with
      * `database.tests.database`.

@@ -89,7 +89,7 @@ abstract class Repository
     }
 
     /**
-     * PostgreSQL rejects NUL bytes and invalid UTF-8, which messages about
+     * Stored text holds no NUL bytes and no invalid UTF-8, which messages about
      * odd file names or process output can contain.
      */
     protected function cleanText(?string $text, int $limit = 2000): ?string

@@ -392,7 +392,7 @@ class MetadataSync
 
     private function clipped(?string $text): ?string
     {
-        // PostgreSQL rejects NUL bytes.
+        // Stored text holds no NUL bytes.
         $text = $text === null ? '' : trim(str_replace("\0", '', $text));
 
         return $text === '' ? null : mb_substr($text, 0, self::MAX_TEXT);

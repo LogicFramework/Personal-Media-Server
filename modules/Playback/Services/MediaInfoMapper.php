@@ -59,7 +59,7 @@ final class MediaInfoMapper
         return new MediaInfo($this->container($file, $video, $audio), $video, $audio, $tracks);
     }
 
-    /** A boolean as PostgreSQL returns it. */
+    /** A boolean as the database returns it. */
     public static function flag(mixed $value): bool
     {
         return in_array($value, [true, 't', '1', 1], true);

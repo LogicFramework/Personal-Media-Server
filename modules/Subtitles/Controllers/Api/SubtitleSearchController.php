@@ -73,7 +73,7 @@ class SubtitleSearchController extends ApiController
         return service('activeProfile')->current($this->account());
     }
 
-    /** Longer numbers than any id would overflow, in PHP and in PostgreSQL. */
+    /** Longer numbers than any id would overflow, in PHP and in SQLite. */
     private function id(string $value): int
     {
         return strlen($value) <= 18 ? (int) $value : 0;
