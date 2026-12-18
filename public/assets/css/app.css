@@ -2138,3 +2138,52 @@ main:has(> .pms-adminnav) .table th {
 
 /* Watching together: a quiet bar under the player. */
 .pms-party .pms-icon { vertical-align: -.125em; margin-inline-end: .25rem; }
+
+/* The phone as a remote: large targets for one hand. */
+.pms-remote {
+    max-inline-size: 32rem;
+    margin-inline: auto;
+}
+
+.pms-remote-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+}
+
+.pms-remote-button {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    border-radius: 50%;
+    font-size: .75rem;
+}
+
+.pms-remote-button .pms-icon {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+}
+
+.pms-remote-main {
+    inline-size: 6rem;
+    block-size: 6rem;
+}
+
+.pms-remote-main .pms-icon {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+}
+
+.pms-remote-panel .form-range {
+    block-size: 2.75rem;
+}
+
+/* A player that stopped answering is shown greyed until it is back or gone. */
+.pms-remote-quiet .pms-remote-buttons,
+.pms-remote-quiet .form-range {
+    opacity: .45;
+}

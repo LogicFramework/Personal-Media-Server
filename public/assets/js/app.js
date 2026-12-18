@@ -31,6 +31,11 @@ document.addEventListener('click', (event) => {
     }
 });
 
+// The phone as a remote, on its own page.
+if (document.querySelector('[data-phone-remote]')) {
+    import('./phone-remote.js').then(({ initPhoneRemote }) => initPhoneRemote());
+}
+
 // Only the player page needs the player.
 if (document.querySelector('[data-player]')) {
     import('./player/player.js').then(({ initPlayer }) => initPlayer());

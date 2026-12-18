@@ -9980,6 +9980,448 @@
           }
         }
       }
+    },
+    "/api/v1/remote/players": {
+      "get": {
+        "operationId": "listRemotePlayers",
+        "tags": [
+          "playback"
+        ],
+        "summary": "The account's players, for a phone used as a remote",
+        "description": "Players of this account heard from in the last 15 seconds, the most recent first; never another account's. A player whose file the account may no longer play is left out.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The players",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RemotePlayer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden` (a television token)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerRemotePlayer",
+        "tags": [
+          "playback"
+        ],
+        "summary": "A player page makes itself controllable",
+        "description": "Called by the web player when it opens a file; it then reports every two seconds.",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "media_file_id",
+                  "state"
+                ],
+                "properties": {
+                  "media_file_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "state": {
+                    "$ref": "#/components/schemas/RemoteState"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: a file the account may not play",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/remote/players/{id}": {
+      "put": {
+        "operationId": "reportRemotePlayer",
+        "tags": [
+          "playback"
+        ],
+        "summary": "A player says where it is and takes the commands waiting for it",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Player id (16 hexadecimal characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "$ref": "#/components/schemas/RemoteState"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The commands, oldest first; they are given once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "commands"
+                  ],
+                  "properties": {
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RemoteCommand"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such player of this account (register again)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "closeRemotePlayer",
+        "tags": [
+          "playback"
+        ],
+        "summary": "The player page was left",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Player id (16 hexadecimal characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Gone"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/remote/players/{id}/commands": {
+      "post": {
+        "operationId": "sendRemoteCommand",
+        "tags": [
+          "playback"
+        ],
+        "summary": "A phone asks a player of the same account to do something",
+        "description": "`seek` takes the position in milliseconds, `skip` seconds (\u22123600 to 3600, not 0), `audio` a stream index and `subtitle` a subtitle id or 0 for off; the others take no value. The player does it within about two seconds, and only when it still makes sense (a track it has, an intro it is in). At most 20 commands wait; older ones give way.",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Player id (16 hexadecimal characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "enum": [
+                      "play",
+                      "pause",
+                      "seek",
+                      "skip",
+                      "skip_marker",
+                      "next",
+                      "audio",
+                      "subtitle"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Waiting for the player"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`, or `forbidden` for a television token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`: no such player of this account, or it stopped answering",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14748,6 +15190,233 @@
             "items": {
               "$ref": "#/components/schemas/Card"
             }
+          }
+        }
+      },
+      "RemoteState": {
+        "type": "object",
+        "description": "What a player says about itself; text is cut to 200 characters and lists to 64 entries, anything else is dropped",
+        "required": [
+          "playing",
+          "position_ms"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "playing": {
+            "type": "boolean"
+          },
+          "position_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "label",
+                "selected"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "label": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "subtitles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "selected"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "label": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "marker": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "intro",
+              "credits",
+              null
+            ],
+            "description": "The stretch the position is in, when the player offers to skip it"
+          },
+          "has_next": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RemotePlayer": {
+        "type": "object",
+        "required": [
+          "id",
+          "media_file_id",
+          "seen_ms_ago",
+          "title",
+          "subtitle",
+          "playing",
+          "position_ms",
+          "duration_ms",
+          "audio",
+          "subtitles",
+          "marker",
+          "has_next"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "media_file_id": {
+            "type": "integer"
+          },
+          "seen_ms_ago": {
+            "type": "integer",
+            "description": "How long ago the player last reported; it is no longer listed after 15 seconds"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "playing": {
+            "type": "boolean"
+          },
+          "position_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "label",
+                "selected"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "label": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "subtitles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "selected"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "label": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "marker": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "intro",
+              "credits",
+              null
+            ],
+            "description": "The stretch the position is in, when the player offers to skip it"
+          },
+          "has_next": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RemoteCommand": {
+        "type": "object",
+        "required": [
+          "command",
+          "value"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "play",
+              "pause",
+              "seek",
+              "skip",
+              "skip_marker",
+              "next",
+              "audio",
+              "subtitle"
+            ]
+          },
+          "value": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         }
       }

@@ -28,6 +28,7 @@ use Modules\Playback\Services\PlaybackAccess;
 use Modules\Playback\Services\PlaybackLimits;
 use Modules\Playback\Services\PlaybackService;
 use Modules\Playback\Services\PlayerCover;
+use Modules\Playback\Services\RemotePlayers;
 use Modules\Playback\Services\StreamMonitor;
 use Modules\Playback\Services\SubtitleCache;
 use Modules\Playback\Services\Thumbnails\MediaThumbnails;
@@ -137,6 +138,15 @@ class Services extends BaseService
         $config = config(Pms::class);
 
         return new MediaThumbnails(Database::connect(), service('processRunner'), new MediaRoots($config->mediaRoots), $config->ffmpegPath, $config->cachePath);
+    }
+
+    public static function remotePlayers(bool $getShared = true): RemotePlayers
+    {
+        if ($getShared) {
+            return static::getSharedInstance('remotePlayers');
+        }
+
+        return new RemotePlayers(Database::connect(), service('playableFiles'));
     }
 
     public static function watchParties(bool $getShared = true): WatchParties

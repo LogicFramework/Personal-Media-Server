@@ -61,6 +61,12 @@ final class ViewScopeTest extends DeviceTestCase
     ];
 
     private const REFUSED = [
+        // A phone of a full sign-in controls a player; a television token only watches.
+        'GET api/v1/remote/players',
+        'POST api/v1/remote/players',
+        'PUT api/v1/remote/players/{id}',
+        'DELETE api/v1/remote/players/{id}',
+        'POST api/v1/remote/players/{id}/commands',
         'POST api/v1/auth/confirm',
         // Contract revision 2: a television watches; it does not edit the identity or manage sign-ins.
         'PATCH api/v1/me',

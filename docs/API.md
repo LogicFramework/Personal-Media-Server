@@ -339,6 +339,21 @@ Watching one file together. A party holds only where the file is and whether it 
 
 State: `{ "code", "media_file_id", "playing", "position_ms", "changed_at_ms", "changed_by", "revision", "now_ms", "members": [{ "name", "you" }] }`. Where the party is now: `position_ms + (now_ms - changed_at_ms)` while `playing`. Members are those seen in the last 15 seconds; a party nobody asked about for 6 hours is over. The web player asks every 2 seconds and moves when it is more than 2.5 seconds away.
 
+## Remote
+
+A phone controls a player of the same account. Every open web player registers and reports every two seconds (every ten while its tab is hidden); a phone lists the account's players and leaves commands, which the player takes with its next report and does only when they still make sense. A player not heard from for 15 seconds is not listed and takes no commands. Only the account's own players are seen or controlled: another account gets `404`, the same as for a player that does not exist. Television tokens are refused (they watch; a phone of a full sign-in controls). No media and no grant pass here.
+
+| Method | Path | |
+|---|---|---|
+| POST | `/api/v1/remote/players` | `{ "media_file_id", "state" }` → `201 { "id" }` (16 hex characters). `404` for a file the account may not play |
+| PUT | `/api/v1/remote/players/{id}` | `{ "state" }` → `{ "commands": [{ "command", "value" }] }`, oldest first, each given once. `404`: register again |
+| DELETE | `/api/v1/remote/players/{id}` | The page was left. `204` |
+| GET | `/api/v1/remote/players` | `{ "data": [player] }`, the most recent first: `id`, `media_file_id`, `seen_ms_ago` and the state |
+| POST | `/api/v1/remote/players/{id}/commands` | `{ "command", "value"? }` → `202`. `play`, `pause`, `skip_marker`, `next`; `seek` (milliseconds), `skip` (seconds, −3600 to 3600, not 0), `audio` (stream index), `subtitle` (id, 0 for off). At most 20 wait; older ones give way. `404` also for a player that stopped answering; `422` for anything else |
+| GET | `/remote` (web) | The phone page |
+
+State: `{ "title", "subtitle", "playing", "position_ms", "duration_ms", "audio": [{ "index", "label", "selected" }], "subtitles": [{ "id", "label", "selected" }], "marker": "intro"|"credits"|null, "has_next" }`; `playing` and `position_ms` are required, text is cut to 200 characters and lists to 64 entries, anything else is dropped.
+
 ## Streaming (grant token in path; no cookie)
 
 | Method | Path | Purpose |

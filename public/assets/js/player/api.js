@@ -61,3 +61,12 @@ export const createParty = (fileId, positionMs) => party('POST', '', { media_fil
 export const partyState = (code) => party('GET', `/${encodeURIComponent(code)}`);
 export const changeParty = (code, playing, positionMs) => party('PUT', `/${encodeURIComponent(code)}`, { playing, position_ms: Math.max(0, Math.round(positionMs)) });
 export const leaveParty = (code) => party('DELETE', `/${encodeURIComponent(code)}`, undefined, { keepalive: true }).catch(() => {});
+
+// The phone as a remote (docs/API.md, Remote).
+const remote = (method, path, body, options) => call(method, path, body, options, '/api/v1/remote');
+export const registerRemote = (fileId, state) => remote('POST', '/players', { media_file_id: fileId, state });
+export const reportRemote = (id, state) => remote('PUT', `/players/${encodeURIComponent(id)}`, { state });
+// keepalive lets the request finish while the page is being left.
+export const closeRemote = (id) => remote('DELETE', `/players/${encodeURIComponent(id)}`, undefined, { keepalive: true }).catch(() => {});
+export const remotePlayers = () => remote('GET', '/players');
+export const remoteCommand = (id, command, value) => remote('POST', `/players/${encodeURIComponent(id)}/commands`, value === undefined ? { command } : { command, value });

@@ -19,6 +19,7 @@ import { PlayerMemory, browserStorage, trackId } from './memory.js';
 import { initMediaSession } from './media-session.js';
 import { activeMarker } from './markers.js';
 import { pointerFraction, previewLeft, thumbnailAt } from './thumbnails.js';
+import { initRemoteControl } from './remote.js';
 import { initParty } from './party.js';
 import { takeContinue } from './cast-media.js';
 
@@ -715,6 +716,50 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     renderVolume();
     renderDelay();
     initParty(root, { video, fileId, strings, position: () => playback.positionMs, seekTo });
+
+    // A phone of the same account can control this player (/remote).
+    const choices = (menu, key) => [...menu.options]
+        .filter((option) => option.value !== '' && !option.disabled)
+        .map((option) => ({ [key]: Number(option.value), label: option.textContent, selected: option.selected }));
+    initRemoteControl({
+        fileId,
+        state: () => ({
+            title: root.querySelector('h1')?.textContent.trim() ?? '',
+            playing: cast?.active ? !cast.paused : !video.paused && !video.ended,
+            position_ms: Math.max(0, Math.round(cast?.active ? cast.positionMs : playback.positionMs)),
+            duration_ms: playback.durationMs > 0 ? Math.round(playback.durationMs) : null,
+            audio: audioMenu.disabled ? [] : choices(audioMenu, 'index'),
+            subtitles: choices(subtitleMenu, 'id'),
+            marker: marker?.kind ?? null,
+            has_next: hasNext,
+        }),
+        apply: async (plan) => {
+            switch (plan.type) {
+                case 'play':
+                case 'pause':
+                    actions.play();
+                    break;
+                case 'seek':
+                    await (cast?.active ? cast.seek(plan.ms) : seekTo(plan.ms));
+                    break;
+                case 'skipMarker':
+                    skipMarker.click();
+                    break;
+                case 'next':
+                    actions.next();
+                    break;
+                case 'audio':
+                    audioMenu.value = String(plan.index);
+                    audioMenu.dispatchEvent(new Event('change'));
+                    break;
+                case 'subtitle':
+                    subtitleMenu.value = plan.id === null ? '' : String(plan.id);
+                    subtitleMenu.dispatchEvent(new Event('change'));
+                    break;
+                default:
+            }
+        },
+    });
     // A page that is about to go on the television does not also start playing here; in a watch
     // party the party says where to be and whether to play.
     playback.open(Number(root.dataset.startMs), { autoplay: !resumeOnTv && !root.dataset.party });
