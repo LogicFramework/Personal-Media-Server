@@ -28,6 +28,8 @@ final readonly class ListFilters
         public ?string $view = null,
         public int $page = 1,
         public StreamFilter $streams = new StreamFilter(),
+        /** The language a title was made in (ISO 639-1), as TMDB says. */
+        public ?string $language = null,
     ) {
     }
 
@@ -56,6 +58,7 @@ final readonly class ListFilters
                 $language('audio_lang'),
                 $language('sub_lang'),
             ),
+            $language('language'),
         );
     }
 
@@ -68,7 +71,7 @@ final readonly class ListFilters
     /** Whether one of the choices behind "Filters and sorting" is made. */
     public function hasExtras(): bool
     {
-        return $this->libraryId !== null || $this->year !== null || $this->genreId !== null
+        return $this->libraryId !== null || $this->year !== null || $this->genreId !== null || $this->language !== null
             || ! $this->streams->isEmpty() || $this->sort !== BrowseSort::Name || $this->reverse;
     }
 
@@ -85,6 +88,7 @@ final readonly class ListFilters
             'library' => (string) $this->libraryId,
             'year'    => (string) $this->year,
             'genre'   => (string) $this->genreId,
+            'language' => (string) $this->language,
             'resolution' => (string) $this->streams->resolution,
             'audio_lang' => (string) $this->streams->audioLanguage,
             'sub_lang'   => (string) $this->streams->subtitleLanguage,

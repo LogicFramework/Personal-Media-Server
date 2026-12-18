@@ -6,7 +6,9 @@ namespace Modules\Metadata\Services\Matching;
 
 use Modules\Metadata\Data\SearchResult;
 use Modules\Metadata\Data\TitleKind;
+use Modules\Metadata\Exceptions\InvalidResponseException;
 use Modules\Metadata\Exceptions\MetadataException;
+use Modules\Metadata\Exceptions\NotFoundException;
 use Modules\Metadata\Services\MetadataProvider;
 
 /**
@@ -14,6 +16,9 @@ use Modules\Metadata\Services\MetadataProvider;
  */
 class TitleMatcher
 {
+    /** Candidates whose other names are asked for: one request each. */
+    private const ASKED_FOR_NAMES = 3;
+
     public function __construct(
         private readonly MetadataProvider $provider,
         private readonly MatchScorer $scorer,
@@ -31,8 +36,12 @@ class TitleMatcher
         $results = $this->search($query, $query->year);
         $match   = $this->scorer->evaluate($query, $results);
 
-        if ($query->year === null || $match->status === MatchStatus::Matched) {
+        if ($match->status === MatchStatus::Matched) {
             return $match;
+        }
+
+        if ($query->year === null) {
+            return $this->byOtherNames($query, $match);
         }
 
         // The year filter is exact, so a year that is slightly wrong hides the title.
@@ -41,6 +50,32 @@ class TitleMatcher
         foreach ($this->search($query, null) as $result) {
             if (! in_array($result->id, $known, true)) {
                 $results[] = $result;
+            }
+        }
+
+        return $this->byOtherNames($query, $this->scorer->evaluate($query, $results));
+    }
+
+    /**
+     * A file is often named as the title is called somewhere else (the Turkish name of a show
+     * listed in English). The search finds it by that name, but the result carries only two
+     * names, so the best candidates are asked for all of theirs and scored again.
+     *
+     * @throws MetadataException
+     */
+    private function byOtherNames(MatchQuery $query, MatchResult $match): MatchResult
+    {
+        if ($match->status === MatchStatus::Matched || $match->candidates === []) {
+            return $match;
+        }
+
+        $results = array_map(static fn (ScoredCandidate $c): SearchResult => $c->result, $match->candidates);
+
+        foreach (array_slice($results, 0, self::ASKED_FOR_NAMES, true) as $index => $result) {
+            try {
+                $results[$index] = $result->knownAs($this->provider->names($result->kind, $result->id));
+            } catch (NotFoundException | InvalidResponseException) {
+                // Scored by the two names it has.
             }
         }
 

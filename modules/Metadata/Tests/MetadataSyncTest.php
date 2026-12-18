@@ -118,8 +118,16 @@ final class MetadataSyncTest extends CatalogTestCase
         $this->assertNull($movie['tmdb_id']);
         $this->assertNull($movie['overview']);
         $this->assertSame('Open Road', $movie['name']);
-        // Only searches: no details of a doubtful record are even fetched.
-        $this->assertSame(['search/movie'], array_values(array_unique($this->tmdb->api->paths)));
+        // Only the searches and the other names of the candidates: nothing of a doubtful record is kept.
+        $this->assertSame(
+            ['search/movie', ...array_map(static fn (array $r): string => 'movie/' . $r[0], $found)],
+            array_values(array_unique($this->tmdb->api->paths)),
+        );
+
+        foreach ($this->tmdb->api->sent as $request) {
+            $this->assertStringNotContainsString('credits', (string) $request[CURLOPT_URL]);
+        }
+
         $this->assertSame(0, $this->db->table('images')->countAllResults());
         $this->assertSame([], $this->tmdb->pictures->paths);
 

@@ -116,10 +116,11 @@ Web pages (profile), limited to the visible libraries:
 | Method | Path | Page |
 |---|---|---|
 | GET | `/` | Home: a featured title, *Continue and next up*, *Recently added* |
-| GET | `/movies`, `/shows` | 60 per page. `?q=` (part of a name), `state` = `unwatched`, `partial`, `watched`; `library`, `year`, `genre` (ids and year); `sort` = `name`, `year`, `added`, `rating`, `played`; `reverse=1`; `view` = `grid`, `list`; `page`. An unusable value is ignored. `surprise=1` redirects to a random unwatched title with a present file among those matching, or shows the list with a message |
+| GET | `/movies`, `/shows` | 60 per page. `?q=` (part of a name), `state` = `unwatched`, `partial`, `watched`; `library`, `year`, `genre` (ids and year), `language` (ISO 639-1 of the language the title was made in); `sort` = `name`, `year`, `added`, `rating`, `played`; `reverse=1`; `view` = `grid`, `list`; `page`. An unusable value is ignored. `surprise=1` redirects to a random unwatched title with a present file among those matching, or shows the list with a message |
 | GET | `/collections` | Collections with a movie that has a file in a library the account may see; 60 per page. `?q=` (part of a name; accents and typos forgiven), `page`. An unusable value is ignored |
 | GET | `/collections/{id}` | The movies of one collection in release order, or `404` for a collection none of whose movies the account may see |
 | GET | `/titles/{id}` | A movie or show (`?season=`); a season or episode redirects to its place on the show page; anything else answers `404` |
+| GET | `/people/{id}` | A credited person: photograph, biography and dates (from TMDB, fetched after the first visit), and the movies and shows the account may see that credit them; `404` when it may see none |
 | GET | `/search?q=` | Collections, movies, shows, episodes and people; from 2 characters |
 | GET | `/history` | `page` |
 | POST | `/titles/{id}/watched` | Form posts with `value` = `1` or `0`; it answers with a redirect back. It takes a movie, show, season or episode |
@@ -137,9 +138,10 @@ JSON for apps and televisions: the same services, visibility and filtering as th
 | GET | `/api/v1/home` | profile | The featured title and the rows of the home page |
 | GET | `/api/v1/search?q=` | profile | Collections, movies, shows, episodes and people; from 2 characters |
 | GET | `/api/v1/collections` | profile | Collections of movies by name; `q`; paginated |
-| GET | `/api/v1/collections/{id}` | profile | One collection with its movies |
+| GET | `/api/v1/collections/{id}` | profile | One collection with its movies, and `missing`: the released parts TMDB lists that are not on the server (`name`, `release_date`) |
+| GET | `/api/v1/people/{id}` | profile | A credited person: `id`, `name`, `photo`, `biography`, `birthday`, `deathday`, `place_of_birth` (null until TMDB was asked, which the first request starts), `jobs` (`actor`, `director`, `writer`) and `titles` (cards the account may see, each with `character`). `404` when it may see none of their titles |
 | GET | `/api/v1/libraries` | profile | Visible libraries: `id`, `name`, `kind` (`movies`, `shows`, `mixed`), `enabled`; paginated |
-| GET | `/api/v1/titles?kind=` | profile | Movies (`movie`) or shows (`show`) as cards; paginated. `q`, `state`, `library`, `year`, `genre`, `resolution`, `audio_lang`, `sub_lang`, `sort` and `reverse` as on `/movies`; an unusable value is ignored |
+| GET | `/api/v1/titles?kind=` | profile | Movies (`movie`) or shows (`show`) as cards; paginated. `q`, `state`, `library`, `year`, `genre`, `language` (original language, ISO 639-1), `resolution`, `audio_lang`, `sub_lang`, `sort` and `reverse` as on `/movies`; an unusable value is ignored |
 | GET | `/api/v1/genres?kind=` | profile | `id`, `name` of the genres to filter by; one page holding all |
 | GET | `/api/v1/years?kind=` | profile | The years to filter by, newest first; one page holding all |
 | GET | `/api/v1/titles/{id}` | profile | One movie, show, season or episode: facts, files and tracks, credits, the profile's state |
@@ -156,7 +158,8 @@ A card is `{ "id", "kind", "name", "year", "poster", "state", "percent", "positi
 
 **Details** depend on `kind`. A title the account may not see is `404 not_found`, and so is one without a file, which has no page either. A title of a disabled library answers with `enabled: false` and nothing to play.
 
-- **Movie:** `id`, `kind`, `name`, `original_name`, `year`, `release_date`, `overview`, `rating`, `content_rating`, `duration_ms`, `resolution`, `poster`, `backdrop`, `genres` (`id`, `name`), `cast` (`name`, `character`), `directors`, `collection` (`id`, `name`, or null), `enabled`, `state`, `favorite`, `watchlist`, `files`. `state` is the [state](#activity) without `title_id`.
+- **Movie:** `id`, `kind`, `name`, `original_name`, `year`, `release_date`, `overview`, `rating`, `content_rating`, `duration_ms`, `resolution`, `poster`, `backdrop`, `genres` (`id`, `name`), `cast` (`id` for `/people/{id}`, `name`, `character`, `photo`: signed, of the leading actors), `directors`, `tagline`, `logo` (the title as a transparent picture, signed), `status`, `network`, `next_air_date`, `original_language`, `origin_country`, `imdb_id`, `trailer_url` (YouTube, to open outside the app; all null when TMDB says nothing), `collection` (`id`, `name`, or null), `enabled`, `state`, `favorite`, `watchlist`, `files`. `state` is the [state](#activity) without `title_id`.
+- **Texts** (`overview`, `tagline`, and the `name` and `overview` of the episodes among a season's children) are in the language of the account where TMDB has them, otherwise in the server's `metadata.language`.
 - **Show:** the same without `duration_ms`, `resolution`, `collection` and `files`. `state` is `state`, `episodes`, `watched`, `partial`. It adds `up_next`: `title`, `media_file_id`, `position_ms`, `kind` (`resume`, `next`, `start`, `again`), or null when nothing can be played.
 - **Season:** `id`, `kind`, `season_number` (0 for specials), `show` (`id`, `name`, `year`), `enabled`, `state` as of a show.
 - **Episode:** `id`, `kind`, `name`, `season_number`, `episode_number`, `show`, `overview`, `release_date`, `duration_ms`, `still`, `enabled`, `state` as of a movie, `files`.

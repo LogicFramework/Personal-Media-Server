@@ -84,14 +84,16 @@ class CollectionRepository
     }
 
     /**
+     * @param list<array{tmdb_id: int, name: string, release_date: string|null}> $parts
+     *
      * @return bool false when the collection is gone
      */
-    public function saveDetails(int $id, string $name, ?string $overview, DateTimeInterface $fetchedAt): bool
+    public function saveDetails(int $id, string $name, ?string $overview, DateTimeInterface $fetchedAt, array $parts = []): bool
     {
         $key  = TitleKey::of($name);
         $time = $fetchedAt->format('Y-m-d H:i:sP');
 
-        return Writes::update(
+        $saved = Writes::update(
             $this->db,
             $this->table('collections'),
             'name = ?, sort_name = ?, search_name = ?, overview = ?, fetched_at = ?, details_fetched_at = ?, details_attempted_at = now()',
@@ -99,6 +101,40 @@ class CollectionRepository
             'id = ?',
             [$id],
         ) !== [];
+
+        if ($saved) {
+            $this->execute('DELETE FROM ' . $this->table('collection_parts') . ' WHERE collection_id = ?', [$id]);
+
+            foreach ($parts as $part) {
+                $this->execute(
+                    'INSERT INTO ' . $this->table('collection_parts') . ' (collection_id, tmdb_id, name, release_date) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
+                    [$id, $part['tmdb_id'], $part['name'], $part['release_date']],
+                );
+            }
+        }
+
+        return $saved;
+    }
+
+    /**
+     * The released movies of a collection that no library holds a present file of.
+     *
+     * @return list<array{name: string, release_date: string}> earliest first
+     */
+    public function missingParts(int $id, string $today): array
+    {
+        $titles = $this->table('titles');
+
+        return array_map(static fn (array $row): array => ['name' => (string) $row['name'], 'release_date' => (string) $row['release_date']], $this->rows(
+            'SELECT p.name, p.release_date FROM ' . $this->table('collection_parts') . " AS p
+             WHERE p.collection_id = ? AND p.release_date IS NOT NULL AND p.release_date <= ?
+               AND NOT EXISTS (SELECT 1 FROM {$titles} AS t
+                   JOIN {$this->table('title_files')} AS f ON f.title_id = t.id
+                   JOIN {$this->table('media_files')} AS m ON m.id = f.media_file_id AND m.status = 'present'
+                   WHERE t.kind = 'movie' AND t.tmdb_id = p.tmdb_id AND t.metadata_status = 'matched')
+             ORDER BY p.release_date, p.tmdb_id",
+            [$id, $today],
+        ));
     }
 
     /** Notes a try that gave nothing, so that others come first and this one waits. */

@@ -29,6 +29,11 @@ final class TitleDetailApiTest extends ApiTestCase
         $drama      = $this->genre($amber['id'], 'Drama');
         $collection = $this->collection('Stones', [$amber['id'], $birch['id']]);
         $this->actor($amber['id'], 'Ana Pop', 'The Keeper');
+        $person = (int) $this->db->table('people')->where('name', 'Ana Pop')->get()->getRow()->id;
+        $this->db->table('title_extras')->insert([
+            'title_id' => $amber['id'], 'tagline' => 'Stay a while.', 'status' => 'released', 'original_language' => 'ro', 'origin_country' => 'RO',
+            'imdb_id' => 'tt0000001', 'trailer_key' => 'abcDEF12345', 'fetched_at' => '2026-12-01 00:00:00+00:00',
+        ]);
         $this->picture($amber['id'], 'poster');
         $subtitle = $this->subtitle($amber['file'], ['relative_path' => 'Amber.en.srt', 'is_forced' => true]);
         $token    = $this->device($this->ana);
@@ -48,14 +53,23 @@ final class TitleDetailApiTest extends ApiTestCase
             'year'           => 2001,
             'release_date'   => '2001-03-04',
             'overview'       => 'A quiet evening.',
+            'tagline'        => 'Stay a while.',
             'rating'         => 7.5,
             'content_rating' => 'PG',
             'duration_ms'    => 600_000,
             'resolution'     => '1080p',
             'backdrop'       => null,
+            'logo'           => null,
             'genres'         => [['id' => $drama, 'name' => 'Drama']],
-            'cast'           => [['name' => 'Ana Pop', 'character' => 'The Keeper']],
+            'cast'           => [['id' => $person, 'name' => 'Ana Pop', 'character' => 'The Keeper', 'photo' => null]],
             'directors'      => [],
+            'status'            => 'released',
+            'network'           => null,
+            'next_air_date'     => null,
+            'original_language' => 'ro',
+            'origin_country'    => 'RO',
+            'imdb_id'           => 'tt0000001',
+            'trailer_url'       => 'https://www.youtube.com/watch?v=abcDEF12345',
             'collection'     => ['id' => $collection, 'name' => 'Stones'],
             'enabled'        => true,
             'state'          => $state,

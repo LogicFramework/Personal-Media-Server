@@ -46,6 +46,8 @@ class CollectionPages
             'collection' => $entry->collection,
             'summary'    => $this->summary->of($profileId, [$entry])[0],
             'cards'      => $cards,
+            // Released parts that are not on the server, as TMDB lists the collection.
+            'missing'    => $this->collections->missingParts($id),
             'next'       => $next,
             'poster'     => $this->artwork->collectionUrls([$id], Artwork::POSTER)[$id] ?? null,
             'backdrop'   => $this->artwork->collectionUrls([$id], Artwork::BACKDROP)[$id] ?? null,

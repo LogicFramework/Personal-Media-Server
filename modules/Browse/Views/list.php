@@ -87,6 +87,17 @@ $streams = [
                     <?php endforeach ?>
                 </select>
             </div>
+            <?php if (count($choices['languages'] ?? []) > 1): ?>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="language"><?= esc(lang('Browse.list.language')) ?></label>
+                    <select class="form-select" id="language" name="language">
+                        <option value=""><?= esc(lang('Browse.list.anyLanguage')) ?></option>
+                        <?php foreach ($choices['languages'] as $code): ?>
+                            <option value="<?= esc($code, 'attr') ?>" <?= $filters->language === $code ? 'selected' : '' ?>><?= esc(mb_convert_case(Locale::getDisplayLanguage($code, service('language')->getLocale()), MB_CASE_TITLE)) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+            <?php endif ?>
             <div class="col-sm-6 col-lg-3">
                 <label class="form-label" for="year"><?= esc(lang('Browse.list.year')) ?></label>
                 <select class="form-select" id="year" name="year">

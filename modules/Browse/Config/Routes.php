@@ -17,6 +17,7 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('collections', 'CollectionController::index');
     $routes->get('collections/(:num)', 'CollectionController::show/$1');
     $routes->get('titles/(:num)', 'TitleController::show/$1');
+    $routes->get('people/(:num)', 'PersonController::show/$1');
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
     $routes->get('calendar', 'CalendarController::index');
@@ -45,6 +46,7 @@ $routes->group('api/v1', ['namespace' => 'Modules\Browse\Controllers\Api', 'filt
     $routes->get('titles', 'TitleController::index');
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('titles/(:num)/children', 'TitleController::children/$1');
+    $routes->get('people/(:num)', 'PersonController::show/$1');
     // Who may scan is decided by LibraryAccess.
     $routes->post('libraries/titles/(:num)/scan', 'TitleActionController::scan/$1');
 });

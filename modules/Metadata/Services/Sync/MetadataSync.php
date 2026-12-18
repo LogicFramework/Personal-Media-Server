@@ -13,12 +13,14 @@ use Modules\Catalog\Services\MetadataTarget;
 use Modules\Catalog\Services\SeasonTarget;
 use Modules\Catalog\Services\TitleDetails;
 use Modules\Catalog\Services\TitleKind as CatalogKind;
+use Modules\Metadata\Data\CollectionPart;
 use Modules\Metadata\Data\Credit;
 use Modules\Metadata\Data\CreditRole;
 use Modules\Metadata\Data\EpisodeDetails;
 use Modules\Metadata\Data\ImageKind;
 use Modules\Metadata\Data\MovieDetails;
 use Modules\Metadata\Data\ShowDetails;
+use Modules\Metadata\Data\TitleExtras;
 use Modules\Metadata\Data\TitleKind;
 use Modules\Metadata\Exceptions\InvalidResponseException;
 use Modules\Metadata\Exceptions\MetadataException;
@@ -51,6 +53,11 @@ class MetadataSync
 
     private const KEPT_ACTORS = 30;
 
+    /** Credited people whose photograph is downloaded: those a title page shows. */
+    private const PHOTOGRAPHED = 18;
+
+    private const KEPT_RECOMMENDATIONS = 20;
+
     private const MAX_TEXT = 4000;
 
     public function __construct(
@@ -61,6 +68,8 @@ class MetadataSync
         private readonly ImageRepository $images,
         private readonly LoggerInterface $logger,
         private readonly int $refreshAfterDays,
+        /** @var list<string> the other interface languages ("ro") whose episode texts are fetched too */
+        private readonly array $translate = [],
     ) {
     }
 
@@ -121,6 +130,18 @@ class MetadataSync
         try {
             if ($target->tmdbId !== null) {
                 $this->apply($target, $this->details($target->kind, $target->tmdbId), null);
+
+                return;
+            }
+
+            $named = $target->imdbId === null ? null : $this->provider->byImdbId(
+                $target->kind === CatalogKind::Movie ? TitleKind::Movie : TitleKind::Show,
+                $target->imdbId,
+            );
+
+            // The file names the record itself; nothing is left to guess.
+            if ($named !== null && ! $this->catalog->isTaken($target, $named->id)) {
+                $this->apply($target, $this->details($target->kind, $named->id), null);
 
                 return;
             }
@@ -200,9 +221,17 @@ class MetadataSync
                 $found->fetchedAt,
             );
             $this->metadata->replaceGenres($target->id, $found->genres, $found->fetchedAt);
-            $this->metadata->replaceCredits($target->id, $this->kept($found->credits), $found->fetchedAt);
+            $kept   = $this->kept($found->credits);
+            $photos = $this->metadata->replaceCredits($target->id, $kept, $found->fetchedAt);
+            $this->metadata->saveExtras($target->id, $this->clippedExtras($found->extras), $found->fetchedAt);
             $this->images->want($target->id, ImageKind::Poster, $found->posterPath);
             $this->images->want($target->id, ImageKind::Backdrop, $found->backdropPath);
+            $this->images->want($target->id, ImageKind::Logo, $found->extras->logoPath);
+
+            // Only of those a page shows: the leading actors.
+            foreach (array_slice($photos, 0, self::PHOTOGRAPHED, true) as $person => $path) {
+                $this->images->wantForPerson($person, $path);
+            }
 
             if ($found instanceof MovieDetails) {
                 $this->collect($target->id, $found);
@@ -249,6 +278,7 @@ class MetadataSync
             );
             $this->metadata->replaceGenres($target->id, [], new \DateTimeImmutable());
             $this->metadata->replaceCredits($target->id, [], new \DateTimeImmutable());
+            $this->metadata->removeExtras($target->id);
             $this->images->removeFromTmdb($target->id);
             $this->catalog->removeFromCollection($target->id);
         });
@@ -292,7 +322,13 @@ class MetadataSync
         }
 
         $this->metadata->transaction(function () use ($target, $found): void {
-            if (! $this->catalog->saveCollection($target->id, $this->clipped($found->name) ?? $found->name, $this->clipped($found->overview), $found->fetchedAt)) {
+            $parts = array_map(fn (CollectionPart $part): array => [
+                'tmdb_id'      => $part->id,
+                'name'         => $this->clipped($part->name) ?? $part->name,
+                'release_date' => $part->releaseDate,
+            ], $found->parts);
+
+            if (! $this->catalog->saveCollection($target->id, $this->clipped($found->name) ?? $found->name, $this->clipped($found->overview), $found->fetchedAt, $parts)) {
                 return;
             }
 
@@ -318,7 +354,9 @@ class MetadataSync
             $found[$episode->episodeNumber] = $episode;
         }
 
-        $this->metadata->transaction(function () use ($target, $season, $found): void {
+        $translated = $season === null ? [] : $this->translatedSeason($target);
+
+        $this->metadata->transaction(function () use ($target, $season, $found, $translated): void {
             $applied = $this->catalog->applySeason(
                 $target,
                 $season === null ? null : new TitleDetails(
@@ -337,8 +375,70 @@ class MetadataSync
 
             foreach ($target->episodes as $number => $id) {
                 $this->images->want($id, ImageKind::Still, ($found[$number] ?? null)?->stillPath);
+                $texts = [];
+
+                foreach ($translated as $locale => $other) {
+                    $episode = $other[$number] ?? null;
+                    $same    = $found[$number] ?? null;
+
+                    // TMDB answers in the default language where it has no translation: that is not one.
+                    $name     = $episode?->name !== $same?->name ? $this->clipped($episode?->name) : null;
+                    $overview = $episode?->overview !== $same?->overview ? $this->clipped($episode?->overview) : null;
+
+                    if ($name !== null || $overview !== null) {
+                        $texts[$locale] = ['name' => $name, 'overview' => $overview];
+                    }
+                }
+
+                $this->metadata->replaceTranslations($id, $texts);
             }
         });
+    }
+
+    /**
+     * The episodes of a season as the other interface languages name them: one request for each
+     * language. A language TMDB cannot answer in now is left out; the next refresh asks again.
+     *
+     * @return array<string, array<int, EpisodeDetails>> by language, by episode number
+     */
+    private function translatedSeason(SeasonTarget $target): array
+    {
+        $translated = [];
+
+        foreach ($this->translate as $locale) {
+            try {
+                foreach ($this->provider->season($target->showTmdbId, $target->number, $locale)->episodes as $episode) {
+                    $translated[$locale][$episode->episodeNumber] = $episode;
+                }
+            } catch (NotFoundException | InvalidResponseException $e) {
+                $this->logger->warning("Season title {$target->id} has no {$locale} texts: {$e->getMessage()}");
+            }
+        }
+
+        return $translated;
+    }
+
+    private function clippedExtras(TitleExtras $extras): TitleExtras
+    {
+        $translations = [];
+
+        foreach ($extras->translations as $locale => $texts) {
+            $translations[$locale] = array_map($this->clipped(...), $texts);
+        }
+
+        return new TitleExtras(
+            $this->clipped($extras->tagline),
+            $extras->status,
+            $extras->originalLanguage,
+            $extras->originCountry,
+            $extras->imdbId,
+            $this->clipped($extras->network),
+            $extras->nextAirDate,
+            $extras->trailerKey,
+            $extras->logoPath,
+            array_slice($extras->recommendations, 0, self::KEPT_RECOMMENDATIONS),
+            $translations,
+        );
     }
 
     private function episodeDetails(EpisodeDetails $episode): TitleDetails

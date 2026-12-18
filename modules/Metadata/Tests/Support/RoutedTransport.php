@@ -51,7 +51,9 @@ final class RoutedTransport extends MockCURLRequest
             throw HTTPException::forCurlError('7', 'Connection refused');
         }
 
-        $body   = $this->routes[$path] ?? null;
+        // A route may be given for one language only, as "tv/1/season/1?language=ro".
+        parse_str((string) parse_url((string) $curlOptions[CURLOPT_URL], PHP_URL_QUERY), $query);
+        $body   = $this->routes[$path . '?language=' . (is_string($query['language'] ?? null) ? $query['language'] : '')] ?? $this->routes[$path] ?? null;
         $status = $this->status ?? ($body === null ? 404 : 200);
         $head   = "HTTP/1.1 {$status} Status\r\n";
 

@@ -78,21 +78,25 @@ class ArtworkSync
      * A title's keys are what they were before collections had pictures, so that
      * no file is downloaded again for it.
      *
-     * @param array{title_id: int|null, collection_id: int|null, kind: string, remote_path: string} $image
+     * @param array{title_id: int|null, collection_id: int|null, person_id: int|null, kind: string, remote_path: string} $image
      */
     private function key(array $image): string
     {
-        $owner = $image['title_id'] ?? 'collection' . $image['collection_id'];
+        $owner = $image['title_id'] ?? ($image['collection_id'] !== null ? 'collection' . $image['collection_id'] : 'person' . $image['person_id']);
 
         return $owner . '|' . $image['kind'] . '|' . $image['remote_path'];
     }
 
     /**
-     * @param array{title_id: int|null, collection_id: int|null} $image
+     * @param array{title_id: int|null, collection_id: int|null, person_id: int|null} $image
      */
     private function owner(array $image): string
     {
-        return $image['title_id'] === null ? "of collection {$image['collection_id']}" : "of title {$image['title_id']}";
+        return match (true) {
+            $image['title_id'] !== null      => "of title {$image['title_id']}",
+            $image['collection_id'] !== null => "of collection {$image['collection_id']}",
+            default                          => "of person {$image['person_id']}",
+        };
     }
 
     public function hasWaiting(): bool

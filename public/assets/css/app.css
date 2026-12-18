@@ -478,6 +478,24 @@ html:has(> body.pms-has-dock) {
     gap: .75rem;
 }
 
+/* A person's photograph where there is one, in the place of the initial. */
+.pms-portrait {
+    object-fit: cover;
+    background: var(--pms-surface);
+}
+
+/* The title drawn as a picture, in the place of its text. */
+.pms-logo {
+    display: block;
+    max-inline-size: min(100%, 22rem);
+    max-block-size: 7rem;
+    object-fit: contain;
+    object-position: left center;
+    filter: drop-shadow(0 .125rem .5rem rgb(0 0 0 / 45%));
+}
+
+[dir="rtl"] .pms-logo { object-position: right center; }
+
 .pms-initial {
     display: inline-flex;
     flex: none;

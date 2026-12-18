@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Metadata\Services;
 
 use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\TitleKind;
 use Modules\Catalog\Services\TitleSubquery;
 use Modules\Metadata\Repositories\FactsRepository;
+use Modules\Metadata\Repositories\ImageRepository;
 
 /**
  * Genres and people for the pages and the search. Only titles whose metadata is
@@ -17,10 +19,146 @@ class TitleFacts
 {
     private const MAX_SEARCH = 100;
 
+    /**
+     * @param string $language the language the titles are described in ("en"); the others are translations
+     */
     public function __construct(
         private readonly CatalogMetadata $catalog,
         private readonly FactsRepository $facts,
+        private readonly ?ImageRepository $images = null,
+        private readonly string $language = 'en',
     ) {
+    }
+
+    /**
+     * What else TMDB says about a movie or show, and its texts in the reader's language where
+     * TMDB has them.
+     *
+     * @return array{
+     *     tagline: string|null, status: string|null, originalLanguage: string|null, originCountry: string|null,
+     *     imdbId: string|null, network: string|null, nextAirDate: string|null, trailerKey: string|null,
+     *     name: string|null, overview: string|null
+     * } `name` and `overview` are null unless translated
+     */
+    public function extrasOf(int $titleId, string $locale): array
+    {
+        $row   = $this->catalog->matched([$titleId]) === [] ? null : $this->facts->extrasOf($titleId);
+        $texts = $row === null ? [] : ($this->translations([$titleId], $locale)[$titleId] ?? []);
+
+        return [
+            'tagline'          => $texts['tagline'] ?? $row['tagline'] ?? null,
+            'status'           => $row['status'] ?? null,
+            'originalLanguage' => $row['original_language'] ?? null,
+            'originCountry'    => $row['origin_country'] ?? null,
+            'imdbId'           => $row['imdb_id'] ?? null,
+            'network'          => $row['network'] ?? null,
+            'nextAirDate'      => $row['next_air_date'] ?? null,
+            'trailerKey'       => $row['trailer_key'] ?? null,
+            'name'             => $texts['name'] ?? null,
+            'overview'         => $texts['overview'] ?? null,
+        ];
+    }
+
+    /**
+     * The names and summaries of titles in the reader's language, for those TMDB has them of.
+     * Nothing for the language the titles are described in already.
+     *
+     * @param list<int> $titleIds titles the caller knows to be current
+     *
+     * @return array<int, array{name: string|null, overview: string|null, tagline: string|null}> by title id
+     */
+    public function translations(array $titleIds, string $locale): array
+    {
+        $locale = strtolower(substr($locale, 0, 2));
+
+        return $locale === $this->language ? [] : $this->facts->translationsOf($titleIds, $locale);
+    }
+
+    /**
+     * The movies or shows on this server that TMDB recommends beside one, the closest first.
+     * Whether the reader may see them is the caller's filter.
+     *
+     * @return list<int> title ids
+     */
+    public function recommendedFor(int $titleId, TitleKind $kind): array
+    {
+        if ($this->catalog->matched([$titleId]) === []) {
+            return [];
+        }
+
+        $records = $this->facts->recommendedOf($titleId);
+        $here    = $this->catalog->ofRecords($kind, $records);
+
+        return array_values(array_filter(array_map(static fn (int $record): ?int => $here[$record] ?? null, $records)));
+    }
+
+    /**
+     * @param TitleSubquery|null $titles the catalog's statement of titles with current metadata; null for none
+     *
+     * @return array<string, int> how many of these titles were made in each language, by code, most first
+     */
+    public function languagesAmong(?TitleSubquery $titles): array
+    {
+        return $titles === null ? [] : $this->facts->languagesAmong($titles);
+    }
+
+    /**
+     * @return list<int> titles made in this language; whether that is current is the caller's filter
+     */
+    public function titlesInLanguage(string $language): array
+    {
+        return preg_match('/^[a-z]{2,3}$/D', $language) === 1 ? $this->facts->titlesInLanguage($language) : [];
+    }
+
+    /**
+     * A credited person, with the titles whose current metadata names them. Whether the reader
+     * may see those titles is the caller's filter.
+     *
+     * @return array{
+     *     id: int, name: string, photo: string|null, biography: string|null, birthday: string|null,
+     *     deathday: string|null, placeOfBirth: string|null,
+     *     credits: array<int, list<array{role: string, character: string|null}>>
+     * }|null `credits` by title id
+     */
+    public function person(int $personId, string $locale): ?array
+    {
+        $row = $this->facts->person($personId);
+
+        if ($row === null) {
+            return null;
+        }
+
+        $credits = [];
+
+        foreach ($this->facts->creditsOfPerson($personId) as $credit) {
+            $credits[$credit['title_id']][] = ['role' => $credit['role'], 'character' => $credit['character_name']];
+        }
+
+        $credits     = array_intersect_key($credits, array_flip($this->catalog->matched(array_keys($credits))));
+        $biographies = json_decode((string) ($row['biographies'] ?? ''), true);
+        $biographies = is_array($biographies) ? $biographies : [];
+        $biography   = $biographies[strtolower(substr($locale, 0, 2))] ?? $biographies[$this->language] ?? null;
+
+        return [
+            'id'           => $personId,
+            'name'         => (string) $row['name'],
+            'photo'        => $this->photos([$personId])[$personId] ?? null,
+            'biography'    => is_string($biography) && $biography !== '' ? $biography : null,
+            'birthday'     => $row['birthday'] ?? null,
+            'deathday'     => $row['deathday'] ?? null,
+            'placeOfBirth' => $row['place_of_birth'] ?? null,
+            'credits'      => $credits,
+        ];
+    }
+
+    /**
+     * @param list<int> $personIds
+     *
+     * @return array<int, string> address on this server of the photograph, by person id, for those who have one
+     */
+    private function photos(array $personIds): array
+    {
+        return array_map(static fn (int $id): string => '/images/' . $id, $this->images?->ofPeople($personIds) ?? []);
     }
 
     /**
@@ -60,17 +198,27 @@ class TitleFacts
     }
 
     /**
-     * @return array{actors: list<array{name: string, character: string|null}>, directors: list<string>}
+     * @param int|null $photographed how many of the leading actors get the address of their photograph; null for none
+     *
+     * @return array{actors: list<array{id: int, name: string, character: string|null, photo: string|null}>, directors: list<string>}
      */
-    public function creditsOf(int $titleId): array
+    public function creditsOf(int $titleId, ?int $photographed = null): array
     {
         $credits = ['actors' => [], 'directors' => []];
 
         foreach ($this->catalog->matched([$titleId]) === [] ? [] : $this->facts->creditsOf($titleId) as $row) {
             if ($row['role'] === 'actor') {
-                $credits['actors'][] = ['name' => $row['name'], 'character' => $row['character_name']];
+                $credits['actors'][] = ['id' => (int) $row['person_id'], 'name' => $row['name'], 'character' => $row['character_name'], 'photo' => null];
             } elseif ($row['role'] === 'director') {
                 $credits['directors'][] = $row['name'];
+            }
+        }
+
+        if ($photographed !== null) {
+            $photos = $this->photos(array_column(array_slice($credits['actors'], 0, $photographed), 'id'));
+
+            foreach ($credits['actors'] as $index => $actor) {
+                $credits['actors'][$index]['photo'] = $photos[$actor['id']] ?? null;
             }
         }
 

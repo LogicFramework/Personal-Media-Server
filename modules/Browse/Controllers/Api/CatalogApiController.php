@@ -27,7 +27,15 @@ abstract class CatalogApiController extends ApiController
     protected function profile(): Profile
     {
         // The route filter guarantees a selected profile.
-        return service('activeProfile')->current($this->account());
+        $profile = service('activeProfile')->current($this->account());
+
+        // A token request has no session to take the language from: titles and summaries are
+        // answered in the language of the account, as its pages show them.
+        if (in_array($profile->locale, config('App')->supportedLocales, true)) {
+            service('language')->setLocale($profile->locale);
+        }
+
+        return $profile;
     }
 
     protected function notFound(): ResponseInterface

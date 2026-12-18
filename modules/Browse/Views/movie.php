@@ -22,6 +22,8 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
         'nav'      => $nav,
         'poster'   => $poster,
         'backdrop' => $backdrop,
+        'logo'     => $logo ?? null,
+        'extras'   => $extras ?? [],
         'facts'    => [
             $durationMs === null ? '' : lang('Catalog.minutes', [max(1, (int) round($durationMs / 60000))]),
             (string) $resolution,
@@ -61,7 +63,7 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
         <?php endif ?>
     </div>
 
-    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh'), ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh') + ['extras' => $extras ?? [], 'similar' => $similar ?? []], ['saveData' => false]) ?>
 
     <section class="pms-panel mt-3">
         <h2 class="h5"><?= esc(lang('Browse.title.versions')) ?></h2>

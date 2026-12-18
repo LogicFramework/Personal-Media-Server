@@ -258,11 +258,36 @@ class CatalogMetadata
     }
 
     /**
+     * @param list<array{tmdb_id: int, name: string, release_date: string|null}> $parts the movies the collection is made of
+     *
      * @return bool false when the collection is gone meanwhile
      */
-    public function saveCollection(int $id, string $name, ?string $overview, DateTimeImmutable $fetchedAt): bool
+    public function saveCollection(int $id, string $name, ?string $overview, DateTimeImmutable $fetchedAt, array $parts = []): bool
     {
-        return $this->collections->saveDetails($id, $name, $overview, $fetchedAt);
+        return $this->collections->saveDetails($id, $name, $overview, $fetchedAt, $parts);
+    }
+
+    /**
+     * Has the matched movies or shows that are these records looked up again (their record
+     * changed at the source).
+     *
+     * @param list<int> $tmdbIds
+     *
+     * @return int how many titles will be looked up
+     */
+    public function refreshRecords(TitleKind $kind, array $tmdbIds): int
+    {
+        return $this->titles->requestRefreshOfRecords($kind, $tmdbIds);
+    }
+
+    /**
+     * @param list<int> $tmdbIds
+     *
+     * @return array<int, int> title id by TMDB id, for the records a matched movie or show here is
+     */
+    public function ofRecords(TitleKind $kind, array $tmdbIds): array
+    {
+        return $this->titles->ofRecords($kind, $tmdbIds);
     }
 
     /** Notes a lookup that gave nothing, so that it is not repeated at once. */

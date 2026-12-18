@@ -81,7 +81,7 @@ abstract class CatalogTestCase extends LibraryTestCase
         $worker = new Worker(service('jobQueue'), config(Jobs::class), $this->db);
 
         while (($outcome = $worker->runNext(['default'], static fn (): bool => false)) !== null) {
-            $this->assertSame(JobStatus::Done, $outcome->status, 'A catalog job failed.');
+            $this->assertSame(JobStatus::Done, $outcome->status, 'A catalog job failed. ' . json_encode($this->db->query('SELECT type, error FROM jobs ORDER BY id DESC LIMIT 2')->getResultArray()));
         }
     }
 

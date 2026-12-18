@@ -13,6 +13,7 @@ enum ImageKind: string
     case Backdrop = 'backdrop';
     case Still    = 'still';
     case Portrait = 'portrait';
+    case Logo     = 'logo';
 
     /**
      * TMDB size used when downloading a local copy.
@@ -23,7 +24,9 @@ enum ImageKind: string
             self::Poster   => 'w500',
             self::Backdrop => 'w1280',
             self::Still    => 'w300',
-            self::Portrait => 'h632',
+            // Shown small, beside a name.
+            self::Portrait => 'w185',
+            self::Logo     => 'w500',
         };
     }
 }

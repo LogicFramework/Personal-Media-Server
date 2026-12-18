@@ -386,6 +386,8 @@ return [
             'playback_check' => 'Încercare de redare a unui fișier',
             'file_check' => 'Verificarea fișierelor stricate',
             'find_markers' => 'Căutarea intro-urilor și a genericelor',
+            'fetch_person' => 'Căutarea unei persoane',
+            'tmdb_changes' => 'Citirea schimbărilor de la TMDB',
         ],
     ],
     'jobs' => [

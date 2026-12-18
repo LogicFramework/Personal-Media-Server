@@ -8,9 +8,11 @@ use Modules\Metadata\Data\CollectionDetails;
 use Modules\Metadata\Data\EpisodeDetails;
 use Modules\Metadata\Data\ImageKind;
 use Modules\Metadata\Data\MovieDetails;
+use Modules\Metadata\Data\PersonDetails;
 use Modules\Metadata\Data\SearchResult;
 use Modules\Metadata\Data\SeasonDetails;
 use Modules\Metadata\Data\ShowDetails;
+use Modules\Metadata\Data\TitleKind;
 use Modules\Metadata\Exceptions\MetadataException;
 
 /**
@@ -53,9 +55,42 @@ interface MetadataProvider
     /**
      * Season 0 holds the specials.
      *
+     * @param string|null $language another language than the configured one ("ro"), for its names and summaries
+     *
      * @throws MetadataException
      */
-    public function season(int $showId, int $seasonNumber): SeasonDetails;
+    public function season(int $showId, int $seasonNumber, ?string $language = null): SeasonDetails;
+
+    /**
+     * @throws MetadataException
+     */
+    public function person(int $personId): PersonDetails;
+
+    /**
+     * Every name the source knows a movie or show by, translated and alternative ones included.
+     *
+     * @return list<string>
+     *
+     * @throws MetadataException
+     */
+    public function names(TitleKind $kind, int $id): array;
+
+    /**
+     * The movie or show an IMDb id ("tt0133093") stands for, or null.
+     *
+     * @throws MetadataException
+     */
+    public function byImdbId(TitleKind $kind, string $imdbId): ?SearchResult;
+
+    /**
+     * The ids of the movies or shows whose record changed between two days (`YYYY-MM-DD`,
+     * at most 14 days apart).
+     *
+     * @return list<int>
+     *
+     * @throws MetadataException
+     */
+    public function changedIds(TitleKind $kind, string $from, string $to): array;
 
     /**
      * @throws MetadataException

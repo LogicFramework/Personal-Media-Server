@@ -72,6 +72,17 @@ class Metadata extends BaseConfig
         $this->refreshAfterDays = max(1, min($this->expireAfterDays - 1, $this->refreshAfterDays));
     }
 
+    /**
+     * The other languages of the interface: their titles and summaries are kept beside those
+     * of `$language`, from the same answers.
+     *
+     * @return list<string>
+     */
+    public function translationLocales(): array
+    {
+        return array_values(array_diff(config('App')->supportedLocales, [substr($this->language, 0, 2)]));
+    }
+
     /** The token in use: from .env, otherwise the one saved on the setup page. Empty without one. */
     public function token(): string
     {

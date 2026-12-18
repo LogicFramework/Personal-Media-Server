@@ -13,6 +13,7 @@ interface Artwork
     public const POSTER   = 'poster';
     public const BACKDROP = 'backdrop';
     public const STILL    = 'still';
+    public const LOGO     = 'logo';
 
     /**
      * @param list<int> $titleIds

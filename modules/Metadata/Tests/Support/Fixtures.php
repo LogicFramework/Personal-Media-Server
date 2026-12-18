@@ -34,6 +34,66 @@ final class Fixtures
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public static function searchShow(int $id, string $name, string $date, float $popularity = 10.0): array
+    {
+        return [
+            'adult'             => false,
+            'backdrop_path'     => null,
+            'genre_ids'         => [18],
+            'id'                => $id,
+            'origin_country'    => ['TR'],
+            'original_language' => 'tr',
+            'original_name'     => $name,
+            'overview'          => 'Overview.',
+            'popularity'        => $popularity,
+            'poster_path'       => '/poster' . $id . '.jpg',
+            'first_air_date'    => $date,
+            'name'              => $name,
+            'vote_average'      => 7.1,
+            'vote_count'        => 100,
+        ];
+    }
+
+    /**
+     * What the same answer about a movie or show also carries, as TMDB sends it (checked
+     * against real answers on 2026-12-18).
+     *
+     * @return array<string, mixed>
+     */
+    public static function extras(): array
+    {
+        return [
+            'tagline'             => 'A long time ago.',
+            'status'              => 'Returning Series',
+            'original_language'   => 'tr',
+            'origin_country'      => ['TR', 'US'],
+            'networks'            => [['id' => 55, 'name' => 'TRT 1', 'logo_path' => '/n.png', 'origin_country' => 'TR']],
+            'next_episode_to_air' => ['id' => 9, 'air_date' => '2027-01-08', 'episode_number' => 3, 'season_number' => 2],
+            'external_ids'        => ['imdb_id' => 'tt0076759', 'tvdb_id' => 1],
+            'videos'              => ['results' => [
+                ['iso_639_1' => 'en', 'key' => 'teaser00001', 'site' => 'YouTube', 'type' => 'Teaser', 'official' => true],
+                ['iso_639_1' => 'en', 'key' => 'fanmade0001', 'site' => 'YouTube', 'type' => 'Trailer', 'official' => false],
+                ['iso_639_1' => 'en', 'key' => 'official001', 'site' => 'YouTube', 'type' => 'Trailer', 'official' => true],
+                ['iso_639_1' => 'en', 'key' => 'vimeo000001', 'site' => 'Vimeo', 'type' => 'Trailer', 'official' => true],
+            ]],
+            'images' => ['logos' => [
+                ['iso_639_1' => null, 'file_path' => '/plain.png', 'vote_average' => 9.0],
+                ['iso_639_1' => 'en', 'file_path' => '/drawn.svg', 'vote_average' => 9.5],
+                ['iso_639_1' => 'en', 'file_path' => '/english.png', 'vote_average' => 5.0],
+                ['iso_639_1' => 'de', 'file_path' => '/german.png', 'vote_average' => 10.0],
+            ]],
+            'recommendations' => ['page' => 1, 'results' => [['id' => 603, 'media_type' => 'movie'], ['id' => 604], ['id' => 603]]],
+            'translations'    => ['translations' => [
+                ['iso_3166_1' => 'RO', 'iso_639_1' => 'ro', 'data' => ['title' => 'Războiul stelelor', 'name' => '', 'overview' => 'Un băiat pleacă de acasă.', 'tagline' => '']],
+                ['iso_3166_1' => 'DE', 'iso_639_1' => 'de', 'data' => ['title' => 'Krieg der Sterne', 'overview' => 'Ein Junge.', 'tagline' => '']],
+                ['iso_3166_1' => 'MD', 'iso_639_1' => 'ro', 'data' => ['title' => 'Altul', 'overview' => '', 'tagline' => '']],
+            ]],
+        ];
+    }
+
+    /**
      * @param array<string, mixed> ...$results
      *
      * @return array<string, mixed>

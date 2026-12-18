@@ -48,5 +48,20 @@
             <?php endforeach ?>
         </div>
     </section>
+
+    <?php if (($missing ?? []) !== []): ?>
+        <section class="mt-4" aria-labelledby="collection-missing">
+            <h2 class="pms-section-title" id="collection-missing"><?= esc(lang('Browse.collection.missing', [count($missing)])) ?></h2>
+            <ul class="list-group">
+                <?php foreach ($missing as $part): ?>
+                    <li class="list-group-item d-flex flex-wrap align-items-center column-gap-3">
+                        <span class="text-break" dir="auto"><?= esc($part['name']) ?></span>
+                        <span class="small text-body-secondary"><?= esc(substr($part['release_date'], 0, 4)) ?></span>
+                        <span class="pms-tag pms-tag-warning ms-auto"><?= esc(lang('Browse.title.notOnServer')) ?></span>
+                    </li>
+                <?php endforeach ?>
+            </ul>
+        </section>
+    <?php endif ?>
 </article>
 <?= $this->endSection() ?>

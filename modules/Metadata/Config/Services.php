@@ -27,7 +27,9 @@ use Modules\Metadata\Services\Review\TitleCorrections;
 use Modules\Metadata\Services\Review\TitleReview;
 use Modules\Metadata\Services\Sync\ExpectedEpisodesSync;
 use Modules\Metadata\Services\Sync\MetadataRetention;
+use Modules\Metadata\Services\Sync\ChangeWatch;
 use Modules\Metadata\Services\Sync\MetadataSync;
+use Modules\Metadata\Services\Sync\PersonLookup;
 use Modules\Metadata\Services\TitleFacts;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Metadata\Services\Tmdb\TmdbProvider;
@@ -70,7 +72,12 @@ class Services extends BaseService
             return static::getSharedInstance('titleFacts');
         }
 
-        return new TitleFacts(service('catalogMetadata'), new FactsRepository(Database::connect()));
+        return new TitleFacts(
+            service('catalogMetadata'),
+            new FactsRepository(Database::connect()),
+            new ImageRepository(Database::connect()),
+            substr(config(Metadata::class)->language, 0, 2),
+        );
     }
 
     public static function titleCorrections(bool $getShared = true): TitleCorrections
@@ -128,7 +135,37 @@ class Services extends BaseService
             new ImageRepository(Database::connect()),
             AppServices::logger(),
             config(Metadata::class)->refreshAfterDays,
+            config(Metadata::class)->translationLocales(),
         );
+    }
+
+    public static function personLookup(bool $getShared = true): PersonLookup
+    {
+        if ($getShared) {
+            return static::getSharedInstance('personLookup');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new PersonLookup(
+            static::metadataProvider(),
+            static::metadataRepository(),
+            new ImageRepository(Database::connect()),
+            service('jobQueue'),
+            AppServices::logger(),
+            $config->refreshAfterDays,
+            $config->token() !== '',
+        );
+    }
+
+    public static function changeWatch(bool $getShared = true): ChangeWatch
+    {
+        if ($getShared) {
+            return static::getSharedInstance('changeWatch');
+        }
+
+        return new ChangeWatch(static::metadataProvider(), service('catalogMetadata'), static::metadataRepository());
     }
 
     public static function expectedEpisodesSync(bool $getShared = true): ExpectedEpisodesSync

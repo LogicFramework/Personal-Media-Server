@@ -64,6 +64,48 @@ class ImageRepository
     }
 
     /**
+     * Like want(), for the photograph of a person.
+     *
+     * @param string|null $remotePath null when TMDB has none
+     */
+    public function wantForPerson(int $personId, ?string $remotePath): void
+    {
+        $table = $this->table();
+        $kind  = ImageKind::Portrait->value;
+
+        $this->execute(
+            "DELETE FROM {$table} WHERE person_id = ? AND kind = ? AND source = 'tmdb' AND remote_path IS DISTINCT FROM ?",
+            [$personId, $kind, $remotePath],
+        );
+
+        if ($remotePath !== null) {
+            $this->execute(
+                "INSERT INTO {$table} (person_id, kind, remote_path) VALUES (?, ?, ?) ON CONFLICT (person_id, kind) DO NOTHING",
+                [$personId, $kind, $remotePath],
+            );
+        }
+    }
+
+    /**
+     * @param list<int> $personIds
+     *
+     * @return array<int, int> id of the downloaded photograph, by person id
+     */
+    public function ofPeople(array $personIds): array
+    {
+        if ($personIds === []) {
+            return [];
+        }
+
+        $rows = $this->rows(
+            'SELECT id, person_id FROM ' . $this->table() . ' WHERE person_id IN ? AND kind = ? AND local_name IS NOT NULL',
+            [$personIds, ImageKind::Portrait->value],
+        );
+
+        return array_map('intval', array_column($rows, 'id', 'person_id'));
+    }
+
+    /**
      * Removes the pictures of these collections, which are about to be deleted.
      *
      * @param list<int> $collectionIds
@@ -88,7 +130,7 @@ class ImageRepository
      * Pictures not downloaded yet and, if asked for, those downloaded so long
      * ago that they are to be fetched again.
      *
-     * @return list<array{id: int, title_id: int|null, collection_id: int|null, kind: string, remote_path: string}> those tried longest ago first
+     * @return list<array{id: int, title_id: int|null, collection_id: int|null, person_id: int|null, kind: string, remote_path: string}> those tried longest ago first
      */
     public function waiting(int $limit, ?int $staleAfterDays = null): array
     {
@@ -99,10 +141,11 @@ class ImageRepository
             'id'            => (int) $row['id'],
             'title_id'      => $row['title_id'] === null ? null : (int) $row['title_id'],
             'collection_id' => $row['collection_id'] === null ? null : (int) $row['collection_id'],
+            'person_id'     => $row['person_id'] === null ? null : (int) $row['person_id'],
             'kind'          => $row['kind'],
             'remote_path'   => $row['remote_path'],
         ], $this->rows(
-            'SELECT id, title_id, collection_id, kind, remote_path FROM ' . $this->table() . "
+            'SELECT id, title_id, collection_id, person_id, kind, remote_path FROM ' . $this->table() . "
              WHERE remote_path IS NOT NULL AND (local_name IS NULL {$stale})
              ORDER BY attempted_at NULLS FIRST, id LIMIT ?",
             $staleAfterDays === null ? [$limit] : [$staleAfterDays, $limit],
@@ -183,18 +226,19 @@ class ImageRepository
     }
 
     /**
-     * @return array{title_id: int|null, collection_id: int|null, local_name: string}|null a downloaded image
+     * @return array{title_id: int|null, collection_id: int|null, person_id: int|null, local_name: string}|null a downloaded image
      */
     public function find(int $id): ?array
     {
         $row = $this->rows(
-            'SELECT title_id, collection_id, local_name FROM ' . $this->table() . ' WHERE id = ? AND local_name IS NOT NULL',
+            'SELECT title_id, collection_id, person_id, local_name FROM ' . $this->table() . ' WHERE id = ? AND local_name IS NOT NULL',
             [$id],
         )[0] ?? null;
 
         return $row === null ? null : [
             'title_id'      => $row['title_id'] === null ? null : (int) $row['title_id'],
             'collection_id' => $row['collection_id'] === null ? null : (int) $row['collection_id'],
+            'person_id'     => $row['person_id'] === null ? null : (int) $row['person_id'],
             'local_name'    => $row['local_name'],
         ];
     }

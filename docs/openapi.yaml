@@ -3752,6 +3752,78 @@
         }
       }
     },
+    "/api/v1/people/{id}": {
+      "get": {
+        "operationId": "getPerson",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "A credited person with their titles on this server",
+        "description": "Only the titles the account may see are listed; a person none of whose titles it may see answers `404`. The biography and dates come from TMDB and are fetched after the first request for a person, so they may be null at first. The biography is in the language of the account where TMDB has it.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Person id, as `cast[].id` of a movie or show",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`code`: `not_found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/titles/{id}/continue": {
       "delete": {
         "operationId": "removeFromContinue",
@@ -11514,7 +11586,16 @@
           "state",
           "favorite",
           "watchlist",
-          "files"
+          "files",
+          "tagline",
+          "logo",
+          "status",
+          "network",
+          "next_air_date",
+          "original_language",
+          "origin_country",
+          "imdb_id",
+          "trailer_url"
         ],
         "properties": {
           "id": {
@@ -11552,7 +11633,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "In the language of the account where TMDB has it, otherwise in the server's metadata language"
           },
           "rating": {
             "type": [
@@ -11603,10 +11685,16 @@
             "items": {
               "type": "object",
               "required": [
+                "id",
                 "name",
-                "character"
+                "character",
+                "photo"
               ],
               "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "The person, for `/people/{id}`"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -11615,6 +11703,13 @@
                     "string",
                     "null"
                   ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Of the leading actors only. Signed address `/artwork/{signed}`"
                 }
               }
             }
@@ -11664,6 +11759,68 @@
             "items": {
               "$ref": "#/components/schemas/File"
             }
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The title drawn as a picture (transparent PNG). Signed address `/artwork/{signed}`"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As TMDB names it, lower case with underscores: `returning_series`, `ended`, `canceled`, `in_production`, `planned`, `pilot` for a show; `released` and others for a movie"
+          },
+          "network": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where a show is broadcast first"
+          },
+          "next_air_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The next episode TMDB knows of"
+          },
+          "original_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 639-1"
+          },
+          "origin_country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2"
+          },
+          "imdb_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trailer_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A YouTube address, to open outside the app"
           }
         }
       },
@@ -11688,7 +11845,16 @@
           "state",
           "favorite",
           "watchlist",
-          "up_next"
+          "up_next",
+          "tagline",
+          "logo",
+          "status",
+          "network",
+          "next_air_date",
+          "original_language",
+          "origin_country",
+          "imdb_id",
+          "trailer_url"
         ],
         "properties": {
           "id": {
@@ -11726,7 +11892,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "In the language of the account where TMDB has it, otherwise in the server's metadata language"
           },
           "rating": {
             "type": [
@@ -11765,10 +11932,16 @@
             "items": {
               "type": "object",
               "required": [
+                "id",
                 "name",
-                "character"
+                "character",
+                "photo"
               ],
               "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "The person, for `/people/{id}`"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -11777,6 +11950,13 @@
                     "string",
                     "null"
                   ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Of the leading actors only. Signed address `/artwork/{signed}`"
                 }
               }
             }
@@ -11834,6 +12014,68 @@
                 "type": "null"
               }
             ]
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The title drawn as a picture (transparent PNG). Signed address `/artwork/{signed}`"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As TMDB names it, lower case with underscores: `returning_series`, `ended`, `canceled`, `in_production`, `planned`, `pilot` for a show; `released` and others for a movie"
+          },
+          "network": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where a show is broadcast first"
+          },
+          "next_air_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The next episode TMDB knows of"
+          },
+          "original_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 639-1"
+          },
+          "origin_country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2"
+          },
+          "imdb_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trailer_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A YouTube address, to open outside the app"
           }
         }
       },
@@ -12195,7 +12437,8 @@
           "movies",
           "watched",
           "next",
-          "items"
+          "items",
+          "missing"
         ],
         "properties": {
           "id": {
@@ -12255,6 +12498,26 @@
               "$ref": "#/components/schemas/Card"
             },
             "description": "The movies in release order, with `resolution` and `media_file_id`"
+          },
+          "missing": {
+            "type": "array",
+            "description": "The released movies TMDB lists in the collection that are not on the server, earliest first",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "release_date"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "release_date": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
           }
         }
       },
@@ -14360,6 +14623,80 @@
                   "type": "boolean"
                 }
               }
+            }
+          }
+        }
+      },
+      "PersonDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "photo",
+          "biography",
+          "birthday",
+          "deathday",
+          "place_of_birth",
+          "jobs",
+          "titles"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed address `/artwork/{signed}`"
+          },
+          "biography": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "birthday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "deathday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "place_of_birth": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "actor",
+                "director",
+                "writer"
+              ]
+            },
+            "description": "What the person is credited as in the listed titles"
+          },
+          "titles": {
+            "type": "array",
+            "description": "Movies and shows as cards, each with `character`: the roles played in it, or null",
+            "items": {
+              "$ref": "#/components/schemas/Card"
             }
           }
         }

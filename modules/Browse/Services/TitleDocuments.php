@@ -139,6 +139,7 @@ class TitleDocuments
     private function about(array $page, int $accountId, array $measure = []): array
     {
         $title  = $page['item'];
+        $extras = $page['extras'] ?? [];
         $genres = [];
 
         foreach ($page['genres'] as $id => $name) {
@@ -152,15 +153,30 @@ class TitleDocuments
             'original_name'  => $title->originalName,
             'year'           => $title->releaseYear(),
             'release_date'   => $title->releaseDate,
-            'overview'       => $title->overview,
+            // In the language of the account, where TMDB has it.
+            'overview'       => $extras['overview'] ?? $title->overview,
+            'tagline'        => $extras['tagline'] ?? null,
             'rating'         => $title->rating,
             'content_rating' => $title->contentRating,
         ] + $measure + [
-            'poster'    => $this->presenter->image($page['poster'], $accountId),
-            'backdrop'  => $this->presenter->image($page['backdrop'], $accountId),
-            'genres'    => $genres,
-            'cast'      => $page['actors'],
-            'directors' => $page['directors'],
+            'poster'            => $this->presenter->image($page['poster'], $accountId),
+            'backdrop'          => $this->presenter->image($page['backdrop'], $accountId),
+            'logo'              => $this->presenter->image($page['logo'] ?? null, $accountId),
+            'genres'            => $genres,
+            'cast'              => array_map(fn (array $actor): array => [
+                'id'        => $actor['id'],
+                'name'      => $actor['name'],
+                'character' => $actor['character'],
+                'photo'     => $this->presenter->image($actor['photo'], $accountId),
+            ], $page['actors']),
+            'directors'         => $page['directors'],
+            'status'            => $extras['status'] ?? null,
+            'network'           => $extras['network'] ?? null,
+            'next_air_date'     => $extras['nextAirDate'] ?? null,
+            'original_language' => $extras['originalLanguage'] ?? null,
+            'origin_country'    => $extras['originCountry'] ?? null,
+            'imdb_id'           => $extras['imdbId'] ?? null,
+            'trailer_url'       => ($extras['trailerKey'] ?? null) === null ? null : 'https://www.youtube.com/watch?v=' . $extras['trailerKey'],
         ];
     }
 
@@ -257,10 +273,10 @@ class TitleDocuments
             return [
                 'id'             => $episode->id,
                 'kind'           => $episode->kind->value,
-                'name'           => $episode->name,
+                'name'           => $found['translated'][$episode->id]['name'] ?? $episode->name,
                 'season_number'  => $episode->seasonNumber,
                 'episode_number' => $episode->episodeNumber,
-                'overview'       => $episode->overview,
+                'overview'       => $found['translated'][$episode->id]['overview'] ?? $episode->overview,
                 'duration_ms'    => $main->file->durationMs ?? $episode->runtimeMs,
                 'still'          => $this->presenter->image($found['stills'][$episode->id] ?? null, $actor->userId),
                 'state'          => ($own->state ?? WatchState::Unwatched)->value,

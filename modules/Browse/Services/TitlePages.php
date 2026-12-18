@@ -7,7 +7,9 @@ namespace Modules\Browse\Services;
 use Modules\Activity\Services\Rules\Progress;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
+use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\Catalog;
+use Modules\Catalog\Services\CatalogBrowser;
 use Modules\Catalog\Services\CatalogCollections;
 use Modules\Catalog\Services\ExpectedEpisodes;
 use Modules\Catalog\Services\Title;
@@ -25,6 +27,9 @@ class TitlePages
 {
     private const CAST = 18;
 
+    /** Recommended titles shown on a page. */
+    private const SIMILAR = 12;
+
     public function __construct(
         private readonly Catalog $catalog,
         private readonly Artwork $artwork,
@@ -33,7 +38,32 @@ class TitlePages
         private readonly FileMatching $files,
         private readonly CatalogCollections $collections,
         private readonly ?ExpectedEpisodes $expected = null,
+        private readonly ?CatalogBrowser $browser = null,
+        private readonly ?Cards $cards = null,
     ) {
+    }
+
+    /**
+     * Movies or shows on this server that TMDB recommends beside this one and the account may
+     * see, the closest first.
+     *
+     * @return list<Card>
+     */
+    private function similar(Actor $actor, int $profileId, Title $title): array
+    {
+        $ids = array_slice($this->facts->recommendedFor($title->id, $title->kind), 0, self::SIMILAR);
+
+        if ($ids === [] || $this->browser === null || $this->cards === null) {
+            return [];
+        }
+
+        $cards = [];
+
+        foreach ($this->cards->of($actor, $profileId, $this->browser->first($actor, new BrowseQuery([$title->kind], onlyIds: $ids), self::SIMILAR)) as $card) {
+            $cards[$card->id] = $card;
+        }
+
+        return array_values(array_filter(array_map(static fn (int $id): ?Card => $cards[$id] ?? null, $ids)));
     }
 
     /**
@@ -59,6 +89,7 @@ class TitlePages
         }
 
         return $this->common($profileId, $movie) + [
+            'similar'    => $this->similar($actor, $profileId, $movie),
             'files'      => $files,
             'enabled'    => $this->enabled($actor, $movie->id),
             'state'      => $state,
@@ -120,6 +151,7 @@ class TitlePages
         rsort($numbers);
 
         return $this->common($profileId, $show) + [
+            'similar' => $this->similar($actor, $profileId, $show),
             'enabled' => $this->enabled($actor, $show->id),
             'numbers' => $numbers,
             'state'   => $this->viewing->state($actor, $profileId, $show->id),
@@ -136,7 +168,8 @@ class TitlePages
      *     episodes: list<array{episode: Title, files: list<TitleFile>}>,
      *     progress: array<int, Progress>,
      *     play: array<int, int>,
-     *     stills: array<int, string>
+     *     stills: array<int, string>,
+     *     translated: array<int, array{name: string|null, overview: string|null, tagline: string|null}>
      * }|null null for a season without files; `play` holds the file each episode that can be played now plays
      */
     public function episodes(Actor $actor, int $profileId, Title $show, int $season): ?array
@@ -167,6 +200,8 @@ class TitlePages
             'progress' => $this->viewing->progressOf($profileId, $ids),
             'play'     => $play,
             'stills'   => $this->artwork->urls($ids, Artwork::STILL),
+            // Names and summaries in the reader's language, for the episodes TMDB has them of.
+            'translated' => $this->facts->translations($ids, service('language')->getLocale()),
         ];
     }
 
@@ -175,12 +210,14 @@ class TitlePages
      */
     private function common(int $profileId, Title $title): array
     {
-        $credits = $this->facts->creditsOf($title->id);
+        $credits = $this->facts->creditsOf($title->id, self::CAST);
 
         return [
             'item'      => $title,
+            'extras'    => $this->facts->extrasOf($title->id, service('language')->getLocale()),
             'poster'    => $this->artwork->urls([$title->id], Artwork::POSTER)[$title->id] ?? null,
             'backdrop'  => $this->artwork->urls([$title->id], Artwork::BACKDROP)[$title->id] ?? null,
+            'logo'      => $this->artwork->urls([$title->id], Artwork::LOGO)[$title->id] ?? null,
             'genres'    => $this->facts->genresOf($title->id),
             'actors'    => array_slice($credits['actors'], 0, self::CAST),
             'directors' => array_values(array_unique($credits['directors'])),

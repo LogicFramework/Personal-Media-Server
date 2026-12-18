@@ -56,7 +56,7 @@ class TitleList
     /**
      * What the filters offer to choose from.
      *
-     * @return array{libraries: array<int, string>, years: list<int>, genres: array<int, string>,
+     * @return array{libraries: array<int, string>, years: list<int>, genres: array<int, string>, languages: list<string>,
      *               resolutions: list<string>, audio: list<string>, subtitles: list<string>}
      */
     public function choices(Actor $actor, TitleKind $kind): array
@@ -71,6 +71,8 @@ class TitleList
             'libraries' => $libraries,
             'years'     => $this->browser->years($actor, $kind),
             'genres'    => $this->genres($actor, $kind),
+            // Only worth choosing when the library holds more than one.
+            'languages' => array_keys($this->facts->languagesAmong($this->browser->matchedIds($actor, $kind))),
         ] + $this->browser->streamChoices($actor, $kind);
     }
 
@@ -94,6 +96,7 @@ class TitleList
             $filters->year,
             $filters->genreId,
             streams: $filters->streams,
+            language: $filters->language,
         );
         $candidates = $this->browser->shuffled($actor, $this->query($profileId, $kind, $wanted, true));
 
@@ -134,6 +137,19 @@ class TitleList
         return $found;
     }
 
+    /**
+     * The titles TMDB's facts leave when a genre or a language is asked for; null when neither is.
+     *
+     * @return list<int>|null
+     */
+    private function byFacts(ListFilters $filters): ?array
+    {
+        $genre    = $filters->genreId === null ? null : $this->facts->titlesWithGenre($filters->genreId);
+        $language = $filters->language === null ? null : $this->facts->titlesInLanguage($filters->language);
+
+        return $genre !== null && $language !== null ? array_values(array_intersect($genre, $language)) : ($genre ?? $language);
+    }
+
     private function query(int $profileId, TitleKind $kind, ListFilters $filters, bool $enabledOnly = false): BrowseQuery
     {
         $only   = null;
@@ -166,7 +182,7 @@ class TitleList
             $filters->text,
             $only,
             $except,
-            $filters->genreId === null ? null : $this->facts->titlesWithGenre($filters->genreId),
+            $this->byFacts($filters),
             $filters->sort,
             $filters->reverse,
             $ranks,

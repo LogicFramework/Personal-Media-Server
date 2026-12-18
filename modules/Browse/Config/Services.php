@@ -11,6 +11,7 @@ use Modules\Browse\Services\CollectionCards;
 use Modules\Browse\Services\CollectionPages;
 use Modules\Browse\Services\Cards;
 use Modules\Browse\Services\HomeContent;
+use Modules\Browse\Services\PersonPages;
 use Modules\Browse\Services\SearchResults;
 use Modules\Browse\Services\TitleDocuments;
 use Modules\Browse\Services\TitleList;
@@ -95,7 +96,18 @@ class Services extends BaseService
             service('fileMatching'),
             service('catalogCollections'),
             service('expectedEpisodes'),
+            service('catalogBrowser'),
+            service('titleCards'),
         );
+    }
+
+    public static function personPages(bool $getShared = true): PersonPages
+    {
+        if ($getShared) {
+            return static::getSharedInstance('personPages');
+        }
+
+        return new PersonPages(service('titleFacts'), service('catalogBrowser'), service('titleCards'), service('personLookup'));
     }
 
     public static function titleDocuments(bool $getShared = true): TitleDocuments

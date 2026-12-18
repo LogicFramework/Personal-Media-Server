@@ -88,16 +88,104 @@ class FactsRepository
     }
 
     /**
-     * @return list<array{name: string, role: string, character_name: string|null}> in credit order
+     * @return list<array{person_id: int|string, name: string, role: string, character_name: string|null}> in credit order
      */
     public function creditsOf(int $titleId): array
     {
         return $this->rows(
-            'SELECT p.name, c.role, c.character_name FROM ' . $this->table('credits') . ' AS c
+            'SELECT p.id AS person_id, p.name, c.role, c.character_name FROM ' . $this->table('credits') . ' AS c
              JOIN ' . $this->table('people') . ' AS p ON p.id = c.person_id
              WHERE c.title_id = ? ORDER BY c.position, c.id',
             [$titleId],
         );
+    }
+
+    /**
+     * @return array<string, string|null>|null what MetadataRepository::saveExtras() kept of a title
+     */
+    public function extrasOf(int $titleId): ?array
+    {
+        return $this->rows('SELECT * FROM ' . $this->table('title_extras') . ' WHERE title_id = ?', [$titleId])[0] ?? null;
+    }
+
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return array<int, array{name: string|null, overview: string|null, tagline: string|null}> the texts in one language, by title id
+     */
+    public function translationsOf(array $titleIds, string $locale): array
+    {
+        if ($titleIds === []) {
+            return [];
+        }
+
+        $found = [];
+
+        foreach ($this->rows('SELECT * FROM ' . $this->table('title_translations') . ' WHERE locale = ? AND title_id IN ?', [$locale, $titleIds]) as $row) {
+            $found[(int) $row['title_id']] = ['name' => $row['name'], 'overview' => $row['overview'], 'tagline' => $row['tagline']];
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return list<int> TMDB ids of what TMDB recommends beside a title, the closest first
+     */
+    public function recommendedOf(int $titleId): array
+    {
+        return array_map('intval', array_column($this->rows(
+            'SELECT tmdb_id FROM ' . $this->table('title_recommendations') . ' WHERE title_id = ? ORDER BY position',
+            [$titleId],
+        ), 'tmdb_id'));
+    }
+
+    /**
+     * @return array<string, int> how many of these titles were made in each language, by ISO 639-1 code, most first
+     */
+    public function languagesAmong(TitleSubquery $titles): array
+    {
+        $rows = $this->rows(
+            'SELECT x.original_language AS language, COUNT(*) AS n FROM ' . $this->table('title_extras') . ' AS x
+             WHERE x.original_language IS NOT NULL AND x.title_id IN (' . $titles->sql . ')
+             GROUP BY x.original_language ORDER BY n DESC, x.original_language',
+            $titles->binds,
+        );
+
+        return array_map('intval', array_column($rows, 'n', 'language'));
+    }
+
+    /**
+     * @return list<int> titles made in this language; whether that is current is the caller's filter
+     */
+    public function titlesInLanguage(string $language): array
+    {
+        return array_map('intval', array_column(
+            $this->rows('SELECT title_id FROM ' . $this->table('title_extras') . ' WHERE original_language = ?', [$language]),
+            'title_id',
+        ));
+    }
+
+    /**
+     * @return array<string, mixed>|null a person as stored
+     */
+    public function person(int $personId): ?array
+    {
+        return $this->rows('SELECT * FROM ' . $this->table('people') . ' WHERE id = ?', [$personId])[0] ?? null;
+    }
+
+    /**
+     * @return list<array{title_id: int, role: string, character_name: string|null}> every credit of a person
+     */
+    public function creditsOfPerson(int $personId): array
+    {
+        return array_map(static fn (array $row): array => [
+            'title_id'       => (int) $row['title_id'],
+            'role'           => (string) $row['role'],
+            'character_name' => $row['character_name'],
+        ], $this->rows(
+            'SELECT title_id, role, character_name FROM ' . $this->table('credits') . ' WHERE person_id = ? ORDER BY position, id',
+            [$personId],
+        ));
     }
 
     /**

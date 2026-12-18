@@ -6,6 +6,7 @@ use Modules\Browse\Services\Card;
 $seasonName = static fn (int $number): string => $number === 0 ? lang('Catalog.specials') : lang('Catalog.season', [$number]);
 $mark       = ['from' => null, 'hint' => null, 'pressed' => null];
 $missing  ??= [];
+$translated ??= [];
 $episodeView  = ($episodeView ?? 'list') === 'grid' ? 'grid' : 'list';
 $episodeOrder = ($episodeOrder ?? 'desc') === 'asc' ? 'asc' : 'desc';
 // Aired episodes with no entry at all are put among the others, in the order the person chose.
@@ -45,7 +46,7 @@ $absentRow = static function ($expected): string {
 
 <?= $this->section('content') ?>
 <article class="pms-detail">
-    <?= view('Modules\Browse\Views\heading', ['item' => $item, 'nav' => $nav, 'poster' => $poster, 'backdrop' => $backdrop, 'facts' => []], ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\heading', ['item' => $item, 'nav' => $nav, 'poster' => $poster, 'backdrop' => $backdrop, 'logo' => $logo ?? null, 'extras' => $extras ?? [], 'facts' => []], ['saveData' => false]) ?>
 
     <div id="actions">
         <div class="pms-cta">
@@ -137,10 +138,13 @@ $absentRow = static function ($expected): string {
                 [$percent, $minutesLeft] = Card::position($own?->resumePositionMs() ?? 0, $own?->durationMs);
                 $duration                = $episodeFiles[0]->file->durationMs ?? $episode->runtimeMs;
                 $number                  = (int) $episode->episodeNumber;
+                // In the reader's language, where TMDB has it.
+                $episodeName     = ($translated[$episode->id]['name'] ?? null) ?? $episode->name;
+                $episodeOverview = ($translated[$episode->id]['overview'] ?? null) ?? $episode->overview;
                 ?>
                 <?php
                 // A name that only repeats the number says nothing more.
-                $named = $episode->name !== '' && preg_match('/^\p{L}+\.?\s*#?0*' . $number . '$/u', trim($episode->name)) !== 1;
+                $named = $episodeName !== '' && preg_match('/^\p{L}+\.?\s*#?0*' . $number . '$/u', trim($episodeName)) !== 1;
                 $label = lang($percent === null ? 'Browse.title.playEpisode' : 'Browse.title.resumeEpisode', [$number]);
                 ?>
                 <li class="list-group-item pms-episode<?= $watched ? ' pms-episode-seen' : '' ?>" id="episode-<?= $episode->id ?>">
@@ -163,7 +167,7 @@ $absentRow = static function ($expected): string {
                             <?php if ($named): ?>
                                 <span class="text-body-secondary" aria-hidden="true"><?= $number ?>.</span>
                                 <span class="visually-hidden"><?= esc(lang('Catalog.episode', [$number])) ?>:</span>
-                                <span dir="auto"><?= esc($episode->name) ?></span>
+                                <span dir="auto"><?= esc($episodeName) ?></span>
                             <?php else: ?>
                                 <?= esc(lang('Catalog.episode', [$number])) ?>
                             <?php endif ?>
@@ -184,8 +188,8 @@ $absentRow = static function ($expected): string {
                         <?php if ($percent !== null): ?>
                             <progress class="pms-progress pms-progress-line" max="100" value="<?= $percent ?>" aria-hidden="true"></progress>
                         <?php endif ?>
-                        <?php if ($episode->overview !== null && $episode->overview !== ''): ?>
-                            <p class="small mt-1 mb-0 pms-clamp text-break" dir="auto"><?= esc($episode->overview) ?></p>
+                        <?php if ($episodeOverview !== null && $episodeOverview !== ''): ?>
+                            <p class="small mt-1 mb-0 pms-clamp text-break" dir="auto"><?= esc($episodeOverview) ?></p>
                         <?php endif ?>
                         <details class="small">
                             <summary class="text-body-secondary"><?= esc(lang('Browse.title.versions')) ?></summary>
@@ -211,6 +215,6 @@ $absentRow = static function ($expected): string {
         </ul>
     </section>
 
-    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh'), ['saveData' => false]) ?>
+    <?= view('Modules\Browse\Views\about', compact('item', 'genres', 'directors', 'actors', 'correct', 'rescan', 'refresh') + ['extras' => $extras ?? [], 'similar' => $similar ?? []], ['saveData' => false]) ?>
 </article>
 <?= $this->endSection() ?>

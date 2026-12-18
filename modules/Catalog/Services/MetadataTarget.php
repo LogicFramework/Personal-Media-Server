@@ -12,7 +12,8 @@ final readonly class MetadataTarget
     /**
      * @param string   $name    As recognized from the file name.
      * @param int|null $tmdbId  Set already when the record is known.
-     * @param bool     $refresh The title is matched, and what it holds is getting old.
+     * @param bool        $refresh The title is matched, and what it holds is getting old.
+     * @param string|null $imdbId  An IMDb id ("tt0133093") written in the path of one of its files.
      */
     public function __construct(
         public int $id,
@@ -24,6 +25,7 @@ final readonly class MetadataTarget
         public ?int $tmdbId,
         public bool $matchLocked,
         public bool $refresh = false,
+        public ?string $imdbId = null,
     ) {
     }
 }

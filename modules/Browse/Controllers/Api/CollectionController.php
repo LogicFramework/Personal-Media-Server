@@ -59,6 +59,7 @@ class CollectionController extends CatalogApiController
             'watched'  => $summary->watched,
             'next'     => $page['next'] === null ? null : $card($page['next']),
             'items'    => array_map($card, $page['cards']),
+            'missing'  => $page['missing'],
         ]);
     }
 }

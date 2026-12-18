@@ -100,14 +100,15 @@ class MatchScorer
     }
 
     /**
-     * Best similarity (0 to 1) to either the localized or the original name.
+     * Best similarity (0 to 1) to the localized name, the original one or, when they were
+     * asked for, any other name the record is known by.
      */
     private function titleSimilarity(string $title, SearchResult $result): float
     {
         $wanted = $this->normalize($title);
         $best   = 0.0;
 
-        foreach ([$result->name, $result->originalName] as $name) {
+        foreach ([$result->name, $result->originalName, ...$result->otherNames] as $name) {
             if ($name !== null) {
                 $best = max($best, $this->similarity($wanted, $this->normalize($name)));
             }

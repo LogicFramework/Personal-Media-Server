@@ -28,6 +28,7 @@ final readonly class ShowDetails
         public array $credits,
         public array $seasons,
         public DateTimeImmutable $fetchedAt,
+        public TitleExtras $extras = new TitleExtras(),
     ) {
     }
 }

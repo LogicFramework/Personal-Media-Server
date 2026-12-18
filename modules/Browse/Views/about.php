@@ -1,7 +1,34 @@
-<?php /** What a title is about. Variables: $item, $genres, $directors, $actors, $correct, $rescan, $refresh. */ ?>
-<?php if ($item->overview !== null && $item->overview !== ''): ?>
+<?php
+/**
+ * What a title is about. Variables: $item, $genres, $directors, $actors, $correct, $rescan, $refresh and,
+ * optionally, $extras (TitleFacts::extrasOf()) and $similar (cards of recommended titles on this server).
+ */
+$extras ??= [];
+$similar ??= [];
+$overview = $extras['overview'] ?? $item->overview;
+$spoken   = ($extras['originalLanguage'] ?? null) === null ? null : Locale::getDisplayLanguage($extras['originalLanguage'], service('language')->getLocale());
+$country  = ($extras['originCountry'] ?? null) === null ? null : Locale::getDisplayRegion('-' . $extras['originCountry'], service('language')->getLocale());
+$made     = array_filter([$country, $spoken === null || $spoken === ($extras['originalLanguage'] ?? '') ? null : lang('Browse.title.spokenIn', [$spoken])]);
+?>
+<?php if ($overview !== null && $overview !== ''): ?>
     <h2 class="pms-section-title"><?= esc(lang('Browse.title.overview')) ?></h2>
-    <p class="text-break" dir="auto"><?= esc($item->overview) ?></p>
+    <p class="text-break" dir="auto"><?= esc($overview) ?></p>
+<?php endif ?>
+<?php if (($extras['trailerKey'] ?? null) !== null || ($extras['imdbId'] ?? null) !== null): ?>
+    <?php // Links only: nothing of another site is loaded into this page. ?>
+    <p class="d-flex flex-wrap gap-2">
+        <?php if (($extras['trailerKey'] ?? null) !== null): ?>
+            <a class="btn btn-sm btn-quiet" target="_blank" rel="noopener noreferrer"
+               href="<?= esc('https://www.youtube.com/watch?v=' . $extras['trailerKey']) ?>"><?= icon('play') ?><?= esc(lang('Browse.title.trailer')) ?></a>
+        <?php endif ?>
+        <?php if (($extras['imdbId'] ?? null) !== null): ?>
+            <a class="btn btn-sm btn-quiet" target="_blank" rel="noopener noreferrer"
+               href="<?= esc('https://www.imdb.com/title/' . $extras['imdbId'] . '/') ?>"><?= esc(lang('Browse.title.imdb')) ?></a>
+        <?php endif ?>
+    </p>
+<?php endif ?>
+<?php if ($made !== []): ?>
+    <p><span class="text-body-secondary"><?= esc(lang('Browse.title.madeIn')) ?></span> <?= esc(implode(' · ', $made)) ?></p>
 <?php endif ?>
 <?php if ($genres !== []): ?>
     <ul class="list-unstyled d-flex flex-wrap gap-2" aria-label="<?= esc(lang('Browse.title.genres'), 'attr') ?>">
@@ -18,9 +45,13 @@
     <ul class="pms-cast-list list-unstyled">
         <?php foreach ($actors as $index => $person): ?>
             <li class="d-flex align-items-center gap-2">
-                <span class="pms-initial pms-art-<?= $index % 8 + 1 ?>" aria-hidden="true"><?= esc(mb_substr($person['name'], 0, 1)) ?></span>
+                <?php if (($person['photo'] ?? null) !== null): ?>
+                    <img class="pms-initial pms-portrait" src="<?= esc($person['photo'], 'attr') ?>" alt="" loading="lazy" decoding="async">
+                <?php else: ?>
+                    <span class="pms-initial pms-art-<?= $index % 8 + 1 ?>" aria-hidden="true"><?= esc(mb_substr($person['name'], 0, 1)) ?></span>
+                <?php endif ?>
                 <span class="pms-title-text">
-                    <a class="d-block text-break" dir="auto" href="/search?<?= esc(http_build_query(['q' => $person['name']])) ?>"><?= esc($person['name']) ?></a>
+                    <a class="d-block text-break" dir="auto" href="/people/<?= (int) $person['id'] ?>"><?= esc($person['name']) ?></a>
                     <?php if ($person['character'] !== null && $person['character'] !== ''): ?>
                         <span class="d-block small text-body-secondary text-break" dir="auto"><?= esc($person['character']) ?></span>
                     <?php endif ?>
@@ -28,6 +59,9 @@
             </li>
         <?php endforeach ?>
     </ul>
+<?php endif ?>
+<?php if ($similar !== []): ?>
+    <?= view('Modules\Browse\Views\row', ['heading' => lang('Browse.title.similar'), 'cards' => $similar, 'id' => 'similar-heading', 'quick' => false, 'links' => []], ['saveData' => false]) ?>
 <?php endif ?>
 <?php if ($correct): ?>
     <p class="mt-3 mb-0"><a href="/admin/titles/<?= $item->id ?>/match"><?= esc(lang('Catalog.correction.open')) ?></a></p>

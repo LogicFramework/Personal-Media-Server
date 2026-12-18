@@ -6,16 +6,19 @@ namespace Modules\Metadata\Services\Tmdb;
 
 use DateTimeImmutable;
 use Modules\Metadata\Data\CollectionDetails;
+use Modules\Metadata\Data\CollectionPart;
 use Modules\Metadata\Data\CollectionSummary;
 use Modules\Metadata\Data\Credit;
 use Modules\Metadata\Data\CreditRole;
 use Modules\Metadata\Data\EpisodeDetails;
 use Modules\Metadata\Data\Genre;
 use Modules\Metadata\Data\MovieDetails;
+use Modules\Metadata\Data\PersonDetails;
 use Modules\Metadata\Data\SearchResult;
 use Modules\Metadata\Data\SeasonDetails;
 use Modules\Metadata\Data\SeasonSummary;
 use Modules\Metadata\Data\ShowDetails;
+use Modules\Metadata\Data\TitleExtras;
 use Modules\Metadata\Data\TitleKind;
 use Modules\Metadata\Exceptions\InvalidResponseException;
 
@@ -70,8 +73,10 @@ class TmdbMapper
 
     /**
      * @param array<array-key, mixed> $data
+     * @param string                  $language  the language the answer was asked in ("en")
+     * @param list<string>            $translate the other languages whose texts are kept
      */
-    public function movie(array $data, string $region, DateTimeImmutable $fetchedAt): MovieDetails
+    public function movie(array $data, string $region, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): MovieDetails
     {
         $releaseDate = $this->date($data, 'release_date');
         $credits     = $this->object($data, 'credits');
@@ -92,6 +97,7 @@ class TmdbMapper
             $this->credits($this->rows($credits, 'cast'), $this->rows($credits, 'crew')),
             $fetchedAt,
             $this->collectionOf($data),
+            $this->extras($data, $language, $translate),
         );
     }
 
@@ -100,6 +106,17 @@ class TmdbMapper
      */
     public function collection(array $data, DateTimeImmutable $fetchedAt): CollectionDetails
     {
+        $parts = [];
+
+        foreach ($this->rows($data, 'parts') as $row) {
+            $id   = $this->int($row, 'id');
+            $name = $this->string($row, 'title');
+
+            if ($id !== null && $name !== null) {
+                $parts[] = new CollectionPart($id, $name, $this->date($row, 'release_date'));
+            }
+        }
+
         return new CollectionDetails(
             $this->requiredInt($data, 'id'),
             $this->requiredString($data, 'name'),
@@ -107,13 +124,16 @@ class TmdbMapper
             $this->imagePath($data, 'poster_path'),
             $this->imagePath($data, 'backdrop_path'),
             $fetchedAt,
+            $parts,
         );
     }
 
     /**
      * @param array<array-key, mixed> $data
+     * @param string                  $language  the language the answer was asked in ("en")
+     * @param list<string>            $translate the other languages whose texts are kept
      */
-    public function show(array $data, string $region, DateTimeImmutable $fetchedAt): ShowDetails
+    public function show(array $data, string $region, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): ShowDetails
     {
         $firstAirDate = $this->date($data, 'first_air_date');
         $credits      = $this->object($data, 'aggregate_credits');
@@ -146,6 +166,7 @@ class TmdbMapper
             $this->credits($this->rows($credits, 'cast'), $this->rows($credits, 'crew')),
             $seasons,
             $fetchedAt,
+            $this->extras($data, $language, $translate),
         );
     }
 
@@ -192,6 +213,232 @@ class TmdbMapper
             $this->credits($this->rows($data, 'guest_stars'), $this->rows($data, 'crew')),
             $fetchedAt,
         );
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     * @param list<string>            $translate the languages whose biography is kept beside the answer's own
+     */
+    public function person(array $data, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): PersonDetails
+    {
+        $biographies = [];
+        $own         = $this->string($data, 'biography');
+
+        if ($own !== null) {
+            $biographies[$language] = $own;
+        }
+
+        foreach ($this->translated($data, $translate) as $locale => $texts) {
+            $text = $this->string($texts, 'biography');
+
+            if ($text !== null) {
+                $biographies[$locale] = $text;
+            }
+        }
+
+        return new PersonDetails(
+            $this->requiredInt($data, 'id'),
+            $this->requiredString($data, 'name'),
+            $biographies,
+            $this->date($data, 'birthday'),
+            $this->date($data, 'deathday'),
+            $this->string($data, 'place_of_birth'),
+            $this->imagePath($data, 'profile_path'),
+            $fetchedAt,
+        );
+    }
+
+    /**
+     * Every name TMDB knows a movie or show by: its own, the original, the alternative titles
+     * and the translated ones.
+     *
+     * @param array<array-key, mixed> $data the details with `alternative_titles` and `translations`
+     *
+     * @return list<string>
+     */
+    public function names(array $data): array
+    {
+        $names = [];
+
+        foreach (['title', 'name', 'original_title', 'original_name'] as $key) {
+            $names[] = $this->string($data, $key);
+        }
+
+        $alternative = $this->object($data, 'alternative_titles');
+
+        // A movie lists them as "titles", a show as "results".
+        foreach ([...$this->rows($alternative, 'titles'), ...$this->rows($alternative, 'results')] as $row) {
+            $names[] = $this->string($row, 'title');
+        }
+
+        foreach ($this->rows($this->object($data, 'translations'), 'translations') as $row) {
+            $texts   = $this->object($row, 'data');
+            $names[] = $this->string($texts, 'title') ?? $this->string($texts, 'name');
+        }
+
+        return array_values(array_unique(array_filter($names, static fn (?string $name): bool => $name !== null)));
+    }
+
+    /**
+     * @param array<array-key, mixed> $data one page of "movie/changes" or "tv/changes"
+     *
+     * @return array{ids: list<int>, pages: int}
+     */
+    public function changes(array $data): array
+    {
+        if (! is_array($data['results'] ?? null)) {
+            throw new InvalidResponseException('TMDB change list has no results.');
+        }
+
+        $ids = [];
+
+        foreach ($this->rows($data, 'results') as $row) {
+            $id = $this->int($row, 'id');
+
+            if ($id !== null) {
+                $ids[] = $id;
+            }
+        }
+
+        return ['ids' => $ids, 'pages' => max(1, $this->int($data, 'total_pages') ?? 1)];
+    }
+
+    /**
+     * @param array<array-key, mixed> $data     the details of a movie or show
+     * @param list<string>            $translate
+     */
+    private function extras(array $data, string $language, array $translate): TitleExtras
+    {
+        $status       = $this->string($data, 'status');
+        $countries    = $data['origin_country'] ?? null;
+        $country      = is_array($countries) && is_string($countries[0] ?? null) ? $countries[0] : null;
+        $imdb         = $this->string($data, 'imdb_id') ?? $this->string($this->object($data, 'external_ids'), 'imdb_id');
+        $original     = $this->string($data, 'original_language');
+        $recommended  = [];
+        $translations = [];
+
+        foreach ($this->rows($this->object($data, 'recommendations'), 'results') as $row) {
+            $id = $this->int($row, 'id');
+
+            if ($id !== null) {
+                $recommended[] = $id;
+            }
+        }
+
+        foreach ($this->translated($data, $translate) as $locale => $texts) {
+            $translation = [
+                'name'     => $this->string($texts, 'title') ?? $this->string($texts, 'name'),
+                'overview' => $this->string($texts, 'overview'),
+                'tagline'  => $this->string($texts, 'tagline'),
+            ];
+
+            if (array_filter($translation) !== []) {
+                $translations[$locale] = $translation;
+            }
+        }
+
+        return new TitleExtras(
+            $this->string($data, 'tagline'),
+            $status === null ? null : (preg_replace('/[^a-z]+/', '_', strtolower($status)) ?: null),
+            $original !== null && preg_match('/^[a-z]{2,3}$/D', $original) === 1 ? $original : null,
+            $country !== null && preg_match('/^[A-Z]{2}$/D', $country) === 1 ? $country : null,
+            $imdb !== null && preg_match('/^tt\d{5,12}$/D', $imdb) === 1 ? $imdb : null,
+            $this->string($this->rows($data, 'networks')[0] ?? [], 'name'),
+            $this->date($this->object($data, 'next_episode_to_air'), 'air_date'),
+            $this->trailer($this->rows($this->object($data, 'videos'), 'results'), $language),
+            $this->logo($this->rows($this->object($data, 'images'), 'logos'), $language),
+            array_values(array_unique($recommended)),
+            $translations,
+        );
+    }
+
+    /**
+     * The texts of the wanted languages among the `translations` of an answer. A language with
+     * several regions gives the first that has anything.
+     *
+     * @param array<array-key, mixed> $data
+     * @param list<string>            $locales
+     *
+     * @return array<string, array<array-key, mixed>> by language
+     */
+    private function translated(array $data, array $locales): array
+    {
+        $found = [];
+
+        foreach ($this->rows($this->object($data, 'translations'), 'translations') as $row) {
+            $locale = $this->string($row, 'iso_639_1');
+            $texts  = array_filter($this->object($row, 'data'), static fn (mixed $text): bool => is_string($text) && trim($text) !== '');
+
+            if ($locale !== null && in_array($locale, $locales, true) && $texts !== [] && ! isset($found[$locale])) {
+                $found[$locale] = $texts;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The YouTube trailer: an official one first, then one in the language asked for.
+     *
+     * @param list<array<array-key, mixed>> $videos
+     */
+    private function trailer(array $videos, string $language): ?string
+    {
+        $best = null;
+        $rank = -1;
+
+        foreach ($videos as $video) {
+            $key = $this->string($video, 'key');
+
+            if (
+                $this->string($video, 'site') !== 'YouTube' || $this->string($video, 'type') !== 'Trailer'
+                || $key === null || preg_match('/^[A-Za-z0-9_-]{6,20}$/D', $key) !== 1
+            ) {
+                continue;
+            }
+
+            $score = (($video['official'] ?? false) === true ? 2 : 0) + ($this->string($video, 'iso_639_1') === $language ? 1 : 0);
+
+            if ($score > $rank) {
+                [$best, $rank] = [$key, $score];
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * The title drawn as a picture: in the language asked for, else English, else without
+     * words; among those the best liked. SVG files are left out (they are not resized).
+     *
+     * @param list<array<array-key, mixed>> $logos
+     */
+    private function logo(array $logos, string $language): ?string
+    {
+        $best = null;
+        $rank = -1.0;
+
+        foreach ($logos as $logo) {
+            $path = $this->imagePath($logo, 'file_path');
+
+            if ($path === null || str_ends_with($path, '.svg')) {
+                continue;
+            }
+
+            $spoken = $this->string($logo, 'iso_639_1');
+            $score  = match (true) {
+                $spoken === $language => 300,
+                $spoken === 'en'      => 200,
+                $spoken === null      => 100,
+                default               => 0,
+            } + (float) ($this->number($logo, 'vote_average') ?? 0);
+
+            if ($score > $rank) {
+                [$best, $rank] = [$path, $score];
+            }
+        }
+
+        return $best;
     }
 
     /**

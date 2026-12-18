@@ -45,10 +45,15 @@ final class ArtworkAccess
     }
 
     /**
-     * @param array{title_id: int|null, collection_id: int|null, local_name: string} $image
+     * @param array{title_id: int|null, collection_id: int|null, person_id: int|null, local_name: string} $image
      */
     private function mayShow(Actor $actor, array $image): bool
     {
+        // A photograph of a person says nothing about what a library holds.
+        if ($image['person_id'] !== null) {
+            return true;
+        }
+
         if ($image['title_id'] !== null) {
             return service('catalog')->find($actor, $image['title_id']) !== null;
         }

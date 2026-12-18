@@ -10,6 +10,8 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use DateTimeInterface;
 use Modules\Metadata\Data\Credit;
+use Modules\Metadata\Data\PersonDetails;
+use Modules\Metadata\Data\TitleExtras;
 use Modules\Metadata\Data\Genre;
 use Throwable;
 
@@ -129,18 +131,22 @@ class MetadataRepository
 
     /**
      * @param list<Credit> $credits
+     *
+     * @return array<int, string|null> the photograph TMDB has of each credited person, by the id of the person here
      */
-    public function replaceCredits(int $titleId, array $credits, DateTimeInterface $fetchedAt): void
+    public function replaceCredits(int $titleId, array $credits, DateTimeInterface $fetchedAt): array
     {
         $this->execute('DELETE FROM ' . $this->table('credits') . ' WHERE title_id = ?', [$titleId]);
+        $photos = [];
 
         foreach ($credits as $credit) {
             $this->execute(
-                'INSERT INTO ' . $this->table('people') . ' (tmdb_id, name, fetched_at) VALUES (?, ?, ?)
-                 ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, fetched_at = excluded.fetched_at',
-                [$credit->personId, $credit->name, $this->time($fetchedAt)],
+                'INSERT INTO ' . $this->table('people') . ' (tmdb_id, name, fetched_at, profile_path) VALUES (?, ?, ?, ?)
+                 ON CONFLICT (tmdb_id) DO UPDATE SET name = excluded.name, fetched_at = excluded.fetched_at, profile_path = excluded.profile_path',
+                [$credit->personId, $credit->name, $this->time($fetchedAt), $credit->profilePath],
             );
-            $person = $this->rows('SELECT id FROM ' . $this->table('people') . ' WHERE tmdb_id = ?', [$credit->personId])[0]['id'];
+            $person                = $this->rows('SELECT id FROM ' . $this->table('people') . ' WHERE tmdb_id = ?', [$credit->personId])[0]['id'];
+            $photos[(int) $person] = $credit->profilePath;
 
             $this->execute(
                 'INSERT INTO ' . $this->table('credits') . ' (title_id, person_id, role, character_name, position)
@@ -148,6 +154,112 @@ class MetadataRepository
                 [$titleId, (int) $person, $credit->role->value, $credit->characterName, $credit->position],
             );
         }
+
+        return $photos;
+    }
+
+    /**
+     * What else the answer about a movie or show said, replacing what was kept of it.
+     */
+    public function saveExtras(int $titleId, TitleExtras $extras, DateTimeInterface $fetchedAt): void
+    {
+        $this->execute(
+            'INSERT INTO ' . $this->table('title_extras') . ' (title_id, tagline, status, original_language, origin_country, imdb_id, network, next_air_date, trailer_key, fetched_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (title_id) DO UPDATE SET tagline = excluded.tagline, status = excluded.status,
+                 original_language = excluded.original_language, origin_country = excluded.origin_country, imdb_id = excluded.imdb_id,
+                 network = excluded.network, next_air_date = excluded.next_air_date, trailer_key = excluded.trailer_key, fetched_at = excluded.fetched_at',
+            [
+                $titleId, $extras->tagline, $extras->status, $extras->originalLanguage, $extras->originCountry, $extras->imdbId,
+                $extras->network, $extras->nextAirDate, $extras->trailerKey, $this->time($fetchedAt),
+            ],
+        );
+        $this->execute('DELETE FROM ' . $this->table('title_recommendations') . ' WHERE title_id = ?', [$titleId]);
+
+        foreach ($extras->recommendations as $position => $tmdbId) {
+            $this->execute(
+                'INSERT INTO ' . $this->table('title_recommendations') . ' (title_id, tmdb_id, position) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+                [$titleId, $tmdbId, $position],
+            );
+        }
+
+        $this->replaceTranslations($titleId, $extras->translations);
+    }
+
+    /** Forgets what saveExtras() kept of a title. */
+    public function removeExtras(int $titleId): void
+    {
+        foreach (['title_extras', 'title_recommendations', 'title_translations'] as $table) {
+            $this->execute('DELETE FROM ' . $this->table($table) . ' WHERE title_id = ?', [$titleId]);
+        }
+    }
+
+    /**
+     * @param array<string, array{name?: string|null, overview?: string|null, tagline?: string|null}> $translations by language; none removes them
+     */
+    public function replaceTranslations(int $titleId, array $translations): void
+    {
+        $this->execute('DELETE FROM ' . $this->table('title_translations') . ' WHERE title_id = ?', [$titleId]);
+
+        foreach ($translations as $locale => $texts) {
+            $this->execute(
+                'INSERT INTO ' . $this->table('title_translations') . ' (title_id, locale, name, overview, tagline) VALUES (?, ?, ?, ?, ?)',
+                [$titleId, $locale, $texts['name'] ?? null, $texts['overview'] ?? null, $texts['tagline'] ?? null],
+            );
+        }
+    }
+
+    /**
+     * People whose own record is wanted: never asked for, or asked longer ago than this.
+     *
+     * @return array{id: int, tmdb_id: int}|null
+     */
+    public function personToFetch(int $personId, int $refreshAfterDays): ?array
+    {
+        $row = $this->rows(
+            'SELECT id, tmdb_id FROM ' . $this->table('people') . '
+             WHERE id = ? AND (details_fetched_at IS NULL OR details_fetched_at < days_ago(?))
+               AND (details_attempted_at IS NULL OR details_attempted_at < hours_ago(6))',
+            [$personId, $refreshAfterDays],
+        )[0] ?? null;
+
+        return $row === null ? null : ['id' => (int) $row['id'], 'tmdb_id' => (int) $row['tmdb_id']];
+    }
+
+    /** Notes that a person was asked about, whatever the answer. */
+    public function personAttempted(int $personId): void
+    {
+        $this->execute('UPDATE ' . $this->table('people') . ' SET details_attempted_at = now() WHERE id = ?', [$personId]);
+    }
+
+    public function savePerson(int $personId, PersonDetails $person): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('people') . ' SET name = ?, profile_path = ?, biographies = ?, birthday = ?, deathday = ?, place_of_birth = ?,
+                 details_fetched_at = ?, details_attempted_at = now(), fetched_at = ? WHERE id = ?',
+            [
+                $person->name, $person->profilePath,
+                json_encode($person->biographies, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_FORCE_OBJECT),
+                $person->birthday, $person->deathday, $person->placeOfBirth, $this->time($person->fetchedAt), $this->time($person->fetchedAt), $personId,
+            ],
+        );
+    }
+
+    /** The day (`YYYY-MM-DD`) up to which the change list of a kind was read, or null. */
+    public function changesCheckedOn(string $kind): ?string
+    {
+        $row = $this->rows('SELECT checked_on FROM ' . $this->table('tmdb_change_checks') . ' WHERE kind = ?', [$kind])[0] ?? null;
+
+        return $row === null ? null : (string) $row['checked_on'];
+    }
+
+    public function changesChecked(string $kind, string $day): void
+    {
+        $this->execute(
+            'INSERT INTO ' . $this->table('tmdb_change_checks') . ' (kind, checked_on) VALUES (?, ?)
+             ON CONFLICT (kind) DO UPDATE SET checked_on = excluded.checked_on',
+            [$kind, $day],
+        );
     }
 
     /**
@@ -161,7 +273,7 @@ class MetadataRepository
             return;
         }
 
-        foreach (['title_matches', 'title_genres', 'credits'] as $table) {
+        foreach (['title_matches', 'title_genres', 'credits', 'title_extras', 'title_recommendations', 'title_translations'] as $table) {
             $this->execute('DELETE FROM ' . $this->table($table) . ' WHERE title_id IN ?', [$titleIds]);
         }
     }

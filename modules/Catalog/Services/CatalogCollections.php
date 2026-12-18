@@ -76,6 +76,16 @@ class CatalogCollections
         return $this->collections->movies([$collectionId], $this->libraryIds($actor))[$collectionId] ?? [];
     }
 
+    /**
+     * The released movies TMDB lists in a collection that no library has a present file of.
+     *
+     * @return list<array{name: string, release_date: string}> earliest first
+     */
+    public function missingParts(int $collectionId, ?\DateTimeImmutable $now = null): array
+    {
+        return $this->collections->missingParts($collectionId, ($now ?? new \DateTimeImmutable())->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d'));
+    }
+
     /** The collection a movie that find() of the catalog returned belongs to. */
     public function ofMovie(Title $movie): ?Collection
     {

@@ -57,8 +57,18 @@ class TitleMetadataRepository
         $stale  .= " OR (t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND t.metadata_attempted_at = ?)";
         $binds[] = self::REQUESTED;
 
+        // The path of one of its files: whoever names files with an IMDb id has said which record it is.
+        $media = $this->table('media_files');
+        $path  = "CASE WHEN t.kind = 'movie'
+            THEN (SELECT m.relative_path FROM {$files} AS f JOIN {$media} AS m ON m.id = f.media_file_id
+                  WHERE f.title_id = t.id AND m.relative_path LIKE '%tt_______%' LIMIT 1)
+            ELSE (SELECT m.relative_path FROM {$titles} AS s JOIN {$titles} AS e ON e.parent_id = s.id
+                  JOIN {$files} AS f ON f.title_id = e.id JOIN {$media} AS m ON m.id = f.media_file_id
+                  WHERE s.parent_id = t.id AND m.relative_path LIKE '%tt_______%' LIMIT 1)
+        END";
+
         $rows = $this->rows(
-            "SELECT t.* FROM {$titles} AS t
+            "SELECT t.*, {$path} AS imdb_path FROM {$titles} AS t
              WHERE t.kind IN ('movie', 'show')
                AND (t.metadata_status = 'pending'
                     OR (t.metadata_status = 'failed' AND t.metadata_attempted_at < hours_ago(?))
@@ -84,6 +94,7 @@ class TitleMetadataRepository
             $row['tmdb_id'] === null ? null : (int) $row['tmdb_id'],
             $this->bool($row['match_locked']),
             $row['metadata_status'] === MetadataState::Matched->value,
+            preg_match('/(?<![A-Za-z0-9])(tt\d{7,9})(?![0-9])/', (string) ($row['imdb_path'] ?? ''), $found) === 1 ? $found[1] : null,
         ), $rows);
     }
 
@@ -179,6 +190,49 @@ class TitleMetadataRepository
     /**
      * @param int $id a movie or show
      */
+    /**
+     * Has the matched movies or shows with these TMDB ids looked up again, as requestRefresh() does.
+     *
+     * @param list<int> $tmdbIds
+     *
+     * @return int how many titles were marked
+     */
+    public function requestRefreshOfRecords(TitleKind $kind, array $tmdbIds): int
+    {
+        $titles = $this->table('titles');
+        $marked = 0;
+
+        foreach (array_chunk($tmdbIds, 500) as $chunk) {
+            $ids = array_map('intval', array_column($this->rows(
+                "SELECT id FROM {$titles} WHERE kind = ? AND metadata_status = 'matched' AND tmdb_id IN ?",
+                [$kind->value, $chunk],
+            ), 'id'));
+
+            foreach ($ids as $id) {
+                $marked += $this->requestRefresh($id) ? 1 : 0;
+            }
+        }
+
+        return $marked;
+    }
+
+    /**
+     * @param list<int> $tmdbIds
+     *
+     * @return array<int, int> the matched movie or show of each of these records that is one: title id by TMDB id
+     */
+    public function ofRecords(TitleKind $kind, array $tmdbIds): array
+    {
+        if ($tmdbIds === []) {
+            return [];
+        }
+
+        return array_map('intval', array_column($this->rows(
+            'SELECT id, tmdb_id FROM ' . $this->table('titles') . " WHERE kind = ? AND metadata_status = 'matched' AND tmdb_id IN ? ORDER BY id DESC",
+            [$kind->value, $tmdbIds],
+        ), 'id', 'tmdb_id'));
+    }
+
     public function requestRefresh(int $id): bool
     {
         $titles  = $this->table('titles');
