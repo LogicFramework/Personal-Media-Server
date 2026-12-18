@@ -94,7 +94,9 @@ echo "Building and starting. The first time this takes several minutes."
 
 # Keep the image that runs now, so that a start that fails before it touched the database can go back.
 image=pms-server
+previous_commit=''
 if docker image inspect "$image" >/dev/null 2>&1; then
+    previous_commit=$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$image" 2>/dev/null | sed -n 's/^PMS_COMMIT=//p' | head -n 1 || true)
     docker tag "$image" "$image:previous"
 fi
 
@@ -150,10 +152,29 @@ echo "Locked out of the administration? On this computer run: docker compose -f 
 "${compose[@]}" exec -T -u www-data pms pms-spark pms:setup:code
 
 # Last, so that the address is the first thing seen when the script ends.
+version=${PMS_COMMIT:0:9}
+if [ -n "$previous_commit" ] && [ "$previous_commit" != "$PMS_COMMIT" ]; then
+    version="${previous_commit:0:9} -> ${version:-unknown}"
+elif [ -n "$previous_commit" ]; then
+    version="$version (unchanged)"
+fi
+network="this computer only"
+if [ "$(setting PMS_BIND)" = 0.0.0.0 ]; then
+    lan=$(lan_address || true)
+    network="the network${lan:+ (this computer is $lan)}"
+fi
+# Warnings and failures only, each on its own line under the first.
+status=$("${compose[@]}" exec -T -u www-data pms pms-spark pms:doctor --brief --no-header 2>/dev/null | sed '/^[[:space:]]*$/d' | sed '2,$s/^/                   /' || true)
+
 echo
 echo "=================================================================="
 echo "  Personal Media Server is running"
 echo
 echo "  Open:            $address"
 echo "  Administration:  ${address%/}/admin"
+echo "  Version:         ${version:-unknown}"
+echo "  Reachable from:  $network"
+echo "  Next update:     cd \"$PWD\" && git pull && bash install.sh"
+echo "  Checks:          ${status:-could not be run; see: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor}"
 echo "=================================================================="
+

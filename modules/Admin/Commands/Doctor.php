@@ -20,8 +20,11 @@ final class Doctor extends BaseCommand
     protected $group       = 'PMS';
     protected $name        = 'pms:doctor';
     protected $description = 'Checks that this installation can run. Changes nothing unless --fix; exits with an error on any failure.';
-    protected $usage       = 'pms:doctor [--fix]';
-    protected $options     = ['--fix' => 'Create the missing directories PMS writes to (never inside a media root) before checking'];
+    protected $usage       = 'pms:doctor [--fix] [--brief]';
+    protected $options     = [
+        '--fix'   => 'Create the missing directories PMS writes to (never inside a media root) before checking',
+        '--brief' => 'Print only the warnings, the failures and the summary',
+    ];
 
     private function fix(): void
     {
@@ -45,10 +48,15 @@ final class Doctor extends BaseCommand
         }
 
         $count = array_fill_keys(array_keys(self::COLORS), 0);
+        $brief = array_key_exists('brief', $params) || CLI::getOption('brief') !== null;
 
         foreach (service('doctor')->examine() as $result) {
             $status = $result->status->value;
             $count[$status]++;
+
+            if ($brief && in_array($result->status, [Status::Ok, Status::Skipped], true)) {
+                continue;
+            }
 
             CLI::write(sprintf(
                 '%s %s: %s',
@@ -58,7 +66,10 @@ final class Doctor extends BaseCommand
             ));
         }
 
-        CLI::newLine();
+        if (! $brief) {
+            CLI::newLine();
+        }
+
         CLI::write(lang('Admin.doctor.summary', array_map(strval(...), array_values($count))));
 
         return $count[Status::Failed->value] === 0 ? EXIT_SUCCESS : EXIT_ERROR;

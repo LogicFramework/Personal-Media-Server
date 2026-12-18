@@ -89,11 +89,18 @@ final class InstallScriptTest extends CIUnitTestCase
 
     public function testASuccessfulInstallEndsWithTheAddress(): void
     {
-        [$status, , $output] = $this->install('', true);
+        [$status, $calls, $output] = $this->install('', true);
 
         $this->assertSame(0, $status);
         $lines = array_values(array_filter(explode("\n", trim($output)), static fn (string $line): bool => trim($line, " =") !== ''));
-        $this->assertSame(['  Personal Media Server is running', '  Open:            http://localhost:7890/', '  Administration:  http://localhost:7890/admin'], array_slice($lines, -3));
+        $block = array_slice($lines, (int) array_search('  Personal Media Server is running', $lines, true));
+        $this->assertSame('  Open:            http://localhost:7890/', $block[1]);
+        $this->assertSame('  Administration:  http://localhost:7890/admin', $block[2]);
+        $this->assertSame('  Version:         unknown', $block[3]);
+        $this->assertSame('  Reachable from:  this computer only', $block[4]);
+        $this->assertStringContainsString('git pull && bash install.sh', $block[5]);
+        $this->assertStringStartsWith('  Checks:          could not be run', $block[6]);
+        $this->assertStringContainsString('pms:doctor --brief', $calls);
     }
 
     /**

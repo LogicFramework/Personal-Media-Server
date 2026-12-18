@@ -102,6 +102,14 @@ if (-not $port) {
 }
 if (-not (Get-Setting 'PMS_HTTPS_PORT')) { Save-Setting 'PMS_HTTPS_PORT' (Find-FreePort 8443) }
 
+# The revision being installed (the server compares it with the latest on GitHub) and the one it replaces.
+$ErrorActionPreference = 'Continue'
+$env:PMS_COMMIT = if (Get-Command git -ErrorAction SilentlyContinue) { "$(git rev-parse HEAD 2>$null)".Trim() } else { '' }
+$previousCommit = "$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' pms-server 2>$null)" -split "`n" |
+    Where-Object { $_ -like 'PMS_COMMIT=*' } | Select-Object -First 1
+if ($previousCommit) { $previousCommit = $previousCommit.Substring(11).Trim() }
+$ErrorActionPreference = 'Stop'
+
 Write-Host "Media folder: $folder (mounted read-only)"
 Write-Host 'Building and starting. The first time this takes several minutes.'
 $ErrorActionPreference = 'Continue'
@@ -137,6 +145,19 @@ Write-Host 'Locked out of the administration? On this computer run: docker compo
 docker compose -f compose.prod.yaml exec -T -u www-data pms pms-spark pms:setup:code
 
 # Last, so that the address is the first thing seen when the script ends.
+$short = { param([string] $Commit) if ($Commit.Length -gt 9) { $Commit.Substring(0, 9) } else { $Commit } }
+$version = & $short $env:PMS_COMMIT
+if (-not $version) { $version = 'unknown' }
+if ($previousCommit -and $previousCommit -ne $env:PMS_COMMIT) { $version = "$(& $short $previousCommit) -> $version" }
+elseif ($previousCommit) { $version = "$version (unchanged)" }
+$network = 'this computer only'
+if ((Get-Setting 'PMS_BIND') -eq '0.0.0.0') {
+    $lan = Get-LanAddress
+    $network = if ($lan) { "the network (this computer is $lan)" } else { 'the network' }
+}
+# Warnings and failures only, each on its own line under the first.
+$checks = @(docker compose -f compose.prod.yaml exec -T -u www-data pms pms-spark pms:doctor --brief --no-header 2>$null | Where-Object { $_ })
+$checks = if ($checks.Count -gt 0) { $checks -join "`n                   " } else { 'could not be run; see: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor' }
 $line = '=' * 66
 Write-Host ''
 Write-Host $line -ForegroundColor Green
@@ -144,4 +165,8 @@ Write-Host '  Personal Media Server is running' -ForegroundColor Green
 Write-Host ''
 Write-Host "  Open:            $address" -ForegroundColor Green
 Write-Host "  Administration:  $($address.TrimEnd('/'))/admin" -ForegroundColor Green
+Write-Host "  Version:         $version" -ForegroundColor Green
+Write-Host "  Reachable from:  $network" -ForegroundColor Green
+Write-Host "  Next update:     cd '$PSScriptRoot'; git pull; .\install.ps1" -ForegroundColor Green
+Write-Host "  Checks:          $checks" -ForegroundColor Green
 Write-Host $line -ForegroundColor Green
