@@ -2034,3 +2034,23 @@ main:has(> .pms-adminnav) .table th {
     inline-size: 2.75rem;
     aspect-ratio: 2 / 3;
 }
+
+/* TV mode (a television remote): bigger text and posters, and a focus seen from the sofa. */
+[data-tv] body { font-size: 1.15rem; }
+[data-tv] :focus-visible,
+[data-tv] .btn:focus-visible,
+[data-tv] .dropdown-item:focus-visible {
+    outline: 4px solid var(--pms-accent);
+    outline-offset: 3px;
+}
+[data-tv] .pms-row { grid-auto-columns: 13rem; gap: 1.25rem; padding: .75rem; margin: 0 -.75rem; }
+[data-tv] .pms-grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.5rem; }
+[data-tv] .pms-card:focus-visible { outline: none; }
+[data-tv] .pms-card:focus-visible .pms-art {
+    transform: scale(1.06);
+    box-shadow: 0 1rem 2rem rgba(0, 0, 0, .6), 0 0 0 4px var(--pms-accent);
+}
+[data-tv] .pms-episode:focus-within { box-shadow: inset .35rem 0 0 var(--pms-accent); }
+/* A television has no mouse: the bottom bar of phones is never needed. */
+[data-tv] .pms-bottomnav { display: none !important; }
+[data-tv] .pms-topnav { display: flex !important; }

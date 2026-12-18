@@ -31,6 +31,7 @@
                 <li><a class="dropdown-item" href="<?= esc($item['href'], 'attr') ?>"><?= esc($item['label']) ?></a></li>
             <?php endforeach ?>
         <?php endif ?>
+        <li><button type="button" class="dropdown-item" data-tv-toggle aria-pressed="<?= tv_mode() ? 'true' : 'false' ?>"><?= esc(lang(tv_mode() ? 'App.tv.on' : 'App.tv.off')) ?></button></li>
         <li><a class="dropdown-item" href="/about"><?= esc(lang('App.about.title')) ?></a></li>
         <li><hr class="dropdown-divider"></li>
         <li>

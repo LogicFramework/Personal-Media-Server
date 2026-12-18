@@ -35,6 +35,10 @@ return [
             'search' => 'Search',
         ],
     ],
+    'tv' => [
+        'on'  => 'TV mode: on',
+        'off' => 'TV mode: off',
+    ],
     'about' => [
         'tmdbLogo'   => 'TMDB logo',
         'tmdbNotice' => 'This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.',

@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-18: *TV mode* for a television browser: the arrow keys of the remote move between posters and buttons, Back goes to the previous page, and text, posters and the focus outline are larger. It turns on by itself on known television browsers and can be switched in the profile menu.
 - 2026-12-18: The background process checks every file for damage, a few every 15 minutes and again when a file changes: it decodes a few seconds at the start, middle and end and notes files without picture, sound or length. *Library report* lists *Files that may not play well* with how far the check has got.
 - 2026-12-18: *Disk space* in the administration: the movies and shows that take most room, with how many profiles watched each to the end, and a filter for those everyone watched. It deletes nothing.
 - 2026-12-18: *Calendar*: the episodes that air in the next 30 days, by day, of the shows the profile has started or of all shows on the server.

@@ -6,6 +6,7 @@
 $locale    = service('request')->getLocale();
 $direction = in_array(substr($locale, 0, 2), ['ar', 'fa', 'he', 'ur'], true) ? 'rtl' : 'ltr';
 $theme     = service('request')->getCookie('pms_theme') === 'light' ? 'light' : 'dark';
+$tv        = tv_mode();
 $signedIn  = auth()->loggedIn();
 $hasNav    = $signedIn && service('activeProfile')->current(auth()->user()) !== null;
 $nav       = $nav ?? '';
@@ -28,7 +29,7 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
 }
 ?>
 <!doctype html>
-<html lang="<?= esc($locale, 'attr') ?>" dir="<?= $direction ?>" data-bs-theme="<?= $theme ?>">
+<html lang="<?= esc($locale, 'attr') ?>" dir="<?= $direction ?>" data-bs-theme="<?= $theme ?>"<?= $tv ? ' data-tv' : '' ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

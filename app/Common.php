@@ -24,3 +24,27 @@ if (! function_exists('icon')) {
             . '<use href="/assets/icons.svg#' . esc($name, 'attr') . '"></use></svg>';
     }
 }
+
+if (! function_exists('tv_mode')) {
+    /**
+     * Whether pages are laid out for a television remote: what the visitor chose in the profile
+     * menu, otherwise a guess from the browser's name. Television browsers name themselves in many
+     * ways; the list covers the common ones (validate on each device).
+     */
+    function tv_mode(): bool
+    {
+        $request = service('request');
+
+        if (! $request instanceof \CodeIgniter\HTTP\IncomingRequest) {
+            return false;
+        }
+
+        $chosen = $request->getCookie('pms_tv');
+
+        if ($chosen === '1' || $chosen === '0') {
+            return $chosen === '1';
+        }
+
+        return preg_match('/Android TV|GoogleTV|Google TV|\bAFT[A-Z]|SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|HbbTV|CrKey|Large Screen/i', (string) $request->getUserAgent()) === 1;
+    }
+}

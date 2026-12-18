@@ -7,6 +7,7 @@ import { initFinders } from './subtitle-finder.js';
 import { initCopy } from './copy.js';
 import { initInvitationForm } from './invitation-form.js';
 import { initServers } from './servers.js';
+import { initTv } from './tv.js';
 
 initThemeToggle();
 initPinPads();
@@ -17,6 +18,7 @@ initFinders();
 initCopy();
 initInvitationForm();
 initServers();
+initTv();
 
 // "Select all" of a list in selection mode; the results may be replaced by the live search.
 document.addEventListener('click', (event) => {
