@@ -12,6 +12,9 @@
     <ul class="dropdown-menu dropdown-menu-end">
         <li><a class="dropdown-item text-truncate" href="/account" dir="auto" title="<?= esc(lang('Identity.menu.account'), 'attr') ?>"><?= esc($profile !== null ? $profile->name : (string) auth()->user()->username) ?></a></li>
         <li><a class="dropdown-item" href="/account"><?= esc(lang('Identity.menu.account')) ?></a></li>
+        <?php if ($profile !== null): ?>
+            <li class="d-md-none"><a class="dropdown-item" href="/calendar"><?= esc(lang('App.nav.calendar')) ?></a></li>
+        <?php endif ?>
         <li><a class="dropdown-item" href="/servers"><?= esc(lang('Identity.menu.servers')) ?></a></li>
         <?php if ($profile !== null): ?>
             <li><a class="dropdown-item" href="/libraries"><?= esc(lang('Library.web.title')) ?></a></li>

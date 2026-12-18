@@ -6,6 +6,7 @@ namespace Modules\Browse\Config;
 
 use CodeIgniter\Config\BaseService;
 use Modules\Browse\Services\ApiPresenter;
+use Modules\Browse\Services\Calendar;
 use Modules\Browse\Services\CollectionCards;
 use Modules\Browse\Services\CollectionPages;
 use Modules\Browse\Services\Cards;
@@ -69,6 +70,15 @@ class Services extends BaseService
         }
 
         return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'), service('stateOverview'), service('expectedEpisodes'));
+    }
+
+    public static function calendar(bool $getShared = true): Calendar
+    {
+        if ($getShared) {
+            return static::getSharedInstance('calendar');
+        }
+
+        return new Calendar(service('expectedEpisodes'), service('catalogBrowser'), service('titleArtwork'), service('stateOverview'));
     }
 
     public static function titlePages(bool $getShared = true): TitlePages

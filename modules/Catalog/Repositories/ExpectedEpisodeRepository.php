@@ -165,6 +165,34 @@ class ExpectedEpisodeRepository
     }
 
     /** Whether the show has any episode with a present file. */
+    /**
+     * Episodes that air between two days, both included, of matched shows in enabled
+     * libraries that hold a file; specials are left out.
+     *
+     * @return list<array{show_id: int, season: int, episode: int, title: string, air_date: string}>
+     */
+    public function airing(string $from, string $to): array
+    {
+        $rows = $this->rows(
+            "SELECT x.show_id, x.season_number, x.episode_number, x.name, x.air_date
+             FROM {$this->t('expected_episodes')} AS x
+             JOIN {$this->t('titles')} AS sh ON sh.id = x.show_id AND sh.kind = 'show' AND sh.metadata_status = 'matched'
+             JOIN {$this->t('libraries')} AS l ON l.id = sh.library_id AND l.enabled = 1
+             WHERE x.season_number > 0 AND x.air_date >= ? AND x.air_date <= ?
+               AND {$this->hasFile('sh.id')}
+             ORDER BY x.air_date, sh.sort_name, sh.id, x.season_number, x.episode_number",
+            [$from, $to],
+        );
+
+        return array_map(static fn (array $r): array => [
+            'show_id'  => (int) $r['show_id'],
+            'season'   => (int) $r['season_number'],
+            'episode'  => (int) $r['episode_number'],
+            'title'    => (string) $r['name'],
+            'air_date' => (string) $r['air_date'],
+        ], $rows);
+    }
+
     private function hasFile(string $show): string
     {
         return "EXISTS (SELECT 1 FROM {$this->t('titles')} AS se

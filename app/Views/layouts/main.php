@@ -18,6 +18,7 @@ $entries = [
     'movies' => [$preview ? '/preview/movies' : '/movies', 'movie'],
     'shows'  => ['/shows', 'tv'],
     'collections' => ['/collections', 'collection'],
+    'calendar' => ['/calendar', 'calendar'],
     'search' => ['/search', 'search'],
 ];
 
@@ -113,7 +114,8 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
         <div class="pms-dock">
             <?= $this->renderSection('dock') ?>
             <nav class="pms-bottomnav d-md-none" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
-                <?php foreach ($entries as $key => [$href, $symbol]): ?>
+                <?php foreach (array_diff_key($entries, ['calendar' => true]) as $key => [$href, $symbol]): ?>
+                    <?php // Six entries fit a phone; the calendar is in the profile menu there. ?>
                     <a href="<?= $href ?>" <?= $nav === $key ? 'aria-current="page"' : '' ?>>
                         <?= icon($symbol) ?><span><?= esc(lang('App.nav.short.' . $key)) ?></span>
                     </a>

@@ -2022,3 +2022,15 @@ main:has(> .pms-adminnav) .table th {
     border-radius: var(--bs-border-radius);
     color: var(--bs-secondary-color);
 }
+
+/* Calendar: a small poster beside the show and episode. */
+.pms-calendar-entry {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+}
+.pms-calendar-poster {
+    flex: none;
+    inline-size: 2.75rem;
+    aspect-ratio: 2 / 3;
+}

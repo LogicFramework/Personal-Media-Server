@@ -133,6 +133,17 @@ return [
         'people'   => 'People',
         'nothing'  => 'Nothing found for “{0}”.',
     ],
+    'calendar' => [
+        'title'    => 'Calendar',
+        'which'    => 'Which shows',
+        'mine'     => 'My shows',
+        'all'      => 'All shows',
+        'help'     => 'Episodes that air in the next {0, number, integer} days, as TMDB lists them, of the shows on this server.',
+        'today'    => 'Today',
+        'tomorrow' => 'Tomorrow',
+        'none'     => 'None of the shows you have started airs an episode in the coming days.',
+        'noneAll'  => 'No show on this server airs an episode in the coming days.',
+    ],
     'history' => [
         'adminSees' => 'The administrator of this server can see what you watch and when.',
         'title'     => 'History',

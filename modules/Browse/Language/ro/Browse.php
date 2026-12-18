@@ -133,6 +133,17 @@ return [
         'people'   => 'Persoane',
         'nothing'  => 'Nu s-a găsit nimic pentru „{0}”.',
     ],
+    'calendar' => [
+        'title'    => 'Calendar',
+        'which'    => 'Ce seriale',
+        'mine'     => 'Serialele mele',
+        'all'      => 'Toate serialele',
+        'help'     => 'Episoadele care se difuzează în următoarele {0, number, integer} zile, după TMDB, ale serialelor de pe acest server.',
+        'today'    => 'Azi',
+        'tomorrow' => 'Mâine',
+        'none'     => 'Niciunul dintre serialele începute de tine nu are episoade în zilele următoare.',
+        'noneAll'  => 'Niciun serial de pe acest server nu are episoade în zilele următoare.',
+    ],
     'history' => [
         'adminSees' => 'Administratorul acestui server poate vedea ce urmărești și când.',
         'title'     => 'Istoric',

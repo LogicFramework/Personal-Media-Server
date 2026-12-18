@@ -19,6 +19,7 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
+    $routes->get('calendar', 'CalendarController::index');
     $routes->get('requests', 'RequestController::index');
     $routes->post('requests', 'RequestController::create');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');

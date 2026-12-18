@@ -104,6 +104,19 @@ class ExpectedEpisodes
     }
 
     /**
+     * Episodes that air between two days (`YYYY-MM-DD`, both included), earliest first.
+     *
+     * @return list<array{showId: int, episode: ExpectedEpisode}>
+     */
+    public function airing(string $from, string $to): array
+    {
+        return array_map(static fn (array $r): array => [
+            'showId'  => $r['show_id'],
+            'episode' => new ExpectedEpisode($r['season'], $r['episode'], $r['title'], $r['air_date']),
+        ], $this->episodes->airing($from, $to));
+    }
+
+    /**
      * The aired episodes of one show that have no file, by season and number.
      *
      * @return array<int, array<int, ExpectedEpisode>>
