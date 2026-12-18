@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Modules\Access\Services\Members;
 use Modules\Identity\Services\AuditLog;
 use Modules\Identity\Services\Profile;
+use Modules\Library\Markers\MediaMarkers;
 use Modules\Library\Services\LibraryException;
 use Modules\Library\Services\MediaDetails;
 use Modules\Library\Services\PlayableFile;
@@ -45,6 +46,7 @@ class PlaybackService
         private readonly CastSupport $cast,
         private readonly CastMetadata $castMetadata,
         private readonly Members $members,
+        private readonly ?MediaMarkers $markers = null,
     ) {
     }
 
@@ -473,6 +475,8 @@ class PlaybackService
             'duration_ms'     => $file->durationMs,
             'audio_tracks'    => $audio,
             'subtitles'       => $tracks,
+            // The intro and credits found by comparing the episodes of the season; null when none was.
+            'markers'         => $this->markers?->of($file->id) ?? ['intro' => null, 'credits' => null],
             'expires_at'      => $this->iso($grant->expiresAt),
         ];
     }

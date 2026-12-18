@@ -2054,3 +2054,15 @@ main:has(> .pms-adminnav) .table th {
 /* A television has no mouse: the bottom bar of phones is never needed. */
 [data-tv] .pms-bottomnav { display: none !important; }
 [data-tv] .pms-topnav { display: flex !important; }
+
+/* "Skip intro" or "Skip credits": low on the right of the picture, as streaming services place it. */
+.pms-overlay > .pms-skip-marker {
+    position: absolute;
+    inset-inline-end: 1.25rem;
+    inset-block-end: 1.25rem;
+    font-weight: 600;
+    box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .5);
+}
+
+/* Watching together: a quiet bar under the player. */
+.pms-party .pms-icon { vertical-align: -.125em; margin-inline-end: .25rem; }

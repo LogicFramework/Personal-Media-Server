@@ -240,9 +240,12 @@ Response:
   "duration_ms": 5400000,
   "audio_tracks": [{ "index": 1, "codec": "aac", "channels": 2, "language": "en", "label": null, "default": true, "selected": true }],
   "subtitles": [{ "id": 3, "language": "en", "forced": false, "sdh": false, "format": "srt", "url": "/stream/{token}/subtitles/3.vtt", "burn_in": false, "selected": false }],
+  "markers": { "intro": { "start_ms": 62000, "end_ms": 141000 }, "credits": null },
   "expires_at": "2026-12-04T22:00:00Z"
 }
 ```
+
+`markers`: the intro and the credits found by comparing the sound of the episodes of a season (docs/DATABASE.md, `media_markers`); each is null when none was found, always for movies. A client offers *Skip intro* or *Skip credits* while the position is inside one and seeks to its `end_ms`.
 
 - The file is named by `media_file_id`, and the account must be allowed to play it ([SECURITY](SECURITY.md#playback-authorization)); otherwise `404`. `title_id` is not accepted until the catalog exists.
 - `start_ms` is where playback begins: an HLS run starts at the keyframe before it; with Direct Play the player seeks there itself.
@@ -315,6 +318,20 @@ State:
 - Download: `{ "id": 5, "status": "queued" | "ready" | "failed", "error": null, "subtitle": null | { "id": 31, "language": "ro", "forced": false, "sdh": false, "format": "srt" } }`; `error` can also be `no_subtitle_file` or `invalid_subtitle`. When `ready`, `subtitle.id` can be played at once: the open session delivers `/stream/{token}/subtitles/{id}.vtt` (the player builds the address from its session) and new sessions list it in `subtitles`.
 - Problems: `422 language_required` (the profile has none and none was given), `422 language_unsupported`, `422 not_configured` (no provider key), `422 not_recognized` (the file is no movie or episode yet), `404 unknown_result`, `429 rate_limited` (the server's own hourly caps on provider requests: `subtitles.searchesPerHour`, `subtitles.downloadsPerHour`).
 - The profile language is `preferred_subtitle_lang` on the profile (`PATCH /api/v1/profiles/{id}`): an ISO 639-1 code, `pt-BR`, or `""` or `null` for none; anything else is `422 validation_failed`.
+
+## Watch parties
+
+Watching one file together. A party holds only where the file is and whether it plays; each member plays it through their own `/api/v1/playback` session, so access to the file is checked for every member, and a party code is not a credential. Anyone in the party may play, pause or move: the last change wins.
+
+| Method | Path | |
+|---|---|---|
+| POST | `/api/v1/parties` | `{ "media_file_id", "position_ms"? }` → `201 { "code", "url": "/party/{code}" }`, the account in it, paused. `404` for a file the account may not play |
+| GET | `/api/v1/parties/{code}` | The state below; also marks the member as present. `404` for an unknown or ended party, a non-member, or a member who lost access |
+| PUT | `/api/v1/parties/{code}` | `{ "playing": bool, "position_ms": int }` → the new state; `422` for anything else |
+| DELETE | `/api/v1/parties/{code}` | Leave; the party ends with its last member. `204` |
+| GET | `/party/{code}` (web) | Joins the signed-in account and opens `/play/{file}?party={code}`; `404` as above |
+
+State: `{ "code", "media_file_id", "playing", "position_ms", "changed_at_ms", "changed_by", "revision", "now_ms", "members": [{ "name", "you" }] }`. Where the party is now: `position_ms + (now_ms - changed_at_ms)` while `playing`. Members are those seen in the last 15 seconds; a party nobody asked about for 6 hours is over. The web player asks every 2 seconds and moves when it is more than 2.5 seconds away.
 
 ## Streaming (grant token in path; no cookie)
 

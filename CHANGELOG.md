@@ -10,6 +10,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-18: *Watch together* in the player: a link for people on this server who may watch the same title, who are then kept at the same place, with play, pause and moving shared by everyone. Each person watches their own stream, and access is checked for each.
+- 2026-12-18: *Skip intro* and *Skip credits* in the player. The background process compares the sound of the episodes of each season (audio fingerprints from FFmpeg, which only reads the files) and finds the opening song and the closing credits they share. A new episode is compared when it arrives. The playback session gives apps the same `markers`.
 - 2026-12-18: *TV mode* for a television browser: the arrow keys of the remote move between posters and buttons, Back goes to the previous page, and text, posters and the focus outline are larger. It turns on by itself on known television browsers and can be switched in the profile menu.
 - 2026-12-18: The background process checks every file for damage, a few every 15 minutes and again when a file changes: it decodes a few seconds at the start, middle and end and notes files without picture, sound or length. *Library report* lists *Files that may not play well* with how far the check has got.
 - 2026-12-18: *Disk space* in the administration: the movies and shows that take most room, with how many profiles watched each to the end, and a filter for those everyone watched. It deletes nothing.

@@ -87,7 +87,7 @@ abstract class SessionTestCase extends IdentityTestCase
     {
         parent::freshServices();
 
-        foreach (['libraries', 'libraryAccess', 'playableFiles', 'mediaDetails', 'jobQueue', 'accounts', 'auditLog', 'grants', 'playback', 'playbackAccess', 'subtitleCache', 'hlsCache'] as $name) {
+        foreach (['libraries', 'libraryAccess', 'playableFiles', 'mediaDetails', 'jobQueue', 'accounts', 'auditLog', 'grants', 'playback', 'playbackAccess', 'subtitleCache', 'hlsCache', 'watchParties'] as $name) {
             Services::resetSingle($name);
         }
     }

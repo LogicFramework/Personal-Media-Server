@@ -4,7 +4,8 @@
  * $subtitleId (the preferred tracks, or null), $startMs, $titleId, $nextPartFileId,
  * $previous and $next (the episodes either side: fileId and label, or null), $cover (address of
  * the picture shown while the stream is prepared, or null), $cast (null when casting
- * is switched off, else problem (why it cannot work, or null) and baseUrl).
+ * is switched off, else problem (why it cannot work, or null) and baseUrl), $party (the code of the
+ * watch party the page plays in, or null).
  */
 $t       = static fn (string $key): string => esc(lang('Playback.player.' . $key));
 $attr    = static fn (string $key): string => esc(lang('Playback.player.' . $key), 'attr');
@@ -24,6 +25,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
 <div class="pms-player" data-player data-file="<?= $fileId ?>" data-start-ms="<?= $startMs ?>"
      data-title="<?= $titleId ?>" data-next-part="<?= $nextPartFileId ?>"
      data-audio-index="<?= $audioIndex ?>" data-subtitle-id="<?= $subtitleId ?>"
+     <?php if ($party !== null): ?>data-party="<?= esc($party, 'attr') ?>"<?php endif ?>
      data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>"
      <?php if ($cast !== null && $cast['problem'] === null): ?>data-cast-sdk="<?= esc(\Modules\Playback\Services\CastSupport::SDK_URL, 'attr') ?>" data-cast-base="<?= esc($cast['baseUrl'], 'attr') ?>"<?php endif ?>>
     <a class="pms-back" data-back href="<?= esc($back['url']) ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc($back['label']) ?></a>
@@ -55,6 +57,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                     <button type="button" class="btn btn-primary" data-retry><?= $t('retry') ?></button>
                     <button type="button" class="btn btn-quiet" data-convert hidden><?= $t('convert') ?></button>
                 </div>
+                <button type="button" class="btn btn-light pms-skip-marker" data-skip-marker hidden></button>
                 <div class="pms-next" role="group" aria-labelledby="player-next-heading" data-next hidden>
                     <p class="small mb-1" id="player-next-heading" role="status" data-next-heading></p>
                     <p class="fw-semibold text-break mb-1" dir="auto" data-next-name></p>
@@ -142,6 +145,24 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 </div>
             </div>
         <?php endif ?>
+    </div>
+
+    <?php // Watching together: one place and one play or pause for everyone in the party, each with their own stream. ?>
+    <div class="pms-party mt-3" data-party-panel>
+        <?php if ($party === null): ?>
+            <button type="button" class="btn btn-sm btn-quiet" data-party-start><?= icon('users') ?><?= esc(lang('Playback.player.party.start')) ?></button>
+        <?php else: ?>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <strong><?= icon('users') ?> <?= esc(lang('Playback.player.party.title')) ?></strong>
+                <span class="small text-body-secondary" data-party-members dir="auto"></span>
+                <span class="ms-auto d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-quiet" data-party-copy data-url="/party/<?= esc($party, 'attr') ?>"><?= esc(lang('Playback.player.party.copy')) ?></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-party-leave><?= esc(lang('Playback.player.party.leave')) ?></button>
+                </span>
+            </div>
+            <p class="small text-body-secondary mb-0 mt-1"><?= esc(lang('Playback.player.party.help')) ?></p>
+        <?php endif ?>
+        <p class="small mb-0 mt-1" role="status" data-party-note hidden></p>
     </div>
 
     <details class="mt-3">

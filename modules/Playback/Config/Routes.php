@@ -4,12 +4,17 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('play/(:num)', '\Modules\Playback\Controllers\PlayerController::show/$1', ['filter' => 'profile']);
+$routes->get('party/(:segment)', '\Modules\Playback\Controllers\PartyController::join/$1', ['filter' => 'profile']);
 
 $routes->group('api/v1', ['namespace' => 'Modules\Playback\Controllers\Api', 'filter' => 'profile'], static function (RouteCollection $routes): void {
     $routes->post('playback', 'PlaybackController::create');
     $routes->get('playback/(:segment)', 'PlaybackController::show/$1');
     $routes->post('playback/(:segment)/seek', 'PlaybackController::seek/$1');
     $routes->delete('playback/(:segment)', 'PlaybackController::delete/$1');
+    $routes->post('parties', 'PartyController::create');
+    $routes->get('parties/(:segment)', 'PartyController::show/$1');
+    $routes->put('parties/(:segment)', 'PartyController::update/$1');
+    $routes->delete('parties/(:segment)', 'PartyController::delete/$1');
 });
 
 // No session and no cookie: the grant token in the path is the only credential.

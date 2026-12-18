@@ -7,11 +7,14 @@ namespace Modules\Playback\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Entities\User;
+use Modules\Identity\Services\Profile;
 use Modules\Library\Services\LibraryException;
 use Modules\Playback\Config\Services;
 use Modules\Playback\Services\CastSupport;
 use Modules\Playback\Services\PlaybackAccess;
+use Modules\Playback\Services\PlaybackException;
 use Modules\Playback\Services\PreferredTracks;
+use Modules\Playback\Services\WatchParties;
 use Modules\Playback\Services\WebSession;
 
 /**
@@ -46,6 +49,7 @@ class PlayerController extends BaseController
         $cache   = Services::subtitleCache();
         $audio   = PreferredTracks::audio($profile, $streams);
         $cast = $this->cast();
+        $party = $this->party($account, $profile, $file->id);
         // So that two sessions opened at once already carry the same one (WebSession).
         WebSession::remember($this->request, $this->response);
 
@@ -74,6 +78,8 @@ class PlayerController extends BaseController
             // The episodes either side, when the file plays an episode of a show.
             'previous'       => $this->episodeLink($around['previous']),
             'next'           => $this->episodeLink($around['next']),
+            // The watch party this page plays in, when it was opened from one; null otherwise.
+            'party'          => $party,
         ]);
     }
 
@@ -98,6 +104,22 @@ class PlayerController extends BaseController
         }
 
         return ['problem' => $problem, 'baseUrl' => $support->baseUrl()];
+    }
+
+    /** The code of the party asked for, once the account is in it and it plays this file. */
+    private function party(User $account, Profile $profile, int $fileId): ?string
+    {
+        $code = $this->request->getGet('party');
+
+        if (! is_string($code) || ! WatchParties::isCode($code)) {
+            return null;
+        }
+
+        try {
+            return service('watchParties')->join($account, $profile, $code) === $fileId ? $code : null;
+        } catch (PlaybackException) {
+            return null;
+        }
     }
 
     /**

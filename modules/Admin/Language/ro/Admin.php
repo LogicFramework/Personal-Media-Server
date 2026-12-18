@@ -397,6 +397,7 @@ return [
             'update_check' => 'Căutarea unei versiuni noi',
             'playback_check' => 'Încercare de redare a unui fișier',
             'file_check' => 'Verificarea fișierelor stricate',
+            'find_markers' => 'Căutarea intro-urilor și a genericelor',
         ],
     ],
     'jobs' => [

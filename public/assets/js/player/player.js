@@ -17,6 +17,8 @@ import { ProgressReporter } from './progress.js';
 import { initNext } from './next.js';
 import { PlayerMemory, browserStorage, trackId } from './memory.js';
 import { initMediaSession } from './media-session.js';
+import { activeMarker } from './markers.js';
+import { initParty } from './party.js';
 import { takeContinue } from './cast-media.js';
 
 const REPORT_MS = 10_000;
@@ -79,11 +81,32 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             timeline.value = String(Math.round(position / 1000));
         }
 
+        renderMarker(position);
+
         const shown = scrubbing ? Number(timeline.value) * 1000 : position;
         find('time').textContent = `${clock(shown)} / ${clock(duration)}`;
         timeline.setAttribute('aria-valuetext', `${clock(shown)} / ${clock(duration)}`);
         renderMediaSession();
     }
+
+    // "Skip intro" or "Skip credits" while the position is inside one.
+    const skipMarker = find('skip-marker');
+    let marker = null;
+
+    function renderMarker(position) {
+        marker = scrubbing || ended ? null : activeMarker(playback.session?.markers, position);
+        skipMarker.hidden = marker === null;
+
+        if (marker) {
+            skipMarker.textContent = marker.kind === 'intro' ? strings.skipIntro : strings.skipCredits;
+        }
+    }
+
+    skipMarker.addEventListener('click', () => {
+        if (marker) {
+            seekTo(marker.endMs);
+        }
+    });
 
     function toggleIcon(button, on) {
         button.querySelector('[data-when="off"]').hidden = on;
@@ -631,6 +654,8 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     initInput(stage, video, actions);
     renderVolume();
     renderDelay();
-    // A page that is about to go on the television does not also start playing here.
-    playback.open(Number(root.dataset.startMs), { autoplay: !resumeOnTv });
+    initParty(root, { video, fileId, strings, position: () => playback.positionMs, seekTo });
+    // A page that is about to go on the television does not also start playing here; in a watch
+    // party the party says where to be and whether to play.
+    playback.open(Number(root.dataset.startMs), { autoplay: !resumeOnTv && !root.dataset.party });
 }

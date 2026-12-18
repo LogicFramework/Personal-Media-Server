@@ -397,6 +397,7 @@ return [
             'update_check' => 'Looking for a new version',
             'playback_check' => 'Trial run of a file',
             'file_check' => 'Checking files for damage',
+            'find_markers' => 'Finding intros and credits',
         ],
     ],
     'jobs' => [

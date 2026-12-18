@@ -9,6 +9,7 @@ use Config\Database;
 use Config\Pms;
 use Modules\Library\Probe\FfprobeProber;
 use Modules\Library\Probe\MediaProber;
+use Modules\Library\Markers\MediaMarkers;
 use Modules\Library\Process\NativeProcessRunner;
 use Modules\Library\Process\ProcessRunner;
 use Modules\Library\Recognition\FilenameParser;
@@ -112,6 +113,17 @@ class Services extends BaseService
         $config = config(Pms::class);
 
         return new FileChecks(Database::connect(), static::processRunner(), new MediaRoots($config->mediaRoots), $config->ffmpegPath);
+    }
+
+    public static function mediaMarkers(bool $getShared = true): MediaMarkers
+    {
+        if ($getShared) {
+            return static::getSharedInstance('mediaMarkers');
+        }
+
+        $config = config(Pms::class);
+
+        return new MediaMarkers(Database::connect(), static::processRunner(), new MediaRoots($config->mediaRoots), $config->ffmpegPath);
     }
 
     public static function fileMatching(bool $getShared = true): FileMatching

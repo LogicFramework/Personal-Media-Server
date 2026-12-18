@@ -29,6 +29,7 @@ use Modules\Playback\Services\PlaybackService;
 use Modules\Playback\Services\PlayerCover;
 use Modules\Playback\Services\StreamMonitor;
 use Modules\Playback\Services\SubtitleCache;
+use Modules\Playback\Services\WatchParties;
 
 class Services extends BaseService
 {
@@ -120,7 +121,17 @@ class Services extends BaseService
             static::castSupport(),
             static::castMetadata(),
             service('members'),
+            service('mediaMarkers'),
         );
+    }
+
+    public static function watchParties(bool $getShared = true): WatchParties
+    {
+        if ($getShared) {
+            return static::getSharedInstance('watchParties');
+        }
+
+        return new WatchParties(Database::connect(), service('playableFiles'));
     }
 
     public static function streamMonitor(bool $getShared = true): StreamMonitor

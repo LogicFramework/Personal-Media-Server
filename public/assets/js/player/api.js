@@ -11,7 +11,7 @@ export class ApiError extends Error {
 
 const meta = (name) => document.querySelector(`meta[name="${name}"]`).content;
 
-async function call(method, path, body, options = {}) {
+async function call(method, path, body, options = {}, base = '/api/v1/playback') {
     const headers = { Accept: 'application/json' };
 
     if (method !== 'GET') {
@@ -22,7 +22,7 @@ async function call(method, path, body, options = {}) {
         headers['Content-Type'] = 'application/json';
     }
 
-    const response = await fetch(`/api/v1/playback${path}`, {
+    const response = await fetch(`${base}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -54,3 +54,10 @@ export const seekSession = (id, positionMs) => call('POST', `/${encodeURICompone
 
 // keepalive lets the request finish while the page is being left.
 export const stopSession = (id) => call('DELETE', `/${encodeURIComponent(id)}`, undefined, { keepalive: true }).catch(() => {});
+
+// Watching together (docs/API.md, Parties).
+const party = (method, path, body, options) => call(method, path, body, options, '/api/v1/parties');
+export const createParty = (fileId, positionMs) => party('POST', '', { media_file_id: fileId, position_ms: Math.max(0, Math.round(positionMs)) });
+export const partyState = (code) => party('GET', `/${encodeURIComponent(code)}`);
+export const changeParty = (code, playing, positionMs) => party('PUT', `/${encodeURIComponent(code)}`, { playing, position_ms: Math.max(0, Math.round(positionMs)) });
+export const leaveParty = (code) => party('DELETE', `/${encodeURIComponent(code)}`, undefined, { keepalive: true }).catch(() => {});
