@@ -4,7 +4,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-19: A release opens with a short *Highlights* list (CONTRIBUTING, Releases); 0.3.0 and its GitHub release text gained one.
+
 ## [0.3.0] - 2026-12-19
+
+### Highlights
+
+- **A phone as the TV remote**: play, pause, seek, skip intro, next episode, audio and subtitles from `/remote`.
+- **Viewing statistics**: a year in numbers for each person, and everyone's in the administration.
+- **Lists of your own**, shared read-only with other accounts.
+- **Night mode for sound** in the web player: dialogue heard at low volume without loud scenes jumping out.
+- **Pictures on the seek bar**, actor photographs, person pages, *More like this*, and titles in the reader's language.
+- **Subtitles from Subs.ro** beside SubDL.
+- **Fixed**: a published image no longer reports a newer version right after installation.
+
+Install or update: see the [Quick start](https://github.com/LogicFramework/Personal-Media-Server#quick-start) (`docker compose pull && docker compose up -d`).
 
 ### Fixed
 
