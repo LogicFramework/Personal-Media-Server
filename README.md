@@ -12,9 +12,15 @@ Made by [MURAVIAN](https://muravian.com).
 
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and casting are still being proven on real devices.
 
-<!-- Screenshots: add three or four to docs/images/ (home, a title page, the invitation page, the web player), made with
-     freely licensed films (for example the Blender Foundation's), and show them here:
-     ![Home](docs/images/home.png) -->
+![Home: the featured title and the movies not watched yet](docs/images/home.jpg)
+
+| A title page | Inviting a person |
+|---|---|
+| ![The page of a movie with its poster, backdrop and details](docs/images/title.jpg) | ![The invitation form: by email or a shareable link, with the libraries the person may watch](docs/images/invitations.jpg) |
+
+<sub>The screenshots show films by [Blender Studio](https://studio.blender.org/films/) (CC BY), with details and artwork from TMDB.</sub>
+
+<!-- A web player screenshot is still to add: it needs a real film file (for example Big Buck Bunny), not a test pattern. -->
 
 ## Why this one
 

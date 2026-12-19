@@ -91,37 +91,17 @@ section { padding-block: 3.5rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.75rem 0 1rem; }
 .note { color: var(--muted); font-size: .9rem; margin: 0; }
 
-/* A drawn sketch of the home screen, not a screenshot: no one's library is shown here. */
-.screen {
-    background: linear-gradient(180deg, #1d1b16, #141517 55%);
+/* A screenshot made with freely licensed films (Blender Studio), not anyone's own library. */
+.shot { margin: 0; }
+.shot img {
+    display: block;
+    width: 100%;
+    height: auto;
     border: 1px solid var(--line);
     border-radius: 1.1rem;
-    padding: 1rem;
     box-shadow: 0 2rem 4rem rgba(0, 0, 0, .45);
 }
-.screen-bar { display: flex; align-items: center; gap: .4rem; margin-bottom: .9rem; }
-.screen-bar .dot { width: .9rem; height: .9rem; background: var(--accent); clip-path: polygon(15% 5%, 95% 50%, 15% 95%); margin-inline-end: .4rem; }
-.screen-bar .pill { height: 1.1rem; min-width: 3.2rem; border-radius: 999px; background: #272a30; }
-.screen-bar .pill.on { background: #3a3428; border: 1px solid #5a4a25; }
-.screen-hero {
-    position: relative;
-    height: 9.5rem;
-    border-radius: .8rem;
-    background: radial-gradient(18rem 9rem at 75% 30%, #6d5420, transparent 70%), linear-gradient(120deg, #2a2418, #181a1e);
-    margin-bottom: 1rem;
-    overflow: hidden;
-}
-.screen-hero span { position: absolute; inset-inline-start: 1rem; border-radius: .3rem; background: #f1efea; }
-.screen-hero .t1 { top: 1.6rem; width: 45%; height: .9rem; opacity: .9; }
-.screen-hero .t2 { top: 3.2rem; width: 30%; height: .6rem; opacity: .4; }
-.screen-hero .b { bottom: 1.3rem; width: 5rem; height: 1.6rem; border-radius: 999px; background: var(--accent); }
-.screen-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin-bottom: .6rem; }
-.screen-row .p { aspect-ratio: 2 / 3; border-radius: .45rem; }
-.p1 { background: linear-gradient(160deg, #7a5a1f, #2a2418); }
-.p2 { background: linear-gradient(160deg, #3b4a63, #1a1f2b); }
-.p3 { background: linear-gradient(160deg, #6a3b3b, #241719); }
-.p4 { background: linear-gradient(160deg, #3d5a4a, #17211c); }
-.p5 { background: linear-gradient(160deg, #594a73, #1d1a26); }
+.shot figcaption { color: var(--muted); font-size: .8rem; margin-top: .6rem; }
 
 .cards { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
 .cards li, .facts, .steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem 1.4rem; }

@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-19: Screenshots in the README (home, a title page, the invitation form) and on the project page, which shows the home screen in place of the drawn sketch and gains Open Graph tags for link previews; `docs/images/social-preview.jpg` for the repository's social preview. Made on a fresh install of the published image with films by Blender Studio (CC BY).
 - 2026-12-19: Subtitles from Subs.ro beside SubDL (`pms.subsroApiKey`): a search asks every provider that has a key and merges the results; for a show, the file of the episode is taken out of a season pack by its name. Not tried with a real key **(validate)**.
 - 2026-12-19: The viewing history outlives the title: when a library or title is deleted, its viewings stay and still count in the statistics and the administration's history, under the name the movie or show had then (not linked, and not counted in genres or languages). Deleting a profile still deletes its history. Migration `KeepHistoryOfDeletedTitles` (`watch_history.title_id` set to null instead of deleted; `top_id`, `top_kind`, `top_name`, `season_number`, `episode_number`).
 - 2026-12-19: `install.sh` sets up the *Update now* button: it asks once and adds the cron line of `deploy/update/pms-update.sh` for the user who ran it (`PMS_UPDATER=on|off` in `.env`); the summary at the end says whether the button is on. The update script is now executable in the repository; the line documented before failed with "Permission denied".
