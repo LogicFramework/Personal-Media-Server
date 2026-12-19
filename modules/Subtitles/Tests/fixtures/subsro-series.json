@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "meta": {"requestId": "r1"},
+  "count": 8,
+  "items": [
+    {"id": 101, "title": "Ember - Sezonul 2", "description": "Sezonul 2 complet, 10 episoade, pentru WEB-DL 720p GRP.", "language": "ro", "type": "series", "year": 2020, "tmdbid": "4242"},
+    {"id": 102, "title": "Ember - Sezonul 1", "description": "Sezonul 1 complet.", "language": "ro", "type": "series"},
+    {"id": 103, "title": "Ember", "description": "Toate episoadele, traducere SDH.", "language": "ro", "type": "series"},
+    {"id": 104, "title": "Ember", "description": "Film", "language": "ro", "type": "movie"},
+    {"id": 105, "title": "Ember - Sezonul 2", "description": "In engleza", "language": "en", "type": "series"},
+    {"id": "../x", "title": "Ember - Sezonul 2", "language": "ro", "type": "series"},
+    "not an object",
+    {"id": 106, "title": "Ember S02", "description": "Season 2 BluRay", "language": "ro", "type": "series"}
+  ]
+}
