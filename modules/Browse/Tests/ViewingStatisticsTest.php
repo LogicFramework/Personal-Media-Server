@@ -6,6 +6,7 @@ namespace Modules\Browse\Tests;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Browse\Tests\Support\BrowseTestCase;
 use Modules\Library\Services\Actor;
 
@@ -62,6 +63,41 @@ final class ViewingStatisticsTest extends BrowseTestCase
         $after = service('viewingStatistics')->of(new Actor((int) $this->ana->id, false), $ana, 2026, new DateTimeImmutable('2026-12-19 12:00:00', new DateTimeZone('UTC')));
         $this->assertSame(3, $after['totals']['viewings']);
         $this->assertNull($after['movies'][0]['url']);
+    }
+
+    public function testViewingsOfDeletedTitlesStillCountUnderTheirNames(): void
+    {
+        $amber   = $this->movie('Amber');
+        $show    = $this->show('Harbour', ['2x3']);
+        $ana     = $this->profiles[(int) $this->ana->id]->id;
+        $history = new HistoryRepository($this->db);
+        $at      = new DateTimeImmutable('2026-11-02 20:00:00', new DateTimeZone('UTC'));
+        $history->insert($ana, $show['episodes']['2x3'], 'browser', $at, false);
+        $history->extend($history->latest($ana, $show['episodes']['2x3'], 'browser')['id'] ?? 0, $at->modify('+40 minutes'), true);
+        $history->insert($ana, $amber['id'], 'cast', $at->modify('+1 day'), false);
+        $history->extend($history->latest($ana, $amber['id'], 'cast')['id'] ?? 0, $at->modify('+1 day +80 minutes'), false);
+        // Renamed after it was watched: the name at deletion is the one kept.
+        $this->db->table('titles')->where('id', $show['id'])->update(['name' => 'The Harbour']);
+
+        $this->db->table('titles')->whereIn('id', [$show['id'], $amber['id']])->delete();
+        $this->assertSame(0, $this->db->table('titles')->where('id', $show['episodes']['2x3'])->countAllResults());
+        $this->assertSame(2, $this->db->table('watch_history')->where('title_id', null)->countAllResults());
+
+        $this->freshServices();
+        $stats = service('viewingStatistics')->of(new Actor((int) $this->ana->id, false), $ana, 2026, new DateTimeImmutable('2026-12-19 12:00:00', new DateTimeZone('UTC')));
+        $this->assertSame(['viewings' => 2, 'hours' => 2.0, 'finished' => 1, 'shows' => 1, 'movies' => 1], $stats['totals']);
+        $this->assertSame([['id' => $show['id'], 'name' => 'The Harbour', 'viewings' => 1, 'hours' => 0.7, 'url' => null]], $stats['shows']);
+        $this->assertSame([['id' => $amber['id'], 'name' => 'Amber', 'viewings' => 1, 'hours' => 1.3, 'url' => null]], $stats['movies']);
+        $this->assertSame(['browser' => 1, 'cast' => 1], $stats['targets']);
+
+        $report = service('viewingReport')->history(null, 1);
+        $this->assertSame(2, $report['total']);
+        $this->assertSame(['Amber', 'movie', null, null], [$report['rows'][0]['title'], $report['rows'][0]['kind'], $report['rows'][0]['season'], $report['rows'][0]['episode']]);
+        $this->assertSame(['The Harbour', 'episode', 2, 3], [$report['rows'][1]['title'], $report['rows'][1]['kind'], $report['rows'][1]['season'], $report['rows'][1]['episode']]);
+
+        // Deleting the profile still takes its history with it.
+        $this->db->table('profiles')->where('id', $ana)->delete();
+        $this->assertSame(0, $this->db->table('watch_history')->countAllResults());
     }
 
     public function testThePagesShowOnlyOnesOwnAndEveryoneToAnAdministrator(): void

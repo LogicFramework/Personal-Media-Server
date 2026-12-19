@@ -31,9 +31,9 @@ class HistoryRepository extends Repository
     public function insert(int $profileId, int $titleId, string $target, DateTimeInterface $at, bool $completed): void
     {
         $this->execute(
-            'INSERT INTO ' . $this->table('watch_history') . ' (profile_id, title_id, started_at, ended_at, completed, target)
-             VALUES (?, ?, ?, ?, ?, ?)',
-            [$profileId, $titleId, $this->timestamp($at), $this->timestamp($at), $completed, $target],
+            'INSERT INTO ' . $this->table('watch_history') . ' (profile_id, started_at, ended_at, completed, target, ' . self::KEPT . ')
+             SELECT ?, ?, ?, ?, ?, ' . $this->kept() . ' WHERE t.id = ?',
+            [$profileId, $this->timestamp($at), $this->timestamp($at), $completed, $target, $titleId],
         );
     }
 
@@ -75,6 +75,7 @@ class HistoryRepository extends Repository
     /**
      * Viewings between two times, by the movie or show they were of (an episode counts for its
      * show), of one profile or of everyone. A viewing lasts from its first report to its last.
+     * Viewings of a deleted title count under the names it had (`title_id` is then null).
      *
      * @param string $from inclusive, `Y-m-d H:i:s` UTC
      * @param string $to   exclusive
@@ -87,7 +88,7 @@ class HistoryRepository extends Repository
         $titles          = $this->table('titles');
 
         return array_map(static fn (array $row): array => [
-            'title_id'  => (int) $row['top_id'],
+            'title_id'  => (int) $row['group_id'],
             'kind'      => (string) $row['kind'],
             'name'      => (string) $row['name'],
             'viewings'  => (int) $row['viewings'],
@@ -95,15 +96,17 @@ class HistoryRepository extends Repository
             'completed' => (int) $row['completed'],
             'cast'      => (int) $row['cast'],
         ], $this->rows(
-            "SELECT COALESCE(sh.id, t.id) AS top_id, COALESCE(sh.kind, t.kind) AS kind, COALESCE(sh.name, t.name) AS name,
+            "SELECT CASE WHEN t.id IS NULL THEN h.top_id ELSE COALESCE(sh.id, t.id) END AS group_id,
+                    CASE WHEN t.id IS NULL THEN h.top_kind ELSE COALESCE(sh.kind, t.kind) END AS kind,
+                    CASE WHEN t.id IS NULL THEN h.top_name ELSE COALESCE(sh.name, t.name) END AS name,
                     count(*) AS viewings, sum({$this->seconds()}) AS seconds, sum(h.completed) AS completed,
                     sum(CASE WHEN h.target = 'cast' THEN 1 ELSE 0 END) AS cast
              FROM {$this->table('watch_history')} AS h
-             JOIN {$titles} AS t ON t.id = h.title_id
+             LEFT JOIN {$titles} AS t ON t.id = h.title_id
              LEFT JOIN {$titles} AS se ON se.id = t.parent_id AND t.kind = 'episode'
              LEFT JOIN {$titles} AS sh ON sh.id = se.parent_id
-             WHERE {$where}
-             GROUP BY top_id",
+             WHERE {$where} AND (t.id IS NOT NULL OR h.top_id IS NOT NULL)
+             GROUP BY group_id",
             $binds,
         ));
     }
@@ -165,6 +168,24 @@ class HistoryRepository extends Repository
         return $row === null || $row['first'] === null ? null : (int) substr((string) $row['first'], 0, 4);
     }
 
+    /**
+     * The columns a viewing keeps of its title: the title, and the movie or show it counts for
+     * with the episode's numbers, which stay when the title is deleted.
+     */
+    private const KEPT = 'title_id, top_id, top_kind, top_name, season_number, episode_number';
+
+    /** Selects KEPT for the title `t`; the caller adds the WHERE on `t.id`. */
+    private function kept(): string
+    {
+        $titles = $this->table('titles');
+
+        return "t.id, COALESCE(sh.id, t.id), COALESCE(sh.kind, t.kind), COALESCE(sh.name, t.name),
+                CASE WHEN t.kind = 'episode' THEN t.season_number END, CASE WHEN t.kind = 'episode' THEN t.episode_number END
+             FROM {$titles} AS t
+             LEFT JOIN {$titles} AS se ON se.id = t.parent_id AND t.kind = 'episode'
+             LEFT JOIN {$titles} AS sh ON sh.id = se.parent_id";
+    }
+
     /** The length of a viewing in seconds, never below zero. */
     private function seconds(): string
     {
@@ -188,9 +209,10 @@ class HistoryRepository extends Repository
         $table = $this->table('watch_history');
 
         $this->execute(
-            "INSERT INTO {$table} (profile_id, title_id, started_at, ended_at, completed, target)
-             SELECT profile_id, ?, started_at, ended_at, completed, target FROM {$table} WHERE title_id = ?",
-            [$toTitleId, $fromTitleId],
+            "INSERT INTO {$table} (profile_id, started_at, ended_at, completed, target, " . self::KEPT . ")
+             SELECT h.profile_id, h.started_at, h.ended_at, h.completed, h.target, {$this->kept()}
+             JOIN {$table} AS h ON h.title_id = ? WHERE t.id = ?",
+            [$fromTitleId, $toTitleId],
         );
     }
 

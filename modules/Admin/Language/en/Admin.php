@@ -565,7 +565,7 @@ return [
         'saved' => 'Saved.',
         'banner' => 'A newer version of Personal Media Server is available.',
         'bannerLink' => 'See the update',
-        'noUpdater' => 'One-button update is not set up on this computer. Update by hand with git pull and ./install.sh, or install the update script (see below).',
+        'noUpdater' => 'One-button update is not set up on this server. Run bash install.sh on the server once more and answer yes when it asks about updates, or keep updating by hand with git pull and bash install.sh.',
         'dailyTitle' => 'Daily check',
         'dailyHelp' => 'Once a day the server asks GitHub for the latest version and tells administrators here when there is a newer one.',
         'daily' => 'Check for updates once a day',

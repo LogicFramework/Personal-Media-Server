@@ -99,8 +99,41 @@ final class InstallScriptTest extends CIUnitTestCase
         $this->assertSame('  Version:         unknown', $block[3]);
         $this->assertSame('  Reachable from:  this computer only', $block[4]);
         $this->assertStringContainsString('git pull && bash install.sh', $block[5]);
-        $this->assertStringStartsWith('  Checks:          could not be run', $block[6]);
+        $this->assertSame('  Update button:   off: this computer has no crontab', $block[6]);
+        $this->assertStringStartsWith('  Checks:          could not be run', $block[7]);
         $this->assertStringContainsString('pms:doctor --brief', $calls);
+    }
+
+    public function testTheUpdateScriptIsAddedToCronOnceWhenEnvSaysOn(): void
+    {
+        $crontab = "{$this->base}/crontab.txt";
+        file_put_contents($crontab, "0 3 * * * /usr/local/bin/backup\n");
+        file_put_contents("{$this->base}/bin/crontab", "#!/bin/sh\nif [ \"\$1\" = -l ]; then cat '{$crontab}'; else cat > '{$crontab}'; fi\n");
+        chmod("{$this->base}/bin/crontab", 0700);
+        file_put_contents("{$this->base}/app/.env", "PMS_UPDATER=\"on\"\n", FILE_APPEND);
+
+        [, , $output] = $this->install('', true);
+        $this->install('', true);
+
+        $lines = file($crontab, FILE_IGNORE_NEW_LINES);
+        $this->assertSame('0 3 * * * /usr/local/bin/backup', $lines[0]);
+        $this->assertCount(2, $lines);
+        $this->assertStringContainsString("bash '{$this->base}/app/deploy/update/pms-update.sh'", $lines[1]);
+        $this->assertStringStartsWith('* * * * * ', $lines[1]);
+        $this->assertStringContainsString('  Update button:   on', $output);
+    }
+
+    public function testWithoutATerminalOrAnAnswerCronIsLeftAlone(): void
+    {
+        $crontab = "{$this->base}/crontab.txt";
+        file_put_contents($crontab, '');
+        file_put_contents("{$this->base}/bin/crontab", "#!/bin/sh\nif [ \"\$1\" = -l ]; then cat '{$crontab}'; else cat > '{$crontab}'; fi\n");
+        chmod("{$this->base}/bin/crontab", 0700);
+
+        [, , $output] = $this->install('', true);
+
+        $this->assertSame('', file_get_contents($crontab));
+        $this->assertStringContainsString('  Update button:   off: update with the command below', $output);
     }
 
     /**

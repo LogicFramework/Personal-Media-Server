@@ -147,7 +147,37 @@ case "$address" in
     http://localhost*|http://127.*) ;;
     http://[0-9]*|https://[0-9]*) echo "reCAPTCHA does not accept a bare IP address: use a host name for this server if you turn it on." ;;
 esac
-echo "One-button updates from the administration need a small script on this computer: docs/DEPLOYMENT.md, \"Updates\"."
+# "Update now" in the administration needs deploy/update/pms-update.sh to run from cron every minute,
+# as the owner of ./update who may also use Docker. Asked once; PMS_UPDATER=on or off in .env decides.
+updater="$PWD/deploy/update/pms-update.sh"
+owner=${SUDO_USER:-$(id -un)}
+as_owner() { if [ -n "${SUDO_USER:-}" ]; then sudo -u "$SUDO_USER" "$@"; else "$@"; fi; }
+cron_of() { if [ -n "${SUDO_USER:-}" ]; then crontab -u "$SUDO_USER" "$@"; else crontab "$@"; fi; }
+button="off: update with the command below"
+choice=${PMS_UPDATER:-$(setting PMS_UPDATER)}
+if ! command -v crontab >/dev/null 2>&1; then
+    button="off: this computer has no crontab"
+elif cron_of -l 2>/dev/null | grep -qF "$updater"; then
+    button=on
+elif [ "$choice" != off ]; then
+    if [ -z "$choice" ] && [ -t 0 ]; then
+        read -r -p "Let administrators update this server with one button (adds a cron line for $owner)? [Y/n] " answer
+        case "$answer" in [Nn]*) choice=off ;; *) choice=on ;; esac
+        save PMS_UPDATER "$choice"
+    fi
+    if [ "$choice" != on ]; then
+        echo "One-button updates from the administration need a small script on this computer: run this script in a terminal, or see docs/DEPLOYMENT.md, \"Updates\"."
+    elif [[ "$updater" == *"'"* || "$updater" == *"%"* ]]; then
+        echo "The one-button update was not set up: the folder name must not contain ' or %." >&2
+    elif ! as_owner docker info >/dev/null 2>&1; then
+        echo "The one-button update was not set up: $owner may not use Docker." >&2
+    else
+        current=$(cron_of -l 2>/dev/null || true)
+        { [ -z "$current" ] || printf '%s\n' "$current"; echo "* * * * * PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin bash '$updater'"; } | cron_of -
+        button=on
+        echo "One-button updates are on: cron runs deploy/update/pms-update.sh every minute as $owner."
+    fi
+fi
 echo "Locked out of the administration? On this computer run: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:admin:recovery <username>"
 "${compose[@]}" exec -T -u www-data pms pms-spark pms:setup:code
 
@@ -175,6 +205,7 @@ echo "  Administration:  ${address%/}/admin"
 echo "  Version:         ${version:-unknown}"
 echo "  Reachable from:  $network"
 echo "  Next update:     cd \"$PWD\" && git pull && bash install.sh"
+echo "  Update button:   $button"
 echo "  Checks:          ${status:-could not be run; see: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:doctor}"
 echo "=================================================================="
 

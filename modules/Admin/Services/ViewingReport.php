@@ -35,11 +35,12 @@ final class ViewingReport
         $total = (int) ($this->db->query("SELECT count(*) AS n FROM {$history} AS h JOIN {$profiles} AS p ON p.id = h.profile_id {$where}")->getRowArray()['n'] ?? 0);
         $rows  = $this->db->query(
             "SELECT u.username, t.kind, t.name, t.season_number, t.episode_number, sh.name AS show_name,
+                    h.top_kind, h.top_name, h.season_number AS kept_season, h.episode_number AS kept_episode,
                     {$e->epoch('h.started_at')} AS started_at, {$e->epoch('h.ended_at')} AS ended_at, h.completed, h.target
              FROM {$history} AS h
              JOIN {$profiles} AS p ON p.id = h.profile_id
              JOIN {$users} AS u ON u.id = p.user_id
-             JOIN {$titles} AS t ON t.id = h.title_id
+             LEFT JOIN {$titles} AS t ON t.id = h.title_id
              LEFT JOIN {$titles} AS se ON se.id = t.parent_id AND t.kind = 'episode'
              LEFT JOIN {$titles} AS sh ON sh.id = se.parent_id
              {$where}
@@ -50,7 +51,7 @@ final class ViewingReport
 
         return [
             'total' => $total,
-            'rows'  => array_map(static fn (array $r): array => [
+            'rows'  => array_map(static fn (array $r): array => $r['kind'] === null ? self::kept($r) : [
                 'username'  => (string) $r['username'],
                 'title'     => $r['show_name'] !== null && $r['show_name'] !== '' ? (string) $r['show_name'] : (string) $r['name'],
                 'kind'      => (string) $r['kind'],
@@ -91,14 +92,15 @@ final class ViewingReport
 
         // A show counts once for all its episodes: what people recognise is the series.
         $top = $this->db->query(
-            "SELECT COALESCE(sh.name, t.name) AS title, count(DISTINCT p.user_id) AS viewers, count(h.id) AS viewings
+            "SELECT CASE WHEN t.id IS NULL THEN h.top_name ELSE COALESCE(sh.name, t.name) END AS title,
+                    count(DISTINCT p.user_id) AS viewers, count(h.id) AS viewings
              FROM {$history} AS h
              JOIN {$profiles} AS p ON p.id = h.profile_id
-             JOIN {$titles} AS t ON t.id = h.title_id
+             LEFT JOIN {$titles} AS t ON t.id = h.title_id
              LEFT JOIN {$titles} AS se ON se.id = t.parent_id AND t.kind = 'episode'
              LEFT JOIN {$titles} AS sh ON sh.id = se.parent_id
-             WHERE h.ended_at >= ?
-             GROUP BY COALESCE(sh.id, t.id), COALESCE(sh.name, t.name)
+             WHERE h.ended_at >= ? AND (t.id IS NOT NULL OR h.top_id IS NOT NULL)
+             GROUP BY CASE WHEN t.id IS NULL THEN h.top_id ELSE COALESCE(sh.id, t.id) END
              ORDER BY viewings DESC, title
              LIMIT 10",
             [$since],
@@ -117,6 +119,31 @@ final class ViewingReport
                 'viewers'  => (int) $r['viewers'],
                 'viewings' => (int) $r['viewings'],
             ], $top),
+        ];
+    }
+
+    /**
+     * A viewing of a deleted title, from the names it kept.
+     *
+     * @param array<string, mixed> $r
+     *
+     * @return array{username: string, title: string, kind: string, season: ?int, episode: ?int, startedAt: int, endedAt: int, completed: bool, target: string}
+     */
+    private static function kept(array $r): array
+    {
+        $episode  = $r['top_kind'] === 'show';
+        $numbered = $episode && $r['kept_season'] !== null && $r['kept_episode'] !== null;
+
+        return [
+            'username'  => (string) $r['username'],
+            'title'     => (string) ($r['top_name'] ?? ''),
+            'kind'      => $episode ? 'episode' : (string) ($r['top_kind'] ?? 'movie'),
+            'season'    => $numbered ? (int) $r['kept_season'] : null,
+            'episode'   => $numbered ? (int) $r['kept_episode'] : null,
+            'startedAt' => (int) $r['started_at'],
+            'endedAt'   => (int) $r['ended_at'],
+            'completed' => (bool) $r['completed'],
+            'target'    => (string) $r['target'],
         ];
     }
 }

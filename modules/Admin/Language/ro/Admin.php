@@ -565,7 +565,7 @@ return [
         'saved' => 'Salvat.',
         'banner' => 'Este disponibilă o versiune mai nouă a Personal Media Server.',
         'bannerLink' => 'Vezi actualizarea',
-        'noUpdater' => 'Actualizarea dintr-un clic nu este configurată pe acest calculator. Actualizează manual cu git pull și ./install.sh sau instalează scriptul de actualizare (vezi mai jos).',
+        'noUpdater' => 'Actualizarea dintr-un clic nu este configurată pe acest server. Rulează încă o dată bash install.sh pe server și răspunde da la întrebarea despre actualizări, sau actualizează în continuare manual cu git pull și bash install.sh.',
         'dailyTitle' => 'Verificare zilnică',
         'dailyHelp' => 'O dată pe zi serverul întreabă GitHub care e ultima versiune și anunță aici administratorii când există una mai nouă.',
         'daily' => 'Verifică actualizările o dată pe zi',
