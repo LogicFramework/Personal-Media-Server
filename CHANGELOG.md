@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Fixed
 
 - 2026-12-19: A published image no longer shows *A newer version is available* right after installation: it knows its release (`PMS_RELEASE`, passed by the release workflow) and is compared with the newest release, not with the latest revision on `main`. Builds from source are compared with `main` as before. *Administration → Updates* shows the release beside the revision.
