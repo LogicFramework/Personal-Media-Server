@@ -8,12 +8,15 @@ use CodeIgniter\Config\BaseConfig;
 
 /**
  * Settings of the Subtitles module. Override in .env as `subtitles.<property>`;
- * the credential uses the documented name `pms.subdlApiKey`.
+ * the credentials use the documented names `pms.subdlApiKey` and `pms.subsroApiKey`.
  */
 class Subtitles extends BaseConfig
 {
     /** SubDL API key (a free key is enough; docs/ARCHITECTURE.md ADR-021). Never log it. */
     public string $subdlApiKey = '';
+
+    /** Subs.ro API key, from the account page of subs.ro (ADR-17). Never log it. */
+    public string $subsroApiKey = '';
 
     public float $connectTimeoutSeconds = 5.0;
 
@@ -55,7 +58,12 @@ class Subtitles extends BaseConfig
             $this->subdlApiKey = (string) env('pms.subdlApiKey', env('pms_subdlApiKey', ''));
         }
 
-        $this->subdlApiKey = trim($this->subdlApiKey);
+        if ($this->subsroApiKey === '') {
+            $this->subsroApiKey = (string) env('pms.subsroApiKey', env('pms_subsroApiKey', ''));
+        }
+
+        $this->subdlApiKey  = trim($this->subdlApiKey);
+        $this->subsroApiKey = trim($this->subsroApiKey);
     }
 
     /**
@@ -67,7 +75,8 @@ class Subtitles extends BaseConfig
     {
         $values = get_object_vars($this);
 
-        $values['subdlApiKey'] = $this->subdlApiKey === '' ? '' : '[redacted]';
+        $values['subdlApiKey']  = $this->subdlApiKey === '' ? '' : '[redacted]';
+        $values['subsroApiKey'] = $this->subsroApiKey === '' ? '' : '[redacted]';
 
         return $values;
     }

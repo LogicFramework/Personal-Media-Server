@@ -318,7 +318,7 @@ State:
 
 ```json
 {
-  "file_id": 12, "language": "ro", "configured": true, "provider": "subdl",
+  "file_id": 12, "language": "ro", "configured": true, "provider": "all",
   "has_subtitle": false,
   "status": "ready",
   "error": null,

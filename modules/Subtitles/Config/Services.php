@@ -11,8 +11,10 @@ use Modules\Identity\Config\Identity;
 use Modules\Playback\Services\MediaPathResolver;
 use Modules\Subtitles\Http\CurlHttpClient;
 use Modules\Subtitles\Http\HttpClient;
+use Modules\Subtitles\Providers\CombinedProvider;
 use Modules\Subtitles\Providers\ProviderRegistry;
 use Modules\Subtitles\Providers\SubdlProvider;
+use Modules\Subtitles\Providers\SubsRoProvider;
 use Modules\Subtitles\Repositories\SubtitleSearchRepository;
 use Modules\Subtitles\Services\SubtitleSearchService;
 use Modules\Subtitles\Services\SubtitleStore;
@@ -38,7 +40,7 @@ class Services extends BaseService
         $config = config(Subtitles::class);
 
         return new CurlHttpClient(
-            [SubdlProvider::API_HOST, SubdlProvider::DOWNLOAD_HOST],
+            [SubdlProvider::API_HOST, SubdlProvider::DOWNLOAD_HOST, SubsRoProvider::API_HOST],
             $config->connectTimeoutSeconds,
             $config->timeoutSeconds,
         );
@@ -51,7 +53,13 @@ class Services extends BaseService
             return static::getSharedInstance('subtitleProviders');
         }
 
-        return new ProviderRegistry(new SubdlProvider(static::subtitleHttp(), config(Subtitles::class)));
+        $config = config(Subtitles::class);
+        $http   = static::subtitleHttp();
+        $subdl  = new SubdlProvider($http, $config);
+        $subsro = new SubsRoProvider($http, $config);
+
+        // The combined one asks all that are configured; a download goes to the provider named in the result.
+        return new ProviderRegistry(new CombinedProvider($config->maxResults, $subdl, $subsro), $subdl, $subsro);
     }
 
     public static function subtitleStore(bool $getShared = true): SubtitleStore

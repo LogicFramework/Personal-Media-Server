@@ -35,7 +35,7 @@ Backups hold the same data as the database, including e-mail addresses and watch
 | **Google reCAPTCHA** | In the browser: the challenge runs in the page and Google sees the visitor's browser and address. From the server: the response token and the visitor's IP address (`siteverify`) | At sign-in, if the administrator set up reCAPTCHA | Keeping bots out. Without keys the server reports no CAPTCHA and sends nothing |
 | **TMDB** (`api.themoviedb.org`, `image.tmdb.org`) | Title names and years searched, and picture requests, sent by the server, never by the browser | When a library is scanned or metadata is refreshed, if a TMDB token is set | Posters, summaries, genres and cast. The member's data is not sent |
 | **GitHub** (`api.github.com`) | A request for the latest revision of the project's public repository, with no account data (the server's IP address is visible to GitHub) | Once a day | The notice of a new version. `PMS_UPDATE_REPO` points it at a fork |
-| **Subtitle provider** (SubDL, when the administrator configured it) | Title and language searched, sent by the server | When a subtitle is searched | Finding subtitles |
+| **Subtitle provider** (SubDL and Subs.ro, when the administrator configured them) | Title and language searched, sent by the server | When a subtitle is searched | Finding subtitles |
 | **Google Cast** (`www.gstatic.com`, and the Cast device) | In the browser: the Cast script is loaded from Google; the device receives a signed stream address | Only if the administrator switched Cast on | Casting to a television |
 
 The server contacts nothing else on its own. In particular there is no advertising, no analytics and no sharing with other Personal Media Servers.

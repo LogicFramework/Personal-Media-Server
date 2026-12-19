@@ -15,6 +15,12 @@ final class LanguageCodes
     /** SubDL writes languages as the upper-case ISO 639-1 code; only this one differs (validate against its language list). */
     private const SUBDL = ['pt-BR' => 'BR_PT'];
 
+    /**
+     * Subs.ro's search languages (docs/ARCHITECTURE.md ADR-17). Its API page does not say what each code
+     * means; the ones below are read as ISO 639-2 for the languages it lists (validate with a real key).
+     */
+    private const SUBSRO = ['ro' => 'ro', 'en' => 'en', 'it' => 'ita', 'fr' => 'fra', 'de' => 'ger', 'hu' => 'ung', 'el' => 'gre', 'pt' => 'por', 'es' => 'spa'];
+
     /** Base language: "pt-BR" is "pt". */
     public static function base(string $code): string
     {
@@ -42,5 +48,11 @@ final class LanguageCodes
         $code = strtoupper(trim($code));
 
         return (string) (array_search($code, self::SUBDL, true) ?: strtolower($code));
+    }
+
+    /** Subs.ro's code for a profile language, or null when it does not list it. */
+    public static function subsro(string $code): ?string
+    {
+        return self::SUBSRO[self::base($code)] ?? null;
     }
 }

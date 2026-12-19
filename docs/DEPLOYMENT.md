@@ -27,6 +27,7 @@ The names below are CodeIgniter's. In the production image, `.env` is handed to 
 | `pms.ffmpegPath`, `pms.ffprobePath`, `pms.pythonPath` | Binaries |
 | `pms.tmdbToken` | TMDB credential (the v3 "API Read Access Token") |
 | `pms.subdlApiKey` | SubDL API key (free, from the account panel at subdl.com) for subtitle search; without it the *Find subtitles* control says it is not set up. The worker needs outbound HTTPS to `api.subdl.com` and `dl.subdl.com` |
+| `pms.subsroApiKey` | Subs.ro API key (from the account page at subs.ro/utilizator/api) for subtitle search, mostly Romanian; used beside SubDL when both are set. The worker needs outbound HTTPS to `api.subs.ro` |
 | `pms.subtitlesPath` | Where downloaded subtitles are kept; default `writable/subtitles` (writable by the web and worker user, never below a media root). Saved by [backups](#backups) |
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
 | `pms.castEnabled` | `true` offers Google Cast; default off. Also in *Admin → Settings*, which wins ([STREAMING §9](STREAMING.md#9-google-cast)) |

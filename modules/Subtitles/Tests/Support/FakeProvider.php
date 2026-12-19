@@ -29,12 +29,13 @@ final class FakeProvider implements SubtitleProvider
         public ?ProviderFile $file = null,
         public ?string $failWith = null,
         public bool $configured = true,
+        public string $name = 'subdl',
     ) {
     }
 
     public function name(): string
     {
-        return 'subdl';
+        return $this->name;
     }
 
     public function isConfigured(): bool

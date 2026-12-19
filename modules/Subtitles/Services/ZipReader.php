@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Subtitles\Services;
 
+use Closure;
 use Modules\Subtitles\Providers\ProviderFile;
 use Modules\Subtitles\Providers\SubtitleProviderException;
 
@@ -16,22 +17,34 @@ use Modules\Subtitles\Providers\SubtitleProviderException;
 final class ZipReader
 {
     /**
-     * @param list<string> $extensions wanted extensions, best first
+     * @param list<string>      $extensions wanted extensions, best first
+     * @param Closure(string):bool|null $accept whether an entry (its file name) may be used, asked only of archives of several files
      *
      * @throws SubtitleProviderException NO_FILE when nothing usable is inside, INVALID for a broken archive
      */
-    public function firstSubtitle(string $zip, array $extensions, int $maxEntries, int $maxBytes): ProviderFile
+    public function firstSubtitle(string $zip, array $extensions, int $maxEntries, int $maxBytes, ?Closure $accept = null): ProviderFile
     {
-        $best = null;
+        $best     = null;
+        $eligible = [];
 
         foreach ($this->entries($zip, $maxEntries) as $entry) {
             $rank = array_search(strtolower(pathinfo($entry['name'], PATHINFO_EXTENSION)), $extensions, true);
 
-            if ($rank === false || $entry['size'] === 0 || ($best !== null && $rank >= $best[0])) {
-                continue;
+            if ($rank !== false && $entry['size'] !== 0) {
+                $eligible[] = [$rank, $entry];
             }
+        }
 
-            $best = [$rank, $entry];
+        // An archive of several files (a season) is narrowed to the entries $accept wants by name;
+        // an archive of one file is taken as it is.
+        if ($accept !== null && count($eligible) > 1) {
+            $eligible = array_values(array_filter($eligible, static fn (array $item): bool => $accept(basename(str_replace('\\', '/', $item[1]['name'])))));
+        }
+
+        foreach ($eligible as $item) {
+            if ($best === null || $item[0] < $best[0]) {
+                $best = $item;
+            }
         }
 
         if ($best === null) {

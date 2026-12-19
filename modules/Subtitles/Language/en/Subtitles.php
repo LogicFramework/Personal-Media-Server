@@ -22,9 +22,9 @@ return [
         'alreadyHave'  => 'This file already has a subtitle in {0}.',
         'needsLanguage' => 'Choose a subtitle language in your profile to look for subtitles.',
         'profile'      => 'Open account settings',
-        'notConfigured' => 'Subtitle search is not set up on this server. An administrator adds a SubDL API key (pms.subdlApiKey).',
+        'notConfigured' => 'Subtitle search is not set up on this server. An administrator adds a SubDL or Subs.ro API key (pms.subdlApiKey, pms.subsroApiKey).',
         'hearing'      => 'for the hearing impaired',
-        'credit'       => 'Subtitles from SubDL.',
+        'credit'       => 'Subtitles from SubDL and Subs.ro.',
         'failed'       => 'The search did not work.',
         'errors'       => [
             'unauthorized'     => 'The provider did not accept the server’s API key.',
