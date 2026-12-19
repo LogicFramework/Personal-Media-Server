@@ -8,8 +8,9 @@ use Closure;
 use Throwable;
 
 /**
- * Asks GitHub once a day whether the running revision is the latest on `main`, and remembers the
- * answer. Only a public address is called, with no account data; the administrator can switch the
+ * Asks GitHub once a day whether the running build is the latest, and remembers the answer. A
+ * published image knows its release (PMS_RELEASE) and is compared with the newest release; a build
+ * from source is compared with the latest revision on `main`. Only a public address is called, with no account data; the administrator can switch the
  * daily check off. Nothing here installs anything (that is the host's update script).
  */
 final class UpdateChecker
@@ -19,7 +20,7 @@ final class UpdateChecker
     private const API = 'https://api.github.com/repos/';
 
     /**
-     * @param Closure(string): ?array{status: int, json: ?array<string, mixed>}|null $get Fetches a URL; null when it cannot be reached.
+     * @param Closure(string): ?array{status: int, json: ?array<mixed>}|null $get Fetches a URL; null when it cannot be reached.
      */
     public function __construct(private readonly ?Closure $get = null)
     {
@@ -31,6 +32,14 @@ final class UpdateChecker
         $value = strtolower(trim((string) getenv('PMS_COMMIT')));
 
         return preg_match('/\A[0-9a-f]{40}\z/', $value) === 1 ? $value : null;
+    }
+
+    /** The release a published image was built for (`0.3.0`), or null for a build from source. */
+    public static function runningRelease(): ?string
+    {
+        $value = ltrim(trim((string) getenv('PMS_RELEASE')), 'v');
+
+        return preg_match('/\A\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?\z/', $value) === 1 ? $value : null;
     }
 
     public function repo(): string
@@ -81,7 +90,12 @@ final class UpdateChecker
      */
     public function check(): ?array
     {
-        $repo   = $this->repo();
+        $repo = $this->repo();
+
+        if (self::runningRelease() !== null) {
+            return $this->checkRelease($repo, self::runningRelease());
+        }
+
         $latest = $this->fetch(self::API . $repo . '/commits/main');
 
         if ($latest === null || ! isset($latest['sha']) || ! is_string($latest['sha']) || preg_match('/\A[0-9a-f]{40}\z/', $latest['sha']) !== 1) {
@@ -117,7 +131,47 @@ final class UpdateChecker
         return $result;
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * Compares a published image with the newest release that is not a draft. Releases before 1.0 are
+     * pre-releases, so GitHub's "latest release" (which skips them) is not used.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function checkRelease(string $repo, string $running): ?array
+    {
+        $releases = $this->fetch(self::API . $repo . '/releases?per_page=20');
+        $newest   = null;
+
+        foreach (is_array($releases) && array_is_list($releases) ? $releases : [] as $release) {
+            $tag = is_array($release) && ($release['draft'] ?? false) === false ? ltrim((string) ($release['tag_name'] ?? ''), 'v') : '';
+
+            if (preg_match('/\A\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?\z/', $tag) === 1 && ($newest === null || version_compare($tag, $newest['tag'], '>'))) {
+                $newest = ['tag' => $tag, 'date' => (string) ($release['published_at'] ?? '')];
+            }
+        }
+
+        if ($newest === null) {
+            service('settings')->set('Update.failure', 'unreachable');
+
+            return null;
+        }
+
+        $result = [
+            'latest'    => 'v' . $newest['tag'],
+            'subject'   => '',
+            'date'      => $newest['date'],
+            'checkedAt' => time(),
+            'state'     => version_compare($newest['tag'], $running, '>') ? 'available' : 'current',
+            'behind'    => null,
+        ];
+
+        service('settings')->set('Update.result', json_encode($result, JSON_UNESCAPED_SLASHES));
+        service('settings')->forget('Update.failure');
+
+        return $result;
+    }
+
+    /** @return array<mixed>|null an object or, for a list endpoint, a list */
     private function fetch(string $url): ?array
     {
         try {
@@ -134,7 +188,7 @@ final class UpdateChecker
         return $answer['json'] ?? [];
     }
 
-    /** @return array{status: int, json: ?array<string, mixed>}|null */
+    /** @return array{status: int, json: ?array<mixed>}|null */
     private static function send(string $url): ?array
     {
         try {

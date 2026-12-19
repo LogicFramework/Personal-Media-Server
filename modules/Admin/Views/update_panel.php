@@ -3,9 +3,12 @@
  * The version, the last check and the buttons. $back is "about" or "admin".
  *
  * @var string|null $running
+ * @var string|null $release
  * @var array<string, mixed>|null $last
  */
-$short  = static fn (?string $sha): string => $sha === null ? '' : substr($sha, 0, 7);
+// A revision is shortened; a release tag (v0.3.0) is shown as it is.
+$short  = static fn (?string $ref): string => $ref === null ? '' : (preg_match('/\A[0-9a-f]{40}\z/', $ref) === 1 ? substr($ref, 0, 7) : $ref);
+$release ??= null;
 $state  = $last['state'] ?? null;
 $status = $status ?? null;
 $busy   = $pending || ($status['state'] ?? '') === 'running';
@@ -20,7 +23,7 @@ $busy   = $pending || ($status['state'] ?? '') === 'running';
 <?php endif ?>
 <dl class="row mb-3">
     <dt class="col-sm-4"><?= esc(lang('Admin.update.running')) ?></dt>
-    <dd class="col-sm-8" dir="ltr"><?= $running === null ? esc(lang('Admin.update.unknownRevision')) : esc($short($running)) ?></dd>
+    <dd class="col-sm-8" dir="ltr"><?= $running === null ? esc(lang('Admin.update.unknownRevision')) : esc(($release !== null ? 'v' . $release . ' · ' : '') . $short($running)) ?></dd>
     <dt class="col-sm-4"><?= esc(lang('Admin.update.latest')) ?></dt>
     <dd class="col-sm-8">
         <?php if ($last === null): ?>

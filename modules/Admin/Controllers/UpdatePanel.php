@@ -18,6 +18,7 @@ final class UpdatePanel
 
         return [
             'running'       => UpdateChecker::runningRevision(),
+            'release'       => UpdateChecker::runningRelease(),
             'last'          => $checker->last(),
             'failure'       => $checker->lastFailure(),
             'enabled'       => $checker->isEnabled(),

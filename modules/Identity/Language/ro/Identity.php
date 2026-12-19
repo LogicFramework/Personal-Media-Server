@@ -178,7 +178,8 @@ return [
     'setup' => [
         'title'   => 'Configurează serverul',
         'intro'   => 'Creează primul administrator. Rulează comanda de mai jos pe server ca să primești codul de configurare; el dovedește că controlezi instalarea:',
-        'command' => 'docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code',
+        'command' => 'docker compose exec -u www-data pms pms-spark pms:setup:code',
+        'commandSource' => 'Rulează comanda în folderul fișierului compose.yaml. Ai instalat din sursă (install.sh, install.ps1)? Scrie docker compose -f compose.prod.yaml în loc.',
         'commandDevelopment' => 'docker compose exec -u www-data php php spark pms:setup:code',
         'code'    => 'Cod de configurare',
         'password' => 'Parolă (cel puțin 10 caractere)',

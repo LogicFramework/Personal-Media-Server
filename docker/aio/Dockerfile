@@ -77,6 +77,10 @@ ENV pms_cachePath=/data/cache \
 # revision does not rebuild the layers above.
 ARG PMS_COMMIT=
 ENV PMS_COMMIT=${PMS_COMMIT}
+# The release a published image belongs to (0.3.0); empty for a build from source. The update check
+# compares a published image with the newest release instead of the latest revision on main.
+ARG PMS_RELEASE=
+ENV PMS_RELEASE=${PMS_RELEASE}
 
 VOLUME /data
 EXPOSE 80 443

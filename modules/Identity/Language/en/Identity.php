@@ -178,7 +178,8 @@ return [
     'setup' => [
         'title'   => 'Set up your server',
         'intro'   => 'Create the first administrator. Run this on the server to get the setup code; it proves that you control the installation:',
-        'command' => 'docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code',
+        'command' => 'docker compose exec -u www-data pms pms-spark pms:setup:code',
+        'commandSource' => 'Run it in the folder of your compose.yaml. Installed from source (install.sh, install.ps1)? Write docker compose -f compose.prod.yaml instead.',
         'commandDevelopment' => 'docker compose exec -u www-data php php spark pms:setup:code',
         'code'    => 'Setup code',
         'password' => 'Password (at least 10 characters)',

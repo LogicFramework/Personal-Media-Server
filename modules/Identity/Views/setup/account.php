@@ -6,6 +6,9 @@
     <h1 class="h3 mb-3"><?= esc(lang('Identity.setup.title')) ?></h1>
     <p><?= esc(lang('Identity.setup.intro')) ?></p>
     <pre class="bg-body-tertiary p-2 rounded"><code><?= esc(lang(ENVIRONMENT === 'development' ? 'Identity.setup.commandDevelopment' : 'Identity.setup.command')) ?></code></pre>
+    <?php if (ENVIRONMENT !== 'development'): ?>
+        <p class="form-text"><?= esc(lang('Identity.setup.commandSource')) ?></p>
+    <?php endif ?>
     <form method="post" action="/setup" autocomplete="off">
         <?= csrf_field() ?>
         <div class="mb-3">

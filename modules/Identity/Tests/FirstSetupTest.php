@@ -59,8 +59,10 @@ final class FirstSetupTest extends IdentityTestCase
         $this->assertMatchesRegularExpression('/\A[0-9a-f]{16}\z/', $code);
         $response->assertDontSee($code);
         $response->assertDontSee(implode('-', str_split($code, 4)));
-        // The command of the installation (compose.prod.yaml), not of the development stack.
-        $response->assertSee('compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code');
+        // The command of the installed image (compose.yaml from the Quick Start), not of the development
+        // stack, and how an installation from source (compose.prod.yaml) writes it.
+        $response->assertSee('docker compose exec -u www-data pms pms-spark pms:setup:code');
+        $response->assertSee('docker compose -f compose.prod.yaml');
     }
 
     public function testTheCommandPrintsTheCode(): void

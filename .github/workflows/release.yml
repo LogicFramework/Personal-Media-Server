@@ -73,7 +73,7 @@ jobs:
           docker buildx create --use --name pms-builder
           # shellcheck disable=SC2086
           docker buildx build --file docker/aio/Dockerfile --platform linux/amd64,linux/arm64 \
-            --build-arg "PMS_COMMIT=${GITHUB_SHA}" \
+            --build-arg "PMS_COMMIT=${GITHUB_SHA}" --build-arg "PMS_RELEASE=${GITHUB_REF_NAME#v}" \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             --label "org.opencontainers.image.licenses=MIT" \

@@ -35,4 +35,4 @@ runuser -u www-data -- php spark migrate --all
 touch "$RUN/ready"
 echo "PMS is ready."
 # The code for the first administrator is never written to this log.
-echo "First start? Open the site and get the setup code with: docker compose -f compose.prod.yaml exec -u www-data pms pms-spark pms:setup:code"
+echo "First start? Open the site and get the setup code with: docker compose exec -u www-data pms pms-spark pms:setup:code (installed from source: docker compose -f compose.prod.yaml exec ...)"

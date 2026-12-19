@@ -4,6 +4,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-19: A published image no longer shows *A newer version is available* right after installation: it knows its release (`PMS_RELEASE`, passed by the release workflow) and is compared with the newest release, not with the latest revision on `main`. Builds from source are compared with `main` as before. *Administration → Updates* shows the release beside the revision.
+- 2026-12-19: The setup page and the container log give the command for the setup code as it is written beside the `compose.yaml` of the Quick Start (`docker compose exec -u www-data pms pms-spark pms:setup:code`), and say to add `-f compose.prod.yaml` for an installation from source.
+
 ### Security
 
 - 2026-12-18: Settings, invitation links, access changes and deletions no longer ask for the account password again; being signed in is enough. `identity.askPasswordAgain = true` in `.env` turns the old behavior back on (docs/SECURITY.md).
