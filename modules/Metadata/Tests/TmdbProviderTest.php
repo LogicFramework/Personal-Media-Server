@@ -142,9 +142,53 @@ final class TmdbProviderTest extends MetadataTestCase
 
         $person = $this->provider()->person(6384);
 
-        $this->assertStringEndsWith('/person/6384?language=en-US&append_to_response=translations', $this->transport->url());
+        $this->assertStringEndsWith('/person/6384?language=en-US&append_to_response=translations%2Ccombined_credits', $this->transport->url());
         $this->assertSame(['en' => 'A Canadian actor.', 'ro' => 'Un actor canadian.'], $person->biographies);
         $this->assertSame(['1964-09-02', null, 'Beirut, Lebanon', '/k.jpg'], [$person->birthday, $person->deathday, $person->placeOfBirth, $person->profilePath]);
+        $this->assertNull($person->imdbId);
+        $this->assertSame([], $person->filmography);
+    }
+
+    public function testReadsEveryMovieAndShowAPersonIsCreditedIn(): void
+    {
+        $this->transport->respond([
+            'id' => 6384, 'name' => 'Keanu Reeves', 'imdb_id' => 'nm0000206',
+            'combined_credits' => [
+                'cast' => [
+                    ['media_type' => 'movie', 'id' => 603, 'title' => 'The Matrix', 'release_date' => '1999-03-30', 'character' => 'Neo', 'poster_path' => '/m.jpg'],
+                    // A guest of a talk show did not act in it.
+                    ['media_type' => 'tv', 'id' => 1, 'name' => 'Talk Tonight', 'first_air_date' => '2015-01-01', 'character' => 'Self', 'genre_ids' => [10767]],
+                    // A show lists them once for each role.
+                    ['media_type' => 'tv', 'id' => 70, 'name' => 'Palace', 'first_air_date' => '2011-04-17', 'character' => 'A', 'episode_count' => 3, 'genre_ids' => [18]],
+                    ['media_type' => 'tv', 'id' => 70, 'name' => 'Palace', 'first_air_date' => '2011-04-17', 'character' => 'B', 'episode_count' => 2],
+                    ['media_type' => 'movie', 'id' => 9, 'title' => 'Not Kept', 'release_date' => '2001-01-01', 'adult' => true],
+                    // Appearances as themselves and old footage are not roles.
+                    ['media_type' => 'movie', 'id' => 13, 'title' => 'A Portrait', 'release_date' => '2024-01-01', 'character' => 'Self (archive footage)'],
+                    ['media_type' => 'movie', 'id' => 14, 'title' => 'An Evening', 'release_date' => '2023-01-01', 'character' => 'Himself'],
+                    ['media_type' => 'movie', 'id' => 15, 'title' => 'Old Reels', 'release_date' => '2022-01-01', 'character' => 'Johnny (archive footage)'],
+                    ['media_type' => 'movie', 'id' => 10, 'title' => 'Undated', 'release_date' => '', 'poster_path' => 'no-slash.jpg'],
+                    ['media_type' => 'person', 'id' => 11, 'name' => 'Not A Title'],
+                    ['media_type' => 'movie', 'id' => 12, 'release_date' => '2002-01-01'],
+                ],
+                'crew' => [
+                    ['media_type' => 'movie', 'id' => 603, 'title' => 'The Matrix', 'release_date' => '1999-03-30', 'department' => 'Directing', 'job' => 'Director'],
+                    ['media_type' => 'movie', 'id' => 20, 'title' => 'Script', 'release_date' => '2005-06-01', 'department' => 'Writing', 'job' => 'Screenplay'],
+                    ['media_type' => 'movie', 'id' => 20, 'title' => 'Script', 'release_date' => '2005-06-01', 'department' => 'Writing', 'job' => 'Story'],
+                    ['media_type' => 'movie', 'id' => 21, 'title' => 'Produced', 'release_date' => '2020-01-01', 'department' => 'Production', 'job' => 'Producer'],
+                ],
+            ],
+        ]);
+
+        $person = $this->provider()->person(6384);
+
+        $this->assertSame('nm0000206', $person->imdbId);
+        $this->assertSame([
+            ['show', 70, 'Palace', 2011, 'actor', 'A / B', null, 5],
+            ['movie', 20, 'Script', 2005, 'writer', null, null, null],
+            ['movie', 603, 'The Matrix', 1999, 'actor', 'Neo', '/m.jpg', null],
+            ['movie', 603, 'The Matrix', 1999, 'director', null, null, null],
+            ['movie', 10, 'Undated', null, 'actor', null, null, null],
+        ], array_map(static fn ($entry): array => array_values($entry->toArray()), $person->filmography));
     }
 
     public function testListsEveryNameATitleIsKnownBy(): void

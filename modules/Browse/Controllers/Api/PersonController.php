@@ -32,10 +32,24 @@ class PersonController extends CatalogApiController
             'birthday'       => $person['birthday'],
             'deathday'       => $person['deathday'],
             'place_of_birth' => $person['placeOfBirth'],
+            'tmdb_url'       => $page['links']['tmdb'],
+            'imdb_url'       => $page['links']['imdb'],
             'jobs'           => $page['jobs'],
             'titles'         => array_map(static fn (Card $card): array => $presenter->card($card, $actor->userId) + [
                 'character' => $page['roles'][$card->id] ?? null,
             ], $page['cards']),
+            'filmography'    => $page['elsewhere'] === null ? null : array_merge([], ...array_map(
+                static fn (array $group): array => array_map(static fn (array $entry): array => [
+                    'kind'      => $group['kind'],
+                    'role'      => $group['role'],
+                    'name'      => $entry['name'],
+                    'year'      => $entry['year'],
+                    'character' => $entry['character'],
+                    'episodes'  => $entry['episodes'],
+                    'title_id'  => $entry['titleId'],
+                ], $group['entries']),
+                $page['elsewhere'],
+            )),
         ]);
     }
 }

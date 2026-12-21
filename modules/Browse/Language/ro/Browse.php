@@ -206,7 +206,16 @@ return [
         'born' => 'Născut(ă) {0}',
         'died' => 'Decedat(ă) {0}',
         'titles' => 'Pe acest server: {0}',
-        'pending' => 'Biografia se descarcă; va apărea la următoarea vizită.',
+        'pending' => 'Mai multe despre această persoană se descarcă de pe TMDB; vor apărea la următoarea vizită.',
+        'tmdb' => 'TMDB',
+        'here' => 'Pe acest server',
+        'episodes' => '{0, plural, one{# episod} few{# episoade} other{# de episoade}}',
+        'source' => 'Listele cu alte filme și seriale vin de pe TMDB. Doar cele marcate „Pe acest server” pot fi văzute aici.',
+        'elsewhere' => [
+            'actor' => ['movie' => 'A mai jucat în, filme: {0, number, integer}', 'show' => 'A mai jucat în, seriale: {0, number, integer}'],
+            'director' => ['movie' => 'A mai regizat, filme: {0, number, integer}', 'show' => 'A mai regizat, seriale: {0, number, integer}'],
+            'writer' => ['movie' => 'A mai scris, filme: {0, number, integer}', 'show' => 'A mai scris, seriale: {0, number, integer}'],
+        ],
         'jobs' => [
             'actor' => 'Actor',
             'director' => 'Regizor',

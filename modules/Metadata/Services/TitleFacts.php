@@ -9,6 +9,7 @@ use Modules\Catalog\Services\TitleKind;
 use Modules\Catalog\Services\TitleSubquery;
 use Modules\Metadata\Repositories\FactsRepository;
 use Modules\Metadata\Repositories\ImageRepository;
+use Modules\Metadata\Services\Tmdb\TmdbMapper;
 
 /**
  * Genres and people for the pages and the search. Only titles whose metadata is
@@ -133,9 +134,12 @@ class TitleFacts
      *
      * @return array{
      *     id: int, name: string, photo: string|null, biography: string|null, birthday: string|null,
-     *     deathday: string|null, placeOfBirth: string|null,
-     *     credits: array<int, list<array{role: string, character: string|null}>>
-     * }|null `credits` by title id
+     *     deathday: string|null, placeOfBirth: string|null, tmdbId: int, imdbId: string|null,
+     *     credits: array<int, list<array{role: string, character: string|null}>>,
+     *     filmography: list<array{kind: string, name: string, year: int|null, role: string, character: string|null, poster: string|null, episodes: int|null, titleId: int|null}>|null
+     * }|null `credits` by title id; `filmography` is every movie and show TMDB credits them in, the
+     *        newest first (null until TMDB was asked), `poster` the file name of a TMDB cover and
+     *        `titleId` the matched title on this server that the entry is, if any
      */
     public function person(int $personId, string $locale): ?array
     {
@@ -164,8 +168,44 @@ class TitleFacts
             'birthday'     => $row['birthday'] ?? null,
             'deathday'     => $row['deathday'] ?? null,
             'placeOfBirth' => $row['place_of_birth'] ?? null,
+            'tmdbId'       => (int) $row['tmdb_id'],
+            'imdbId'       => $row['imdb_id'] ?? null,
             'credits'      => $credits,
+            'filmography'  => $this->filmography($row['filmography'] ?? null),
         ];
+    }
+
+    /**
+     * @return list<array{kind: string, name: string, year: int|null, role: string, character: string|null, poster: string|null, episodes: int|null, titleId: int|null}>|null
+     */
+    private function filmography(mixed $stored): ?array
+    {
+        $rows = is_string($stored) ? json_decode($stored, true) : null;
+
+        if (! is_array($rows)) {
+            return null;
+        }
+
+        $rows = array_values(array_filter($rows, static fn (mixed $row): bool => is_array($row)
+            && in_array($row['kind'] ?? null, ['movie', 'show'], true) && is_int($row['id'] ?? null) && is_string($row['name'] ?? null)));
+        $here = [];
+
+        foreach ([TitleKind::Movie, TitleKind::Show] as $kind) {
+            $records = array_values(array_unique(array_column(array_filter($rows, static fn (array $row): bool => $row['kind'] === $kind->value), 'id')));
+
+            $here[$kind->value] = $this->catalog->ofRecords($kind, $records);
+        }
+
+        return array_map(static fn (array $row): array => [
+            'kind'      => $row['kind'],
+            'name'      => $row['name'],
+            'year'      => is_int($row['year'] ?? null) ? $row['year'] : null,
+            'role'      => in_array($row['role'] ?? null, ['actor', 'director', 'writer'], true) ? $row['role'] : 'actor',
+            'character' => is_string($row['character'] ?? null) ? $row['character'] : null,
+            'poster'    => is_string($row['poster'] ?? null) && TmdbMapper::isImagePath($row['poster']) ? ltrim($row['poster'], '/') : null,
+            'episodes'  => is_int($row['episodes'] ?? null) ? $row['episodes'] : null,
+            'titleId'   => $here[$row['kind']][$row['id']] ?? null,
+        ], $rows);
     }
 
     /**

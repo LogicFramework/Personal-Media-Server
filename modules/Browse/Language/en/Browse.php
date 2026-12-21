@@ -206,7 +206,16 @@ return [
         'born' => 'Born {0}',
         'died' => 'Died {0}',
         'titles' => 'On this server: {0}',
-        'pending' => 'The biography is being fetched; it will be here on your next visit.',
+        'pending' => 'More about this person is being fetched from TMDB; it will be here on your next visit.',
+        'tmdb' => 'TMDB',
+        'here' => 'On this server',
+        'episodes' => '{0, plural, one{# episode} other{# episodes}}',
+        'source' => 'The lists of other movies and shows come from TMDB. Only those marked as on this server can be watched here.',
+        'elsewhere' => [
+            'actor' => ['movie' => 'Also acted in, movies: {0, number, integer}', 'show' => 'Also acted in, TV shows: {0, number, integer}'],
+            'director' => ['movie' => 'Also directed, movies: {0, number, integer}', 'show' => 'Also directed, TV shows: {0, number, integer}'],
+            'writer' => ['movie' => 'Also wrote, movies: {0, number, integer}', 'show' => 'Also wrote, TV shows: {0, number, integer}'],
+        ],
         'jobs' => [
             'actor' => 'Actor',
             'director' => 'Director',

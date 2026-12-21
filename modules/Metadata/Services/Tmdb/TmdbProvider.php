@@ -94,7 +94,7 @@ class TmdbProvider implements MetadataProvider
 
     public function person(int $personId): PersonDetails
     {
-        $data = $this->fetch("person/{$personId}", ['append_to_response' => 'translations']);
+        $data = $this->fetch("person/{$personId}", ['append_to_response' => 'translations,combined_credits']);
 
         return $this->mapper->person($data, $this->now(), $this->spoken, $this->config->translationLocales());
     }

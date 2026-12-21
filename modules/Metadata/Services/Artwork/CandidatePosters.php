@@ -9,9 +9,10 @@ use Modules\Metadata\Exceptions\MetadataException;
 use Modules\Metadata\Services\Tmdb\TmdbMapper;
 
 /**
- * Small covers for the records an administrator chooses between (the correction page). The
- * browser never talks to TMDB (MET-02): the server fetches one small picture, keeps it for a
- * while in its cache folder and serves it from there. Nothing here is catalog data.
+ * Small covers of TMDB records that are not titles of this server: those an administrator
+ * chooses between (the correction page) and those of a person's filmography. The browser never
+ * talks to TMDB (MET-02): the server fetches one small picture, keeps it for a while in its
+ * cache folder and serves it from there. Nothing here is catalog data.
  */
 class CandidatePosters
 {

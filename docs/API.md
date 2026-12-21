@@ -120,7 +120,8 @@ Web pages (profile), limited to the visible libraries:
 | GET | `/collections` | Collections with a movie that has a file in a library the account may see; 60 per page. `?q=` (part of a name; accents and typos forgiven), `page`. An unusable value is ignored |
 | GET | `/collections/{id}` | The movies of one collection in release order, or `404` for a collection none of whose movies the account may see |
 | GET | `/titles/{id}` | A movie or show (`?season=`); a season or episode redirects to its place on the show page; anything else answers `404` |
-| GET | `/people/{id}` | A credited person: photograph, biography and dates (from TMDB, fetched after the first visit), and the movies and shows the account may see that credit them; `404` when it may see none |
+| GET | `/people/{id}` | A credited person: photograph, biography and dates (from TMDB, fetched after the first visit), the movies and shows the account may see that credit them, and the others TMDB credits them in; `404` when it may see none |
+| GET | `/people/{id}/poster/{file}` | A small cover (TMDB `w185`) of a title in that person's filmography, from this server's cache, where it is kept 14 days; the server fetches it from TMDB when it is not there. `404` for a person whose page the account may not open and for a file that filmography does not name |
 | GET | `/search?q=` | Collections, movies, shows, episodes and people; from 2 characters |
 | GET | `/history` | `page` |
 | POST | `/titles/{id}/watched` | Form posts with `value` = `1` or `0`; it answers with a redirect back. It takes a movie, show, season or episode |
@@ -139,7 +140,7 @@ JSON for apps and televisions: the same services, visibility and filtering as th
 | GET | `/api/v1/search?q=` | profile | Collections, movies, shows, episodes and people; from 2 characters |
 | GET | `/api/v1/collections` | profile | Collections of movies by name; `q`; paginated |
 | GET | `/api/v1/collections/{id}` | profile | One collection with its movies, and `missing`: the released parts TMDB lists that are not on the server (`name`, `release_date`) |
-| GET | `/api/v1/people/{id}` | profile | A credited person: `id`, `name`, `photo`, `biography`, `birthday`, `deathday`, `place_of_birth` (null until TMDB was asked, which the first request starts), `jobs` (`actor`, `director`, `writer`) and `titles` (cards the account may see, each with `character`). `404` when it may see none of their titles |
+| GET | `/api/v1/people/{id}` | profile | A credited person: `id`, `name`, `photo`, `biography`, `birthday`, `deathday`, `place_of_birth` (null until TMDB was asked, which the first request starts), `tmdb_url`, `imdb_url` (null where TMDB does not know it), `jobs` (`actor`, `director`, `writer`), `titles` (cards the account may see, each with `character`) and `filmography`: the other movies and shows TMDB credits them in (`kind`, `role`, `name`, `year`, `character`, `episodes`, and `title_id` when the title is on this server and the account may see it), null until TMDB was asked; it carries no covers. `404` when it may see none of their titles |
 | GET | `/api/v1/libraries` | profile | Visible libraries: `id`, `name`, `kind` (`movies`, `shows`, `mixed`), `enabled`; paginated |
 | GET | `/api/v1/titles?kind=` | profile | Movies (`movie`) or shows (`show`) as cards; paginated. `q`, `state`, `library`, `year`, `genre`, `language` (original language, ISO 639-1), `resolution`, `audio_lang`, `sub_lang`, `sort` and `reverse` as on `/movies`; an unusable value is ignored |
 | GET | `/api/v1/genres?kind=` | profile | `id`, `name` of the genres to filter by; one page holding all |

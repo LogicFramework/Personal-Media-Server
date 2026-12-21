@@ -152,6 +152,57 @@ final class TmdbOnPagesTest extends ApiTestCase
         $this->assertStringContainsString('An actor.', $page);
         $this->assertStringContainsString(lang('Browse.person.born', ['1980-02-03']), $page);
         $this->assertStringNotContainsString(lang('Browse.person.pending'), $page);
+        $this->assertStringNotContainsString(lang('Browse.person.source'), $page);
+
+        // What else TMDB credits them in: a title shown above, one in a library the account may
+        // not see, one that is here though its credits do not name them, and two that are nowhere.
+        $cedar = $this->movie('Cedar');
+        $this->describe($amber['id'], ['tmdb_id' => 501]);
+        $this->describe($dune['id'], ['tmdb_id' => 502]);
+        $this->describe($cedar['id'], ['metadata_status' => 'matched', 'tmdb_id' => 503]);
+        $filmography = json_encode([
+            ['kind' => 'movie', 'id' => 900, 'name' => 'Nowhere Film', 'year' => 2021, 'role' => 'actor', 'character' => 'The Lead', 'poster' => '/n.jpg', 'episodes' => null],
+            ['kind' => 'movie', 'id' => 503, 'name' => 'Cedar', 'year' => 2019, 'role' => 'actor', 'character' => 'A Guest', 'poster' => '/c.jpg', 'episodes' => null],
+            ['kind' => 'movie', 'id' => 502, 'name' => 'Dune', 'year' => 2018, 'role' => 'actor', 'character' => 'A Stranger', 'poster' => null, 'episodes' => null],
+            ['kind' => 'movie', 'id' => 501, 'name' => 'Amber', 'year' => 2017, 'role' => 'actor', 'character' => 'The Keeper', 'poster' => '/a.jpg', 'episodes' => null],
+            ['kind' => 'show', 'id' => 901, 'name' => 'Far Show', 'year' => 2010, 'role' => 'director', 'character' => null, 'poster' => null, 'episodes' => 4],
+        ]);
+        $this->db->table('people')->where('id', $person)->update(['imdb_id' => 'nm0000206', 'filmography' => $filmography]);
+        $this->db->table('people')->where('id', $hidden)->update(['filmography' => $filmography]);
+        $page = $this->page("people/{$person}");
+
+        foreach ([
+            lang('Browse.person.elsewhere.actor.movie', [3]), lang('Browse.person.elsewhere.director.show', [1]), lang('Browse.person.source'),
+            'Nowhere Film', 'The Lead', esc("/people/{$person}/poster/n.jpg", 'attr'), 'Far Show', lang('Browse.person.episodes', [4]),
+            'https://www.imdb.com/name/nm0000206/', 'https://www.themoviedb.org/person/',
+            'href="/titles/' . $cedar['id'] . '"', lang('Browse.person.here'),
+        ] as $text) {
+            $this->assertStringContainsString($text, $page);
+        }
+
+        // Amber is in the grid above, once. Dune is named, as TMDB names it, but nothing says it is here.
+        $this->assertSame(1, substr_count($page, 'The Keeper'));
+        $this->assertStringNotContainsString('a.jpg', $page);
+        $this->assertStringContainsString('A Stranger', $page);
+        $this->assertStringNotContainsString('/titles/' . $dune['id'], $page);
+        $this->assertSame(1, substr_count($page, '>' . lang('Browse.person.here') . '<'), 'One mark: Cedar.');
+        $this->assertStringNotContainsString(lang('Browse.person.pending'), $page);
+
+        // A cover comes from this server's cache, for a filmography the account may open and a cover it names.
+        $cache = WRITEPATH . 'cache' . DIRECTORY_SEPARATOR . 'tmdb-posters';
+        is_dir($cache) || mkdir($cache, 0775, true);
+        file_put_contents($cache . DIRECTORY_SEPARATOR . 'n.jpg', 'cover-bytes');
+        file_put_contents($cache . DIRECTORY_SEPARATOR . 'other.jpg', 'other-bytes');
+
+        try {
+            $this->assertSame('cover-bytes', $this->page("people/{$person}/poster/n.jpg"));
+            $this->assertNotFound("people/{$person}/poster/other.jpg");
+            $this->assertNotFound("people/{$hidden}/poster/n.jpg");
+            $this->assertNotFound("people/999999/poster/n.jpg");
+        } finally {
+            unlink($cache . DIRECTORY_SEPARATOR . 'n.jpg');
+            unlink($cache . DIRECTORY_SEPARATOR . 'other.jpg');
+        }
 
         $token   = $this->device($this->ana);
         $details = $this->json($this->bearer($token, 'GET', "api/v1/people/{$person}"));
@@ -159,6 +210,15 @@ final class TmdbOnPagesTest extends ApiTestCase
         $this->assertSame(['Ana Pop', 'An actor.', ['actor'], ['Amber'], ['The Keeper']], [
             $details['name'], $details['biography'], $details['jobs'], array_column($details['titles'], 'name'), array_column($details['titles'], 'character'),
         ]);
+        $this->assertSame('https://www.imdb.com/name/nm0000206/', $details['imdb_url']);
+        $this->assertSame(
+            [['Nowhere Film', null], ['Cedar', $cedar['id']], ['Dune', null], ['Far Show', null]],
+            array_map(static fn (array $entry): array => [$entry['name'], $entry['title_id']], $details['filmography']),
+        );
+        $this->assertSame(
+            ['kind' => 'show', 'role' => 'director', 'name' => 'Far Show', 'year' => 2010, 'character' => null, 'episodes' => 4, 'title_id' => null],
+            $details['filmography'][3],
+        );
         $this->bearer($token, 'GET', "api/v1/people/{$hidden}")->assertStatus(404);
     }
 

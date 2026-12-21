@@ -410,6 +410,11 @@ html:has(> body.pms-has-dock) {
     box-shadow: 0 0 0 2px var(--pms-accent);
 }
 
+/* A card that leads nowhere: a title TMDB names that is not on this server. */
+.pms-card-still:hover .pms-art {
+    box-shadow: none;
+}
+
 .pms-card .pms-art {
     aspect-ratio: 2 / 3;
 }

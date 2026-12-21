@@ -11,6 +11,7 @@ use Modules\Metadata\Data\CollectionSummary;
 use Modules\Metadata\Data\Credit;
 use Modules\Metadata\Data\CreditRole;
 use Modules\Metadata\Data\EpisodeDetails;
+use Modules\Metadata\Data\FilmographyEntry;
 use Modules\Metadata\Data\Genre;
 use Modules\Metadata\Data\MovieDetails;
 use Modules\Metadata\Data\PersonDetails;
@@ -29,6 +30,15 @@ use Modules\Metadata\Exceptions\InvalidResponseException;
  */
 class TmdbMapper
 {
+    /** A filmography keeps this many credits, the newest. */
+    private const FILMOGRAPHY = 400;
+
+    /** TMDB's genres "News" and "Talk": a guest on such a show did not act in it. */
+    private const GUEST_GENRES = [10763, 10767];
+
+    /** A "character" that is the person themselves, or old footage of them: an appearance, not a role. */
+    private const AS_THEMSELVES = '/^(?:self|himself|herself|themselves)\b|\barchive\b/iu';
+
     public static function isImagePath(string $path): bool
     {
         return preg_match('#^/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|svg)$#D', $path) === 1;
@@ -245,7 +255,116 @@ class TmdbMapper
             $this->string($data, 'place_of_birth'),
             $this->imagePath($data, 'profile_path'),
             $fetchedAt,
+            $this->imdbPerson($data),
+            $this->filmography($this->object($data, 'combined_credits')),
         );
+    }
+
+    /**
+     * Every movie and show a person is credited in, from `combined_credits`: once per title and
+     * role, the newest first and those without a date last. Left out: adult titles, and for an
+     * actor what they did not act in: news and talk shows they were a guest of, appearances as
+     * themselves and archive footage.
+     *
+     * @param array<array-key, mixed> $credits with `cast` and `crew`
+     *
+     * @return list<FilmographyEntry>
+     */
+    private function filmography(array $credits): array
+    {
+        $found = [];
+
+        foreach ($this->rows($credits, 'cast') as $row) {
+            if (array_intersect(self::GUEST_GENRES, $this->object($row, 'genre_ids')) !== []
+                || preg_match(self::AS_THEMSELVES, (string) $this->string($row, 'character')) === 1) {
+                continue;
+            }
+
+            $entry = $this->filmographyEntry($row, CreditRole::Actor);
+
+            if ($entry === null) {
+                continue;
+            }
+
+            $key      = "actor:{$entry[1]->kind->value}:{$entry[1]->tmdbId}";
+            $previous = $found[$key][1] ?? null;
+
+            // A show lists a person once for each role played in it.
+            $found[$key] = $previous === null ? $entry : [$entry[0], new FilmographyEntry(
+                $previous->kind,
+                $previous->tmdbId,
+                $previous->name,
+                $previous->year,
+                CreditRole::Actor,
+                implode(' / ', array_unique(array_filter([$previous->character, $entry[1]->character]))) ?: null,
+                $previous->posterPath,
+                $previous->episodes === null && $entry[1]->episodes === null ? null : (int) $previous->episodes + (int) $entry[1]->episodes,
+            )];
+        }
+
+        foreach ($this->rows($credits, 'crew') as $row) {
+            $roles = array_filter([
+                $this->string($row, 'job') === 'Director' ? CreditRole::Director : null,
+                $this->string($row, 'department') === 'Writing' ? CreditRole::Writer : null,
+            ]);
+
+            foreach ($roles as $role) {
+                $entry = $this->filmographyEntry($row, $role);
+
+                if ($entry !== null) {
+                    $found["{$role->value}:{$entry[1]->kind->value}:{$entry[1]->tmdbId}"] ??= $entry;
+                }
+            }
+        }
+
+        // Dates as text sort like dates; no date sorts last.
+        usort($found, static fn (array $a, array $b): int => [$b[0], $a[1]->name] <=> [$a[0], $b[1]->name]);
+
+        return array_map(static fn (array $entry): FilmographyEntry => $entry[1], array_slice($found, 0, self::FILMOGRAPHY));
+    }
+
+    /**
+     * @param array<array-key, mixed> $row one credit of `combined_credits`
+     *
+     * @return array{string, FilmographyEntry}|null the date ("" when unknown) and the entry; null for what is not kept
+     */
+    private function filmographyEntry(array $row, CreditRole $role): ?array
+    {
+        $kind = match ($this->string($row, 'media_type')) {
+            'movie' => TitleKind::Movie,
+            'tv'    => TitleKind::Show,
+            default => null,
+        };
+        $id   = $this->int($row, 'id');
+        $name = $this->string($row, $kind === TitleKind::Movie ? 'title' : 'name');
+
+        if ($kind === null || $id === null || $name === null || ($row['adult'] ?? false) === true) {
+            return null;
+        }
+
+        $date     = $this->date($row, $kind === TitleKind::Movie ? 'release_date' : 'first_air_date');
+        $episodes = $this->int($row, 'episode_count');
+
+        return [(string) $date, new FilmographyEntry(
+            $kind,
+            $id,
+            $name,
+            $this->year($date),
+            $role,
+            $role === CreditRole::Actor ? $this->string($row, 'character') : null,
+            $this->imagePath($row, 'poster_path'),
+            $kind === TitleKind::Show && $episodes !== null && $episodes > 0 ? $episodes : null,
+        )];
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private function imdbPerson(array $data): ?string
+    {
+        $id = $this->string($data, 'imdb_id');
+
+        return $id !== null && preg_match('/^nm\d{5,12}$/D', $id) === 1 ? $id : null;
     }
 
     /**

@@ -15926,8 +15926,11 @@
           "birthday",
           "deathday",
           "place_of_birth",
+          "tmdb_url",
+          "imdb_url",
           "jobs",
-          "titles"
+          "titles",
+          "filmography"
         ],
         "properties": {
           "id": {
@@ -15969,6 +15972,17 @@
               "null"
             ]
           },
+          "tmdb_url": {
+            "type": "string",
+            "description": "The person's page on TMDB"
+          },
+          "imdb_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person's page on IMDb, where TMDB knows it"
+          },
           "jobs": {
             "type": "array",
             "items": {
@@ -15986,6 +16000,72 @@
             "description": "Movies and shows as cards, each with `character`: the roles played in it, or null",
             "items": {
               "$ref": "#/components/schemas/Card"
+            }
+          },
+          "filmography": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "The other movies and shows TMDB credits the person in, the newest first by what they did (`actor`, `director`, `writer`) and by kind; those in `titles` are left out. Null until TMDB was asked, which the first request starts",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "role",
+                "name",
+                "year",
+                "character",
+                "episodes",
+                "title_id"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "movie",
+                    "show"
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "actor",
+                    "director",
+                    "writer"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "year": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "character": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The roles played, for an actor"
+                },
+                "episodes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "In how many episodes of a show, where TMDB says"
+                },
+                "title_id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The title on this server, when it is here and the account may see it; null for one that is not, which cannot be played"
+                }
+              }
             }
           }
         }

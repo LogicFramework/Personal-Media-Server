@@ -118,7 +118,7 @@ class Services extends BaseService
             return static::getSharedInstance('personPages');
         }
 
-        return new PersonPages(service('titleFacts'), service('catalogBrowser'), service('titleCards'), service('personLookup'));
+        return new PersonPages(service('titleFacts'), service('catalogBrowser'), service('titleCards'), service('personLookup'), service('candidatePosters'));
     }
 
     public static function titleDocuments(bool $getShared = true): TitleDocuments

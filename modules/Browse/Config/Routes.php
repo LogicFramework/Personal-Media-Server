@@ -18,6 +18,7 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('collections/(:num)', 'CollectionController::show/$1');
     $routes->get('titles/(:num)', 'TitleController::show/$1');
     $routes->get('people/(:num)', 'PersonController::show/$1');
+    $routes->get('people/(:num)/poster/(:segment)', 'PersonController::poster/$1/$2');
     $routes->get('search', 'SearchController::index');
     $routes->get('history', 'HistoryController::index');
     $routes->get('statistics', 'StatisticsController::index');

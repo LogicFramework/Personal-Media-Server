@@ -10,7 +10,8 @@ use DateTimeImmutable;
 final readonly class PersonDetails
 {
     /**
-     * @param array<string, string> $biographies by language ("en", "ro"); only those that have a text
+     * @param array<string, string>  $biographies by language ("en", "ro"); only those that have a text
+     * @param list<FilmographyEntry> $filmography every movie and show TMDB credits them in, the newest first
      */
     public function __construct(
         public int $id,
@@ -21,6 +22,8 @@ final readonly class PersonDetails
         public ?string $placeOfBirth,
         public ?string $profilePath,
         public DateTimeImmutable $fetchedAt,
+        public ?string $imdbId = null,
+        public array $filmography = [],
     ) {
     }
 }

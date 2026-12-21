@@ -10,6 +10,7 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use DateTimeInterface;
 use Modules\Metadata\Data\Credit;
+use Modules\Metadata\Data\FilmographyEntry;
 use Modules\Metadata\Data\PersonDetails;
 use Modules\Metadata\Data\TitleExtras;
 use Modules\Metadata\Data\Genre;
@@ -236,11 +237,16 @@ class MetadataRepository
     {
         $this->execute(
             'UPDATE ' . $this->table('people') . ' SET name = ?, profile_path = ?, biographies = ?, birthday = ?, deathday = ?, place_of_birth = ?,
-                 details_fetched_at = ?, details_attempted_at = now(), fetched_at = ? WHERE id = ?',
+                 imdb_id = ?, filmography = ?, details_fetched_at = ?, details_attempted_at = now(), fetched_at = ? WHERE id = ?',
             [
                 $person->name, $person->profilePath,
                 json_encode($person->biographies, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_FORCE_OBJECT),
-                $person->birthday, $person->deathday, $person->placeOfBirth, $this->time($person->fetchedAt), $this->time($person->fetchedAt), $personId,
+                $person->birthday, $person->deathday, $person->placeOfBirth, $person->imdbId,
+                json_encode(
+                    array_map(static fn (FilmographyEntry $entry): array => $entry->toArray(), $person->filmography),
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE,
+                ),
+                $this->time($person->fetchedAt), $this->time($person->fetchedAt), $personId,
             ],
         );
     }
