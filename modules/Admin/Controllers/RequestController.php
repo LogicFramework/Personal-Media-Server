@@ -11,7 +11,10 @@ class RequestController extends AdminController
 {
     public function index(): string
     {
-        return $this->page('requests', 'requests', lang('Admin.requests.title'), ['requests' => service('titleRequests')->all()]);
+        return $this->page('requests', 'requests', lang('Admin.requests.title'), [
+            'requests' => service('titleRequests')->all(),
+            'wanted'   => service('suggestionPages')->wantedByAll(),
+        ]);
     }
 
     public function update(int $id): RedirectResponse

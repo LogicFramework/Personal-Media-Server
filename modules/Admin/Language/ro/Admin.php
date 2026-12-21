@@ -827,6 +827,12 @@ return [
         'note' => 'Lista vine de la TMDB și se verifică o dată pe zi pentru serialele în difuzare și o dată pe lună pentru celelalte. TMDB dă data originală de difuzare, care poate diferi cu o zi sau două la tine.',
     ],
     'requests' => [
+        'wanted' => [
+            'title' => 'Dorite de membri',
+            'help'  => 'Titluri marcate de membri cu „Vreau pe server” la sugestii. Fiecare iese de pe listă când ajunge pe server.',
+            'count' => '{0, plural, one{# îl vrea} few{# îl vor} other{# îl vor}}',
+            'none'  => 'Încă nu vrea nimeni nimic.',
+        ],
         'title' => 'Cereri',
         'help' => 'Ce ar vrea membrii să fie adăugat.',
         'none' => 'Nicio cerere.',

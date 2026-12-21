@@ -827,6 +827,12 @@ return [
         'note' => 'The list comes from TMDB and is checked once a day for shows that are airing, once a month for the others. TMDB gives the original air date, which may differ by a day or two where you live.',
     ],
     'requests' => [
+        'wanted' => [
+            'title' => 'Wanted by members',
+            'help'  => 'Titles members marked “Want it” on their suggestions. Each leaves the list once it is on the server.',
+            'count' => '{0, plural, one{# wants it} other{# want it}}',
+            'none'  => 'Nobody wants anything yet.',
+        ],
         'title' => 'Requests',
         'help' => 'What members would like to be added.',
         'none' => 'No requests.',

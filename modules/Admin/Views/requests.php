@@ -28,4 +28,24 @@
         <?php endforeach ?>
     </ul>
 </section>
+<section class="pms-panel mt-3" aria-labelledby="wanted-heading">
+    <h2 class="h5" id="wanted-heading"><?= esc(lang('Admin.requests.wanted.title')) ?></h2>
+    <p class="small text-body-secondary"><?= esc(lang('Admin.requests.wanted.help')) ?></p>
+    <?php if (($wanted ?? []) === []): ?>
+        <p class="text-body-secondary mb-0"><?= esc(lang('Admin.requests.wanted.none')) ?></p>
+    <?php else: ?>
+        <ul class="list-group list-group-flush">
+            <?php foreach ($wanted as $w): ?>
+                <li class="list-group-item px-0 d-flex flex-wrap gap-2 align-items-center">
+                    <span class="me-auto text-break" dir="auto"><?= esc($w['name'] . ($w['year'] === null ? '' : ' (' . $w['year'] . ')')) ?></span>
+                    <span class="pms-tag"><?= esc(lang('Admin.requests.wanted.count', [$w['profiles']])) ?></span>
+                    <a class="small" target="_blank" rel="noopener noreferrer" href="<?= esc($w['tmdb']) ?>"><?= esc(lang('Discovery.tmdb')) ?></a>
+                    <?php if ($w['imdb'] !== null): ?>
+                        <a class="small" target="_blank" rel="noopener noreferrer" href="<?= esc($w['imdb']) ?>"><?= esc(lang('Discovery.imdb')) ?></a>
+                    <?php endif ?>
+                </li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+</section>
 <?= $this->endSection() ?>

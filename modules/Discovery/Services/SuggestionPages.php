@@ -102,6 +102,24 @@ class SuggestionPages
     }
 
     /**
+     * What every member wants, for the administrator: how many want each, never who.
+     *
+     * @return list<array{kind: string, tmdbId: int, name: string, year: int|null, poster: string|null, tmdb: string, imdb: string|null, profiles: int}> the most wanted first
+     */
+    public function wantedByAll(): array
+    {
+        $wanted = $this->marks->wantedByAll();
+        $found  = [];
+
+        foreach ($this->listed(array_map(static fn (array $w): array => [$w['kind'], $w['tmdbId']], $wanted)) as $index => $item) {
+            // No cover: those are served to the profiles that were shown the title.
+            $found[] = ['poster' => null, 'profiles' => $wanted[$index]['profiles']] + $item;
+        }
+
+        return $found;
+    }
+
+    /**
      * Titles hidden or marked as seen from the suggestions: those the server does not have.
      *
      * @return list<array{kind: string, tmdbId: int, name: string, year: int|null, poster: string|null, tmdb: string, imdb: string|null, mark: string}>
