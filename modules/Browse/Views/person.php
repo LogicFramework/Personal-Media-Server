@@ -14,7 +14,7 @@ $lived = array_filter([
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<article class="pms-detail">
+<article class="pms-detail" data-person>
     <div class="pms-heading">
         <div class="pms-heading-row">
             <?php if ($person['photo'] !== null): ?>
@@ -43,7 +43,12 @@ $lived = array_filter([
         <p class="text-break" dir="auto"><?= nl2br(esc($person['biography'])) ?></p>
     <?php endif ?>
     <?php if ($pending): ?>
-        <p class="text-body-secondary"><?= esc(lang('Browse.person.pending')) ?></p>
+        <?php /* person-loading.js asks for the page again until TMDB's answer is there, and shows it in place. */ ?>
+        <div class="d-flex align-items-center gap-2 text-body-secondary mb-3" role="status" data-person-loading
+             data-label-slow="<?= esc(lang('Browse.person.pendingSlow'), 'attr') ?>">
+            <span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true" data-person-spinner></span>
+            <span data-person-loading-text><?= esc(lang('Browse.person.pending')) ?></span>
+        </div>
     <?php endif ?>
 
     <section aria-labelledby="person-titles">

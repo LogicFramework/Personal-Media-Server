@@ -153,6 +153,75 @@ final class UpdateTest extends AdminTestCase
         rmdir($dir);
     }
 
+    public function testThePageChecksAtOnceAndAPageScriptGetsThePanelBack(): void
+    {
+        putenv('PMS_COMMIT=' . self::OLD);
+        \Config\Services::injectMock('updateChecker', $this->github());
+        $this->watchAs($this->admin);
+
+        // The panel asks for a check as soon as the page opens, unless the checks are off.
+        $this->assertStringContainsString('data-auto-check="1"', $this->body('about'));
+        $this->assertStringContainsString(lang('Admin.update.checking'), $this->body('about'));
+
+        // The page's script gets the panel with the answer, and does not ask again.
+        $this->headers = ['X-Update-Panel' => '1'];
+        $answer        = $this->submit('admin/update/check', ['manual' => '1', 'back' => 'about']);
+        $answer->assertStatus(200);
+        $panel = (string) $answer->response()->getBody();
+        $this->assertStringContainsString('data-update-panel', $panel);
+        $this->assertStringContainsString('data-auto-check="0"', $panel);
+        $this->assertStringContainsString('bbbbbbb', $panel);
+        $this->assertStringContainsString(lang('Admin.update.available'), $panel);
+        $this->assertStringNotContainsString('<html', $panel);
+
+        // A form without the script goes back to its page, as before.
+        $this->submit('admin/update/check', ['manual' => '1', 'back' => 'about'])->assertRedirectTo('/about');
+
+        service('updateChecker')->setEnabled(false);
+        $this->assertStringContainsString('data-auto-check="0"', $this->body('about'));
+    }
+
+    public function testAnUpdateUnderWayIsShownAndFollowed(): void
+    {
+        $dir = sys_get_temp_dir() . '/pms-update-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir . '/alive', (string) time());
+        \Config\Services::injectMock('updateBridge', new UpdateBridge(service('auditLog'), $dir));
+        $this->watchAs($this->admin);
+
+        try {
+            // Asked for, not started yet by the host's script: the page waits and does not check.
+            file_put_contents($dir . '/request', (string) time());
+            $page = $this->body('about');
+            $this->assertStringContainsString('data-busy="1"', $page);
+            $this->assertStringContainsString('data-auto-check="0"', $page);
+            $this->assertStringContainsString(lang('Admin.update.waiting'), $page);
+
+            // Running: the panel alone, for the script that follows it, says so with the script's line.
+            unlink($dir . '/request');
+            file_put_contents($dir . '/status.json', json_encode(['state' => 'running', 'message' => 'Building the image', 'at' => time()]));
+            $panel = $this->body('admin/update/panel?back=about');
+            $this->assertStringContainsString('data-busy="1"', $panel);
+            $this->assertStringContainsString(lang('Admin.update.working'), $panel);
+            $this->assertStringContainsString('Building the image', $panel);
+            $this->assertStringContainsString('data-back="about"', $panel);
+            $this->assertStringNotContainsString('<html', $panel);
+
+            // Over: the result, and nothing to follow.
+            file_put_contents($dir . '/status.json', json_encode(['state' => 'done', 'to' => self::NEW, 'at' => time()]));
+            $panel = $this->body('admin/update/panel');
+            $this->assertStringContainsString('data-busy="0"', $panel);
+            $this->assertStringContainsString(lang('Admin.update.done', ['bbbbbbb']), $panel);
+
+            // Members never get it.
+            $this->watchAs($this->ana);
+            $this->assertNotSame(200, $this->visit('admin/update/panel')->response()->getStatusCode());
+        } finally {
+            array_map('unlink', glob($dir . '/*') ?: []);
+            rmdir($dir);
+        }
+    }
+
     public function testOnlyAdministratorsSeeTheUpdatePageAndTheAboutPanel(): void
     {
         $this->watchAs($this->admin);

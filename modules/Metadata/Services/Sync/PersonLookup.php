@@ -34,9 +34,10 @@ class PersonLookup
 
     /**
      * Queues the lookup of a person whose record is missing or getting old. Called by a page;
-     * nothing is asked of TMDB here.
+     * nothing is asked of TMDB here. On the interactive queue: somebody is looking at the page and
+     * waits for it (person-loading.js shows it as soon as it is there).
      *
-     * @return bool whether a lookup was queued
+     * @return bool whether a lookup is on its way: queued now, or already queued or running
      */
     public function request(int $personId): bool
     {
@@ -44,7 +45,9 @@ class PersonLookup
             return false;
         }
 
-        return $this->queue->push(FetchPersonJob::TYPE, ['person_id' => $personId], dedupeKey: FetchPersonJob::TYPE . ':' . $personId)->created;
+        $this->queue->push(FetchPersonJob::TYPE, ['person_id' => $personId], queue: 'interactive', dedupeKey: FetchPersonJob::TYPE . ':' . $personId);
+
+        return true;
     }
 
     /**

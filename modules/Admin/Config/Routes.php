@@ -58,6 +58,7 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
 
     $routes->get('update', 'UpdateController::index');
     $routes->post('update/check', 'UpdateController::check');
+    $routes->get('update/panel', 'UpdateController::panel');
     $routes->post('update/auto', 'UpdateController::automatic');
     $routes->post('update/run', 'UpdateController::run');
 });

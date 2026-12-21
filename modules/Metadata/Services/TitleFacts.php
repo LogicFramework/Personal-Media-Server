@@ -158,7 +158,9 @@ class TitleFacts
         $credits     = array_intersect_key($credits, array_flip($this->catalog->matched(array_keys($credits))));
         $biographies = json_decode((string) ($row['biographies'] ?? ''), true);
         $biographies = is_array($biographies) ? $biographies : [];
-        $biography   = $biographies[strtolower(substr($locale, 0, 2))] ?? $biographies[$this->language] ?? null;
+        // The reader's language, else the one titles are described in, else English, else any: a
+        // biography in another language says more than none (TMDB has few in most languages).
+        $biography   = $biographies[strtolower(substr($locale, 0, 2))] ?? $biographies[$this->language] ?? $biographies['en'] ?? (array_values($biographies)[0] ?? null);
 
         return [
             'id'           => $personId,

@@ -187,6 +187,11 @@ final class UpdateChecker
     /** @return array<mixed>|null an object or, for a list endpoint, a list */
     private function fetch(string $url): ?array
     {
+        // GitHub's answers may be a minute old (Cache-Control: public, max-age=60, s-maxage=60), so a
+        // check right after a push could still name the revision before it. An address it has not
+        // seen yet is answered afresh (validate: GitHub does not say so; the extra parameter is ignored).
+        $url .= (str_contains($url, '?') ? '&' : '?') . 't=' . time();
+
         try {
             $answer = $this->get !== null ? ($this->get)($url) : self::send($url);
         } catch (Throwable) {

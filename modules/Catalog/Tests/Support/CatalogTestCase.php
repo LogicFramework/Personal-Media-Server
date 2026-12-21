@@ -76,11 +76,12 @@ abstract class CatalogTestCase extends LibraryTestCase
         $this->runJobs();
     }
 
-    protected function runJobs(): void
+    /** @param list<string> $queues */
+    protected function runJobs(array $queues = ['default']): void
     {
         $worker = new Worker(service('jobQueue'), config(Jobs::class), $this->db);
 
-        while (($outcome = $worker->runNext(['default'], static fn (): bool => false)) !== null) {
+        while (($outcome = $worker->runNext($queues, static fn (): bool => false)) !== null) {
             $this->assertSame(JobStatus::Done, $outcome->status, 'A catalog job failed. ' . json_encode($this->db->query('SELECT type, error FROM jobs ORDER BY id DESC LIMIT 2')->getResultArray()));
         }
     }

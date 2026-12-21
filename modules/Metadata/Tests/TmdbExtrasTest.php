@@ -141,12 +141,20 @@ final class TmdbExtrasTest extends CatalogTestCase
         $lookup = service('personLookup');
 
         $this->assertTrue($lookup->request($person));
-        $this->assertFalse($lookup->request($person), 'Queued twice.');
-        $this->runJobs();
+        // Still on its way, but queued once, where a waiting page is served first.
+        $this->assertTrue($lookup->request($person));
+        $queued = $this->db->table('jobs')->where('type', 'fetch_person')->get()->getResultArray();
+        $this->assertCount(1, $queued);
+        $this->assertSame('interactive', $queued[0]['queue']);
+        $this->runJobs(['interactive']);
 
         $facts = service('titleFacts');
         $this->assertSame(['Born on a farm.', '1951-09-25', 'Oakland'], array_values(array_intersect_key($facts->person($person, 'en'), array_flip(['biography', 'birthday', 'placeOfBirth']))));
         $this->assertSame('Născut la o fermă.', $facts->person($person, 'ro')['biography']);
+        // A biography in neither the reader's language nor the titles' still says more than none.
+        $this->db->table('people')->where('id', $person)->update(['biographies' => json_encode(['de' => 'Auf einer Farm geboren.'])]);
+        $this->assertSame('Auf einer Farm geboren.', $facts->person($person, 'ro')['biography']);
+        $this->db->table('people')->where('id', $person)->update(['biographies' => json_encode(['en' => 'Born on a farm.', 'ro' => 'Născut la o fermă.'])]);
         $this->assertStringStartsWith('/images/', (string) $facts->person($person, 'en')['photo']);
         $this->assertSame([(int) $this->titleId('Star Wars')], array_keys($facts->person($person, 'en')['credits']));
         // Fresh now: opening the page again asks for nothing.
@@ -156,7 +164,7 @@ final class TmdbExtrasTest extends CatalogTestCase
         // A person TMDB no longer has is not asked about on every visit.
         $other = (int) $this->db->table('people')->where('name', 'George')->get()->getRow()->id;
         $this->assertTrue($lookup->request($other));
-        $this->runJobs();
+        $this->runJobs(['interactive']);
         $this->assertFalse($lookup->request($other));
     }
 

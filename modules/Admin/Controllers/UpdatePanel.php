@@ -15,6 +15,8 @@ final class UpdatePanel
     {
         $bridge  = service('updateBridge');
         $checker = service('updateChecker');
+        $status  = $bridge->status();
+        $busy    = $bridge->isPending() || ($status['state'] ?? '') === 'running';
 
         return [
             'running'       => UpdateChecker::runningRevision(),
@@ -25,7 +27,10 @@ final class UpdatePanel
             'repo'          => $checker->repo(),
             'ready'         => $bridge->isReady(),
             'pending'       => $bridge->isPending(),
-            'status'        => $bridge->status(),
+            'status'        => $status,
+            'busy'          => $busy,
+            // The page asks GitHub as soon as it opens, unless the administrator switched the checks off.
+            'autoCheck'     => $checker->isEnabled() && ! $busy,
             'needsPassword' => ! service('signIn')->isPasswordRecentlyConfirmed(),
         ];
     }

@@ -9,6 +9,8 @@ import { initInvitationForm } from './invitation-form.js';
 import { initServers } from './servers.js';
 import { initTv } from './tv.js';
 import { initNotifications } from './notifications.js';
+import { initUpdatePanel } from './update-panel.js';
+import { initPersonLoading } from './person-loading.js';
 
 initThemeToggle();
 initPinPads();
@@ -21,6 +23,8 @@ initInvitationForm();
 initServers();
 initTv();
 initNotifications();
+initUpdatePanel();
+initPersonLoading();
 
 // "Select all" of a list in selection mode; the results may be replaced by the live search.
 document.addEventListener('click', (event) => {
