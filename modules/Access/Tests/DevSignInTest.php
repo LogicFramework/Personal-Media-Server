@@ -19,14 +19,16 @@ final class DevSignInTest extends AccessTestCase
 {
     public function testOnlyDevelopmentOnThisMachineMayUseIt(): void
     {
-        foreach ([
+        $allowed = [
             ['localhost', '127.0.0.1'], ['localhost:8091', '172.18.0.1'], ['127.0.0.1:8091', '::1'],
             ['[::1]:8091', '192.168.1.20'], ['pms.localhost', '10.0.0.5'], ['LOCALHOST', 'fd00::1'],
-        ] as [$host, $address]) {
+        ];
+
+        foreach ($allowed as [$host, $address]) {
             $this->assertTrue(DevSignIn::allowed('development', $host, $address), "{$host} from {$address}");
         }
 
-        foreach ([
+        $refused = [
             ['production', 'localhost', '127.0.0.1'],
             ['testing', 'localhost', '127.0.0.1'],
             ['development', 'tv.subhi.ro', '127.0.0.1'],
@@ -36,7 +38,9 @@ final class DevSignInTest extends AccessTestCase
             ['development', 'localhost', '8.8.8.8'],
             ['development', 'localhost', '2a00:1450::1'],
             ['development', 'localhost', 'not an address'],
-        ] as [$environment, $host, $address]) {
+        ];
+
+        foreach ($refused as [$environment, $host, $address]) {
             $this->assertFalse(DevSignIn::allowed($environment, $host, $address), "{$environment}, {$host} from {$address}");
         }
     }

@@ -171,12 +171,14 @@ final class TmdbOnPagesTest extends ApiTestCase
         $this->db->table('people')->where('id', $hidden)->update(['filmography' => $filmography]);
         $page = $this->page("people/{$person}");
 
-        foreach ([
+        $expected = [
             lang('Browse.person.elsewhere.actor.movie', [3]), lang('Browse.person.elsewhere.director.show', [1]), lang('Browse.person.source'),
             'Nowhere Film', 'The Lead', esc("/people/{$person}/poster/n.jpg", 'attr'), 'Far Show', lang('Browse.person.episodes', [4]),
             'https://www.imdb.com/name/nm0000206/', 'https://www.themoviedb.org/person/',
             'href="/titles/' . $cedar['id'] . '"', lang('Browse.person.here'),
-        ] as $text) {
+        ];
+
+        foreach ($expected as $text) {
             $this->assertStringContainsString($text, $page);
         }
 

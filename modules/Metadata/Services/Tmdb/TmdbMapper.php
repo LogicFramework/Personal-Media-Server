@@ -281,8 +281,10 @@ class TmdbMapper
         $found = [];
 
         foreach ($this->rows($credits, 'cast') as $row) {
-            if (array_intersect(self::GUEST_GENRES, $this->object($row, 'genre_ids')) !== []
-                || preg_match(self::AS_THEMSELVES, (string) $this->string($row, 'character')) === 1) {
+            if (
+                array_intersect(self::GUEST_GENRES, $this->object($row, 'genre_ids')) !== []
+                || preg_match(self::AS_THEMSELVES, (string) $this->string($row, 'character')) === 1
+            ) {
                 continue;
             }
 
