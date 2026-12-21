@@ -44,7 +44,7 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 
 ## Authorization
 
-- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), `artwork/*` ([signed address](#signed-picture-addresses)), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`, and, by method and path in `Modules\Identity\Filters\DeviceRoutes`: `GET api/v1/server`, `POST api/v1/devices`, `POST api/v1/devices/pair`, `POST api/v1/devices/pair/token` and `OPTIONS api/*` (CORS preflight). Static files are served by Nginx. On a development machine only, `POST login/dev/admin` and `POST login/dev/guest` sign in at once (falling under the sign-in pages' exception): the route is registered only when `CI_ENVIRONMENT` is `development`, and each request must also name this machine as its host (`localhost`, `127.0.0.1`, `::1` or a `.localhost` name) and come from a loopback or private address; anything else gets `404`. Production sets `CI_ENVIRONMENT=production` (`compose.prod.yaml`, `compose.image.yaml`), so neither the route nor the buttons exist there (`Modules\Access\Services\DevSignIn`). CSRF is skipped only for `ping`, `stream/*`, `artwork/*`, those `DeviceRoutes` and requests signed with a device token.
+- Deny by default: a global filter requires authentication; exceptions are listed explicitly in `app/Config/Filters.php`: `ping`, `stream/*` (grant token), `artwork/*` ([signed address](#signed-picture-addresses)), the sign-in page, `setup` (closed once an account exists, see above) and `api/v1/auth/login`, and, by method and path in `Modules\Identity\Filters\DeviceRoutes`: `GET api/v1/server`, `POST api/v1/devices`, `POST api/v1/devices/pair`, `POST api/v1/devices/pair/token`, `POST api/v1/integrations/scan` (checks its own [integration key](#integration-key)) and `OPTIONS api/*` (CORS preflight). Static files are served by Nginx. On a development machine only, `POST login/dev/admin` and `POST login/dev/guest` sign in at once (falling under the sign-in pages' exception): the route is registered only when `CI_ENVIRONMENT` is `development`, and each request must also name this machine as its host (`localhost`, `127.0.0.1`, `::1` or a `.localhost` name) and come from a loopback or private address; anything else gets `404`. Production sets `CI_ENVIRONMENT=production` (`compose.prod.yaml`, `compose.image.yaml`), so neither the route nor the buttons exist there (`Modules\Access\Services\DevSignIn`). CSRF is skipped only for `ping`, `stream/*`, `artwork/*`, those `DeviceRoutes` and requests signed with a device token.
 - Admin routes require the `admin` role; destructive actions require recent password confirmation, and so do creating and resending an invitation.
 - Catalog corrections (`/admin/review`, `/admin/titles/…`, `/admin/files/…`) are administrator only, change catalog rows only (no media file), can be undone and are recorded as `catalog.corrected` audit events; they therefore ask for no password again.
 - Every object lookup is scoped to the active profile or role (no trusting IDs).
@@ -62,6 +62,13 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 - Settings cover playback limits only. Paths, programs and secrets are read from the server configuration and cannot be changed from the web.
 - The Health page runs no program; it reads what the worker recorded.
 - The same actions exist as JSON ([API](API.md#administration-api-apiv1admin-admin)) for the browser (CSRF) and for `full` devices; a `view` device gets `403 forbidden` on every one of them and on the library routes. The role, the selected profile, the audit events and the places that need the password are those of the pages. The confirmation is `POST /api/v1/auth/confirm`, valid 15 minutes for that device or browser session; no route takes the acting account's password in its body. One's own password cannot be set through it (`403 own_account`). A body that replaces sharing, casting or conversion settings must be complete, and only a JSON `true` deletes a folder's catalog entries.
+
+### Integration key
+
+- `POST /api/v1/integrations/scan` (ADM-08) is anonymous for the filters and authenticates itself: one integration key, made by an administrator on *Admin → Integrations* (password asked again, audited as `integrations.key_created` / `integrations.key_revoked`, never with the key). A new key replaces the old one; revoking leaves none, and then every call is refused.
+- The key (`pms_` and 32 random bytes) is shown once, in the answer to the form that made it, which is `no-store`. Only an HMAC of it under a key derived from `encryption.key` is stored (as for sign-in codes), so a copy of the database does not give it away; calls are compared in constant time.
+- It is accepted in `X-Api-Key` or as the Basic authentication password, never in the address: any query string is refused, so a key put there by mistake shows up as an error instead of working while it sits in access logs. Wrong keys are limited to 10 per address (IPv6 /64) in 10 minutes; then the address is refused (`429`) whatever it sends.
+- What the key allows is only to queue incremental scans of enabled libraries. It reads no catalog data and answers only library ids; the scan itself never writes under a media root.
 
 ### Libraries
 
@@ -148,7 +155,7 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 
 ## Logging and audit
 
-Record sign-ins, failures, PIN lockouts, administrator changes and grant revocations. Never log passwords, PINs, tokens or API keys.
+Record sign-ins, failures, PIN lockouts, administrator changes and grant revocations. Never log passwords, PINs, tokens or API keys. The integration key and notification secrets are never logged or audited; job errors name an HTTP status or `unreachable`, never an address.
 
 ## Dependencies
 

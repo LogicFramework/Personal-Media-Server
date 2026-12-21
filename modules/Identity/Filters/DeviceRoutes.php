@@ -28,6 +28,8 @@ final class DeviceRoutes
         ['POST', 'api/v1/auth/refresh'],
         ['POST', 'api/v1/auth/native/start'],
         ['POST', 'api/v1/auth/native/token'],
+        // Sonarr, Radarr or a script with the integration key, which the controller checks (ADM-08).
+        ['POST', 'api/v1/integrations/scan'],
     ];
 
     public static function isAnonymous(IncomingRequest $request): bool

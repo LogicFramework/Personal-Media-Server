@@ -467,6 +467,8 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | POST | `/admin/settings/transcoding` | Switch video conversion on or off (`videoTranscodeEnabled`) and choose `videoTranscodeMaxHeight` and `videoEncoder` (*password*) |
 | POST | `/admin/settings/reset` | Restore the configured values (*password*) |
 | GET, POST | `/admin/health` | Recorded health check; ask the worker for a new one |
+| GET | `/admin/integrations` | The scan trigger's key and address ([Integrations](#integrations)) |
+| POST | `/admin/integrations/key`, `/admin/integrations/key/revoke` | Make (or replace) the integration key, shown once in the answer; revoke it (*password*, audited) |
 
 ## Administration API (`/api/v1/admin`, admin)
 
@@ -555,6 +557,24 @@ Which record a movie or show is (REC-05, REC-06). Seasons and episodes are `404 
 | POST | `/titles/{id}/refresh` | Look the movie or show up again: `202`; `404` without a TMDB token, `409 nothing_to_refresh` |
 
 An unauthenticated `GET /ping` returns only `204` for container health checks.
+
+## Integrations
+
+### Scan trigger
+
+`POST /api/v1/integrations/scan` (ADM-08) lets Sonarr, Radarr or a script ask for a scan after a file arrived. The route is anonymous (listed in `DeviceRoutes`: no session, no CSRF token) and checks its own credential, the **integration key** made on `/admin/integrations`:
+
+- in the header `X-Api-Key: <key>`, or
+- as the password of HTTP Basic authentication (`Authorization: Basic base64(<any user name>:<key>)`), which is what the *Webhook* connection of Sonarr and Radarr sends.
+
+The key is compared in constant time with the keyed hash that is stored. A request with **any query string** is `400 query_not_allowed`, even with a right key in a header: a key in the address would reach access logs. A missing or wrong key is `401 unauthenticated` with `WWW-Authenticate: Basic`; ten of them from one address (an IPv6 /64 counts as one) in 10 minutes make further calls from it `429 too_many_attempts` with `Retry-After`, the right key included, until the allowance refills (one call a minute). Calls with the right key use none of it.
+
+The body is a JSON object of at most 256 KiB (else `400 invalid_body` or `413 body_too_large`), one of:
+
+- `{ "path": "/media/tv/Show" }` from a script; `{}` or no body scans every enabled library;
+- the webhook of Sonarr (`eventType`, `series.path`, `episodeFile.path` or `episodeFile.relativePath`) or Radarr (`eventType`, `movie.folderPath`, `movieFile.path` or `movieFile.relativePath`). A relative file path is taken below the series or movie folder. Other members are ignored.
+
+`eventType` `Test` (the *Test* button of Sonarr and Radarr) answers `200 { "test": true, "libraries": [] }` and scans nothing. Otherwise each path is compared, as text, with the folders of the enabled libraries (`pms.mediaRoots` key path plus folder): a path at or below a folder scans that library. When no folder matches (paths inside the container of Sonarr or Radarr usually differ from the server's), every enabled library of the sender's kind is scanned: shows and mixed libraries for Sonarr, movies and mixed libraries for Radarr, all of them for a plain path. Relative paths and paths with `..` or control characters count as no path. The scans are incremental and not added twice while one waits or runs for the library: `202 { "test": false, "libraries": [ids] }`. Nothing is read from or written to a media folder by the request itself.
 
 ## Versioning
 

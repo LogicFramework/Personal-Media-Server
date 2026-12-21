@@ -55,7 +55,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, collections, title pages, search, viewing history, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
 | `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, seek-bar pictures (it writes the stream caches; Library writes nothing), Cast | Identity, Access (a member's limits), Jobs, Library, Catalog, Activity |
 | `Subtitles` | Subtitle search and download from the internet: provider adapters (`SubtitleProvider`), the `search_subtitles` and `download_subtitle` jobs, cached results, storage of downloaded files, the "Find subtitles" panel. The player and the title pages include its view `finder`; no PHP class of it is used outside the module | Identity, Jobs, Library, Catalog, Playback |
-| `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
+| `Admin` | Administration pages, runtime settings, the health check (`pms:doctor`, `health_check` job) and integrations: the scan trigger for Sonarr and Radarr (ADM-08); calls other modules' services | all |
 
 Rules:
 
@@ -83,6 +83,8 @@ Rules:
 **Activity:** a player reports to `/stream/{token}/progress`; `Playback` checks the grant and hands profile, file and position to `Activity`, which asks `Catalog` for the movies or episodes the file plays. When linking moves a file to other titles, `Catalog` triggers `catalog_titles_replaced` (`Modules\Catalog\Events\TitlesReplaced`) **inside** its transaction and `Activity` moves the watch data with it ([DATABASE](DATABASE.md#activity-follows-moved-files)).
 
 **Notifications:** `Activity` keeps them (`Notifications`). After linking, its listener of `catalog_titles_linked` asks `Catalog` (`addedSince`) for the movies and episodes the library gained in the last 30 days and stores those not announced yet; `Admin`'s update check hands it a newer version. Reading the list asks `Catalog` which titles the account may see now, so access is decided when the list is read, not when it was written. `Browse` shows the page and the menu under the bell.
+
+**Scan trigger (ADM-08):** Sonarr, Radarr or a script posts to `/api/v1/integrations/scan` with the integration key; `Admin` (`ScanTrigger`) compares the paths it names, as text, with the folders of the enabled libraries and asks `Library` (`requestScan`) for incremental scans: of the library holding the path, or of every library of the sender's kind. It lives in `Admin` because the key is an administrator's setting and `Admin` may already use `Library`; a module of its own would need `Admin`'s base controller and menu from below.
 
 **GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
 

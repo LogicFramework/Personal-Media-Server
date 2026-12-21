@@ -4,7 +4,7 @@ $groups = [
     'accounts'  => ['users' => '/admin/users', 'members' => '/admin/members', 'invitations' => '/admin/invitations', 'folders' => '/admin/folders'],
     'content'   => ['libraries' => '/libraries', 'review' => '/admin/review', 'report' => '/admin/report', 'episodes' => '/admin/episodes', 'storage' => '/admin/storage'],
     'activity'  => ['jobs' => '/admin/jobs', 'streams' => '/admin/streams', 'viewing' => '/admin/viewing', 'statistics' => '/admin/statistics', 'requests' => '/admin/requests'],
-    'system'    => ['server' => '/admin/server', 'setup' => '/admin/setup', 'settings' => '/admin/settings', 'mail' => '/admin/mail', 'update' => '/admin/update', 'health' => '/admin/health'],
+    'system'    => ['server' => '/admin/server', 'setup' => '/admin/setup', 'settings' => '/admin/settings', 'integrations' => '/admin/integrations', 'mail' => '/admin/mail', 'update' => '/admin/update', 'health' => '/admin/health'],
 ];
 
 // What needs a look, shown as a number beside the section that deals with it.
@@ -20,7 +20,7 @@ $icons = [
     'overview' => 'dashboard', 'users' => 'user', 'members' => 'users', 'invitations' => 'mail', 'folders' => 'folder',
     'libraries' => 'collection', 'review' => 'search', 'report' => 'chart', 'episodes' => 'tv', 'storage' => 'disk',
     'jobs' => 'list', 'streams' => 'play', 'viewing' => 'eye', 'statistics' => 'chart', 'requests' => 'inbox',
-    'server' => 'server', 'setup' => 'check', 'settings' => 'settings', 'mail' => 'mail', 'update' => 'download', 'health' => 'heart',
+    'server' => 'server', 'setup' => 'check', 'settings' => 'settings', 'integrations' => 'bell', 'mail' => 'mail', 'update' => 'download', 'health' => 'heart',
 ];
 
 $label = static fn (string $key): string => lang(in_array($key, ['members', 'invitations', 'mail'], true) ? 'AccessAdmin.nav.' . $key : 'Admin.web.sections.' . $key);

@@ -11214,6 +11214,177 @@
           }
         }
       }
+    },
+    "/api/v1/integrations/scan": {
+      "post": {
+        "operationId": "triggerScan",
+        "tags": [
+          "administration"
+        ],
+        "summary": "Sonarr, Radarr or a script asks for a scan",
+        "description": "No session or device token: the integration key in `X-Api-Key` or as the Basic password. Any query string is refused, so a key never sits in an address. Ten wrong keys from one address in 10 minutes make it wait. The body is `{ \"path\" }` or the webhook of Sonarr or Radarr; see docs/API.md (Scan trigger) for how paths choose libraries.",
+        "security": [
+          {
+            "integrationKey": []
+          },
+          {
+            "integrationBasic": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "An absolute path below a library folder"
+                  },
+                  "eventType": {
+                    "type": "string",
+                    "description": "Of Sonarr or Radarr; `Test` scans nothing"
+                  },
+                  "series": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "episodeFile": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "relativePath": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "movie": {
+                    "type": "object",
+                    "properties": {
+                      "folderPath": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "movieFile": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "relativePath": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A `Test` event: nothing scanned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "test",
+                    "libraries"
+                  ],
+                  "properties": {
+                    "test": {
+                      "type": "boolean"
+                    },
+                    "libraries": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "description": "Ids of the libraries whose incremental scan was queued (or was already waiting)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Scans queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "test",
+                    "libraries"
+                  ],
+                  "properties": {
+                    "test": {
+                      "type": "boolean"
+                    },
+                    "libraries": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "description": "Ids of the libraries whose incremental scan was queued (or was already waiting)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`code`: `query_not_allowed`, `invalid_body`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated` (no or a wrong key); with `WWW-Authenticate: Basic`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`code`: `body_too_large` (over 256 KiB)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`code`: `too_many_attempts`; `Retry-After` says when to try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11234,6 +11405,17 @@
         "in": "header",
         "name": "X-CSRF-TOKEN",
         "description": "Needed with the session cookie on unsafe methods"
+      },
+      "integrationKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key",
+        "description": "The integration key of Administration → Integrations (ADM-08); only for the scan trigger"
+      },
+      "integrationBasic": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "The integration key as the password, any user name: what the Webhook connection of Sonarr and Radarr sends"
       }
     },
     "parameters": {
@@ -12135,7 +12317,7 @@
               },
               {
                 "type": "object",
-                "description": "Small frames of the file for the seek bar, in sheets of `columns` \u00d7 `rows`, read left to right and top to bottom; frame `n` (from 0) shows the source position `n * interval_ms`. Null until the background job made them.",
+                "description": "Small frames of the file for the seek bar, in sheets of `columns` × `rows`, read left to right and top to bottom; frame `n` (from 0) shows the source position `n * interval_ms`. Null until the background job made them.",
                 "required": [
                   "urls",
                   "interval_ms",

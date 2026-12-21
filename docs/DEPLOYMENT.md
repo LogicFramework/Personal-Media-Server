@@ -296,6 +296,19 @@ php spark library:delete <library id> [--delete-entries]
 
 `library:scan` only queues: a `jobs:work` process runs it, and `jobs:schedule` queues the `--every` scans. A folder that is unavailable or suddenly empty changes nothing; use `--accept-empty` only after deliberately emptying it. These commands never change media files.
 
+### Sonarr and Radarr
+
+The server can scan as soon as Sonarr or Radarr has imported a file, instead of at the library's next scheduled scan ([API](API.md#scan-trigger)):
+
+1. In the server: *Administration → Integrations → Make a key*. Copy the key; it is shown once.
+2. In Sonarr or Radarr: *Settings → Connect → + → Webhook*.
+   - Triggers: *On Import* (*On File Import*), *On Upgrade* and *On Rename*; others are not needed.
+   - URL: `https://<your server>/api/v1/integrations/scan`, method `POST`.
+   - Username: anything (for example `sonarr`); Password: the key.
+3. *Test* should answer with success; it scans nothing.
+
+The server maps the path Sonarr or Radarr sends to its libraries: when both containers mount the media at the same path, only the library holding the file is scanned; otherwise every enabled show library (Sonarr) or movie library (Radarr), mixed libraries included. A script can do the same: `curl -X POST -H "X-Api-Key: $KEY" -H "Content-Type: application/json" -d '{"path":"/media/tv/Show"}' https://<server>/api/v1/integrations/scan`. Never put the key in the address; such calls are refused.
+
 ### Metadata
 
 With `pms.tmdbToken` set, a running worker looks up titles after each scan and downloads their artwork into `pms.cachePath/artwork`. Without it the catalog works as before.

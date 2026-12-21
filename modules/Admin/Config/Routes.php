@@ -56,6 +56,10 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('requests', 'RequestController::index');
     $routes->post('requests/(:num)', 'RequestController::update/$1');
 
+    $routes->get('integrations', 'IntegrationController::index');
+    $routes->post('integrations/key', 'IntegrationController::createKey');
+    $routes->post('integrations/key/revoke', 'IntegrationController::revokeKey');
+
     $routes->get('update', 'UpdateController::index');
     $routes->post('update/check', 'UpdateController::check');
     $routes->get('update/panel', 'UpdateController::panel');
@@ -94,3 +98,7 @@ $routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
 });
+
+// Sonarr, Radarr or a script asks for a scan (ADM-08). No session: the integration key is checked by
+// the controller, and the route is listed in Modules\Identity\Filters\DeviceRoutes as anonymous.
+$routes->post('api/v1/integrations/scan', 'ScanTriggerController::scan', ['namespace' => 'Modules\Admin\Controllers\Api']);

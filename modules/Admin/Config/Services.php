@@ -33,10 +33,12 @@ use Modules\Admin\Services\ServerResources;
 use Modules\Admin\Services\ViewingReport;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
+use Modules\Admin\Services\IntegrationKey;
 use Modules\Admin\Services\JobControl;
 use Modules\Admin\Services\Overview;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Admin\Services\PlaybackChecks;
+use Modules\Admin\Services\ScanTrigger;
 use Modules\Admin\Services\SetupChecklist;
 use Modules\Admin\Services\TmdbSetup;
 use Modules\Admin\Services\UpdateBridge;
@@ -305,6 +307,25 @@ class Services extends BaseService
         }
 
         return new ServerSettings(service('auditLog'));
+    }
+
+    /** The key Sonarr, Radarr or a script asks for a scan with (ADM-08). */
+    public static function integrationKey(bool $getShared = true): IntegrationKey
+    {
+        if ($getShared) {
+            return static::getSharedInstance('integrationKey');
+        }
+
+        return new IntegrationKey(service('auditLog'));
+    }
+
+    public static function scanTrigger(bool $getShared = true): ScanTrigger
+    {
+        if ($getShared) {
+            return static::getSharedInstance('scanTrigger');
+        }
+
+        return new ScanTrigger(service('libraries'), new MediaRoots(config(Pms::class)->mediaRoots));
     }
 
     public static function tmdbSetup(bool $getShared = true): TmdbSetup
