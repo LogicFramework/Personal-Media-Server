@@ -24,7 +24,7 @@
                 <?php $card = $slide['card'] ?>
                 <?php $heading = $index === 0 ? 'h1' : 'h2' ?>
                 <div class="carousel-item<?= $index === 0 ? ' active' : '' ?>" role="group" aria-roledescription="slide" aria-label="<?= esc(lang('Browse.slider.of', [$index + 1, count($slides)]), 'attr') ?>">
-                    <div class="pms-hero pms-art pms-art-<?= $card->id % 8 + 1 ?><?= $slide['backdrop'] === null ? ' pms-hero-plain' : '' ?>">
+                    <div class="pms-hero pms-art pms-art-<?= art_tone($card->name) ?><?= $slide['backdrop'] === null ? ' pms-hero-plain' : '' ?>">
                         <?php if ($slide['backdrop'] !== null): ?>
                             <?php /* The whole picture, on a blurred copy of itself that fills what it leaves free. */ ?>
                             <span class="pms-hero-media" aria-hidden="true">
@@ -89,7 +89,7 @@
             'heading' => lang('Browse.home.unwatchedEpisodes'),
             'cards'   => $unwatchedEpisodes,
             'quick'   => true,
-            'links'   => ['/shows?state=unwatched' => lang('App.nav.shows')],
+            'links'   => ['/shows?state=unwatched' => lang('Browse.home.seeAll')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
     <?php if ($unwatchedMovies !== []): ?>
@@ -98,7 +98,7 @@
             'heading' => lang('Browse.home.unwatchedMovies'),
             'cards'   => $unwatchedMovies,
             'quick'   => false,
-            'links'   => ['/movies?state=unwatched' => lang('App.nav.movies')],
+            'links'   => ['/movies?state=unwatched' => lang('Browse.home.seeAll')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
     <?php if ($recent !== []): ?>
@@ -107,7 +107,7 @@
             'heading' => lang('Browse.home.recent'),
             'cards'   => $recent,
             'quick'   => false,
-            'links'   => ['/movies?sort=added' => lang('App.nav.movies'), '/shows?sort=added' => lang('App.nav.shows')],
+            'links'   => ['/movies?sort=added' => lang('App.nav.short.movies'), '/shows?sort=added' => lang('App.nav.short.shows')],
         ], ['saveData' => false]) ?>
     <?php endif ?>
     <?php if (($missing ?? []) !== []): ?>
@@ -125,7 +125,7 @@
             'heading' => $genre['name'],
             'cards'   => $genre['cards'],
             'quick'   => false,
-            'links'   => ['/movies?genre=' . $genre['id'] => lang('App.nav.movies'), '/shows?genre=' . $genre['id'] => lang('App.nav.shows')],
+            'links'   => ['/movies?genre=' . $genre['id'] => lang('App.nav.short.movies'), '/shows?genre=' . $genre['id'] => lang('App.nav.short.shows')],
         ], ['saveData' => false]) ?>
     <?php endforeach ?>
 <?php endif ?>

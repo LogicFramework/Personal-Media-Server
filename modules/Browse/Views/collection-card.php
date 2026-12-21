@@ -11,7 +11,7 @@ if ($card->state === WatchState::Partial) {
 ?>
 <div>
     <a class="pms-card" href="<?= esc($card->url) ?>">
-        <span class="pms-art pms-art-<?= $card->id % 8 + 1 ?>">
+        <span class="pms-art pms-art-<?= art_tone($card->name) ?>">
             <?php if ($card->poster !== null): ?>
                 <img src="<?= esc($card->poster, 'attr') ?>" alt="" loading="lazy" decoding="async">
             <?php else: ?>

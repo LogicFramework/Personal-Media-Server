@@ -25,6 +25,17 @@ if (! function_exists('icon')) {
     }
 }
 
+if (! function_exists('art_tone')) {
+    /**
+     * Which of the eight flat colors (.pms-art-1 to .pms-art-8) stands in for a missing picture.
+     * Taken from the name, so a title has the same color in every row and list.
+     */
+    function art_tone(string $name): int
+    {
+        return crc32(mb_strtolower(trim($name))) % 8 + 1;
+    }
+}
+
 if (! function_exists('tv_mode')) {
     /**
      * Whether pages are laid out for a television remote: what the visitor chose in the profile

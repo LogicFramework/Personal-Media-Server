@@ -80,48 +80,54 @@ $absentRow = static function ($expected): string {
     </div>
 
     <section id="episodes" aria-labelledby="season-heading">
-        <nav aria-label="<?= esc(lang('Browse.title.seasons'), 'attr') ?>">
-            <ul class="nav nav-pills pms-seasons gap-1">
-                <?php foreach ($numbers as $number): ?>
-                    <li class="nav-item">
-                        <a class="nav-link<?= $number === $season ? ' active' : '' ?>" <?= $number === $season ? 'aria-current="page"' : '' ?>
-                           href="/titles/<?= $item->id ?>?season=<?= $number ?>#episodes"><?= esc($seasonName($number)) ?></a>
-                    </li>
-                <?php endforeach ?>
-            </ul>
-        </nav>
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
-        <h2 class="pms-section-title m-0" id="season-heading"><?= esc($seasonName($season)) ?></h2>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <form method="post" action="/titles/<?= $item->id ?>/episodes/layout" class="d-flex flex-wrap gap-2">
-                <?= csrf_field() ?>
-                <input type="hidden" name="season" value="<?= (int) $season ?>">
-                <div class="btn-group" role="group" aria-label="<?= esc(lang('Browse.title.episodeView'), 'attr') ?>">
-                    <?php foreach (['list' => 'rows', 'grid' => 'grid'] as $choice => $label): ?>
-                        <button type="submit" name="view" value="<?= $choice ?>" class="btn btn-sm btn-quiet<?= $episodeView === $choice ? ' active' : '' ?>"
-                                aria-pressed="<?= $episodeView === $choice ? 'true' : 'false' ?>"><?= esc(lang('Browse.list.' . $label)) ?></button>
+        <h2 class="visually-hidden" id="season-heading"><?= esc($seasonName($season)) ?></h2>
+        <?php // The chosen season is the lit tab; the view, the order and the season's mark stand beside the tabs. ?>
+        <div class="pms-season-bar">
+            <nav aria-label="<?= esc(lang('Browse.title.seasons'), 'attr') ?>">
+                <ul class="nav nav-pills pms-seasons gap-1">
+                    <?php foreach ($numbers as $number): ?>
+                        <li class="nav-item">
+                            <a class="nav-link<?= $number === $season ? ' active' : '' ?>" <?= $number === $season ? 'aria-current="page"' : '' ?>
+                               href="/titles/<?= $item->id ?>?season=<?= $number ?>#episodes"><?= esc($seasonName($number)) ?></a>
+                        </li>
                     <?php endforeach ?>
-                </div>
-                <div class="btn-group" role="group" aria-label="<?= esc(lang('Browse.title.episodeOrder'), 'attr') ?>">
-                    <?php foreach (['desc' => 'newestFirst', 'asc' => 'oldestFirst'] as $choice => $label): ?>
-                        <button type="submit" name="order" value="<?= $choice ?>" class="btn btn-sm btn-quiet<?= $episodeOrder === $choice ? ' active' : '' ?>"
-                                aria-pressed="<?= $episodeOrder === $choice ? 'true' : 'false' ?>"><?= esc(lang('Browse.title.' . $label)) ?></button>
-                    <?php endforeach ?>
-                </div>
-            </form>
-            <?php if ($seasonState['state'] !== 'watched'): ?>
-                <?= view('Modules\Browse\Views\mark', $mark + [
-                    'titleId' => $seasonId, 'action' => 'watched', 'value' => '1',
-                    'label'   => lang('Browse.title.markSeasonWatched'), 'symbol' => 'check',
-                ], ['saveData' => false]) ?>
-            <?php endif ?>
-            <?php if ($seasonState['state'] !== 'unwatched'): ?>
-                <?= view('Modules\Browse\Views\mark', $mark + [
-                    'titleId' => $seasonId, 'action' => 'watched', 'value' => '0',
-                    'label'   => lang('Browse.title.markSeasonUnwatched'), 'symbol' => 'close',
-                ], ['saveData' => false]) ?>
-            <?php endif ?>
-        </div>
+                </ul>
+            </nav>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <form method="post" action="/titles/<?= $item->id ?>/episodes/layout" class="d-flex flex-wrap gap-2">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="season" value="<?= (int) $season ?>">
+                    <div class="btn-group" role="group" aria-label="<?= esc(lang('Browse.title.episodeView'), 'attr') ?>">
+                        <?php foreach (['list' => ['rows', 'list'], 'grid' => ['grid', 'dashboard']] as $choice => [$label, $symbol]): ?>
+                            <button type="submit" name="view" value="<?= $choice ?>" class="btn btn-sm btn-quiet<?= $episodeView === $choice ? ' active' : '' ?>"
+                                    aria-pressed="<?= $episodeView === $choice ? 'true' : 'false' ?>"
+                                    aria-label="<?= esc(lang('Browse.list.' . $label), 'attr') ?>" title="<?= esc(lang('Browse.list.' . $label), 'attr') ?>"><?= icon($symbol) ?></button>
+                        <?php endforeach ?>
+                    </div>
+                    <?php
+                    // One button says the order in use and turns it round.
+                    $orderNames = ['desc' => lang('Browse.title.newestFirst'), 'asc' => lang('Browse.title.oldestFirst')];
+                    $otherOrder = $episodeOrder === 'desc' ? 'asc' : 'desc';
+                    ?>
+                    <button type="submit" name="order" value="<?= $otherOrder ?>" class="btn btn-sm btn-quiet"
+                            aria-label="<?= esc(lang('Browse.title.orderSwitch', [$orderNames[$episodeOrder], $orderNames[$otherOrder]]), 'attr') ?>"
+                            title="<?= esc(lang('Browse.title.orderSwitch', [$orderNames[$episodeOrder], $orderNames[$otherOrder]]), 'attr') ?>">
+                        <span class="d-inline-flex<?= $episodeOrder === 'desc' ? ' pms-turn' : '' ?>"><?= icon('arrow-up') ?></span><?= esc($orderNames[$episodeOrder]) ?>
+                    </button>
+                </form>
+                <?php if ($seasonState['state'] !== 'watched'): ?>
+                    <?= view('Modules\Browse\Views\mark', $mark + [
+                        'titleId' => $seasonId, 'action' => 'watched', 'value' => '1',
+                        'label'   => lang('Browse.title.markSeasonWatched'), 'symbol' => 'check',
+                    ], ['saveData' => false]) ?>
+                <?php endif ?>
+                <?php if ($seasonState['state'] !== 'unwatched'): ?>
+                    <?= view('Modules\Browse\Views\mark', $mark + [
+                        'titleId' => $seasonId, 'action' => 'watched', 'value' => '0',
+                        'label'   => lang('Browse.title.markSeasonUnwatched'), 'symbol' => 'close',
+                    ], ['saveData' => false]) ?>
+                <?php endif ?>
+            </div>
         </div>
         <ul class="list-group pms-episodes pms-episodes-<?= $episodeView ?>">
             <?php foreach ($rows as $entry): ?>
@@ -191,10 +197,6 @@ $absentRow = static function ($expected): string {
                         <?php if ($episodeOverview !== null && $episodeOverview !== ''): ?>
                             <p class="small mt-1 mb-0 pms-clamp text-break" dir="auto"><?= esc($episodeOverview) ?></p>
                         <?php endif ?>
-                        <details class="small">
-                            <summary class="text-body-secondary"><?= esc(lang('Browse.title.versions')) ?></summary>
-                            <?= view('Modules\Browse\Views\files', ['files' => $episodeFiles, 'correct' => $correct, 'playable' => $enabled], ['saveData' => false]) ?>
-                        </details>
                     </div>
                     <div class="pms-episode-marks">
                         <?= view('Modules\Browse\Views\mark', [
@@ -209,6 +211,14 @@ $absentRow = static function ($expected): string {
                                 'hint'    => lang('Browse.title.markEpisodeUnwatched', [$number]), 'compact' => true,
                             ], ['saveData' => false]) ?>
                         <?php endif ?>
+                        <?php // The files are rarely needed: they open under the row from this button. ?>
+                        <button type="button" class="btn btn-quiet pms-round collapsed" data-bs-toggle="collapse" data-bs-target="#files-<?= $episode->id ?>"
+                                aria-expanded="false" aria-controls="files-<?= $episode->id ?>"
+                                aria-label="<?= esc(lang('Browse.title.versionsOf', [$number]), 'attr') ?>"
+                                title="<?= esc(lang('Browse.title.versions'), 'attr') ?>"><?= icon('more') ?></button>
+                    </div>
+                    <div class="collapse pms-episode-files small" id="files-<?= $episode->id ?>">
+                        <?= view('Modules\Browse\Views\files', ['files' => $episodeFiles, 'correct' => $correct, 'playable' => $enabled], ['saveData' => false]) ?>
                     </div>
                 </li>
             <?php endforeach ?>

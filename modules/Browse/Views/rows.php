@@ -8,7 +8,7 @@ use Modules\Catalog\Services\TitleKind;
 <ul class="list-group">
     <?php foreach ($cards as $card): ?>
         <li class="list-group-item pms-line">
-            <span class="pms-art pms-thumb pms-art-<?= $card->id % 8 + 1 ?>">
+            <span class="pms-art pms-thumb pms-art-<?= art_tone($card->name) ?>">
                 <?php if ($card->poster !== null): ?>
                     <img src="<?= esc($card->poster, 'attr') ?>" alt="" loading="lazy" decoding="async">
                 <?php else: ?>

@@ -31,7 +31,7 @@ $airing = array_filter([
                 <h1 class="h3 mb-1 text-break" dir="auto"><?= esc($name) ?></h1>
             <?php endif ?>
             <?php if (($extras['tagline'] ?? null) !== null): ?>
-                <p class="mb-1 fst-italic text-break" dir="auto"><?= esc($extras['tagline']) ?></p>
+                <p class="mb-1 small fst-italic text-body-secondary text-break" dir="auto"><?= esc($extras['tagline']) ?></p>
             <?php endif ?>
             <?php if ($item->originalName !== null && $item->originalName !== $name): ?>
                 <p class="mb-1 text-body-secondary text-break" dir="auto"><?= esc($item->originalName) ?></p>

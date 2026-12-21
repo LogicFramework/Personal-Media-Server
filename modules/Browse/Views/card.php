@@ -1,7 +1,7 @@
 <?php
 /**
- * Poster card of a movie or show. Variables: $card, $quick (play at once, with a
- * link to the page below) and, optionally, $select (a checkbox instead of the
+ * Poster card of a movie or show. Variables: $card, $quick (the picture plays at
+ * once and the name below leads to the page) and, optionally, $select (a checkbox instead of the
  * link, for marking several at once).
  */
 
@@ -27,7 +27,7 @@ $meta  = array_filter([
         <a class="pms-card" href="<?= $plays ? '/play/' . $card->playFileId : esc($card->url) ?>"
            <?php if ($plays): ?>aria-label="<?= esc(lang($card->percent === null ? 'Browse.playTitle' : 'Browse.resumeTitle', [trim($card->name . ' ' . $card->episode)]), 'attr') ?>"<?php endif ?>>
     <?php endif ?>
-        <span class="pms-art pms-art-<?= $card->id % 8 + 1 ?>">
+        <span class="pms-art pms-art-<?= art_tone($card->name) ?>">
             <?php if ($card->poster !== null): ?>
                 <img src="<?= esc($card->poster, 'attr') ?>" alt="" loading="lazy" decoding="async">
             <?php else: ?>
@@ -36,7 +36,7 @@ $meta  = array_filter([
             <?php if ($card->state === WatchState::Watched): ?>
                 <span class="pms-badge"><?= icon('check') ?><span class="visually-hidden"><?= esc(lang('Browse.watched')) ?></span></span>
             <?php elseif ($card->kind === TitleKind::Show && $card->remaining > 0 && ! $quick): ?>
-                <span class="pms-badge"><span aria-hidden="true"><?= $card->remaining ?></span><span class="visually-hidden"><?= esc(lang('Browse.episodesLeft', [$card->remaining])) ?></span></span>
+                <span class="pms-badge"><span aria-hidden="true"><?= esc(lang('Browse.episodesLeftShort', [$card->remaining])) ?></span><span class="visually-hidden"><?= esc(lang('Browse.episodesLeft', [$card->remaining])) ?></span></span>
             <?php endif ?>
             <?php if ($plays): ?>
                 <span class="pms-play-mark"><?= icon('play') ?></span>
@@ -45,19 +45,34 @@ $meta  = array_filter([
                 <progress class="pms-progress" max="100" value="<?= $card->percent ?>" aria-hidden="true"></progress>
             <?php endif ?>
         </span>
-        <span class="pms-card-title" dir="auto"><?= esc($card->name) ?></span>
-        <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?></span>
+        <?php if (! $plays): ?>
+            <span class="pms-card-title" dir="auto"><?= esc($card->name) ?></span>
+            <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?></span>
+        <?php endif ?>
     <?= $select ? '</label>' : '</a>' ?>
     <?php if ($plays): ?>
-        <a class="pms-card-more" href="<?= esc($card->url) ?>">
-            <?= esc(lang('Browse.details')) ?><span class="visually-hidden" dir="auto"> <?= esc(trim($card->name . ' ' . $card->episode)) ?></span>
-        </a>
-    <?php endif ?>
-    <?php if ($quick && $card->dismissId !== null): ?>
-        <form method="post" action="/titles/<?= $card->dismissId ?>/continue/remove">
-            <?= csrf_field() ?>
-            <button type="submit" class="btn btn-link pms-card-more p-0"
-                    aria-label="<?= esc(lang('Browse.home.unwatchedTitle', [$card->name]), 'attr') ?>"><?= esc(lang('Browse.home.unwatched')) ?></button>
-        </form>
+        <?php // The picture plays; the name leads to the page, and what is rarely needed waits in a menu. ?>
+        <div class="pms-card-foot">
+            <a class="pms-card-text" href="<?= esc($card->url) ?>">
+                <span class="pms-card-title" dir="auto"><?= esc($card->name) ?></span>
+                <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?></span>
+            </a>
+            <?php if ($card->dismissId !== null): ?>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm btn-quiet pms-card-menu" data-bs-toggle="dropdown"
+                            data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                            aria-label="<?= esc(lang('Browse.moreTitle', [$card->name]), 'attr') ?>"><?= icon('more') ?></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="<?= esc($card->url) ?>"><?= esc(lang('Browse.details')) ?></a></li>
+                        <li>
+                            <form method="post" action="/titles/<?= $card->dismissId ?>/continue/remove">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="dropdown-item"><?= esc(lang('Browse.home.unwatched')) ?></button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            <?php endif ?>
+        </div>
     <?php endif ?>
 </div>
