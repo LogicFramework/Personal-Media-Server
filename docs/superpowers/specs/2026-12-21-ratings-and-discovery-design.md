@@ -56,9 +56,9 @@ The owner left the way of building to the designer; A is the designer's call.
 What TMDB sends in answers the server already asks for:
 
 - `tv/{id}` with `recommendations`: each row carries `id`, `name`, `first_air_date`, `genre_ids`, `vote_average`, `vote_count`, `original_language`, `poster_path`, `overview`, `adult`, `popularity` (TMDB reference, read 2026-12-21).
-- `person/{id}` with `combined_credits`: each cast row carries `genre_ids`, `vote_average`, `vote_count`, `character`, `media_type`, `poster_path`, the date, `original_language`; crew rows the same with `job` and `department` instead of `character` (TMDB reference, read 2026-12-21). A movie's cast row also carries `order` (billing). A show's cast row is assumed to carry `episode_count` and no `order`, as the project's own fixture has it (`TmdbProviderTest`) **(validate: the first task also prints one real person answer)**.
-- `movie/{id}` with `recommendations`: TMDB's reference page shows no schema. The rows are assumed to match the TV ones **(validate: the first task prints one real answer)**. If they lack genres or votes, a movie candidate gets its record from one `movie/{id}` request, within the daily cap of §9.
-- That `recommendations` appended to a details request equals page 1 of the standalone endpoint is how the server uses it today; the reference does not state it **(validate with the same answer)**.
+- `person/{id}` with `combined_credits`: each cast row carries `genre_ids`, `vote_average`, `vote_count`, `character`, `media_type`, `poster_path`, the date, `original_language`; crew rows the same with `job` and `department` instead of `character` (TMDB reference, read 2026-12-21). A movie's cast row also carries `order` (billing); a show's cast and crew rows carry `episode_count` and no `order` (real answer for person 6384, read 2026-12-21). Every row also carries `softcore`, treated like `adult`.
+- `movie/{id}` with `recommendations`: TMDB's reference page shows no schema; a real answer (movie 603, read 2026-12-21) has 20 rows with `id`, `title`, `release_date`, `genre_ids`, `vote_average`, `vote_count`, `original_language`, `poster_path`, `overview`, `adult`, `softcore`, `popularity`.
+- `recommendations` appended to a details request returned the same rows as page 1 of the standalone endpoint (same answer).
 
 ## 6. Marks (likes, dislikes, hidden, wanted)
 

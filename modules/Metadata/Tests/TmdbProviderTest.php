@@ -155,7 +155,7 @@ final class TmdbProviderTest extends MetadataTestCase
             'id' => 6384, 'name' => 'Keanu Reeves', 'imdb_id' => 'nm0000206',
             'combined_credits' => [
                 'cast' => [
-                    ['media_type' => 'movie', 'id' => 603, 'title' => 'The Matrix', 'release_date' => '1999-03-30', 'character' => 'Neo', 'poster_path' => '/m.jpg'],
+                    ['media_type' => 'movie', 'id' => 603, 'title' => 'The Matrix', 'release_date' => '1999-03-30', 'character' => 'Neo', 'poster_path' => '/m.jpg', 'order' => 2],
                     // A guest of a talk show did not act in it.
                     ['media_type' => 'tv', 'id' => 1, 'name' => 'Talk Tonight', 'first_air_date' => '2015-01-01', 'character' => 'Self', 'genre_ids' => [10767]],
                     // A show lists them once for each role.
@@ -183,11 +183,11 @@ final class TmdbProviderTest extends MetadataTestCase
 
         $this->assertSame('nm0000206', $person->imdbId);
         $this->assertSame([
-            ['show', 70, 'Palace', 2011, 'actor', 'A / B', null, 5],
-            ['movie', 20, 'Script', 2005, 'writer', null, null, null],
-            ['movie', 603, 'The Matrix', 1999, 'actor', 'Neo', '/m.jpg', null],
-            ['movie', 603, 'The Matrix', 1999, 'director', null, null, null],
-            ['movie', 10, 'Undated', null, 'actor', null, null, null],
+            ['show', 70, 'Palace', 2011, 'actor', 'A / B', null, 5, null],
+            ['movie', 20, 'Script', 2005, 'writer', null, null, null, null],
+            ['movie', 603, 'The Matrix', 1999, 'actor', 'Neo', '/m.jpg', null, 2],
+            ['movie', 603, 'The Matrix', 1999, 'director', null, null, null, null],
+            ['movie', 10, 'Undated', null, 'actor', null, null, null, null],
         ], array_map(static fn ($entry): array => array_values($entry->toArray()), $person->filmography));
     }
 

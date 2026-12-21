@@ -10,6 +10,7 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use DateTimeInterface;
 use Modules\Metadata\Data\Credit;
+use Modules\Metadata\Data\CandidateRecord;
 use Modules\Metadata\Data\FilmographyEntry;
 use Modules\Metadata\Data\PersonDetails;
 use Modules\Metadata\Data\TitleExtras;
@@ -185,6 +186,7 @@ class MetadataRepository
         }
 
         $this->replaceTranslations($titleId, $extras->translations);
+        $this->saveCandidates($extras->candidates, $fetchedAt);
     }
 
     /** Forgets what saveExtras() kept of a title. */
@@ -249,6 +251,33 @@ class MetadataRepository
                 $this->time($person->fetchedAt), $this->time($person->fetchedAt), $personId,
             ],
         );
+        $this->saveCandidates(
+            array_values(array_filter(array_map(static fn (FilmographyEntry $entry): ?CandidateRecord => $entry->record, $person->filmography))),
+            $person->fetchedAt,
+        );
+    }
+
+    /**
+     * Keeps what a list row says about titles the server may not have. A row never replaces what
+     * only a title's own record says (its IMDb id, when that record was fetched).
+     *
+     * @param list<CandidateRecord> $records
+     */
+    public function saveCandidates(array $records, DateTimeInterface $fetchedAt): void
+    {
+        foreach ($records as $record) {
+            $this->execute(
+                'INSERT INTO ' . $this->table('tmdb_candidates') . ' (kind, tmdb_id, name, release_date, poster_path, overview, genre_ids, rating, votes, original_language, fetched_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT (kind, tmdb_id) DO UPDATE SET name = excluded.name, release_date = excluded.release_date, poster_path = excluded.poster_path,
+                     overview = excluded.overview, genre_ids = excluded.genre_ids, rating = excluded.rating, votes = excluded.votes,
+                     original_language = excluded.original_language, fetched_at = excluded.fetched_at',
+                [
+                    $record->kind->value, $record->tmdbId, $record->name, $record->releaseDate, $record->posterPath, $record->overview,
+                    json_encode($record->genreIds, JSON_THROW_ON_ERROR), $record->rating, $record->votes, $record->originalLanguage, $this->time($fetchedAt),
+                ],
+            );
+        }
     }
 
     /** The day (`YYYY-MM-DD`) up to which the change list of a kind was read, or null. */

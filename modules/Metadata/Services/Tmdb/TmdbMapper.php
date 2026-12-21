@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Metadata\Services\Tmdb;
 
 use DateTimeImmutable;
+use Modules\Metadata\Data\CandidateRecord;
 use Modules\Metadata\Data\CollectionDetails;
 use Modules\Metadata\Data\CollectionPart;
 use Modules\Metadata\Data\CollectionSummary;
@@ -109,7 +110,7 @@ class TmdbMapper
             $this->credits($this->rows($credits, 'cast'), $this->rows($credits, 'crew')),
             $fetchedAt,
             $this->collectionOf($data),
-            $this->extras($data, $language, $translate),
+            $this->extras($data, $language, $translate, TitleKind::Movie),
             $country,
         );
     }
@@ -181,7 +182,7 @@ class TmdbMapper
             $this->credits($this->rows($credits, 'cast'), $this->rows($credits, 'crew')),
             $seasons,
             $fetchedAt,
-            $this->extras($data, $language, $translate),
+            $this->extras($data, $language, $translate, TitleKind::Show),
             $country,
         );
     }
@@ -307,6 +308,8 @@ class TmdbMapper
                 implode(' / ', array_unique(array_filter([$previous->character, $entry[1]->character]))) ?: null,
                 $previous->posterPath,
                 $previous->episodes === null && $entry[1]->episodes === null ? null : (int) $previous->episodes + (int) $entry[1]->episodes,
+                $previous->order,
+                $previous->record,
             )];
         }
 
@@ -353,6 +356,8 @@ class TmdbMapper
         $date     = $this->date($row, $kind === TitleKind::Movie ? 'release_date' : 'first_air_date');
         $episodes = $this->int($row, 'episode_count');
 
+        $order = $this->int($row, 'order');
+
         return [(string) $date, new FilmographyEntry(
             $kind,
             $id,
@@ -362,6 +367,9 @@ class TmdbMapper
             $role === CreditRole::Actor ? $this->string($row, 'character') : null,
             $this->imagePath($row, 'poster_path'),
             $kind === TitleKind::Show && $episodes !== null && $episodes > 0 ? $episodes : null,
+            // Billing: movies only; a show's credit has the number of episodes instead.
+            $kind === TitleKind::Movie && $role === CreditRole::Actor && $order !== null && $order >= 0 ? $order : null,
+            $this->candidate($row, $kind),
         )];
     }
 
@@ -433,8 +441,9 @@ class TmdbMapper
     /**
      * @param array<array-key, mixed> $data     the details of a movie or show
      * @param list<string>            $translate
+     * @param TitleKind               $kind     of the title, and so of what TMDB recommends beside it
      */
-    private function extras(array $data, string $language, array $translate): TitleExtras
+    private function extras(array $data, string $language, array $translate, TitleKind $kind): TitleExtras
     {
         $status       = $this->string($data, 'status');
         $countries    = $data['origin_country'] ?? null;
@@ -442,6 +451,7 @@ class TmdbMapper
         $imdb         = $this->string($data, 'imdb_id') ?? $this->string($this->object($data, 'external_ids'), 'imdb_id');
         $original     = $this->string($data, 'original_language');
         $recommended  = [];
+        $candidates   = [];
         $translations = [];
 
         foreach ($this->rows($this->object($data, 'recommendations'), 'results') as $row) {
@@ -449,6 +459,12 @@ class TmdbMapper
 
             if ($id !== null) {
                 $recommended[] = $id;
+            }
+
+            $record = $this->candidate($row, $kind);
+
+            if ($record !== null && ! isset($candidates[$record->tmdbId])) {
+                $candidates[$record->tmdbId] = $record;
             }
         }
 
@@ -476,6 +492,43 @@ class TmdbMapper
             $this->logo($this->rows($this->object($data, 'images'), 'logos'), $language),
             array_values(array_unique($recommended)),
             $translations,
+            array_values($candidates),
+        );
+    }
+
+    /**
+     * A row of a list TMDB sends (recommendations, a person's credits) as the record of a title.
+     *
+     * @param array<array-key, mixed> $row
+     *
+     * @return CandidateRecord|null null for an adult title, and for a row without an id or a name
+     */
+    public function candidate(array $row, TitleKind $kind): ?CandidateRecord
+    {
+        $id       = $this->int($row, 'id');
+        $name     = $this->string($row, $kind === TitleKind::Movie ? 'title' : 'name');
+        $language = $this->string($row, 'original_language');
+
+        if ($id === null || $id < 1 || $name === null || ($row['adult'] ?? false) === true || ($row['softcore'] ?? false) === true) {
+            return null;
+        }
+
+        $genres = array_values(array_unique(array_filter(
+            $this->object($row, 'genre_ids'),
+            static fn (mixed $genre): bool => is_int($genre) && $genre > 0,
+        )));
+
+        return new CandidateRecord(
+            $kind,
+            $id,
+            $name,
+            $this->date($row, $kind === TitleKind::Movie ? 'release_date' : 'first_air_date'),
+            $this->imagePath($row, 'poster_path'),
+            $this->string($row, 'overview'),
+            $genres,
+            $this->rating($row),
+            $this->int($row, 'vote_count'),
+            $language !== null && preg_match('/^[a-z]{2,3}$/D', $language) === 1 ? $language : null,
         );
     }
 

@@ -16,6 +16,7 @@ use Modules\Catalog\Services\TitleKind as CatalogKind;
 use Modules\Metadata\Data\CollectionPart;
 use Modules\Metadata\Data\Credit;
 use Modules\Metadata\Data\CreditRole;
+use Modules\Metadata\Data\CandidateRecord;
 use Modules\Metadata\Data\EpisodeDetails;
 use Modules\Metadata\Data\ImageKind;
 use Modules\Metadata\Data\MovieDetails;
@@ -465,6 +466,18 @@ class MetadataSync
             $extras->logoPath,
             array_slice($extras->recommendations, 0, self::KEPT_RECOMMENDATIONS),
             $translations,
+            array_map(fn (CandidateRecord $record): CandidateRecord => new CandidateRecord(
+                $record->kind,
+                $record->tmdbId,
+                (string) $this->clipped($record->name),
+                $record->releaseDate,
+                $record->posterPath,
+                $this->clipped($record->overview),
+                $record->genreIds,
+                $record->rating,
+                $record->votes,
+                $record->originalLanguage,
+            ), array_slice($extras->candidates, 0, self::KEPT_RECOMMENDATIONS)),
         );
     }
 

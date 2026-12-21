@@ -12,6 +12,8 @@ final readonly class FilmographyEntry
      * @param string|null $character  the roles played, for an actor
      * @param string|null $posterPath the cover TMDB names
      * @param int|null    $episodes   in how many episodes of a show, where TMDB says
+     * @param int|null    $order      billing position of an actor in a movie, 0 first
+     * @param CandidateRecord|null $record what the row says about the title, for suggestions
      */
     public function __construct(
         public TitleKind $kind,
@@ -22,11 +24,13 @@ final readonly class FilmographyEntry
         public ?string $character,
         public ?string $posterPath,
         public ?int $episodes,
+        public ?int $order = null,
+        public ?CandidateRecord $record = null,
     ) {
     }
 
     /**
-     * @return array{kind: string, id: int, name: string, year: int|null, role: string, character: string|null, poster: string|null, episodes: int|null}
+     * @return array{kind: string, id: int, name: string, year: int|null, role: string, character: string|null, poster: string|null, episodes: int|null, order: int|null}
      */
     public function toArray(): array
     {
@@ -39,6 +43,7 @@ final readonly class FilmographyEntry
             'character' => $this->character,
             'poster'    => $this->posterPath,
             'episodes'  => $this->episodes,
+            'order'     => $this->order,
         ];
     }
 }
