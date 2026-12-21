@@ -52,7 +52,7 @@ export function initInput(stage, video, actions) {
         }
 
         const target = event.target;
-        const inMenu = target.closest?.('select, textarea, input:not([type="range"]), .dropdown-menu, .pms-header');
+        const inMenu = target.closest?.('select, textarea, input:not([type="range"]), .dropdown-menu, .pms-header, .pms-choices');
 
         if (inMenu) {
             return;

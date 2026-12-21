@@ -19,6 +19,8 @@ return [
         'goTo'     => 'Show title {0, number, integer}',
         'previous' => 'Previous title',
         'next'     => 'Next title',
+        'pause'    => 'Stop the slider',
+        'play'     => 'Start the slider',
     ],
     'home'          => [
         'continue' => 'Continue and next up',

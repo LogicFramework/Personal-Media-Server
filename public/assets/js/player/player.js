@@ -25,6 +25,7 @@ import { saveNightAudio } from './api.js';
 import { hasMediaSource } from './capabilities.js';
 import { initParty } from './party.js';
 import { takeContinue } from './cast-media.js';
+import { initChoosers } from './choosers.js';
 
 const REPORT_MS = 10_000;
 const DELAY_STEP_MS = 250;
@@ -43,6 +44,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     const audioMenu = find('audio');
     const subtitleMenu = find('subtitles');
     const fileId = Number(root.dataset.file);
+    initChoosers(root);
     const progress = new ProgressReporter();
     const playback = new Playback(video, {
         fileId,

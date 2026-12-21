@@ -19,6 +19,8 @@ return [
         'goTo'     => 'Arată titlul {0, number, integer}',
         'previous' => 'Titlul anterior',
         'next'     => 'Titlul următor',
+        'pause'    => 'Oprește derularea',
+        'play'     => 'Pornește derularea',
     ],
     'home'          => [
         'continue' => 'Continuați vizionarea sau mergeți mai departe',

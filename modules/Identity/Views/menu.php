@@ -10,7 +10,7 @@
         <?php endif ?>
     </button>
     <ul class="dropdown-menu dropdown-menu-end">
-        <li><a class="dropdown-item text-truncate" href="/account" dir="auto" title="<?= esc(lang('Identity.menu.account'), 'attr') ?>"><?= esc($profile !== null ? $profile->name : (string) auth()->user()->username) ?></a></li>
+        <li><span class="dropdown-header text-truncate" dir="auto"><?= esc($profile !== null ? $profile->name : (string) auth()->user()->username) ?></span></li>
         <li><a class="dropdown-item" href="/account"><?= esc(lang('Identity.menu.account')) ?></a></li>
         <?php if ($profile !== null): ?>
             <li class="d-md-none"><a class="dropdown-item" href="/calendar"><?= esc(lang('App.nav.calendar')) ?></a></li>

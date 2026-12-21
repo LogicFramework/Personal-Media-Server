@@ -763,6 +763,18 @@ html:has(> body.pms-has-dock) {
     color: var(--bs-secondary-color);
 }
 
+/* TV mode: a menu as a row of buttons (choosers.js) */
+.pms-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+
+.pms-choices [aria-checked="true"] {
+    background-color: var(--bs-primary);
+    color: var(--bs-body-bg);
+}
+
 .pms-stage:fullscreen {
     justify-content: center;
     border-radius: 0;
@@ -1709,6 +1721,20 @@ body {
     .pms-slider .carousel-control-next {
         opacity: .6;
     }
+}
+
+/* Stop and start, beside the dots */
+.pms-slider-toggle {
+    position: absolute;
+    inset-block-end: .35rem;
+    inset-inline-end: .75rem;
+    z-index: 3;
+    opacity: .75;
+}
+
+.pms-slider-toggle:hover,
+.pms-slider-toggle:focus-visible {
+    opacity: 1;
 }
 
 /* Room for the dots under the text */

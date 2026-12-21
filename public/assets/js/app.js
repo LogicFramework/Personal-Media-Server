@@ -8,6 +8,7 @@ import { initCopy } from './copy.js';
 import { initInvitationForm } from './invitation-form.js';
 import { initServers } from './servers.js';
 import { initTv } from './tv.js';
+import { initSlider } from './slider.js';
 
 initThemeToggle();
 initPinPads();
@@ -19,6 +20,7 @@ initCopy();
 initInvitationForm();
 initServers();
 initTv();
+initSlider();
 
 // "Select all" of a list in selection mode; the results may be replaced by the live search.
 document.addEventListener('click', (event) => {

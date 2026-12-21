@@ -65,6 +65,9 @@
                 <span class="carousel-control-next-icon" aria-hidden="true"></span>
                 <span class="visually-hidden"><?= esc(lang('Browse.slider.next')) ?></span>
             </button>
+            <button type="button" class="btn btn-sm btn-quiet pms-slider-toggle" data-slider-toggle hidden aria-pressed="false"
+                    data-label-pause="<?= esc(lang('Browse.slider.pause'), 'attr') ?>" data-label-play="<?= esc(lang('Browse.slider.play'), 'attr') ?>"
+                    aria-label="<?= esc(lang('Browse.slider.pause'), 'attr') ?>"><?= icon('pause') ?></button>
         <?php endif ?>
     </section>
     <?php if ($continue !== []): ?>
