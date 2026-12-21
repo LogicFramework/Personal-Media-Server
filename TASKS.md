@@ -187,3 +187,13 @@ Design: [client API](docs/superpowers/specs/2026-12-10-client-api-design.md). Th
 ## Phase 14 — Accounts, sharing and multiple servers (contract revision 2)
 
 - [x] **T14.1** Invitation-only admission, email login codes, one identity per account, grants and member limits, per-instance SMTP and reCAPTCHA, app credentials with refresh, native browser sign-in (PKCE), host recovery, web server list. **AC:** `docs/mobile-contract-v2.md` and `docs/contracts/mobile-v2/` in step with the real responses (`ContractV2Test`); tests for admission, codes, sessions, grants, limits and the migration refusal; two isolated servers exercised end to end. *Done and verified: see [progress](docs/progress-contract-v2.md) for what ran and what did not (no real SMTP, reCAPTCHA keys, TV, Android app or playback of real media on the new stack).*
+
+## Phase 15 — Likes and discovery (asked by the owner on 2026-12-21)
+
+Design: [2026-12-21-ratings-and-discovery-design.md](docs/superpowers/specs/2026-12-21-ratings-and-discovery-design.md); plan: [2026-12-21-ratings-and-discovery.md](docs/superpowers/plans/2026-12-21-ratings-and-discovery.md).
+
+- [x] **T15.1** Likes, dislikes, hidden and wanted titles by TMDB id; *Like* and *Dislike* on movie, show and person pages. **AC:** an account marks only what it may see; a mark outlives the title and its metadata (`TasteMarksTest`, `TasteButtonsTest`).
+- [x] **T15.2** Candidate records from what TMDB already sends, `fetch_candidate`, a one-off look-up of what was matched before, expiry. **AC:** real answers checked on 2026-12-21; adult rows never kept; expiry at 175 days (`CandidateRecordsTest`, `CandidateBackfillTest`, `CandidateLookupTest`).
+- [x] **T15.3** The scoring rules. **AC:** unit tests, among them the owner's example (A, B, C → D, E), a dislike, the vote weighting and the order of reasons (`ScorerTest`, `TasteBuilderTest`).
+- [x] **T15.4** The `Discovery` module: lists per profile, `build_suggestions`, the daily schedule, 200 TMDB requests a day per profile. **AC:** a title in a library the account may not see counts as absent; a marked title never returns (`SuggestionBuilderTest`, `BuildSuggestionsJobTest`).
+- [x] **T15.5** *Discover*, *Wanted*, *Hidden and seen*, the cover route, the Home row, the administrator's wanted list. **AC:** a title never shown cannot be marked; a cover only for the account's own suggestions (`DiscoverPagesTest`, `WantedTitlesTest`). *Not yet checked in a browser; the weights are untuned* **(validate)**.

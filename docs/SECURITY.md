@@ -181,7 +181,7 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 - `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
 - No telemetry, analytics, remote fonts or CDNs.
 - Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles, or to the holder of a [signed address](#signed-picture-addresses) of an account, that may see the title. Browsers never contact TMDB.
-- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled), the ntfy servers and webhooks an administrator adds ([below](#notification-targets)), and the Jellyfin, Emby or Plex server an administrator imports watch history from, only while the import runs ([below](#watch-history-import)).
+- Outbound: TMDB API and image server (server side, reveals titles searched; since *Discover*, also titles a profile liked or wants that the server does not have and the people a profile watches most, by their public TMDB ids) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled), the ntfy servers and webhooks an administrator adds ([below](#notification-targets)), and the Jellyfin, Emby or Plex server an administrator imports watch history from, only while the import runs ([below](#watch-history-import)).
 - Watch history can be cleared per profile.
 - What is stored, what leaves the server and a notice administrators can give their members: [PRIVACY](PRIVACY.md).
 

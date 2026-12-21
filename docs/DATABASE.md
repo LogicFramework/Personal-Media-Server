@@ -263,6 +263,8 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 **title_extras** (`title_id` PK, cascade): what the answer that describes a movie or show also says, at no further request: `tagline`, `status` (TMDB's, lower case with underscores: `returning_series`, `ended`, `canceled`, …), `original_language` (ISO 639-1, indexed: the list filter), `origin_country`, `imdb_id`, `network` (a show's first), `next_air_date`, `trailer_key` (YouTube id of the official trailer), `fetched_at`. **title_recommendations** (`title_id`, `tmdb_id`, `position`): up to 20 records TMDB recommends beside it; a page shows those that are titles here. **title_translations** (`title_id`, `locale`, `name`, `overview`, `tagline`, all null when not translated): the texts in the interface languages other than `metadata.language`; for movies and shows from the `translations` of the same answer, for episodes from one more request per season and language. All three are replaced with every lookup and removed with the match.
 
+**tmdb_candidates** (primary key `kind` (`movie`, `show`), `tmdb_id`): what TMDB says of titles the server may not have, kept from answers the server asks for anyway (a title's `recommendations`, a person's `combined_credits`) and, for a title a profile liked or wants or a missing collection part, from its own record (`fetch_candidate`): `name`, `release_date`, `poster_path`, `overview`, `genre_ids` (JSON list of TMDB genre ids), `rating` (null without votes), `votes`, `original_language`, `imdb_id` (own record only; a row never replaces it), `fetched_at`, `full_fetched_at`, `attempted_at` (a failed try waits 6 hours). Adult and softcore rows are never kept. **candidate_recommendations** (`kind`, `source_tmdb_id`, `tmdb_id`, `position`; cascades from its candidate): the recommendations of a looked-up candidate. Both are deleted after the expiry age like every TMDB datum (MET-04). `titles.recommendations_checked` is 0 for movies and shows matched before the rows were kept, which the next metadata run looks up once more; `people.filmography_version` below 2 counts as no filmography, and the filmography's entries carry `order`, the billing position of a movie's cast credit (a show's credit has `episodes` instead).
+
 **tmdb_change_checks** (`kind` PK = `movie`/`show`, `checked_on`): the day up to which TMDB's change list was read (see ARCHITECTURE, Metadata). Actor search uses a GIN trigram index on `public.pms_fold(people.name)`.
 
 ## Activity
@@ -289,6 +291,8 @@ Viewing statistics (`/statistics`, `/admin/statistics`) read `watch_history` onl
 
 **favorites**, **watchlist_items**: primary key (`profile_id`, `title_id`), `created_at`; both references cascade. Movies and shows. When files move to other titles (`TitlesReplaced`), what is listed follows a movie, and a show once its last file has gone to another show.
 
+**title_marks**: primary key (`profile_id` cascade, `kind` (`movie`, `show`), `tmdb_id`), `mark` (`like`, `dislike`, `hidden`), `created_at`, `updated_at`; a new mark replaces the earlier one. **person_marks**: primary key (`profile_id` cascade, `tmdb_id`), `mark` (`like`, `dislike`), `created_at`, `updated_at`. **wanted_titles**: primary key (`profile_id` cascade, `kind`, `tmdb_id`), `created_at`; index (`kind`, `tmdb_id`). Keyed by TMDB's ids, not by titles: they survive expiry and the deletion of a library (DSC-01, DSC-04).
+
 All activity rows cascade from the profile, and from the title except `watch_history` (above). Titles are deleted only with their library, never by a scan or a purge, so a missing or purged file leaves activity untouched (LIB-05, LIB-06).
 
 ### Activity follows moved files
@@ -309,6 +313,10 @@ Implemented without database access in `modules/Activity/Services/Rules`.
 - A season or show is watched when all its episodes are, unwatched when none has progress, otherwise partial. Specials count towards a show only if it has nothing else.
 - Next episode: viewing order across seasons and numbering gaps, skipping missing episodes and the others in the file just played. Specials and regular episodes never lead into each other.
 - Continue watching: partial movies and one entry per show, newest activity first, missing files left out. Per show: the latest activity if partial; else the first unwatched or partial episode after the last watched one; else the latest partial left behind.
+
+## Discovery
+
+**suggestions**: primary key (`profile_id` cascade, `kind`, `tmdb_id`), `score` (0 to 1), `parts` (JSON: `S`, `P`, `G`, `Q`, `bonus`), `first_reason` (`collection`, `similar`, `people`, `genres`, `rated`), `reasons` (JSON of TMDB ids: `signals` as `movie:603`, `people`, `genres`, `collection`), `built_at`; index (`profile_id`, `score desc`). Up to 200 movies and 200 shows per profile, replaced by each build. **discovery_builds** (`profile_id` PK cascade, `built_at`): that a list was built, even an empty one. **discovery_budget** (`profile_id` PK cascade, `day`, `used`): TMDB lookups a profile's builds queued that day (at most 200). How the score is made: docs/superpowers/specs/2026-12-21-ratings-and-discovery-design.md §8.
 
 ## Playback
 

@@ -210,6 +210,8 @@ A `title` in these answers is `{ "id", "kind", "name", "year", "season_number", 
 - **State** of a movie or episode: `title_id`, `state` (`unwatched`, `partial`, `watched`), `position_ms` (where to resume; 0 unless partial), `duration_ms`, `media_file_id` (null when nothing can be played now), `play_count`, `last_played_at`. Of a season or show: `title_id`, `state`, `episodes`, `watched`, `partial`.
 - **Next**: `{ "data": { "title", "media_file_id", "position_ms", "duration_ms" } | null, "autoplay": true }`. `autoplay` is the profile's `autoplay_next`. Pass `?media_file_id=` with the file just played so that the other episodes it holds are skipped; without it the file last played counts. `data` is null after the last episode, for anything but an episode, and in a disabled library. Missing episodes are skipped.
 
+Likes, dislikes and the suggestions of *Discover* (DSC-01 to DSC-04) are web pages only for now (`POST /titles/{id}/taste`, `POST /people/{id}/taste`, `/suggestions`, `/suggestions/wanted`, `/suggestions/hidden`, `POST /suggestions/mark`, `GET /suggestions/cover/{kind}/{tmdb id}/{file}`); their services (`TasteMarks`, `SuggestionPages`) are shaped for an endpoint later.
+
 ## Playback
 
 Web page (profile): `/play/{media_file_id}` is the player. It answers `404` for a file the account may not play, holds no grant itself and creates one with the endpoints below. Library pages link to it. The page carries the position the selected profile resumes at in that file (0 unless partly watched), a movie or episode the file plays and, for a title split into files, the following part while it is present.

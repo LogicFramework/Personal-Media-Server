@@ -13,6 +13,7 @@ Risk first: nothing large is built until playback and Cast are proven on the rea
 | 6 — Playback | Production player, modes, tracks, subtitles, progress, next episode | **MVP**: daily use in the browser |
 | 7 — Google Cast | Sender, receiver, tracks, progress | Reliable on the household Google TV |
 | 8 — Hardening and 1.0 | Admin polish, health, backups, accessibility, i18n check, security review | Restore tested; 1.0 tagged |
+| 15 — Likes and discovery | Likes and dislikes; suggestions of titles the server does not have; wanted list (asked by the owner on 2026-12-21; [design](docs/superpowers/specs/2026-12-21-ratings-and-discovery-design.md)) | The weights tuned on the owner's library; the pages checked in a browser |
 | Later | Parental controls, more interface languages, alternate audio renditions, custom Cast receiver, native Google TV app | By demand |
 
 ## Phase 9

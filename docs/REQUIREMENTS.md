@@ -134,6 +134,15 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | ADM-09 | S | Outgoing notifications: up to 10 ntfy topics or webhooks (JSON, optionally signed with HMAC-SHA256), each with the news it wants: new movies and episodes (the movies of a run in one message, the episodes of a show and day in one), new title requests, a newer version; *Send a test*. Sent only by the worker, with the queue's retries and short timeouts; addresses and secrets stored encrypted; messages name titles, never who watched or asked (built 2026-12-21). |
 | ADM-10 | S | Import watch history from Jellyfin, Emby or Plex: server address and API key or token (password asked again), the source's users mapped to accounts or skipped, a preview with counts and the titles not found, then the import. Matched by TMDB, IMDb or TVDB numbers already stored, episodes by show, season and number; only titles the account may see; watched becomes watched, a position is set only where nothing newer is here, nothing is lowered, running it twice changes nothing; the 60 s and 90 % rules apply. Read only by the worker; the key is kept encrypted only for the run (built 2026-12-21). |
 
+### 3.8 Likes and discovery (asked by the owner on 2026-12-21)
+
+| ID | Pri | Requirement |
+|---|---|---|
+| DSC-01 | S | Each account can like or dislike a movie, a show and a person; the mark is kept by TMDB's id, so it outlives the expiry of TMDB's data and the deletion of a library. These are not the dropped favorites (ACT-02). |
+| DSC-02 | S | Suggestions of movies and shows that are **not** on the server, built from what the account watched and marked (common people, genres, TMDB's recommendations and rating, missing parts of collections), each with the reason it is suggested: one row at the end of Home and the page *Discover*. |
+| DSC-03 | S | Every suggestion can be hidden for good, or marked as seen and liked or not, which teaches the suggestions; every mark can be undone. |
+| DSC-04 | S | *Want it* puts a suggestion on the account's wanted list, which empties itself as titles arrive; the administrator sees what members want and how many, never who. |
+
 ### 3.7 External media sources
 
 The external sources module was built in Phase 9 and **removed on 2026-12-09 at the owner's decision** (code, tables, documents and requirements EXT-01 to EXT-13). It is in the git history if it is wanted again.
@@ -155,7 +164,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 
 ## 5. Out of scope (for 1.0)
 
-Content discovery beyond the titles on the server (*More like this* shows only those); downloading or acquiring media; live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps (the server's API serves them, see ARCHITECTURE ADR-20: devices exist since 2026-12-10, catalog and administration endpoints since 2026-12-11; the apps themselves stay out of scope); OCR of image subtitles; HDR tone mapping. Subtitle downloading, once listed here, was built as PLY-10.
+Recommendations among the titles on the server beyond TMDB's *More like this*; downloading or acquiring media (*Discover* only names titles, DSC-02); live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps (the server's API serves them, see ARCHITECTURE ADR-20: devices exist since 2026-12-10, catalog and administration endpoints since 2026-12-11; the apps themselves stay out of scope); OCR of image subtitles; HDR tone mapping. Subtitle downloading, once listed here, was built as PLY-10.
 
 ## 6. Open questions and accepted defaults
 
