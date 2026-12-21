@@ -33,6 +33,7 @@ final class OpenApiTest extends CIUnitTestCase
         'POST /api/v1/auth/native/token',
         'POST /api/v1/auth/password',
         'POST /api/v1/auth/refresh',
+        'POST /api/v1/auth/two-factor',
         'POST /api/v1/devices',
         'POST /api/v1/devices/pair',
         'POST /api/v1/devices/pair/token',

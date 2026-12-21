@@ -128,7 +128,44 @@ $sessionKind  = ['browser' => 'Identity.account.kinds.browser', 'app' => 'Identi
             <button class="btn btn-primary" type="submit"><?= esc(lang('Identity.account.changePassword')) ?></button>
         </form>
     </section>
-<?php else: ?>
+<?php endif ?>
+<?php if ($mayUseTwoFactor || $twoFactor['enabled']): ?>
+    <section class="pms-panel mb-3" aria-labelledby="two-factor-title">
+        <h2 class="h5" id="two-factor-title"><?= esc(lang('Identity.twoFactor.title')) ?>
+            <span class="pms-tag"><?= esc(lang($twoFactor['enabled'] ? 'Identity.twoFactor.on' : 'Identity.twoFactor.off')) ?></span></h2>
+        <?php if (! $twoFactor['enabled']): ?>
+            <p class="text-body-secondary"><?= esc(lang('Identity.twoFactor.offHelp')) ?></p>
+            <form method="post" action="/account/two-factor/setup">
+                <?= csrf_field() ?>
+                <button class="btn btn-primary" type="submit"><?= esc(lang('Identity.twoFactor.setUp')) ?></button>
+            </form>
+        <?php else: ?>
+            <p class="text-body-secondary"><?= esc(lang('Identity.twoFactor.onHelp')) ?></p>
+            <p><?= esc(lang('Identity.twoFactor.recoveryLeft', [$twoFactor['recovery_left']])) ?></p>
+            <form method="post" action="/account/two-factor/recovery-codes" class="mb-3">
+                <?= csrf_field() ?>
+                <div class="mb-3">
+                    <label class="form-label" for="recovery-password"><?= esc(lang('Identity.account.currentPassword')) ?></label>
+                    <input class="form-control" id="recovery-password" name="password" type="password" maxlength="255" required autocomplete="current-password">
+                </div>
+                <button class="btn btn-outline-primary" type="submit"><?= esc(lang('Identity.twoFactor.newCodes')) ?></button>
+            </form>
+            <details>
+                <summary class="text-danger"><?= esc(lang('Identity.twoFactor.turnOff')) ?></summary>
+                <form method="post" action="/account/two-factor/disable" class="mt-3">
+                    <?= csrf_field() ?>
+                    <p><?= esc(lang('Identity.twoFactor.turnOffWarning')) ?></p>
+                    <div class="mb-3">
+                        <label class="form-label" for="disable-two-factor-password"><?= esc(lang('Identity.account.currentPassword')) ?></label>
+                        <input class="form-control" id="disable-two-factor-password" name="password" type="password" maxlength="255" required autocomplete="current-password">
+                    </div>
+                    <button class="btn btn-danger" type="submit"><?= esc(lang('Identity.twoFactor.turnOff')) ?></button>
+                </form>
+            </details>
+        <?php endif ?>
+    </section>
+<?php endif ?>
+<?php if (! $isAdmin): ?>
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Identity.account.noPasswordTitle')) ?></h2>
         <p class="mb-0 text-body-secondary"><?= esc(lang('Identity.account.noPasswordHelp')) ?></p>

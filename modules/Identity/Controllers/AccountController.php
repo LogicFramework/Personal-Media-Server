@@ -39,6 +39,8 @@ class AccountController extends BaseController
             'sessions'          => service('sessionRegistry')->list((int) $user->id, ...$this->current($device?->id)),
             'devices'           => service('devices')->forAccount((int) $user->id),
             'email'             => service('members')->realEmail((int) $user->id) ?? '',
+            'twoFactor'         => service('twoFactor')->status((int) $user->id),
+            'mayUseTwoFactor'   => service('twoFactor')->mayUse($user),
         ]);
     }
 

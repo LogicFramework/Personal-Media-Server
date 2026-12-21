@@ -92,7 +92,7 @@
             }
           },
           "401": {
-            "description": "`code`: `invalid_credentials`",
+            "description": "`code`: `invalid_credentials`; `two_factor_required` with `challenge_token`, `expires_in` and `methods` when the account has two-factor sign-in on (finish with `POST /api/v1/auth/two-factor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -552,7 +552,7 @@
             }
           },
           "401": {
-            "description": "`code`: `invalid_credentials`",
+            "description": "`code`: `invalid_credentials`; `two_factor_required` with `challenge_token`, `expires_in` and `methods` when the account has two-factor sign-in on (finish with `POST /api/v1/auth/two-factor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9867,6 +9867,16 @@
               }
             }
           },
+          "401": {
+            "description": "`code`: `two_factor_required` with `challenge_token`, `expires_in` and `methods` when the account has two-factor sign-in on (finish with `POST /api/v1/auth/two-factor`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "403": {
             "description": "`code`: `access_expired`, `account_suspended`",
             "content": {
@@ -9991,7 +10001,7 @@
             }
           },
           "401": {
-            "description": "`code`: `invalid_credentials`",
+            "description": "`code`: `invalid_credentials`; `two_factor_required` with `challenge_token`, `expires_in` and `methods` when the account has two-factor sign-in on (finish with `POST /api/v1/auth/two-factor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10002,6 +10012,109 @@
           },
           "403": {
             "description": "`code`: `password_not_allowed` for a member, `captcha_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`code`: `too_many_attempts`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/two-factor": {
+      "post": {
+        "operationId": "completeTwoFactor",
+        "tags": [
+          "access"
+        ],
+        "summary": "Second step of a sign-in with two-factor",
+        "description": "After `401` `two_factor_required` from `auth/password`, `auth/code/verify`, `auth/login` or `POST /api/v1/devices`: an authenticator code (six digits, each usable once) or an unused recovery code completes the sign-in for the client named in the first step (docs/mobile-contract-v2.md, section 3.5). A challenge lives 5 minutes and is locked after 5 wrong codes. A browser that posts here must send JSON.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "challenge_token",
+                  "code"
+                ],
+                "properties": {
+                  "challenge_token": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Six digits from the authenticator app, or a recovery code such as `abcde-fghjk`"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the first step would have answered: a browser session (`BrowserSession`) or app credentials (`Credentials`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BrowserSession"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Credentials"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "For a challenge of `POST /api/v1/devices`: its answer (`token`, `device`, `account`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `account_suspended`, `access_expired`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`code`: `two_factor_expired` (expired, used, locked after 5 wrong codes, unknown, or turned off meanwhile)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `two_factor_invalid`; `attempts_left` in the body",
             "content": {
               "application/problem+json": {
                 "schema": {

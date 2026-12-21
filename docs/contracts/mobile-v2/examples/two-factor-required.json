@@ -1,0 +1,35 @@
+{
+  "name": "two-factor-required",
+  "group": "two-factor",
+  "schema": "two-factor-challenge.json",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/password",
+    "body": {
+      "username": "admin",
+      "password": "EXAMPLE",
+      "client": {
+        "kind": "app",
+        "name": "Pixel 8",
+        "platform": "android"
+      }
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "type": "about:blank",
+      "title": "Error",
+      "status": 401,
+      "code": "two_factor_required",
+      "detail": "Enter the code from your authenticator app to finish signing in.",
+      "errors": {},
+      "challenge_token": "EXAMPLE_CHALLENGE_TOKEN_0123456789abcdefghijklmn",
+      "expires_in": 300,
+      "methods": [
+        "totp",
+        "recovery_code"
+      ]
+    }
+  }
+}

@@ -24,10 +24,15 @@ class DeviceController extends ApiController
             $address = $this->request->getIPAddress();
             // Revision 2: a password is for administrators, behind the CAPTCHA when the server has one.
             service('captcha')->check($this->text($body, 'captcha_token'), $address);
-            $account = service('accessLogin')->adminPassword($this->text($body, 'username'), $this->text($body, 'password'), $address);
-            $issued  = service('devices')->create($account, $this->text($body, 'name'), $this->text($body, 'platform'), false, $address);
+            $login   = service('accessLogin');
+            $account = $login->adminPassword($this->text($body, 'username'), $this->text($body, 'password'), $address);
+            // With two-factor sign-in on, this refuses with two_factor_required (POST api/v1/auth/two-factor).
+            $client = ['kind' => 'device', 'name' => $this->text($body, 'name'), 'platform' => $this->text($body, 'platform')];
 
-            return $this->issued(201, $issued, $account);
+            return $this->response
+                ->setStatusCode(201)
+                ->setHeader('Cache-Control', 'no-store')
+                ->setJSON($login->complete($account, $client, $address));
         });
     }
 

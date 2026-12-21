@@ -23,6 +23,8 @@ final class AccessTest extends IdentityTestCase
         'GET api/v1/invitations/1', 'POST api/v1/auth/code/start', 'POST api/v1/auth/code/resend', 'POST api/v1/auth/code/verify',
         'POST api/v1/auth/password', 'POST api/v1/auth/refresh', 'POST api/v1/auth/native/start', 'POST api/v1/auth/native/token',
         'GET login/code', 'POST login/code', 'POST login/resend', 'GET login/password', 'POST login/password',
+        // The second step of a sign-in with two-factor (ACC-03): its challenge is the credential.
+        'GET login/two-factor', 'POST login/two-factor', 'POST api/v1/auth/two-factor',
         'GET invite/1', 'POST invite/1', 'GET recover/1', 'POST recover/1',
         // The address is its own credential: a signature.
         'GET artwork/1',

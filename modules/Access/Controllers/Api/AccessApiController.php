@@ -91,7 +91,7 @@ abstract class AccessApiController extends BaseController
 
             return $response;
         } catch (IdentityException $e) {
-            $response = Problem::response($e->status, $e->errorCode, $e->getMessage(), $e->errors);
+            $response = Problem::response($e->status, $e->errorCode, $e->getMessage(), $e->errors, $e->extra);
 
             if ($e->retryAfter > 0) {
                 $response->setHeader('Retry-After', (string) $e->retryAfter);

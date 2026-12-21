@@ -58,6 +58,20 @@ class Identity extends BaseConfig
     public int $pinMaxLockSeconds = 86_400;
 
     /**
+     * Roles whose accounts may turn on two-factor sign-in (ACC-03). Members sign in with email
+     * codes only in this version; adding 'member' here is all the code needs to offer it to them.
+     *
+     * @var list<string>
+     */
+    public array $twoFactorRoles = ['admin'];
+
+    /** Codes (authenticator or recovery) one address may try per attemptWindowSeconds. */
+    public int $twoFactorAttemptsPerAddress = 20;
+
+    /** Codes one account may be tried with per attemptWindowSeconds, from all addresses. */
+    public int $twoFactorAttemptsPerAccount = 10;
+
+    /**
      * Whether settings, invitations, access changes and deletions ask for the account password
      * again. Off: being signed in is enough. Set `identity.askPasswordAgain = true` in `.env` to
      * turn it back on (docs/SECURITY.md).

@@ -17,6 +17,13 @@ $routes->group('', ['namespace' => 'Modules\Identity\Controllers'], static funct
     $routes->post('account/sessions/(:segment)/revoke', 'AccountController::revokeSession/$1');
     $routes->post('account/devices/(:num)/delete', 'DeviceListController::delete/$1');
 
+    // Two-factor sign-in of the account itself (ACC-03; administrators in this version).
+    $routes->get('account/two-factor', 'TwoFactorController::show');
+    $routes->post('account/two-factor/setup', 'TwoFactorController::setup');
+    $routes->post('account/two-factor/enable', 'TwoFactorController::enable');
+    $routes->post('account/two-factor/recovery-codes', 'TwoFactorController::recoveryCodes');
+    $routes->post('account/two-factor/disable', 'TwoFactorController::disable');
+
     // Approving a television's code. Signed out, a visit comes back here after signing in.
     $routes->get('pair', 'PairController::show');
     $routes->post('pair', 'PairController::decide');

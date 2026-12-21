@@ -29,6 +29,7 @@ The full contract, with schemas and sanitized examples, is [mobile-contract-v2.m
 | POST | `/api/v1/auth/code/resend` | anon | New code after 60 s; the old one stops working |
 | POST | `/api/v1/auth/code/verify` | anon | Check the code; the first success accepts the invitation and signs in |
 | POST | `/api/v1/auth/password` | anon | Administrator password sign-in (members get `403 password_not_allowed`) |
+| POST | `/api/v1/auth/two-factor` | challenge | Second step of a sign-in answered `401 two_factor_required`: `{ "challenge_token", "code" }` (authenticator or recovery code) gives what the first step would have |
 | POST | `/api/v1/auth/refresh` | refresh token | Rotate the app credentials |
 | POST | `/api/v1/auth/native/start`, `/token` | anon | Browser-assisted sign-in for native apps (PKCE `S256`, state, approval and polling) |
 | POST | `/api/v1/auth/login` | anon | Administrator password sign-in for a browser (cookie session) |
@@ -45,8 +46,9 @@ The full contract, with schemas and sanitized examples, is [mobile-contract-v2.m
 - `X-PMS-Contract: 2` selects revision 2; an unknown revision is `426 unsupported_contract`.
 - Login is protected by Google reCAPTCHA when the administrator configured keys (`captcha_failed` 403, `captcha_unavailable` 503: it fails closed); the browser flow for native apps is `/app-signin`.
 - Members may be limited: `max_streams`, `max_devices`, `max_height`, `allow_transcoding`, `allow_download`. Refusals: `stream_limit_reached` (409), `device_limit_reached` (409), `quality_not_allowed` and `transcoding_not_allowed` (403).
+- **Two-factor sign-in** (ACC-03, administrators): an account that turned on an authenticator app gets `401 two_factor_required` with `challenge_token`, `expires_in` (300) and `methods` from `auth/password`, `auth/code/verify`, `auth/login` and `POST /devices`, instead of a session or token; `POST /api/v1/auth/two-factor` finishes it (`two_factor_invalid` 422 with `attempts_left`, `two_factor_expired` 410 after 5 wrong codes or 5 minutes, `too_many_attempts` 429). Details: [contract §3.5](mobile-contract-v2.md#35-two-factor-sign-in-added-2026-12-21-additive), [SECURITY](SECURITY.md#two-factor-sign-in).
 - Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts` (429 with `Retry-After`), plus those in the contract.
-- Web pages use their own form routes: `/login`, `/login/code`, `/login/password`, `/invite/{token}`, `/app-signin`, `/recover/{token}`, `/logout`, `/setup` while no account exists, `/account`, `/servers`.
+- Web pages use their own form routes: `/login`, `/login/code`, `/login/password`, `/login/two-factor`, `/invite/{token}`, `/app-signin`, `/recover/{token}`, `/logout`, `/setup` while no account exists, `/account` (with `/account/two-factor`, `…/setup`, `…/enable`, `…/recovery-codes`, `…/disable`), `/servers`.
 
 ## Devices and pairing
 
@@ -55,13 +57,13 @@ Apps and televisions sign in once and keep a token of their own. Platforms: `and
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/v1/server` | anon | `{ "product": "pms", "api": 1 }`: lets an app check the address the user typed. No software version |
-| POST | `/api/v1/devices` | anon | Username and password for a token; `201` |
+| POST | `/api/v1/devices` | anon | Username and password for a token; `201`. With two-factor sign-in on, `401 two_factor_required` first |
 | POST | `/api/v1/devices/pair` | anon | A code for a television to show; `201` |
 | POST | `/api/v1/devices/pair/token` | anon | The television asks for its token |
 | GET | `/api/v1/devices` | account | The account's devices that can still sign in |
 | DELETE | `/api/v1/devices/{id}` | account | Remove one; `204`. A `view` device only itself (`403 forbidden` otherwise) |
 
-The anonymous routes need no CSRF token, open no session and ignore an `Authorization` header, so an app may sign in again while still sending its old token. A browser (a request with `Origin` or `Sec-Fetch-Site`) that posts to `auth/code/verify` or `auth/password` must send JSON.
+The anonymous routes need no CSRF token, open no session and ignore an `Authorization` header, so an app may sign in again while still sending its old token. A browser (a request with `Origin` or `Sec-Fetch-Site`) that posts to `auth/code/verify`, `auth/password` or `auth/two-factor` must send JSON.
 
 **With a password.** Body `{ "username", "password", "name", "platform" }`. `name` is 1 to 60 characters without control or invisible formatting characters. Answer:
 
@@ -454,6 +456,7 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | GET | `/admin` | Overview |
 | GET | `/admin/users`, `/admin/users/{id}` | Accounts; one account with its identity, access and sessions (no account is created here: members join by invitation) |
 | POST | `/admin/users/{id}/role`, `/password`, `/disable`, `/enable`, `/delete` | Change an account (*password*) |
+| POST | `/admin/users/{id}/two-factor/disable` | Turn off another administrator's two-factor sign-in (lost phone); always asks for the acting administrator's password, audited |
 | GET, POST | `/admin/invitations`, `/admin/invitations/review`, `/{id}/revoke`, `/{id}/resend` | Invite by email or link, preview what is shared, revoke, resend |
 | GET, POST | `/admin/members`, `/admin/members/{id}` and `/grants/{gid}/revoke`, `/grants/revoke-all`, `/suspend`, `/restore`, `/limits`, `/sessions/{sid}/revoke` | Effective access and its sources, limits, suspension (*password*) |
 | GET, POST | `/admin/mail`, `/mail/test`, `/mail/captcha`, `/mail/server` | SMTP, test message, reCAPTCHA keys, server name (*password*) |

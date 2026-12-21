@@ -25,6 +25,7 @@ final class DeviceRoutes
         ['POST', 'api/v1/auth/code/resend'],
         ['POST', 'api/v1/auth/code/verify'],
         ['POST', 'api/v1/auth/password'],
+        ['POST', 'api/v1/auth/two-factor'],
         ['POST', 'api/v1/auth/refresh'],
         ['POST', 'api/v1/auth/native/start'],
         ['POST', 'api/v1/auth/native/token'],

@@ -32,6 +32,7 @@ return [
         'deviceDetails'          => 'Dă dispozitivului un nume de 1 până la 60 de caractere și o platformă cunoscută.',
         'state'                  => 'Starea trebuie să aibă între 16 și 128 de caractere sigure pentru URL.',
         'pkce'                   => 'Folosește PKCE cu metoda S256 și o provocare de 43 până la 128 de caractere.',
+        'two_factor_required'    => 'Introdu codul din aplicația de autentificare ca să termini conectarea.',
     ],
     'scope' => [
         'all'        => 'Toate bibliotecile, inclusiv cele viitoare',
@@ -152,6 +153,17 @@ return [
         'done'     => 'Ești conectat. Repară mai jos setările de email sau CAPTCHA.',
         'cli'      => 'Deschide această adresă în 15 minute. Funcționează o singură dată:',
         'notAdmin' => 'Nu există un administrator cu acest nume.',
+    ],
+    'twoFactor' => [
+        'title'       => 'Verificare în doi pași',
+        'intro'       => 'Deschide aplicația de autentificare și scrie codul de șase cifre afișat pentru acest server.',
+        'code'        => 'Cod',
+        'codeHelp'    => 'Șase cifre din aplicație sau unul dintre codurile de recuperare (de forma abcde-fghjk).',
+        'lost'        => 'Ți-ai pierdut telefonul? Folosește un cod de recuperare. Fără unul, alt administrator poate dezactiva verificarea pentru tine, sau operatorul serverului cu pms:2fa:disable.',
+        'startOver'   => 'Începe din nou',
+        'cliDisabled' => 'Autentificarea în doi pași este acum dezactivată pentru {0}. Sesiunile și dispozitivele sale rămân conectate.',
+        'cliWasOff'   => '{0} nu avea autentificarea în doi pași activată.',
+        'cliNotFound' => 'Nu există niciun cont cu acest nume sau această adresă de email.',
     ],
     'captcha' => [
         'errKey'    => 'Cheia site-ului pare greșită. Copiaz-o din consola de administrare reCAPTCHA.',

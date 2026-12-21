@@ -7,10 +7,13 @@ namespace Modules\Access\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use Modules\Access\Services\AccessException;
 
 /**
  * The page a recovery address opens (see Services\Recovery). Opening it changes nothing; the
- * button signs the administrator in and spends the token.
+ * button signs the administrator in and spends the token. It replaces mail and the CAPTCHA, not the
+ * second factor: an administrator with two-factor sign-in still types a code (or, without the
+ * phone, the operator runs pms:2fa:disable first).
  */
 class RecoverController extends BaseController
 {
@@ -31,7 +34,17 @@ class RecoverController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        service('accessLogin')->complete($user, ['kind' => 'browser'], $this->request->getIPAddress());
+        try {
+            service('accessLogin')->complete($user, ['kind' => 'browser'], $this->request->getIPAddress());
+        } catch (AccessException $e) {
+            if ($e->errorCode !== 'two_factor_required') {
+                throw $e;
+            }
+
+            session()->set(LoginController::TWO_FACTOR, (string) $e->extra['challenge_token']);
+
+            return redirect()->to('/login/two-factor');
+        }
 
         return redirect()->to('/admin/mail')->with('message', lang('Access.recovery.done'))->withCookies();
     }

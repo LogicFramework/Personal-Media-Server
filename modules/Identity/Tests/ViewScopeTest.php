@@ -159,9 +159,12 @@ final class ViewScopeTest extends DeviceTestCase
         'POST api/v1/auth/code/resend',
         'POST api/v1/auth/code/verify',
         'POST api/v1/auth/password',
+        'POST api/v1/auth/two-factor',
         'POST api/v1/auth/refresh',
         'POST api/v1/auth/native/start',
         'POST api/v1/auth/native/token',
+        // Sonarr, Radarr or a script with the integration key (ADM-08).
+        'POST api/v1/integrations/scan',
         // The CORS preflight of any API address.
         'OPTIONS api/(.*)',
     ];

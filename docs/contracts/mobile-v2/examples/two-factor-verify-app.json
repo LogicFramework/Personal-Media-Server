@@ -1,0 +1,47 @@
+{
+  "name": "two-factor-verify-app",
+  "group": "two-factor",
+  "schema": "credentials.json",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/two-factor",
+    "body": {
+      "challenge_token": "EXAMPLE_CHALLENGE_TOKEN_0123456789abcdefghijklmn",
+      "code": "123456"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "account": {
+        "id": 1,
+        "email": "admin@example.test",
+        "username": "admin",
+        "role": "admin",
+        "membership": {
+          "state": "active",
+          "access_expires_at": null
+        }
+      },
+      "identity": {
+        "display_name": "Admin",
+        "avatar": "fox",
+        "locale": "en",
+        "preferred_audio_lang": null,
+        "preferred_subtitle_lang": null,
+        "subtitle_mode": "off",
+        "view_mode": "grid",
+        "autoplay_next": true
+      },
+      "device": {
+        "id": 3,
+        "name": "Pixel 8",
+        "platform": "android",
+        "scope": "full"
+      },
+      "access_token": "pms_at_EXAMPLE_ACCESS_TOKEN",
+      "access_expires_in": 3600,
+      "refresh_token": "pms_rt_EXAMPLE_REFRESH_TOKEN"
+    }
+  }
+}

@@ -42,6 +42,7 @@ class UserController extends AdminController
             'sessions'  => (new \Modules\Identity\Services\WebSessions(db_connect()))->forAccount($id),
             'libraries' => Services::accountAdministration()->librariesOf($id),
             'devices'   => service('devices')->forAccount($id),
+            'twoFactor' => service('twoFactor')->isEnabled($id),
         ]);
     }
 
@@ -101,6 +102,35 @@ class UserController extends AdminController
 
             return lang('Identity.devices.removed');
         });
+    }
+
+    /**
+     * Turns another account's two-factor sign-in off, for someone who lost the phone and the
+     * recovery codes (ACC-03). Always asks for the acting administrator's password, also where
+     * identity.askPasswordAgain is off: it weakens how that account signs in. Audited.
+     */
+    public function disableTwoFactor(int $id): RedirectResponse
+    {
+        $user = $this->find($id);
+        $page = self::ADDRESS . '/' . $id;
+
+        if ($id === $this->actorId()) {
+            return $this->failed($page, lang('Admin.users.twoFactorOwn'));
+        }
+
+        try {
+            if ($this->field('password') === '') {
+                throw IdentityException::invalidPassword();
+            }
+
+            service('signIn')->verifyPassword($this->account(), $this->field('password'), $this->address());
+        } catch (IdentityException $e) {
+            return $this->failed($page, $e->getMessage());
+        }
+
+        service('twoFactor')->disable((int) $user->id, $this->actorId(), 'admin', $this->address());
+
+        return $this->done($page, lang('Admin.users.twoFactorDisabled'));
     }
 
     /**

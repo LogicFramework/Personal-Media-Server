@@ -84,6 +84,20 @@ class LoginApiController extends AccessApiController
         });
     }
 
+    /**
+     * POST /api/v1/auth/two-factor: the second step of any sign-in answered with
+     * `two_factor_required`. The answer is the one the first step would have given.
+     */
+    public function twoFactor(): ResponseInterface
+    {
+        return $this->handle(function (): ResponseInterface {
+            $body   = $this->body();
+            $result = service('accessLogin')->completeTwoFactor($this->text($body, 'challenge_token'), $this->text($body, 'code'), $this->address());
+
+            return $this->response->setStatusCode($result['client']['kind'] === 'device' ? 201 : 200)->setJSON($result['document']);
+        });
+    }
+
     public function refresh(): ResponseInterface
     {
         return $this->handle(function (): ResponseInterface {

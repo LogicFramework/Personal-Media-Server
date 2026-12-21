@@ -298,6 +298,38 @@
       "path": "/api/v1/libraries",
       "status": 403,
       "schema": "schemas/problem.json"
+    },
+    {
+      "name": "two-factor-required",
+      "group": "two-factor",
+      "method": "POST",
+      "path": "/api/v1/auth/password",
+      "status": 401,
+      "schema": "schemas/two-factor-challenge.json"
+    },
+    {
+      "name": "two-factor-verify-app",
+      "group": "two-factor",
+      "method": "POST",
+      "path": "/api/v1/auth/two-factor",
+      "status": 200,
+      "schema": "schemas/credentials.json"
+    },
+    {
+      "name": "two-factor-invalid",
+      "group": "two-factor",
+      "method": "POST",
+      "path": "/api/v1/auth/two-factor",
+      "status": 422,
+      "schema": "schemas/problem.json"
+    },
+    {
+      "name": "two-factor-expired",
+      "group": "two-factor",
+      "method": "POST",
+      "path": "/api/v1/auth/two-factor",
+      "status": 410,
+      "schema": "schemas/problem.json"
     }
   ]
 }

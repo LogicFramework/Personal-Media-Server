@@ -17,7 +17,7 @@ Owner of this contract: the **server** repository. The Android app consumes it. 
   "api": 1,
   "contract_revision": 2,
   "api_revisions": [1, 2],
-  "capabilities": ["email_code_login", "invitations", "refresh_credentials", "native_authorization", "tv_pairing", "effective_permissions", "sessions"],
+  "capabilities": ["email_code_login", "invitations", "refresh_credentials", "native_authorization", "tv_pairing", "effective_permissions", "sessions", "two_factor"],
   "instance_id": "d3b07384-d9a0-4c9b-8a2e-0f0e6c1b2a11",
   "server_name": "Living room",
   "login": { "member": ["email_code"], "admin": ["password", "email_code"], "code_length": 6, "code_ttl_seconds": 900, "resend_after_seconds": 60 },
@@ -85,6 +85,31 @@ A first verification for an invitation accepts it atomically: the remaining uses
 
 Body `{ "username", "password", "captcha_token"?, "client"? }`. Only administrators may use a password: a member gets `403 password_not_allowed` (same body shape for a wrong password: `401 invalid_credentials`, so members are not revealed). Success is as for code verification. An administrator may choose password or code at every login.
 
+### 3.5 Two-factor sign-in (added 2026-12-21, additive)
+
+An administrator may turn on an authenticator app on the web account page (TOTP, RFC 6238: SHA-1, 6 digits, 30 s). The server then announces nothing per account before the first factor; instead **every** sign-in of that account that would end in a session or a token stops after the first factor: `POST /auth/password`, `POST /auth/code/verify`, `POST /auth/login` (browser) and `POST /devices` (revision 1) answer
+
+```json
+{ "type": "about:blank", "title": "…", "status": 401, "code": "two_factor_required", "detail": "…",
+  "challenge_token": "…", "expires_in": 300, "methods": ["totp", "recovery_code"] }
+```
+
+The app asks for the code and sends `POST /api/v1/auth/two-factor` `{ "challenge_token", "code" }` (anonymous, no CAPTCHA). `code` is the six digits of the authenticator app (spaces allowed) or a recovery code (`abcde-fghjk`, case and dash ignored).
+
+| Status | Meaning |
+|---|---|
+| 200 | What the first call would have answered, for the `client` named there: credentials for an app, a browser session for a browser |
+| 201 | For a challenge from `POST /devices`: its revision 1 answer `{ "token", "device", "account" }` |
+| 422 `two_factor_invalid` | Wrong or already used code; `attempts_left` in the body. Each authenticator code works once |
+| 410 `two_factor_expired` | Older than `expires_in`, already used, locked after **5** wrong codes, unknown, or two-factor sign-in was turned off meanwhile. Start the sign-in again |
+| 403 `account_suspended` / `access_expired` | Changed between the two steps |
+| 429 `too_many_attempts` | `Retry-After`. Limits per address and per account across challenges |
+
+- The challenge token is a bearer secret for five minutes: keep it in memory only, never in a URL or a log.
+- An app that does not know this answer shows `detail` and fails like any other `401`; nothing else changes for accounts without two-factor sign-in. `two_factor` in `capabilities` says the server can ask.
+- [Native authorization](#6-native-sign-in-browser-assisted) needs nothing new: the approval page needs a browser session, which already passed the second factor. Television pairing likewise ([§8](#8-television-pairing)).
+- Sessions and tokens issued before two-factor sign-in was turned on stay valid; refresh is unchanged.
+
 ## 4. Identity (no profile selection)
 
 Every account has exactly one personal identity on a server: display name, avatar, preferences, progress, history, favorites and watchlist. There is no profile creation, selection, PIN or switch. The same email on two servers is two unrelated accounts.
@@ -144,7 +169,7 @@ Unchanged from [API](API.md#devices-and-pairing): `POST /api/v1/devices/pair`, `
 
 ## 9. Error codes added in revision 2
 
-`captcha_required` (400), `captcha_failed` (403), `captcha_unavailable` (503), `device_limit_reached` (409), `mail_not_configured` (503), `invalid_code` (422), `transaction_expired` (410), `password_not_allowed` (403), `access_expired` (403), `account_suspended` (403), `invitation_not_found` (404), `refresh_conflict` (409), `refresh_reuse_detected` (401), `invalid_refresh_token` (401), `pkce_mismatch` (400), `unsupported_contract` (426), `stream_limit_reached` (409), `quality_not_allowed`, `transcoding_not_allowed`, `download_not_allowed` (403), `pairing_code_invalid` (422).
+`captcha_required` (400), `captcha_failed` (403), `captcha_unavailable` (503), `device_limit_reached` (409), `mail_not_configured` (503), `invalid_code` (422), `transaction_expired` (410), `password_not_allowed` (403), `access_expired` (403), `account_suspended` (403), `invitation_not_found` (404), `refresh_conflict` (409), `refresh_reuse_detected` (401), `invalid_refresh_token` (401), `pkce_mismatch` (400), `unsupported_contract` (426), `stream_limit_reached` (409), `quality_not_allowed`, `transcoding_not_allowed`, `download_not_allowed` (403), `pairing_code_invalid` (422), and since 2026-12-21 `two_factor_required` (401), `two_factor_invalid` (422), `two_factor_expired` (410).
 
 ## 10. Android integration setup (isolated)
 

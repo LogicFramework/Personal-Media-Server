@@ -59,6 +59,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 |---|---|---|
 | ACC-01 | M | After the first administrator, people join only by an administrator's invitation (email or shareable link) and prove their email address with a six-digit code. Members sign in with email codes only; administrators may use a password or a code. There is no public sign-up (contract revision 2; see `docs/mobile-contract-v2.md`). |
 | ACC-02 | M | The first administrator is created from the command line, or in the browser at `/setup` with a one-time setup code that only the server operator can read (decided 2026-12-09). |
+| ACC-03 | S | Two-factor sign-in for administrators: an authenticator app (TOTP, RFC 6238) turned on from the account page with a code and the password, 10 single-use recovery codes; then every sign-in that ends in a session or a token (password, email code, apps, revision 1 device tokens, host recovery) asks for a code, also through the API for the Android app. Turned off by the account, by another administrator or with `pms:2fa:disable` on the server (built 2026-12-21). |
 | PRO-01 | — | ~~Multiple profiles with a name, avatar and optional PIN.~~ **Replaced in contract revision 2:** exactly one identity per account, no profile selection or PIN. |
 | PRO-02 | — | ~~PIN entry is rate limited.~~ **Dropped with the PIN.** Login codes are rate limited per recipient, address and transaction instead. |
 | PRO-03 | S | Per-account preferences: interface language, audio language, subtitle language and mode, list/grid view. |

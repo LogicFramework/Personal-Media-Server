@@ -14,6 +14,7 @@ $routes->group('api/v1', ['namespace' => 'Modules\Access\Controllers\Api'], stat
     $routes->post('auth/code/resend', 'LoginApiController::resend');
     $routes->post('auth/code/verify', 'LoginApiController::verify');
     $routes->post('auth/password', 'LoginApiController::password');
+    $routes->post('auth/two-factor', 'LoginApiController::twoFactor');
     $routes->post('auth/refresh', 'LoginApiController::refresh');
     $routes->post('auth/native/start', 'NativeApiController::start');
     $routes->post('auth/native/token', 'NativeApiController::token');
@@ -34,6 +35,8 @@ $routes->group('', ['namespace' => 'Modules\Access\Controllers'], static functio
     $routes->post('login/resend', 'LoginController::resend');
     $routes->get('login/password', 'LoginController::password');
     $routes->post('login/password', 'LoginController::signInWithPassword');
+    $routes->get('login/two-factor', 'LoginController::twoFactor');
+    $routes->post('login/two-factor', 'LoginController::verifyTwoFactor');
 
     // One-button sign-in, as the administrator or a guest: development only (DevSignIn).
     if (ENVIRONMENT === 'development') {

@@ -59,7 +59,7 @@ final class InstanceInfo
             'api_revisions'     => [1, 2],
             'capabilities'      => [
                 'email_code_login', 'invitations', 'refresh_credentials', 'native_authorization',
-                'tv_pairing', 'effective_permissions', 'sessions',
+                'tv_pairing', 'effective_permissions', 'sessions', 'two_factor',
             ],
             'instance_id'       => $this->instanceId(),
             'server_name'       => $this->serverName(),

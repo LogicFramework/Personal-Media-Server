@@ -78,6 +78,18 @@ $password = static fn (string $prefix): string => $needsPassword
             </form>
         </section>
 
+        <?php if ($twoFactor): ?>
+            <section class="pms-panel mb-3">
+                <h2 class="h5"><?= esc(lang('Admin.users.twoFactor')) ?></h2>
+                <p class="text-body-secondary"><?= esc(lang('Admin.users.twoFactorHelp')) ?></p>
+                <form method="post" action="<?= $base ?>/two-factor/disable">
+                    <?= csrf_field() ?>
+                    <?= view('components/password-confirm', ['prefix' => 'two-factor'], ['saveData' => false]) ?>
+                    <button class="btn btn-outline-danger" type="submit"><?= esc(lang('Admin.users.twoFactorDisable')) ?></button>
+                </form>
+            </section>
+        <?php endif ?>
+
         <section class="pms-panel mb-3">
             <h2 class="h5"><?= esc(lang('Admin.users.access')) ?></h2>
             <p class="text-body-secondary"><?= esc(lang($user->isBanned() ? 'Admin.users.enableHelp' : 'Admin.users.disableHelp')) ?></p>

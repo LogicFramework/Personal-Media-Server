@@ -32,6 +32,7 @@ return [
         'deviceDetails'          => 'Give the device a name of 1 to 60 characters and a known platform.',
         'state'                  => 'The state must be 16 to 128 URL-safe characters.',
         'pkce'                   => 'Use PKCE with the S256 method and a 43 to 128 character challenge.',
+        'two_factor_required'    => 'Enter the code from your authenticator app to finish signing in.',
     ],
     'scope' => [
         'all'        => 'All libraries, including future ones',
@@ -152,6 +153,17 @@ return [
         'done'     => 'You are signed in. Fix the mail or CAPTCHA settings below.',
         'cli'      => 'Open this address within 15 minutes. It works once:',
         'notAdmin' => 'There is no administrator with that name.',
+    ],
+    'twoFactor' => [
+        'title'       => 'Two-step check',
+        'intro'       => 'Open your authenticator app and type the six-digit code it shows for this server.',
+        'code'        => 'Code',
+        'codeHelp'    => 'Six digits from the app, or one of your recovery codes (like abcde-fghjk).',
+        'lost'        => 'Lost your phone? Use a recovery code. Without one, another administrator can turn the check off for you, or the server operator with pms:2fa:disable.',
+        'startOver'   => 'Start again',
+        'cliDisabled' => 'Two-factor sign-in is now off for {0}. Its sessions and devices stay signed in.',
+        'cliWasOff'   => '{0} did not have two-factor sign-in.',
+        'cliNotFound' => 'There is no account with that name or email address.',
     ],
     'captcha' => [
         'errKey'    => 'The site key looks wrong. Copy it from the reCAPTCHA admin console.',

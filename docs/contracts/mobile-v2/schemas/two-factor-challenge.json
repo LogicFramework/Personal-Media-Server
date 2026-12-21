@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "two-factor-challenge.json",
+  "description": "Problem document 401 two_factor_required: the first factor was right, the account wants an authenticator or recovery code. Send it with challenge_token to POST /api/v1/auth/two-factor.",
+  "type": "object",
+  "required": ["type", "title", "status", "code", "challenge_token", "expires_in", "methods"],
+  "properties": {
+    "type": { "type": "string" },
+    "title": { "type": "string" },
+    "status": { "const": 401 },
+    "code": { "const": "two_factor_required" },
+    "detail": { "type": "string" },
+    "errors": { "type": ["object", "array"] },
+    "challenge_token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{40,100}$" },
+    "expires_in": { "type": "integer", "minimum": 1 },
+    "methods": { "type": "array", "items": { "enum": ["totp", "recovery_code"] } }
+  }
+}

@@ -13,10 +13,11 @@ final class IdentityException extends Refusal
 {
     /**
      * @param array<string, string> $errors Messages keyed by field name
+     * @param array<string, mixed>  $extra  further members of the problem document
      */
-    protected function __construct(string $errorCode, int $status, string $message, array $errors = [], int $retryAfter = 0)
+    protected function __construct(string $errorCode, int $status, string $message, array $errors = [], int $retryAfter = 0, array $extra = [])
     {
-        parent::__construct($errorCode, $status, $message, $errors, $retryAfter);
+        parent::__construct($errorCode, $status, $message, $errors, $retryAfter, $extra);
     }
 
     /**
@@ -134,5 +135,29 @@ final class IdentityException extends Refusal
             lang('Identity.error.pinLocked', [(int) ceil($retryAfter / 60)]),
             retryAfter: $retryAfter,
         );
+    }
+
+    /** A wrong authenticator or recovery code; the challenge may be tried again. */
+    public static function twoFactorInvalid(int $attemptsLeft): self
+    {
+        return new self('two_factor_invalid', 422, lang('Identity.twoFactor.invalid'), extra: ['attempts_left' => $attemptsLeft]);
+    }
+
+    /** The second step of a sign-in ran out, was used, was locked by wrong codes or never existed. */
+    public static function twoFactorExpired(): self
+    {
+        return new self('two_factor_expired', 410, lang('Identity.twoFactor.expired'));
+    }
+
+    /** Only some accounts may turn two-factor sign-in on (administrators, in this version). */
+    public static function twoFactorNotAllowed(): self
+    {
+        return new self('two_factor_not_allowed', 403, lang('Identity.twoFactor.notAllowed'));
+    }
+
+    /** Turning on what is on, or confirming an enrolment that is not waiting. */
+    public static function twoFactorState(): self
+    {
+        return new self('conflict', 409, lang('Identity.twoFactor.state'));
     }
 }

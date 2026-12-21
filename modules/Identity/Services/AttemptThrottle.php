@@ -87,6 +87,28 @@ class AttemptThrottle
     }
 
     /**
+     * Counts one authenticator or recovery code from an address, or refuses it. Counted before the
+     * challenge is looked up, so that guessing challenge tokens is limited too.
+     *
+     * @throws IdentityException
+     */
+    public function hitTwoFactorAddress(string $address): void
+    {
+        $this->consume('twofactor_address_' . hash('sha256', $this->network($address)), $this->config->twoFactorAttemptsPerAddress);
+    }
+
+    /**
+     * Counts one code for an account from every address, or refuses it: new challenges (each needs
+     * the first factor again) do not buy more guesses.
+     *
+     * @throws IdentityException
+     */
+    public function hitTwoFactorAccount(int $userId): void
+    {
+        $this->consume('twofactor_account_' . $userId, $this->config->twoFactorAttemptsPerAccount);
+    }
+
+    /**
      * Refuses an account that has typed too many wrong pairing codes; counts nothing.
      *
      * @throws IdentityException

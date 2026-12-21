@@ -14,13 +14,13 @@ use Modules\Identity\Filters\DeviceRoutes;
 /**
  * CSRF protection that answers API requests with a problem document. A request
  * signed with a device token carries no cookie to forge, and the routes an app
- * uses to get a token carry none either. Two of those can answer a browser with a
+ * uses to get a token carry none either. Three of those can answer a browser with a
  * session cookie: there a page of another site must not be able to send the request.
  */
 class Csrf extends FrameworkCsrf
 {
     /** Sign-in routes that open a cookie session for the client kind "browser". */
-    private const OPENS_SESSION = ['api/v1/auth/code/verify', 'api/v1/auth/password'];
+    private const OPENS_SESSION = ['api/v1/auth/code/verify', 'api/v1/auth/password', 'api/v1/auth/two-factor'];
 
     public function before(RequestInterface $request, $arguments = null)
     {

@@ -124,7 +124,7 @@ class Services extends BaseService
             return static::getSharedInstance('accessLogin');
         }
 
-        return new AccessLogin(service('signIn'), static::appCredentials(), static::members(), service('accounts'));
+        return new AccessLogin(service('signIn'), static::appCredentials(), static::members(), service('accounts'), service('twoFactor'), service('devices'));
     }
 
     public static function recovery(bool $getShared = true): Recovery

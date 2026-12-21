@@ -19,6 +19,7 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('users/(:num)/enable', 'UserController::enable/$1');
     $routes->post('users/(:num)/delete', 'UserController::delete/$1');
     $routes->post('users/(:num)/devices/(:num)/delete', 'UserController::removeDevice/$1/$2');
+    $routes->post('users/(:num)/two-factor/disable', 'UserController::disableTwoFactor/$1');
 
     $routes->get('jobs', 'JobController::index');
     $routes->get('jobs/status', 'JobController::status');

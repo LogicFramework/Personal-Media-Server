@@ -6,6 +6,7 @@ namespace Modules\Access\Controllers;
 
 use App\Controllers\BaseController;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\Shield\Entities\User;
 use Modules\Access\Services\AccessException;
 use Modules\Access\Services\DevSignIn;
 use Modules\Identity\Filters\RequireAccount;
@@ -14,10 +15,14 @@ use Modules\Identity\Services\IdentityException;
 /**
  * The browser sign-in pages: email, code, and the administrator's password. No page here says
  * whether an address belongs to anyone. The transaction id travels in the server-side session, never
- * in a URL.
+ * in a URL. An account with two-factor sign-in continues on /login/two-factor; its challenge token
+ * is kept in the session too.
  */
 class LoginController extends BaseController
 {
+    /** Session key: the challenge of a sign-in waiting for its second factor. */
+    public const TWO_FACTOR = 'pms_login_2fa';
+
     private const TX    = 'pms_login_tx';
     private const EMAIL = 'pms_login_email';
     private const FOR   = 'pms_login_for';
@@ -69,7 +74,6 @@ class LoginController extends BaseController
 
         try {
             $result = service('loginChallenges')->verify($tx, $this->field('code'));
-            service('accessLogin')->complete($result['user'], ['kind' => 'browser'], $this->request->getIPAddress());
         } catch (AccessException $e) {
             // A spent or dead transaction is over; a wrong code may be tried again.
             if (in_array($e->errorCode, ['transaction_expired', 'account_suspended', 'access_expired', 'invitation_not_found'], true)) {
@@ -83,7 +87,7 @@ class LoginController extends BaseController
 
         session()->remove([self::TX, self::EMAIL, self::FOR]);
 
-        return redirect()->to($this->afterSignIn())->withCookies();
+        return $this->signInOrAsk($result['user'], $this->request->getIPAddress(), '/login');
     }
 
     public function resend(): RedirectResponse
@@ -119,10 +123,66 @@ class LoginController extends BaseController
         try {
             service('captcha')->check($this->captchaToken(), $address);
             $user = service('accessLogin')->adminPassword($username, $this->field('password'), $address);
-            service('accessLogin')->complete($user, ['kind' => 'browser'], $address);
         } catch (AccessException | IdentityException $e) {
             // Only the username is repopulated: a password must never reach the session.
             return redirect()->to('/login/password')->with('error', $e->getMessage())->with('username', mb_substr($username, 0, 30));
+        }
+
+        return $this->signInOrAsk($user, $address, '/login/password');
+    }
+
+    /** GET /login/two-factor: the second step of a sign-in that is waiting for it. */
+    public function twoFactor(): RedirectResponse|string
+    {
+        if (! is_string(session(self::TWO_FACTOR))) {
+            return redirect()->to('/login');
+        }
+
+        return $this->page('Modules\Access\Views\two_factor', lang('Access.twoFactor.title'));
+    }
+
+    public function verifyTwoFactor(): RedirectResponse
+    {
+        $token = session(self::TWO_FACTOR);
+
+        if (! is_string($token)) {
+            return redirect()->to('/login');
+        }
+
+        try {
+            service('accessLogin')->completeTwoFactor($token, $this->field('code'), $this->request->getIPAddress());
+        } catch (AccessException | IdentityException $e) {
+            // A wrong code may be tried again (and too_many_attempts waits); anything else starts over.
+            if (in_array($e->errorCode, ['two_factor_invalid', 'too_many_attempts'], true)) {
+                return redirect()->to('/login/two-factor')->with('error', $e->getMessage());
+            }
+
+            session()->remove(self::TWO_FACTOR);
+
+            return redirect()->to('/login')->with('error', $e->getMessage());
+        }
+
+        session()->remove(self::TWO_FACTOR);
+
+        return redirect()->to($this->afterSignIn())->withCookies();
+    }
+
+    /**
+     * Opens the browser session after the first factor, or sends an account with two-factor
+     * sign-in to its second step.
+     */
+    protected function signInOrAsk(User $user, string $address, string $failTo): RedirectResponse
+    {
+        try {
+            service('accessLogin')->complete($user, ['kind' => 'browser'], $address);
+        } catch (AccessException $e) {
+            if ($e->errorCode === 'two_factor_required') {
+                session()->set(self::TWO_FACTOR, (string) $e->extra['challenge_token']);
+
+                return redirect()->to('/login/two-factor');
+            }
+
+            return redirect()->to($failTo)->with('error', $e->getMessage());
         }
 
         return redirect()->to($this->afterSignIn())->withCookies();

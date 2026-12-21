@@ -45,8 +45,8 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 
 | Module | Responsibility | May depend on |
 |---|---|---|
-| `Identity` | Accounts (Shield), the one identity per account, avatars, browser sessions (six months), device tokens, pairing | — |
-| `Access` | Invitations, email login codes, grants and member limits, per-instance SMTP and reCAPTCHA, app credentials (refresh), native sign-in (PKCE), host recovery, the mobile contract v2 | Identity, Catalog |
+| `Identity` | Accounts (Shield), the one identity per account, avatars, browser sessions (six months), device tokens, pairing, two-factor sign-in (TOTP, recovery codes, challenges; ACC-03) | — |
+| `Access` | Invitations, email login codes, grants and member limits, per-instance SMTP and reCAPTCHA, app credentials (refresh), native sign-in (PKCE), host recovery, the mobile contract v2, the sign-in gate that asks Identity's two-factor service on every path (`AccessLogin`) | Identity, Catalog |
 | `Jobs` | Queue, scheduler, worker, job status | — |
 | `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
 | `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Identity (audit log), Library, Jobs |
@@ -119,6 +119,7 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | CodeIgniter Shield | 1.5.0 | MIT | Released 2026-11-25. Version and license re-checked with Composer on 2026-12-04. |
 | codeigniter4/settings | 2.4.0 | MIT | Required by Shield. |
 | SQLite | 3.46 (the PHP image's); 3.27 or newer for `VACUUM INTO` **(validate)** | Public domain | One file, WAL mode, `VACUUM INTO` for backups. Nothing of PostgreSQL is left: no `pgsql` extension, no import (removed 2026-12-18). |
+| bacon/bacon-qr-code | 3.1.1 | BSD-2-Clause | QR code of the authenticator link on the two-factor setup page (ACC-03), rendered as SVG on the server; no image extension, no CDN, no JavaScript. Requires `dasprid/enum` 1.0.7 (BSD-2-Clause) and `ext-iconv`. Maintained (release 2026-04-05); license and versions checked with Composer on 2026-12-21. Typing a 32-character key on a phone is the alternative this saves. |
 | Bootstrap | 5.3.9 | MIT | Vendored in `public/assets/vendor/` with its license; no CDN. The bundle includes Popper (MIT) for dropdowns. |
 | hls.js | 1.7.4 | Apache-2.0 | Vendored in `public/assets/vendor/hls.js/` with its license. Loaded only for HLS playback where Media Source is available; native HLS in Chromium cannot seek a growing playlist (STREAMING §10). |
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |

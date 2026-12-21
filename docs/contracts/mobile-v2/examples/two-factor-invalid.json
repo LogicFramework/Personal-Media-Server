@@ -1,0 +1,25 @@
+{
+  "name": "two-factor-invalid",
+  "group": "two-factor",
+  "schema": "problem.json",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/two-factor",
+    "body": {
+      "challenge_token": "EXAMPLE_CHALLENGE_TOKEN_0123456789abcdefghijklmn",
+      "code": "000000"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "type": "about:blank",
+      "title": "Error",
+      "status": 422,
+      "code": "two_factor_invalid",
+      "detail": "That code is not correct, or it was already used.",
+      "errors": {},
+      "attempts_left": 4
+    }
+  }
+}

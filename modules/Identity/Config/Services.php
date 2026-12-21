@@ -17,6 +17,7 @@ use Modules\Identity\Services\FirstSetup;
 use Modules\Identity\Services\PairingService;
 use Modules\Identity\Services\ProfileService;
 use Modules\Identity\Services\SignInService;
+use Modules\Identity\Services\TwoFactor;
 
 class Services extends BaseService
 {
@@ -126,5 +127,15 @@ class Services extends BaseService
         }
 
         return new AuditLog(db_connect());
+    }
+
+    /** Two-factor sign-in with an authenticator app (ACC-03). */
+    public static function twoFactor(bool $getShared = true): TwoFactor
+    {
+        if ($getShared) {
+            return static::getSharedInstance('twoFactor');
+        }
+
+        return new TwoFactor(db_connect(), static::attemptThrottle(false), static::auditLog(), config(Identity::class));
     }
 }

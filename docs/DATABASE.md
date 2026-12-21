@@ -98,6 +98,14 @@ Removing or signing out a device deletes both rows. Rows of devices ended otherw
 | autoplay_next | boolean | default true |
 | night_audio | boolean | default false: the web player evens out loudness (night mode) |
 
+**two_factor_accounts**, **two_factor_recovery_codes**, **two_factor_challenges** (ACC-03, migration `2026-12-21-000003_CreateTwoFactor`, epoch seconds, every `user_id` FK users with cascade):
+
+- `two_factor_accounts`: `user_id` (primary key), `secret` (20 random bytes encrypted with the installation key, base64), `enabled_at` (null while an enrolment waits for its first code; such a row older than 15 minutes is replaced), `last_step` (the last 30-second step whose code was accepted: a code works once), `created_at`.
+- `two_factor_recovery_codes`: `user_id`, `code_hash` (HMAC-SHA256 of the account and the code under a key derived from `encryption.key`; unique per account), `used_at`. Ten per account; new ones replace all.
+- `two_factor_challenges`: the second step of one sign-in. `token_hash` (keyed hash, unique), `user_id`, `client_kind` (`browser`, `app`, `device`), `client_name`, `client_platform`, `ip`, `attempts` (at most 5), `status` (`open`, `used`, `locked`), `expires_at` (5 minutes), `created_at`. Rows a day past their end are deleted when a new challenge is made.
+
+Turning two-factor sign-in off deletes the account's rows of all three tables.
+
 ## Access (contract revision 2)
 
 Tables of `modules/Access` (migrations `2026-12-18-*`; the first refuses to run, before any write, when an account still has more than one profile).
