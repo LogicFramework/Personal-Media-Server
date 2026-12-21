@@ -87,7 +87,7 @@ abstract class SessionTestCase extends IdentityTestCase
     {
         parent::freshServices();
 
-        foreach (['libraries', 'libraryAccess', 'playableFiles', 'mediaDetails', 'jobQueue', 'accounts', 'auditLog', 'grants', 'playback', 'playbackAccess', 'subtitleCache', 'hlsCache', 'watchParties'] as $name) {
+        foreach (['libraries', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing', 'playableFiles', 'mediaDetails', 'jobQueue', 'accounts', 'auditLog', 'grants', 'playback', 'playbackAccess', 'subtitleCache', 'hlsCache', 'watchParties'] as $name) {
             Services::resetSingle($name);
         }
     }
@@ -99,7 +99,7 @@ abstract class SessionTestCase extends IdentityTestCase
 
     protected function libraryOf(User $owner, string $granted, string $folder): Library
     {
-        service('libraryAccess')->grant($this->actorOf($this->admin), (int) $owner->id, 'main', $granted);
+        service('folderGrants')->grant($this->actorOf($this->admin), (int) $owner->id, 'main', $granted);
 
         $library = service('libraryAccess')->create($this->actorOf($owner), 'Films of ' . $owner->username, LibraryKind::Movies, null, 'main', $folder);
 

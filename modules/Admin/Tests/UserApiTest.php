@@ -212,8 +212,8 @@ final class UserApiTest extends AdminTestCase
         $this->assertSame(['disabled_libraries' => 0], $this->json($promoted));
 
         // As an administrator it needs no folder; take the one it had away.
-        $grant = service('libraryAccess')->allGrants($this->actorOf($this->admin))[0];
-        service('libraryAccess')->revoke($this->actorOf($this->admin), $grant->id);
+        $grant = service('folderGrants')->allGrants($this->actorOf($this->admin))[0];
+        service('folderGrants')->revoke($this->actorOf($this->admin), $grant->id);
 
         $demoted = $this->write($token, 'PUT', $path, ['role' => 'member']);
         $demoted->assertStatus(200);

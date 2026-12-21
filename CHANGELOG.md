@@ -16,6 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-21: `Actor::of($account)` (Library) builds the account on whose behalf something is done, instead of the same line copied into ten controllers and services.
 - 2026-12-21: `Playback`'s services are grouped by subdomain (`Sessions`, `Grants`, `Decision`, `Hls`, `Captions`, `Cast`, `Remote`, `Thumbnails`; ARCHITECTURE §3) instead of 37 files side by side. The subtitle stream of a file is `Captions\SubtitleStream`, apart from the engine's `Decision\SubtitleTrack`. Nothing changes in behaviour.
 - 2026-12-21: One `ProcessRunner` (Library) runs a program to its end: subtitle conversion uses it instead of a second copy in `Playback`, and the stream supervisor's starter is named `Hls\ProcessLauncher`. A conversion that runs out of time or writes too much still fails with the same message; FFmpeg's error text is kept up to 64 KB instead of 1 MB.
+- 2026-12-21: `LibraryAccess` (810 lines) is split by what it decides: `FolderAccess` (which folders an account may use, the folder picker), `FolderGrants` (giving and taking folders), `LibrarySharing` (who else sees a library); `LibraryAccess` keeps seeing and changing libraries. Same rules, same audit events.
 
 ### Changed
 

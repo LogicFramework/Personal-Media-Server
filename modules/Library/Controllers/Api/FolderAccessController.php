@@ -16,7 +16,7 @@ class FolderAccessController extends ManagementController
     public function index(): ResponseInterface
     {
         return $this->handle(function (): ResponseInterface {
-            $grants    = service('libraryAccess')->allGrants($this->actor());
+            $grants    = service('folderGrants')->allGrants($this->actor());
             $accounts  = service('accounts')->all();
             $usernames = array_column($accounts, 'username', 'id');
             $members   = array_values(array_filter($accounts, static fn (array $a): bool => ! $a['isAdmin']));
@@ -46,7 +46,7 @@ class FolderAccessController extends ManagementController
             $body    = $this->body();
             $account = $body['account_id'] ?? null;
 
-            service('libraryAccess')->grant(
+            service('folderGrants')->grant(
                 $this->actor(),
                 is_int($account) ? $account : 0,
                 $this->text($body, 'root'),
@@ -63,7 +63,7 @@ class FolderAccessController extends ManagementController
             $this->confirmed();
 
             return $this->response->setJSON([
-                'disabled_libraries' => service('libraryAccess')->revoke($this->actor(), $this->id($id)),
+                'disabled_libraries' => service('folderGrants')->revoke($this->actor(), $this->id($id)),
             ]);
         });
     }

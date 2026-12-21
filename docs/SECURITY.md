@@ -65,7 +65,7 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 
 ### Libraries
 
-- Every request about libraries from the web or the API goes through `LibraryAccess`; `LibraryService` trusts its caller (command line, jobs).
+- Every request about libraries from the web or the API goes through `LibraryAccess` (seeing and changing libraries), `LibrarySharing` (who else sees one), `FolderGrants` (folders an administrator gives an account) or `FolderAccess` (which folders an account may use, and the folder picker); `LibraryService` trusts its caller (command line, jobs).
 - An account sees its own libraries and enabled ones shared with it. Another account's library answers `404`; a change to one that is only shared answers `403`. Administrators see and manage all.
 - An account that is not an administrator uses only folders given to it. Paths are resolved, links included, before they are compared, and outside the given folders the answer does not reveal whether something exists; that includes everything below a link that leaves them. Paths over 4096 bytes and folder names that are not valid UTF-8 are refused. An administrator working on such a library is bound by the owner's folders.
 - The scanner follows links that stay inside the media root. A link placed *inside* a given folder that points elsewhere in the same root is therefore scanned with it: only people with write access to the media can create one.

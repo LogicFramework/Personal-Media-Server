@@ -100,8 +100,8 @@ class LibraryController extends WebController
                 'manages'       => $manages,
                 'isAdmin'       => $actor->isAdmin,
                 'owners'        => $this->usernames(),
-                'accounts'      => $manages ? $access->shareCandidates($actor, $library) : [],
-                'sharedWith'    => $manages ? $access->sharedWith($actor, $id) : [],
+                'accounts'      => $manages ? service('librarySharing')->shareCandidates($actor, $library) : [],
+                'sharedWith'    => $manages ? service('librarySharing')->sharedWith($actor, $id) : [],
                 'needsPassword' => ! service('signIn')->isPasswordRecentlyConfirmed(),
             ]);
         } catch (LibraryException $e) {
@@ -181,7 +181,7 @@ class LibraryController extends WebController
             return $this->refused($e);
         }
 
-        return $this->picker('Modules\Library\Views\libraries\folder', "/libraries/{$id}/folders/new", $access->restrictedOwner($library), [
+        return $this->picker('Modules\Library\Views\libraries\folder', "/libraries/{$id}/folders/new", service('folderAccess')->restrictedOwner($library), [
             'title'   => lang('Library.web.addFolder'),
             'library' => $library,
         ]);
@@ -213,7 +213,7 @@ class LibraryController extends WebController
             $chosen = $this->request->getPost('accounts');
             $chosen = is_array($chosen) ? array_filter($chosen, static fn ($value): bool => is_string($value) && ctype_digit($value)) : [];
 
-            service('libraryAccess')->share($this->actor(), $id, $this->field('everyone') === '1', array_values(array_map(intval(...), $chosen)));
+            service('librarySharing')->share($this->actor(), $id, $this->field('everyone') === '1', array_values(array_map(intval(...), $chosen)));
 
             return lang('Library.web.sharingSaved');
         });
@@ -271,7 +271,7 @@ class LibraryController extends WebController
         $query = $this->folderQuery();
 
         try {
-            $picker = service('libraryAccess')->picker($restrictedTo, $query['root'], $query['path']);
+            $picker = service('folderAccess')->picker($restrictedTo, $query['root'], $query['path']);
         } catch (LibraryException $e) {
             return $this->failed($address, $e->getMessage());
         }

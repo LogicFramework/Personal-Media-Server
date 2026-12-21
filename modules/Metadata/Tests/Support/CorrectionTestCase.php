@@ -63,7 +63,7 @@ abstract class CorrectionTestCase extends IdentityTestCase
         parent::freshServices();
 
         $names = [
-            'libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogBrowser', 'catalogLinker', 'catalogCorrection',
+            'libraries', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogBrowser', 'catalogLinker', 'catalogCorrection',
             'titleCorrections', 'fileCorrections', 'fileMatching', 'libraryScanner', 'reviewQueue', 'catalogMetadata', 'titleReview',
         ];
 

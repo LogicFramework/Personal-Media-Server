@@ -55,14 +55,14 @@ class LibraryController extends ManagementController
             $id     = $this->query('library_id');
 
             if ($id !== '') {
-                $restrictedTo = $access->restrictedOwner($access->manage($actor, ctype_digit($id) ? $this->id($id) : 0));
+                $restrictedTo = service('folderAccess')->restrictedOwner($access->manage($actor, ctype_digit($id) ? $this->id($id) : 0));
             } elseif ($access->canCreate($actor)) {
                 $restrictedTo = $actor->isAdmin ? null : $actor->userId;
             } else {
                 throw new LibraryException('notGranted');
             }
 
-            $picker = $access->picker($restrictedTo, $this->query('root'), $this->query('path'));
+            $picker = service('folderAccess')->picker($restrictedTo, $this->query('root'), $this->query('path'));
 
             return $this->response->setJSON([
                 'has_media_roots' => $picker['hasRoots'],
@@ -139,8 +139,8 @@ class LibraryController extends ManagementController
             if ($manages) {
                 $details += [
                     'folders'            => array_map($this->describeFolder(...), $overview['folders']),
-                    'shared_with'        => $access->sharedWith($actor, $library->id),
-                    'shareable_accounts' => $access->shareCandidates($actor, $library),
+                    'shared_with'        => service('librarySharing')->sharedWith($actor, $library->id),
+                    'shareable_accounts' => service('librarySharing')->shareCandidates($actor, $library),
                 ];
             }
 
@@ -243,7 +243,7 @@ class LibraryController extends ManagementController
                 throw IdentityException::invalid($errors);
             }
 
-            service('libraryAccess')->share($this->actor(), $library->id, $everyone, $body['accounts']);
+            service('librarySharing')->share($this->actor(), $library->id, $everyone, $body['accounts']);
 
             return $this->noContent();
         }, confirm: true);

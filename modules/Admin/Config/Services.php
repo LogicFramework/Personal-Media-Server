@@ -154,7 +154,7 @@ class Services extends BaseService
         return new AccountAdministration(
             service('accounts'),
             service('libraries'),
-            service('libraryAccess'),
+            service('folderGrants'),
             PlaybackServices::grants(),
         );
     }

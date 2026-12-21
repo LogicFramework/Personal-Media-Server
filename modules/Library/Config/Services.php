@@ -24,7 +24,10 @@ use Modules\Library\Scan\IgnoreRules;
 use Modules\Library\Scan\LibraryScanner;
 use Modules\Library\Services\FileChecks;
 use Modules\Library\Services\FileMatching;
+use Modules\Library\Services\FolderAccess;
+use Modules\Library\Services\FolderGrants;
 use Modules\Library\Services\LibraryAccess;
+use Modules\Library\Services\LibrarySharing;
 use Modules\Library\Services\LibraryService;
 use Modules\Library\Services\MediaDetails;
 use Modules\Library\Services\PlayableFiles;
@@ -148,11 +151,48 @@ class Services extends BaseService
             new LibraryRepository($db),
             new MediaFileRepository($db),
             new AccessRepository($db),
-            new MediaRoots(config(Pms::class)->mediaRoots),
-            service('accounts'),
+            static::folderAccess(),
             service('auditLog'),
             service('jobQueue'),
         );
+    }
+
+    public static function folderAccess(bool $getShared = true): FolderAccess
+    {
+        if ($getShared) {
+            return static::getSharedInstance('folderAccess');
+        }
+
+        $db = Database::connect();
+
+        return new FolderAccess(
+            new AccessRepository($db),
+            new LibraryRepository($db),
+            new MediaRoots(config(Pms::class)->mediaRoots),
+            service('accounts'),
+        );
+    }
+
+    public static function folderGrants(bool $getShared = true): FolderGrants
+    {
+        if ($getShared) {
+            return static::getSharedInstance('folderGrants');
+        }
+
+        $db = Database::connect();
+
+        return new FolderGrants(new AccessRepository($db), new LibraryRepository($db), static::folderAccess(), service('accounts'), service('auditLog'));
+    }
+
+    public static function librarySharing(bool $getShared = true): LibrarySharing
+    {
+        if ($getShared) {
+            return static::getSharedInstance('librarySharing');
+        }
+
+        $db = Database::connect();
+
+        return new LibrarySharing(static::libraryAccess(), new AccessRepository($db), new LibraryRepository($db), service('accounts'), service('auditLog'));
     }
 
     public static function mediaDetails(bool $getShared = true): MediaDetails
@@ -170,7 +210,7 @@ class Services extends BaseService
             return static::getSharedInstance('playableFiles');
         }
 
-        return new PlayableFiles(static::libraryAccess(), static::mediaDetails());
+        return new PlayableFiles(static::libraryAccess(), static::mediaDetails(), static::folderAccess());
     }
 
     /** CLI only: it runs FFprobe and GuessIt. */

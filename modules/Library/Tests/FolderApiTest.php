@@ -88,7 +88,7 @@ final class FolderApiTest extends SessionTestCase
         $this->assertSame($picker, $this->read200($token, 'libraries/browse?path=bob'));
 
         // With two places to start, none is opened for the app.
-        service('libraryAccess')->grant($this->actorOf($this->admin), (int) $this->ana->id, 'main', 'bob');
+        service('folderGrants')->grant($this->actorOf($this->admin), (int) $this->ana->id, 'main', 'bob');
         $this->freshServices();
         $two = $this->read200($token, 'libraries/browse');
         $this->assertSame(['ana', 'bob'], array_column($two['starts'], 'path'));

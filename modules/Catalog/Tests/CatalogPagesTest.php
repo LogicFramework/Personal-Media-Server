@@ -79,7 +79,7 @@ final class CatalogPagesTest extends IdentityTestCase
         parent::freshServices();
 
         $services = [
-            'libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner',
+            'libraries', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner',
             'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview', 'viewing', 'watchProgress',
             'titleCards', 'titleList', 'homeContent', 'titlePages', 'searchResults',
         ];

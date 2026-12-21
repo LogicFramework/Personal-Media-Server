@@ -76,7 +76,7 @@ final class ArtworkPagesTest extends IdentityTestCase
     {
         parent::freshServices();
 
-        foreach (['libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner'] as $name) {
+        foreach (['libraries', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner'] as $name) {
             Services::resetSingle($name);
         }
     }

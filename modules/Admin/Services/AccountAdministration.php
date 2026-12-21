@@ -8,7 +8,7 @@ use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\Library;
-use Modules\Library\Services\LibraryAccess;
+use Modules\Library\Services\FolderGrants;
 use Modules\Library\Services\LibraryService;
 use Modules\Playback\Services\Grants\GrantService;
 use SensitiveParameter;
@@ -23,7 +23,7 @@ class AccountAdministration
     public function __construct(
         private readonly AccountService $accounts,
         private readonly LibraryService $libraries,
-        private readonly LibraryAccess $libraryAccess,
+        private readonly FolderGrants $folderGrants,
         private readonly GrantService $grants,
     ) {
     }
@@ -42,7 +42,7 @@ class AccountAdministration
         }
 
         // A member keeps only libraries built from folders given to them.
-        return $this->libraryAccess->disableUngranted(new Actor($actorId, true), $userId);
+        return $this->folderGrants->disableUngranted(new Actor($actorId, true), $userId);
     }
 
     /**

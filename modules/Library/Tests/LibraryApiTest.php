@@ -67,7 +67,7 @@ final class LibraryApiTest extends SessionTestCase
         }
 
         // Sharing records who may be shown the library but widens nothing: only a grant does.
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, [(int) $this->bob->id]);
+        service('librarySharing')->share($this->actorOf($this->ana), $this->films->id, true, [(int) $this->bob->id]);
         $this->freshServices();
         $this->assertProblem($this->asApp($token, 'GET', $path), 404, 'not_found');
 
@@ -258,7 +258,7 @@ final class LibraryApiTest extends SessionTestCase
         $this->assertFalse($this->read200($token, 'libraries/manage')['can_create']);
         $this->assertProblem($this->asApp($token, 'POST', 'libraries', $body), 403, 'not_granted');
 
-        service('libraryAccess')->grant($this->actorOf($this->admin), (int) $this->bob->id, 'main', 'bob');
+        service('folderGrants')->grant($this->actorOf($this->admin), (int) $this->bob->id, 'main', 'bob');
         $this->freshServices();
 
         $response = $this->asApp($token, 'POST', 'libraries', $body);
@@ -326,7 +326,7 @@ final class LibraryApiTest extends SessionTestCase
 
     public function testAPartialSharingBodyUnsharesNothing(): void
     {
-        service('libraryAccess')->share($this->actorOf($this->ana), $this->films->id, true, [(int) $this->bob->id]);
+        service('librarySharing')->share($this->actorOf($this->ana), $this->films->id, true, [(int) $this->bob->id]);
         $this->freshServices();
         $token = $this->app($this->ana);
         $this->confirm($token);

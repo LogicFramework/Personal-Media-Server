@@ -64,7 +64,7 @@ final class LibraryAccessTest extends IdentityTestCase
     {
         parent::freshServices();
 
-        foreach (['libraries', 'libraryAccess', 'jobQueue', 'accounts', 'auditLog'] as $name) {
+        foreach (['libraries', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing', 'jobQueue', 'accounts', 'auditLog'] as $name) {
             Services::resetSingle($name);
         }
     }

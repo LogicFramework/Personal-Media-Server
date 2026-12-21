@@ -120,10 +120,10 @@ final class PlaybackAuthorizationTest extends SessionTestCase
         $file = $this->mediaFile('a.mp4');
         $this->watchAs($this->ana);
         $session = $this->started($file);
-        $access  = service('libraryAccess');
+        $grants  = service('folderGrants');
         $admin   = $this->actorOf($this->admin);
 
-        $access->revoke($admin, $access->allGrants($admin)[0]->id);
+        $grants->revoke($admin, $grants->allGrants($admin)[0]->id);
 
         $this->assertRefused($session['url']);
         $this->assertProblem($this->play($file), 404, 'not_found');

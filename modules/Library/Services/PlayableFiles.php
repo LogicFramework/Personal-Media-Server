@@ -14,6 +14,7 @@ class PlayableFiles
     public function __construct(
         private readonly LibraryAccess $access,
         private readonly MediaDetails $details,
+        private readonly FolderAccess $folders,
     ) {
     }
 
@@ -32,7 +33,7 @@ class PlayableFiles
             throw new LibraryException('disabled');
         }
 
-        $this->access->assertFolderGranted($library, $row['root_key'], $row['folder_path']);
+        $this->folders->assertFolderGranted($library, $row['root_key'], $row['folder_path']);
 
         return new PlayableFile(
             (int) $row['id'],

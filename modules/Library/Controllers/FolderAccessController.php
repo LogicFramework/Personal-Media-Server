@@ -17,15 +17,15 @@ class FolderAccessController extends WebController
 
     public function index(): ResponseInterface|string
     {
-        $access = service('libraryAccess');
-        $query  = $this->folderQuery();
+        $folders = service('folderAccess');
+        $query   = $this->folderQuery();
         $folder = null;
 
         try {
-            $grants = $access->allGrants($this->actor());
+            $grants = service('folderGrants')->allGrants($this->actor());
 
             if ($query['root'] !== '') {
-                $folder = $access->browse(null, $query['root'], $query['path']);
+                $folder = $folders->browse(null, $query['root'], $query['path']);
             }
         } catch (LibraryException $e) {
             return $e->errorCode === 'forbidden' ? $this->refused($e) : $this->failed(self::ADDRESS, $e->getMessage());
@@ -39,8 +39,8 @@ class FolderAccessController extends WebController
             'usernames'     => array_column($accounts, 'username', 'id'),
             'members'       => array_values(array_filter($accounts, static fn (array $a): bool => ! $a['isAdmin'])),
             'folder'        => $folder,
-            'starts'        => $access->startingPoints(null),
-            'hasRoots'      => $access->hasMediaRoots(),
+            'starts'        => $folders->startingPoints(null),
+            'hasRoots'      => $folders->hasMediaRoots(),
             'address'       => self::ADDRESS,
             'needsPassword' => ! service('signIn')->isPasswordRecentlyConfirmed(),
         ]);
@@ -57,7 +57,7 @@ class FolderAccessController extends WebController
         $account = $this->field('account');
 
         try {
-            service('libraryAccess')->grant($this->actor(), ctype_digit($account) ? (int) $account : 0, $this->field('root'), $this->field('path'));
+            service('folderGrants')->grant($this->actor(), ctype_digit($account) ? (int) $account : 0, $this->field('root'), $this->field('path'));
         } catch (LibraryException $e) {
             return $this->failed($back, $e->getMessage())->withCookies();
         }
@@ -72,7 +72,7 @@ class FolderAccessController extends WebController
         }
 
         try {
-            $disabled = service('libraryAccess')->revoke($this->actor(), $id);
+            $disabled = service('folderGrants')->revoke($this->actor(), $id);
         } catch (LibraryException $e) {
             return $this->failed(self::ADDRESS, $e->getMessage())->withCookies();
         }

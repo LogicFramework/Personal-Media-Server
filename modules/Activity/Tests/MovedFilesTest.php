@@ -35,7 +35,7 @@ final class MovedFilesTest extends CatalogTestCase
 
         config(Activity::class)->recordAfterSeconds = 5;
 
-        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'profileLists', 'moveActivity', 'accounts', 'profiles', 'libraryAccess'] as $name) {
+        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'profileLists', 'moveActivity', 'accounts', 'profiles', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing'] as $name) {
             Services::resetSingle($name);
         }
 

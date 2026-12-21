@@ -368,7 +368,7 @@ final class TitleApiTest extends CorrectionTestCase
         $this->media->file('root/hidden/Dune (1984).mkv', 'four');
         $admin = new Actor((int) $this->admin->id, true);
         $owner = new Actor((int) $this->member->id, false);
-        service('libraryAccess')->grant($admin, $owner->userId, 'main', 'own');
+        service('folderGrants')->grant($admin, $owner->userId, 'main', 'own');
         $own = service('libraryAccess')->create($owner, 'Mine', LibraryKind::Movies, null, 'main', 'own');
         $this->rescan($own);
         $shared = $this->films();

@@ -22,7 +22,7 @@ final class CorrectionTest extends CorrectionTestCase
         $this->film('Star Wars (1977).mkv');
         $this->tmdb->movie(11, 'Star Wars', '1977-05-25');
         $library = $this->films();
-        service('libraryAccess')->share(new Actor((int) $this->admin->id, true), $library->id, false, [(int) $this->member->id]);
+        service('librarySharing')->share(new Actor((int) $this->admin->id, true), $library->id, false, [(int) $this->member->id]);
         $title = $this->movie('Star Wars')['id'];
         $file  = $this->fileId('Star Wars (1977).mkv');
 
