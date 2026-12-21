@@ -24,7 +24,7 @@
 
 Desktop: top bar — Home · Movies · TV Shows · Collections · search · account menu (name, Account, Servers, Libraries, Admin, sign out). Beside the navigation the mark alone stands for the server's name below 1200 px. There are no profiles: one account has one identity.
 Mobile: bottom bar — Home · Movies · Shows · Sets (collections) · Search.
-Mid-size screens (768–1399 px): the header keeps to one line. The mark stands for the server's name, the activity indicator is its dot and the account button its avatar; below 992 px *Calendar* moves to the account menu and *TV Shows* and *Collections* use the bottom bar's short names. Links that still do not fit scroll sideways inside the header; the page never becomes wider than the window.
+Mid-size screens (768–1399 px): the header keeps to one line (owner's decision, 2026-12-21, also for 1200–1399 px). The mark stands for the server's name, the activity indicator is its dot and the account button its avatar; below 992 px *Calendar* moves to the account menu and *TV Shows* and *Collections* use the bottom bar's short names. Links that still do not fit scroll sideways inside the header; the page never becomes wider than the window.
 
 ```
 Sign in (email → six-digit code) → Home
