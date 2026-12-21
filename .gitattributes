@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Vendored libraries keep their bytes as published, line endings included (NOTICE.md)
+public/assets/vendor/jassub/** -text
+*.wasm binary
+*.woff2 binary
