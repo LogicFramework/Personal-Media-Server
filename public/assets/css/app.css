@@ -1737,53 +1737,6 @@ body {
     padding-block-end: clamp(2.25rem, 5vw, 3.25rem);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .pms-slider .carousel-item {
-        transition: none;
-    }
-}
-
-/* A suggested TMDB record on the correction page: cover beside the details. */
-.pms-candidate {
-    display: flex;
-    gap: 1rem;
-    align-items: flex-start;
-}
-
-.pms-candidate-poster {
-    inline-size: 5.75rem;
-    aspect-ratio: 2 / 3;
-    flex: none;
-    object-fit: cover;
-    border-radius: 0.375rem;
-    background: var(--bs-tertiary-bg);
-}
-
-.pms-candidate-none {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0.25rem;
-}
-
-.pms-candidate-text {
-    flex: 1 1 0;
-    min-inline-size: 0;
-}
-
-/* Administration: the section menu is a sidebar from the large breakpoint up. The page's own area becomes a
-   two-column grid when it holds the menu; elsewhere (or where :has() is unknown) the menu simply sits on top. */
-.pms-adminnav {
-    margin-block-end: 1rem;
-}
-
-.pms-adminnav-title {
-    margin-block: .75rem .25rem;
-    padding-inline: 1rem;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .04em;
 /*
  * The backdrop is 16:9 and the slide is wider or taller than that, so filling the slide would cut
  * the picture. It is shown whole at the far end of the slide, and a blurred copy of it fills the
@@ -1836,6 +1789,53 @@ body {
     }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .pms-slider .carousel-item {
+        transition: none;
+    }
+}
+
+/* A suggested TMDB record on the correction page: cover beside the details. */
+.pms-candidate {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.pms-candidate-poster {
+    inline-size: 5.75rem;
+    aspect-ratio: 2 / 3;
+    flex: none;
+    object-fit: cover;
+    border-radius: 0.375rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.pms-candidate-none {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.25rem;
+}
+
+.pms-candidate-text {
+    flex: 1 1 0;
+    min-inline-size: 0;
+}
+
+/* Administration: the section menu is a sidebar from the large breakpoint up. The page's own area becomes a
+   two-column grid when it holds the menu; elsewhere (or where :has() is unknown) the menu simply sits on top. */
+.pms-adminnav {
+    margin-block-end: 1rem;
+}
+
+.pms-adminnav-title {
+    margin-block: .75rem .25rem;
+    padding-inline: 1rem;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
     text-transform: uppercase;
     color: var(--bs-secondary-color);
 }
