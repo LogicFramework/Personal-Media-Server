@@ -83,13 +83,15 @@ class TmdbMapper
 
     /**
      * @param array<array-key, mixed> $data
+     * @param list<string>            $countries whose content rating is taken, the first that has one
      * @param string                  $language  the language the answer was asked in ("en")
      * @param list<string>            $translate the other languages whose texts are kept
      */
-    public function movie(array $data, string $region, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): MovieDetails
+    public function movie(array $data, array $countries, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): MovieDetails
     {
         $releaseDate = $this->date($data, 'release_date');
         $credits     = $this->object($data, 'credits');
+        [$certification, $country] = $this->firstRating($countries, fn (string $c): ?string => $this->movieContentRating($this->object($data, 'release_dates'), $c));
 
         return new MovieDetails(
             $this->requiredInt($data, 'id'),
@@ -100,7 +102,7 @@ class TmdbMapper
             $this->runtimeMs($data),
             $this->string($data, 'overview'),
             $this->rating($data),
-            $this->movieContentRating($this->object($data, 'release_dates'), $region),
+            $certification,
             $this->imagePath($data, 'poster_path'),
             $this->imagePath($data, 'backdrop_path'),
             $this->genres($data),
@@ -108,6 +110,7 @@ class TmdbMapper
             $fetchedAt,
             $this->collectionOf($data),
             $this->extras($data, $language, $translate),
+            $country,
         );
     }
 
@@ -140,13 +143,15 @@ class TmdbMapper
 
     /**
      * @param array<array-key, mixed> $data
+     * @param list<string>            $countries whose content rating is taken, the first that has one
      * @param string                  $language  the language the answer was asked in ("en")
      * @param list<string>            $translate the other languages whose texts are kept
      */
-    public function show(array $data, string $region, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): ShowDetails
+    public function show(array $data, array $countries, DateTimeImmutable $fetchedAt, string $language = 'en', array $translate = []): ShowDetails
     {
         $firstAirDate = $this->date($data, 'first_air_date');
         $credits      = $this->object($data, 'aggregate_credits');
+        [$rating, $country] = $this->firstRating($countries, fn (string $c): ?string => $this->showContentRating($this->object($data, 'content_ratings'), $c));
         $seasons      = [];
 
         foreach ($this->rows($data, 'seasons') as $row) {
@@ -169,7 +174,7 @@ class TmdbMapper
             $this->year($firstAirDate),
             $this->string($data, 'overview'),
             $this->rating($data),
-            $this->showContentRating($this->object($data, 'content_ratings'), $region),
+            $rating,
             $this->imagePath($data, 'poster_path'),
             $this->imagePath($data, 'backdrop_path'),
             $this->genres($data),
@@ -177,6 +182,7 @@ class TmdbMapper
             $seasons,
             $fetchedAt,
             $this->extras($data, $language, $translate),
+            $country,
         );
     }
 
@@ -649,7 +655,29 @@ class TmdbMapper
     }
 
     /**
-     * Certification of the region, preferring the theatrical release (type 3).
+     * The content rating of the first country that has one (PRO-05).
+     *
+     * @param list<string>                   $countries
+     * @param callable(string): (string|null) $of        the rating of one country
+     *
+     * @return array{string|null, string|null} the rating and its country
+     */
+    private function firstRating(array $countries, callable $of): array
+    {
+        foreach ($countries as $country) {
+            $rating = $of($country);
+
+            if ($rating !== null) {
+                return [$rating, $country];
+            }
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * Certification of the region, preferring the theatrical release (type 3), otherwise any
+     * release that has one. TMDB sends an empty certification for releases without one.
      *
      * @param array<array-key, mixed> $data
      */

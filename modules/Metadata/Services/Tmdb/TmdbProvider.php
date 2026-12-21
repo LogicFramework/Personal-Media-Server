@@ -26,7 +26,8 @@ class TmdbProvider implements MetadataProvider
     /** Parts of the same answer that cost no request of their own. */
     private const EXTRAS = 'videos,images,recommendations,translations';
 
-    private readonly string $region;
+    /** @var list<string> whose content rating is kept: the configured country, then the United States */
+    private readonly array $ratingCountries;
 
     /** The language the answers are asked in, without the region ("en"). */
     private readonly string $spoken;
@@ -43,8 +44,9 @@ class TmdbProvider implements MetadataProvider
             throw new InvalidArgumentException('Metadata language must look like "en" or "en-US".');
         }
 
-        // Content ratings are per country.
-        $this->region = $parts[1] ?? 'US';
+        // Content ratings are per country (PRO-05).
+        $country               = $config->ratingCountry($parts[1] ?? null);
+        $this->ratingCountries = array_values(array_unique([$country, 'US']));
         $this->spoken = substr($config->language, 0, 2);
     }
 
@@ -62,7 +64,7 @@ class TmdbProvider implements MetadataProvider
     {
         $data = $this->fetch("movie/{$movieId}", ['append_to_response' => 'credits,release_dates,' . self::EXTRAS] + $this->spokenChoices());
 
-        return $this->mapper->movie($data, $this->region, $this->now(), $this->spoken, $this->config->translationLocales());
+        return $this->mapper->movie($data, $this->ratingCountries, $this->now(), $this->spoken, $this->config->translationLocales());
     }
 
     public function collection(int $collectionId): CollectionDetails
@@ -74,7 +76,7 @@ class TmdbProvider implements MetadataProvider
     {
         $data = $this->fetch("tv/{$showId}", ['append_to_response' => 'aggregate_credits,content_ratings,external_ids,' . self::EXTRAS] + $this->spokenChoices());
 
-        return $this->mapper->show($data, $this->region, $this->now(), $this->spoken, $this->config->translationLocales());
+        return $this->mapper->show($data, $this->ratingCountries, $this->now(), $this->spoken, $this->config->translationLocales());
     }
 
     public function season(int $showId, int $seasonNumber, ?string $language = null): SeasonDetails

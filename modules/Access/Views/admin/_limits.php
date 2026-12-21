@@ -2,8 +2,9 @@
 /**
  * Limits of a member, shared by the invitation form and the member page.
  *
- * @var array<string, mixed> $values  max_streams, max_devices, max_height, allow_transcoding, allow_download
+ * @var array<string, mixed> $values  max_streams, max_devices, max_height, allow_transcoding, allow_download, max_age, allow_unrated
  * @var list<int>            $heights
+ * @var list<int>            $ages    the maximum ages offered
  * @var string               $prefix  unique on the page
  */
 $p = esc($prefix, 'attr');
@@ -30,6 +31,26 @@ $p = esc($prefix, 'attr');
             <?php endforeach ?>
         </select>
         <div class="form-text" id="<?= $p ?>-height-help"><?= esc(lang('AccessAdmin.limits.heightHelp')) ?></div>
+    </div>
+</div>
+<div class="row g-3 mt-0">
+    <div class="col-sm-4">
+        <label class="form-label" for="<?= $p ?>-age"><?= esc(lang('AccessAdmin.limits.age')) ?></label>
+        <select class="form-select" id="<?= $p ?>-age" name="max_age" aria-describedby="<?= $p ?>-age-help">
+            <option value=""><?= esc(lang('AccessAdmin.limits.unlimited')) ?></option>
+            <?php foreach ($ages as $age): ?>
+                <option value="<?= $age ?>"<?= (string) $values['max_age'] === (string) $age ? ' selected' : '' ?>><?= esc(lang('AccessAdmin.limits.ageOption', [$age])) ?></option>
+            <?php endforeach ?>
+        </select>
+        <div class="form-text" id="<?= $p ?>-age-help"><?= esc(lang('AccessAdmin.limits.ageHelp')) ?></div>
+    </div>
+    <div class="col-sm-8 d-flex align-items-sm-end">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="<?= $p ?>-unrated" name="allow_unrated" value="1"
+                   aria-describedby="<?= $p ?>-unrated-help"<?= ! empty($values['allow_unrated']) ? ' checked' : '' ?>>
+            <label class="form-check-label" for="<?= $p ?>-unrated"><?= esc(lang('AccessAdmin.limits.unrated')) ?></label>
+            <div class="form-text" id="<?= $p ?>-unrated-help"><?= esc(lang('AccessAdmin.limits.unratedHelp')) ?></div>
+        </div>
     </div>
 </div>
 <div class="form-check mt-3">

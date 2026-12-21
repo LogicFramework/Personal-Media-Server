@@ -10,7 +10,8 @@ namespace Modules\Catalog\Services;
 final readonly class Title
 {
     /**
-     * @param string $name Empty for a season, and for an episode whose name is not known.
+     * @param string   $name      Empty for a season, and for an episode whose name is not known.
+     * @param int|null $ratingAge the minimum age of the content rating (PRO-05); null when unrated
      */
     public function __construct(
         public int $id,
@@ -30,6 +31,7 @@ final readonly class Title
         public ?float $rating = null,
         public ?int $runtimeMs = null,
         public ?string $contentRating = null,
+        public ?int $ratingAge = null,
     ) {
     }
 
@@ -64,6 +66,7 @@ final readonly class Title
             isset($row['rating']) ? (float) $row['rating'] : null,
             isset($row['runtime_ms']) ? (int) $row['runtime_ms'] : null,
             $row['content_rating'] ?? null,
+            isset($row['rating_age']) ? (int) $row['rating_age'] : null,
         );
     }
 }

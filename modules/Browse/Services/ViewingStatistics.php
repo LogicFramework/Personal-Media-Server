@@ -15,7 +15,8 @@ use Modules\Metadata\Services\TitleFacts;
  * What a person, or the whole server, watched: hours by month, the year in numbers, the most
  * watched shows and movies, favourite genres and languages, and the browser against Cast. The
  * counting is the history's own (WatchHistory); a title the reader cannot open any more still
- * counts but is not linked.
+ * counts but is not linked. For an account with an age limit (PRO-05) such a title is not named
+ * either: its name alone says what it is.
  */
 class ViewingStatistics
 {
@@ -62,8 +63,9 @@ class ViewingStatistics
             'url'      => isset($visible[$row['title_id']]) ? '/titles/' . $row['title_id'] : null,
         ];
 
-        $shows  = array_values(array_filter($titles, static fn (array $r): bool => $r['kind'] === 'show'));
-        $movies = array_values(array_filter($titles, static fn (array $r): bool => $r['kind'] === 'movie'));
+        $named  = $this->catalog->ageLimit($actor) === null ? $titles : array_filter($titles, static fn (array $r): bool => isset($visible[$r['title_id']]));
+        $shows  = array_values(array_filter($named, static fn (array $r): bool => $r['kind'] === 'show'));
+        $movies = array_values(array_filter($named, static fn (array $r): bool => $r['kind'] === 'movie'));
         $facts  = $this->facts->factsOf(array_column($titles, 'title_id'));
 
         $genres = $languages = [];
@@ -102,8 +104,8 @@ class ViewingStatistics
                 'viewings' => $viewings,
                 'hours'    => $this->hours(array_sum(array_column($titles, 'seconds'))),
                 'finished' => array_sum(array_column($titles, 'completed')),
-                'shows'    => count($shows),
-                'movies'   => count($movies),
+                'shows'    => count(array_filter($titles, static fn (array $r): bool => $r['kind'] === 'show')),
+                'movies'   => count(array_filter($titles, static fn (array $r): bool => $r['kind'] === 'movie')),
             ],
             'shows'     => array_map($shape, array_slice($rank($shows), 0, self::TOP)),
             'movies'    => array_map($shape, array_slice($rank($movies), 0, self::TOP)),

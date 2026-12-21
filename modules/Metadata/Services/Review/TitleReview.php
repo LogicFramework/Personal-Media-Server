@@ -139,6 +139,41 @@ class TitleReview
         $this->record($actorId, 'edit', $titleId, $address);
     }
 
+    /**
+     * Sets a title's content rating by hand (PRO-05, REC-07).
+     *
+     * @param string|null $label as shown; null or empty for none
+     * @param int|null    $age   0 to 18; null to read it from the label
+     *
+     * @throws CorrectionException
+     */
+    public function rate(int $actorId, int $titleId, ?string $label, ?int $age, ?string $address): void
+    {
+        $this->edits->rate($titleId, $label, $age);
+        $this->record($actorId, 'rating', $titleId, $address);
+    }
+
+    /**
+     * Gives a title's content rating back to TMDB and asks for it to be looked up again.
+     *
+     * @throws CorrectionException
+     */
+    public function automaticRating(int $actorId, Title $top, ?string $address): void
+    {
+        $this->edits->automaticRating($top->id);
+
+        if ($this->canRefresh()) {
+            $this->refresh($top);
+        }
+
+        $this->record($actorId, 'automatic_rating', $top->id, $address);
+    }
+
+    public function ratingLocked(Title $top): bool
+    {
+        return $this->edits->ratingLocked($top->id);
+    }
+
     /** Whether anything can be looked up: there is a TMDB token. */
     public function canRefresh(): bool
     {

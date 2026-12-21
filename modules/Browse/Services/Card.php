@@ -24,6 +24,7 @@ final readonly class Card
      * @param int         $positionMs  where a partly watched movie or episode resumes; 0 otherwise
      * @param int|null    $seasonNumber  of an episode in "Continue watching"
      * @param int|null    $episodeNumber of the same
+     * @param string|null $rating      the content rating as shown, such as "PG-13" (PRO-05)
      */
     public function __construct(
         public int $id,
@@ -44,6 +45,7 @@ final readonly class Card
         public int $positionMs = 0,
         public ?int $seasonNumber = null,
         public ?int $episodeNumber = null,
+        public ?string $rating = null,
     ) {
     }
 

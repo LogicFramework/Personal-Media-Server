@@ -29,6 +29,7 @@ final readonly class MovieDetails
         public DateTimeImmutable $fetchedAt,
         public ?CollectionSummary $collection = null,
         public TitleExtras $extras = new TitleExtras(),
+        public ?string $ratingCountry = null,
     ) {
     }
 }

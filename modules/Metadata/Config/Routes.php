@@ -21,6 +21,7 @@ $routes->group('admin', ['namespace' => 'Modules\Metadata\Controllers', 'filter'
     $routes->post('titles/(:num)/no-record', 'ReviewController::withoutRecord/$1');
     $routes->post('titles/(:num)/automatic', 'ReviewController::automatic/$1');
     $routes->post('titles/(:num)/edit', 'ReviewController::edit/$1');
+    $routes->post('titles/(:num)/rating', 'ReviewController::rating/$1');
 });
 
 // The same for apps (docs/API.md).

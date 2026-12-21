@@ -41,8 +41,11 @@ $airing = array_filter([
                     (string) $year,
                     ...$facts,
                     $item->rating > 0 ? lang('Browse.title.rating', [$item->rating]) : '',
-                    (string) $item->contentRating,
                 ], static fn (string $fact): bool => $fact !== ''))) ?>
+                <?php if ($item->contentRating !== null): ?>
+                    <?php $ratingText = $item->ratingAge === null ? lang('Browse.title.ratingUnknown') : lang('Browse.title.ratingAge', [$item->ratingAge]) ?>
+                    <span class="pms-rating ms-1" title="<?= esc($ratingText, 'attr') ?>"><span class="visually-hidden"><?= esc(lang('Browse.title.ageRating')) ?> </span><?= esc($item->contentRating) ?><span class="visually-hidden">, <?= esc($ratingText) ?></span></span>
+                <?php endif ?>
             </p>
             <?php if ($airing !== []): ?>
                 <p class="text-body-secondary mb-0" dir="auto"><?= esc(implode(' · ', $airing)) ?></p>

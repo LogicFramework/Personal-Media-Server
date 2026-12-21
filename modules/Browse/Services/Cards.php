@@ -72,6 +72,7 @@ class Cards
                 $file === null ? null : ($sizes[$file->file->id] ?? null),
                 $file?->file->id,
                 positionMs: $state->positionMs,
+                rating: $title->contentRating,
             );
         }, $titles);
     }

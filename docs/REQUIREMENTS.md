@@ -64,6 +64,7 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | PRO-02 | — | ~~PIN entry is rate limited.~~ **Dropped with the PIN.** Login codes are rate limited per recipient, address and transaction instead. |
 | PRO-03 | S | Per-account preferences: interface language, audio language, subtitle language and mode, list/grid view. |
 | PRO-04 | M | Access is granted by scope: all libraries (including future ones) or any combination of libraries, movies, series and collections; grants merge, deny by default, with per-member limits (streams, devices, quality, transcoding, downloads, expiry, suspension). |
+| PRO-05 | S | Age ratings: each movie and show keeps its content rating from TMDB (one country, `metadata.ratingCountry`, otherwise the United States) as a label and a minimum age, shown as a badge and correctable by hand. A member may get a highest age (0, 6, 7, 10, 12, 13, 14, 15, 16 or 18) and may be kept from titles without a rating; a title above it does not exist for the member anywhere, playback and API included, and episodes follow their show. Administrators are never limited (built 2026-12-21). |
 | ACT-01 | M | Each account has its own playback progress and watch history. |
 | ACT-02 | — | ~~Each profile has favorites and a watchlist.~~ **Dropped on 2026-12-09 (owner):** the *My List* page and the favorite and watchlist buttons are gone. The viewing history stays, at `/history`. The API endpoints and tables of the two lists are unused and are kept until removed on request. Lists of one's own (ACT-08) came later instead. |
 | ACT-03 | M | Titles show as *unwatched*, *partially watched* or *watched*; shows and seasons aggregate episode state. |
@@ -167,7 +168,7 @@ The defaults below were accepted on 2026-12-04. Those about hardware, devices, l
 | Q-06 | Where do media files live: local disks, USB, network share? | Local disks. | Scanning, performance |
 | Q-07 | May audio-only transcoding be enabled by default? | Yes. It is cheap, and without it many DTS/AC-3 files have no sound in browsers. | PLY-02, PLY-03 |
 | Q-08 | Account model: one household account with profiles, or one account per person? | Support several accounts, each owning profiles; most homes use one. | Data model, UI |
-| Q-09 | Are parental controls needed in 1.0? | No (PRO-04 is later). | Data model |
+| Q-09 | Are parental controls needed in 1.0? | No (PRO-04 is later). Since 2026-12-21 a member can have a highest age rating (PRO-05); there are still no time limits or schedules. | Data model |
 | Q-10 | Which interface and metadata languages, and is right-to-left needed at launch? | Changed 2026-12-05: interface in English and Romanian, chosen per profile; RTL-safe layout. Metadata language is configured separately (MET-05). | i18n |
 | Q-11 | Concurrent streams expected? | Up to 4 Direct Play, 2 remux, 1 video transcode. | Limits |
 | Q-12 | Is the TMDB use strictly non-commercial and private? | Yes. | Licensing |

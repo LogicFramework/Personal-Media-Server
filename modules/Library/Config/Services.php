@@ -22,7 +22,9 @@ use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
 use Modules\Library\Scan\LibraryScanner;
+use Modules\Library\Services\ClosedGate;
 use Modules\Library\Services\FileChecks;
+use Modules\Library\Services\FileGate;
 use Modules\Library\Services\FileMatching;
 use Modules\Library\Services\FolderAccess;
 use Modules\Library\Services\FolderGrants;
@@ -154,6 +156,7 @@ class Services extends BaseService
             static::folderAccess(),
             service('auditLog'),
             service('jobQueue'),
+            static::fileGate(),
         );
     }
 
@@ -193,6 +196,18 @@ class Services extends BaseService
         $db = Database::connect();
 
         return new LibrarySharing(static::libraryAccess(), new AccessRepository($db), new LibraryRepository($db), service('accounts'), service('auditLog'));
+    }
+
+    /** What Catalog registered to tell which files an age limit leaves playable. */
+    public static function fileGate(bool $getShared = true): FileGate
+    {
+        if ($getShared) {
+            return static::getSharedInstance('fileGate');
+        }
+
+        $class = config(Library::class)->fileGate;
+
+        return $class !== '' && is_subclass_of($class, FileGate::class) ? new $class() : new ClosedGate();
     }
 
     public static function mediaDetails(bool $getShared = true): MediaDetails

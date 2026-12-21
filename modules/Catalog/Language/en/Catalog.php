@@ -62,6 +62,7 @@ return [
             'part'         => 'The part is a number from 1 to 999.',
             'numbers'      => 'Enter the season and the episode numbers.',
             'kind'         => 'This library does not hold that kind of title.',
+            'rating'       => 'Choose the age of this rating, from 0 to 18.',
         ],
     ],
     'statuses' => [

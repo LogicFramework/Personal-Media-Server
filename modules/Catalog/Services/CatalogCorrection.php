@@ -182,6 +182,52 @@ class CatalogCorrection
     }
 
     /**
+     * Sets the content rating of a movie or show by hand (PRO-05) and keeps it from automation
+     * (REC-07): its label, shown on the pages, and its minimum age, which decides who sees it.
+     * Without an age the label's is used; with neither the title is unrated on purpose.
+     *
+     * @param string|null $label as shown, such as "PG-13"; null or empty for none
+     * @param int|null    $age   0 to 18; null to read it from the label
+     *
+     * @throws CorrectionException "rating" for an age out of range or a label of no known age
+     */
+    public function rate(int $titleId, ?string $label, ?int $age): void
+    {
+        $label = AgeRatings::label($label === null ? null : $this->text($label, AgeRatings::MAX_LABEL));
+
+        if ($age !== null && ($age < 0 || $age > 18)) {
+            throw new CorrectionException('rating');
+        }
+
+        $age ??= AgeRatings::guess($label);
+
+        if ($label !== null && $age === null) {
+            throw new CorrectionException('rating');
+        }
+
+        $this->inLibraryOf($titleId, function (Title $title) use ($label, $age): void {
+            $this->titles->correct($title->id, ['content_rating' => $label, 'rating_age' => $age], ['content_rating']);
+        });
+    }
+
+    /** Whether the content rating of a title was set by hand. */
+    public function ratingLocked(int $titleId): bool
+    {
+        return in_array('content_rating', $this->titles->lockedFields($titleId), true);
+    }
+
+    /**
+     * Gives the content rating back to the metadata source; what is stored stays until its next
+     * lookup.
+     */
+    public function automaticRating(int $titleId): void
+    {
+        $this->inLibraryOf($titleId, function (Title $title): void {
+            $this->titles->unlockField($title->id, 'content_rating');
+        });
+    }
+
+    /**
      * Gives every file of one movie or show to another of the same library, for
      * two titles that are one.
      *

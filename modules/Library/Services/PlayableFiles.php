@@ -20,8 +20,9 @@ class PlayableFiles
 
     /**
      * @throws LibraryException when the file does not exist or the account may not play it:
-     *                          the library is not visible to it or is disabled, or its owner
-     *                          no longer has the folder.
+     *                          the library is not visible to it or is disabled, its owner
+     *                          no longer has the folder, or what it shows is above the
+     *                          account's age limit.
      */
     public function find(Actor $actor, int $mediaFileId): PlayableFile
     {
@@ -34,6 +35,11 @@ class PlayableFiles
         }
 
         $this->folders->assertFolderGranted($library, $row['root_key'], $row['folder_path']);
+
+        // Above the age limit the file is as unknown as one of a library the account cannot see.
+        if ($this->access->withinAgeLimit($actor, [$mediaFileId]) === []) {
+            throw new LibraryException('unknownLibrary');
+        }
 
         return new PlayableFile(
             (int) $row['id'],

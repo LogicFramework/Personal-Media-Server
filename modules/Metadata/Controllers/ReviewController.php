@@ -98,6 +98,7 @@ class ReviewController extends BaseController
             'results'   => $results,
             'problem'   => $problem,
             'hasToken'  => $review->canRefresh(),
+            'ratedByHand' => $review->ratingLocked($item),
             'taken'     => ctype_digit($taken) ? $this->lookup($taken) : null,
         ]);
     }
@@ -142,6 +143,25 @@ class ReviewController extends BaseController
 
         return $this->apply($id, function (Title $title, int $by, string $address) use ($name, $overview): void {
             service('titleReview')->edit($by, $title->id, $name, $overview, $address);
+        });
+    }
+
+    /** Sets the content rating by hand (PRO-05), or gives it back to TMDB. */
+    public function rating(string $id): RedirectResponse
+    {
+        if ($this->field('automatic') === '1') {
+            return $this->apply($id, static function (Title $title, int $by, string $address): void {
+                service('titleReview')->automaticRating($by, $title, $address);
+            });
+        }
+
+        $label = $this->field('content_rating');
+        $typed = trim($this->field('rating_age'));
+        // Anything but a whole number from 0 to 18 is refused by the service.
+        $age = $typed === '' ? null : (preg_match('/\A\d{1,2}\z/', $typed) === 1 ? (int) $typed : -1);
+
+        return $this->apply($id, static function (Title $title, int $by, string $address) use ($label, $age): void {
+            service('titleReview')->rate($by, $title->id, $label, $age, $address);
         });
     }
 

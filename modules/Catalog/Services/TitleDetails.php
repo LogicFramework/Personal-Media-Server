@@ -12,6 +12,10 @@ use DateTimeImmutable;
  */
 final readonly class TitleDetails
 {
+    /**
+     * @param string|null $ratingCountry ISO 3166-1 country of the content rating, which says how
+     *                                   its label is read as an age (AgeRatings)
+     */
     public function __construct(
         public DateTimeImmutable $fetchedAt,
         public ?string $name = null,
@@ -22,6 +26,7 @@ final readonly class TitleDetails
         public ?float $rating = null,
         public ?string $contentRating = null,
         public ?int $tmdbId = null,
+        public ?string $ratingCountry = null,
     ) {
     }
 }

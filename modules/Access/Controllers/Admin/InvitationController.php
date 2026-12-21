@@ -9,6 +9,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
 use Modules\Access\Services\AccessException;
 use Modules\Access\Services\MailFailure;
+use Modules\Catalog\Services\AgeRatings;
 
 /**
  * Invitations: choose, review, create. Opening an invitation link never signs anyone in; the link
@@ -213,6 +214,7 @@ class InvitationController extends AccessAdminController
             'picks'       => $picks,
             'invitations' => service('invitations')->all(),
             'heights'     => InvitationForm::HEIGHTS,
+            'ages'        => AgeRatings::LIMITS,
         ]);
     }
 

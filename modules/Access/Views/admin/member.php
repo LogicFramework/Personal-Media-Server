@@ -116,7 +116,7 @@ $badge = ['active' => 'text-bg-success', 'suspended' => 'text-bg-danger', 'expir
                 <input class="form-control w-auto" id="member-end" name="access_end" type="date" value="<?= esc((string) $limits['access_end'], 'attr') ?>" aria-describedby="member-end-help">
                 <div class="form-text" id="member-end-help"><?= esc(lang('AccessAdmin.member.accessEndHelp')) ?></div>
             </div>
-            <?= view('Modules\Access\Views\admin\_limits', ['values' => $limits, 'heights' => $heights, 'prefix' => 'member'], ['saveData' => false]) ?>
+            <?= view('Modules\Access\Views\admin\_limits', ['values' => $limits, 'heights' => $heights, 'ages' => $ages, 'prefix' => 'member'], ['saveData' => false]) ?>
             <div class="mt-3"><?= $password('limits') ?></div>
             <button class="btn btn-primary" type="submit"><?= esc(lang('AccessAdmin.member.saveLimits')) ?></button>
         </form>

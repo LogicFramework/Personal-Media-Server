@@ -8,6 +8,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\I18n\Time;
 use Modules\Access\Services\AccessException;
 use Modules\Access\Services\Members;
+use Modules\Catalog\Services\AgeRatings;
 
 /**
  * Members as the administrator sees them: what each can reach and why, limits, suspension and
@@ -68,9 +69,12 @@ class MemberController extends AccessAdminController
                 'max_height'        => $row['max_height'] === null ? '' : (string) $row['max_height'],
                 'allow_transcoding' => (int) $row['allow_transcoding'] === 1,
                 'allow_download'    => (int) $row['allow_download'] === 1,
+                'max_age'           => $row['max_age'] === null ? '' : (string) $row['max_age'],
+                'allow_unrated'     => (int) $row['allow_unrated'] === 1,
                 'access_end'        => $this->timeToDate($row['access_expires_at'] === null ? null : (int) $row['access_expires_at']),
             ],
             'heights'   => InvitationForm::HEIGHTS,
+            'ages'      => AgeRatings::LIMITS,
         ]);
     }
 
@@ -162,6 +166,8 @@ class MemberController extends AccessAdminController
             'max_height'        => $this->field('max_height'),
             'allow_transcoding' => $this->field('allow_transcoding') === '1',
             'allow_download'    => $this->field('allow_download') === '1',
+            'max_age'           => trim($this->field('max_age')),
+            'allow_unrated'     => $this->field('allow_unrated') === '1',
             'access_end'        => $this->field('access_end'),
         ];
 
@@ -173,6 +179,10 @@ class MemberController extends AccessAdminController
 
         if ($typed['max_height'] !== '' && ! in_array((int) $typed['max_height'], InvitationForm::HEIGHTS, true)) {
             $typed['max_height'] = '';
+        }
+
+        if (! InvitationForm::validAge($typed['max_age'])) {
+            return $this->failed($to, lang('AccessAdmin.invite.errAge'))->with('old_limits', $typed);
         }
 
         $end = $typed['access_end'] === '' ? null : $this->dateToTime($typed['access_end']);
@@ -191,6 +201,8 @@ class MemberController extends AccessAdminController
             'max_height'        => Members::positiveOrNull($typed['max_height']),
             'allow_transcoding' => $typed['allow_transcoding'],
             'allow_download'    => $typed['allow_download'],
+            'max_age'           => Members::ageOrNull($typed['max_age']),
+            'allow_unrated'     => $typed['allow_unrated'],
         ], $end, $this->request->getIPAddress());
 
         return $this->done($to, lang('AccessAdmin.member.limitsSaved'));

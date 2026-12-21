@@ -25,6 +25,7 @@ final class TitleDetailApiTest extends ApiTestCase
             'overview'       => 'A quiet evening.',
             'rating'         => 7.5,
             'content_rating' => 'PG',
+            'rating_age'     => 10,
         ]);
         $drama      = $this->genre($amber['id'], 'Drama');
         $collection = $this->collection('Stones', [$amber['id'], $birch['id']]);
@@ -56,6 +57,7 @@ final class TitleDetailApiTest extends ApiTestCase
             'tagline'        => 'Stay a while.',
             'rating'         => 7.5,
             'content_rating' => 'PG',
+            'min_age'        => 10,
             'duration_ms'    => 600_000,
             'resolution'     => '1080p',
             'backdrop'       => null,

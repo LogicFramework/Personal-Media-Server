@@ -1,7 +1,7 @@
 <?php
 /**
  * Correcting one movie or show. Variables: $item, $files (name by id), $match,
- * $query, $year, $results, $problem, $hasToken, $taken.
+ * $query, $year, $results, $problem, $hasToken, $taken, $ratedByHand.
  */
 $base    = '/admin/titles/' . $item->id;
 $records = static fn (array $found): array => array_map(static fn (object $r): array => [
@@ -122,6 +122,43 @@ $list = static fn (array $rows): string => view('Modules\Metadata\Views\candidat
         </div>
         <button class="btn btn-primary" type="submit"><?= esc(lang('Catalog.correction.assign')) ?></button>
     </form>
+</section>
+
+<section class="pms-panel mb-3">
+    <h2 class="h5"><?= esc(lang('Metadata.web.ratingTitle')) ?></h2>
+    <p class="text-body-secondary">
+        <?php if ($item->contentRating === null && $item->ratingAge === null): ?>
+            <?= esc(lang('Metadata.web.ratingNone')) ?>
+        <?php else: ?>
+            <span class="pms-rating"><?= esc($item->contentRating ?? lang('Metadata.web.ratingAge', [(string) $item->ratingAge])) ?></span>
+            <?= $item->ratingAge === null ? esc(lang('Metadata.web.ratingNoAge')) : esc(lang('Metadata.web.ratingFrom', [(string) $item->ratingAge])) ?>
+        <?php endif ?>
+        <?php if ($ratedByHand): ?>
+            <span class="pms-tag pms-tag-accent"><?= esc(lang('Metadata.web.byHand')) ?></span>
+        <?php endif ?>
+    </p>
+    <form method="post" action="<?= $base ?>/rating" class="row g-2 align-items-end">
+        <?= csrf_field() ?>
+        <div class="col-sm-5">
+            <label class="form-label" for="content_rating"><?= esc(lang('Metadata.web.ratingLabel')) ?></label>
+            <input class="form-control" id="content_rating" name="content_rating" maxlength="20" dir="auto" aria-describedby="rating-help"
+                   value="<?= esc((string) (old('content_rating', null, false) ?? $item->contentRating), 'attr') ?>">
+        </div>
+        <div class="col-sm-3">
+            <label class="form-label" for="rating_age"><?= esc(lang('Metadata.web.ratingAgeField')) ?></label>
+            <input class="form-control" id="rating_age" name="rating_age" type="number" inputmode="numeric" min="0" max="18" aria-describedby="rating-help"
+                   value="<?= esc((string) (old('rating_age', null, false) ?? $item->ratingAge), 'attr') ?>">
+        </div>
+        <div class="col-auto"><button class="btn btn-primary" type="submit"><?= esc(lang('Metadata.web.ratingSave')) ?></button></div>
+        <div class="col-12 form-text mt-1" id="rating-help"><?= esc(lang('Metadata.web.ratingHelp')) ?></div>
+    </form>
+    <?php if ($ratedByHand): ?>
+        <form method="post" action="<?= $base ?>/rating" class="mt-2">
+            <?= csrf_field() ?>
+            <input type="hidden" name="automatic" value="1">
+            <button class="btn btn-quiet" type="submit"><?= esc(lang('Metadata.web.ratingAutomatic')) ?></button>
+        </form>
+    <?php endif ?>
 </section>
 
 <section class="pms-panel">

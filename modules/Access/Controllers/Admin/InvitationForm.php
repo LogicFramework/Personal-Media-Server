@@ -6,6 +6,7 @@ namespace Modules\Access\Controllers\Admin;
 
 use CodeIgniter\HTTP\IncomingRequest;
 use Modules\Access\Services\Invitations;
+use Modules\Catalog\Services\AgeRatings;
 use Modules\Access\Services\Members;
 
 /**
@@ -60,6 +61,8 @@ final class InvitationForm
             'max_height'        => $text('max_height'),
             'allow_transcoding' => $text('allow_transcoding') === '1',
             'allow_download'    => $text('allow_download') === '1',
+            'max_age'           => $text('max_age'),
+            'allow_unrated'     => $text('allow_unrated') === '1',
         ] + self::defaults();
 
         $errors = [];
@@ -94,7 +97,18 @@ final class InvitationForm
             $values['max_height'] = '';
         }
 
+        // Unlike the quality, an age limit that cannot be read is refused, never dropped.
+        if (! self::validAge($values['max_age'])) {
+            $errors['max_age'] = lang('AccessAdmin.invite.errAge');
+        }
+
         return new self($values, $errors);
+    }
+
+    /** Whether a typed maximum age is none ("") or one of the ages offered. */
+    public static function validAge(string $age): bool
+    {
+        return $age === '' || (ctype_digit($age) && strlen($age) <= 2 && in_array((int) $age, AgeRatings::LIMITS, true));
     }
 
     /** @return array{0: string, 1: int}|null kind and id of a picked title or collection ("movie:12") */
@@ -156,6 +170,8 @@ final class InvitationForm
                 'max_height'        => $v['max_height'],
                 'allow_transcoding' => $v['allow_transcoding'],
                 'allow_download'    => $v['allow_download'],
+                'max_age'           => $v['max_age'],
+                'allow_unrated'     => $v['allow_unrated'],
             ],
         ];
     }
@@ -166,7 +182,7 @@ final class InvitationForm
         return [
             'kind' => 'email', 'email' => '', 'label' => '', 'access' => 'all', 'libraries' => [], 'picks' => [],
             'expiry' => '7d', 'uses' => '1', 'uses_custom' => '', 'access_end' => '', 'max_streams' => '', 'max_devices' => '',
-            'max_height' => '', 'allow_transcoding' => false, 'allow_download' => false,
+            'max_height' => '', 'allow_transcoding' => false, 'allow_download' => false, 'max_age' => '', 'allow_unrated' => true,
         ];
     }
 }

@@ -158,6 +158,8 @@ class TitleDocuments
             'tagline'        => $extras['tagline'] ?? null,
             'rating'         => $title->rating,
             'content_rating' => $title->contentRating,
+            // The age the rating stands for, which decides who sees the title (PRO-05).
+            'min_age'        => $title->ratingAge,
         ] + $measure + [
             'poster'            => $this->presenter->image($page['poster'], $accountId),
             'backdrop'          => $this->presenter->image($page['backdrop'], $accountId),

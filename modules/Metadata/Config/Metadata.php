@@ -19,6 +19,12 @@ class Metadata extends BaseConfig
     /** ISO 639-1 language with an optional ISO 3166-1 region (MET-05). */
     public string $language = 'en-US';
 
+    /**
+     * ISO 3166-1 country whose content ratings are kept (PRO-05), such as "RO"; where TMDB has
+     * none for it, the United States'. Empty: the region of `$language`, otherwise US.
+     */
+    public string $ratingCountry = '';
+
     public string $apiBaseUrl = 'https://api.themoviedb.org/3/';
 
     public string $imageBaseUrl = 'https://image.tmdb.org/t/p/';
@@ -81,6 +87,22 @@ class Metadata extends BaseConfig
     public function translationLocales(): array
     {
         return array_values(array_diff(config('App')->supportedLocales, [substr($this->language, 0, 2)]));
+    }
+
+    /**
+     * The country whose content ratings are kept.
+     *
+     * @param string|null $region the region of `$language`, if it names one
+     */
+    public function ratingCountry(?string $region): string
+    {
+        $country = strtoupper(trim($this->ratingCountry));
+
+        if (preg_match('/\A[A-Z]{2}\z/', $country) === 1) {
+            return $country;
+        }
+
+        return $region !== null && preg_match('/\A[A-Z]{2}\z/', $region) === 1 ? $region : 'US';
     }
 
     /** The token in use: from .env, otherwise the one saved on the setup page. Empty without one. */

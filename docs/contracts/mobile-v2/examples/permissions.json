@@ -34,7 +34,9 @@
         "max_devices": 5,
         "max_height": 1080,
         "transcoding": false,
-        "download": false
+        "download": false,
+        "max_age": 12,
+        "unrated": false
       },
       "membership": {
         "state": "active",

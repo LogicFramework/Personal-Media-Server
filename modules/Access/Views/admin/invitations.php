@@ -154,7 +154,7 @@ $pickers  = ['movie' => 'movies', 'series' => 'series', 'collection' => 'collect
     <fieldset class="mb-4">
         <legend class="form-label fs-6"><?= esc(lang('AccessAdmin.limits.title')) ?></legend>
         <p class="small text-body-secondary"><?= esc(lang('AccessAdmin.limits.intro')) ?></p>
-        <?= view('Modules\Access\Views\admin\_limits', ['values' => $v, 'heights' => $heights, 'prefix' => 'invite'], ['saveData' => false]) ?>
+        <?= view('Modules\Access\Views\admin\_limits', ['values' => $v, 'heights' => $heights, 'ages' => $ages, 'prefix' => 'invite'], ['saveData' => false]) ?>
     </fieldset>
 
     <button class="btn btn-primary" type="submit"><?= esc(lang('AccessAdmin.invite.review')) ?></button>

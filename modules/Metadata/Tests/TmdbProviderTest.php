@@ -285,6 +285,57 @@ final class TmdbProviderTest extends MetadataTestCase
         $this->assertSame('12', $movie->contentRating);
     }
 
+    public function testTheConfiguredRatingCountryComesFirstThenTheUnitedStates(): void
+    {
+        $this->config->ratingCountry = 'ro';
+        $data                        = Fixtures::movie();
+        $data['release_dates']['results'][] = ['iso_3166_1' => 'RO', 'release_dates' => [
+            ['certification' => '', 'type' => 3],
+            ['certification' => 'AP-12', 'type' => 4],
+        ]];
+        $this->transport->respond($data);
+
+        $movie = $this->provider()->movie(11);
+
+        // The theatrical release has no certification there; another release of the country does.
+        $this->assertSame(['AP-12', 'RO'], [$movie->contentRating, $movie->ratingCountry]);
+
+        $this->transport->respond(Fixtures::movie());
+        $movie = $this->provider()->movie(11);
+
+        // No rating in Romania: the American theatrical one, not the television one before it.
+        $this->assertSame(['PG', 'US'], [$movie->contentRating, $movie->ratingCountry]);
+    }
+
+    public function testAShowRatingFallsBackToTheUnitedStates(): void
+    {
+        $this->config->ratingCountry = 'GB';
+        $data                        = Fixtures::show();
+        $this->transport->respond($data);
+
+        $show = $this->provider()->show(1399);
+
+        $this->assertSame(['TV-MA', 'US'], [$show->contentRating, $show->ratingCountry]);
+
+        $data['content_ratings']['results'][] = ['iso_3166_1' => 'GB', 'rating' => '18'];
+        $this->transport->respond($data);
+        $show = $this->provider()->show(1399);
+
+        $this->assertSame(['18', 'GB'], [$show->contentRating, $show->ratingCountry]);
+    }
+
+    public function testATitleWithoutAnyRatingHasNone(): void
+    {
+        $data                             = Fixtures::movie();
+        $data['release_dates']['results'] = [['iso_3166_1' => 'US', 'release_dates' => [['certification' => '', 'type' => 3]]]];
+        $this->transport->respond($data);
+
+        $movie = $this->provider()->movie(11);
+
+        $this->assertNull($movie->contentRating);
+        $this->assertNull($movie->ratingCountry);
+    }
+
     public function testRejectsAMalformedLanguage(): void
     {
         $this->config->language = 'english';

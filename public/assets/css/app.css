@@ -469,6 +469,19 @@ html:has(> body.pms-has-dock) {
     color: var(--bs-secondary-color);
 }
 
+/* The content rating of a title (PRO-05): a small outlined label beside the other facts. */
+.pms-rating {
+    display: inline-block;
+    padding: 0 .3125rem;
+    border: 1px solid currentColor;
+    border-radius: .25rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    vertical-align: .0625rem;
+}
+
 .pms-badge {
     position: absolute;
     inset-block-start: .375rem;

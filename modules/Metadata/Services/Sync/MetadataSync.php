@@ -205,6 +205,7 @@ class MetadataSync
             $found->rating,
             $this->clipped($found->contentRating),
             $found->id,
+            $found->ratingCountry,
         );
 
         $this->metadata->transaction(function () use ($target, $found, $details, $result): void {

@@ -60,6 +60,20 @@ class AccessRepository extends Repository
     }
 
     /**
+     * The age limit stored with an account's other limits (PRO-05).
+     *
+     * @return array{max_age: int, allow_unrated: bool}|null null when the account has none
+     */
+    public function ageLimit(int $userId): ?array
+    {
+        $row = $this->row('SELECT max_age, allow_unrated FROM account_access WHERE user_id = ?', [$userId]);
+
+        return $row === null || $row['max_age'] === null
+            ? null
+            : ['max_age' => (int) $row['max_age'], 'allow_unrated' => (int) $row['allow_unrated'] === 1];
+    }
+
+    /**
      * @return list<int>
      */
     public function sharedWith(int $libraryId): array

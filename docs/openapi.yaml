@@ -13153,6 +13153,7 @@
           "overview",
           "rating",
           "content_rating",
+          "min_age",
           "duration_ms",
           "resolution",
           "poster",
@@ -13226,6 +13227,13 @@
               "string",
               "null"
             ]
+          },
+          "min_age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The minimum age content_rating stands for, 0 to 18; null when unrated or unknown."
           },
           "duration_ms": {
             "type": [
@@ -13415,6 +13423,7 @@
           "overview",
           "rating",
           "content_rating",
+          "min_age",
           "poster",
           "backdrop",
           "genres",
@@ -13485,6 +13494,13 @@
               "string",
               "null"
             ]
+          },
+          "min_age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The minimum age content_rating stands for, 0 to 18; null when unrated or unknown."
           },
           "poster": {
             "type": [
@@ -16004,7 +16020,9 @@
               "max_devices",
               "max_height",
               "transcoding",
-              "download"
+              "download",
+              "max_age",
+              "unrated"
             ],
             "properties": {
               "max_streams": {
@@ -16030,6 +16048,17 @@
               },
               "download": {
                 "type": "boolean"
+              },
+              "max_age": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The highest age rating the account may see and play (0 to 18); null for none. Titles rated above it do not exist for the account."
+              },
+              "unrated": {
+                "type": "boolean",
+                "description": "Whether titles without a known rating are allowed under max_age; true when there is no max_age."
               }
             }
           },

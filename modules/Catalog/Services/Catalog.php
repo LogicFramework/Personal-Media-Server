@@ -6,12 +6,14 @@ namespace Modules\Catalog\Services;
 
 use Modules\Catalog\Repositories\TitleRepository;
 use Modules\Library\Services\Actor;
+use Modules\Library\Services\AgeLimit;
 use Modules\Library\Services\FileMatching;
 use Modules\Catalog\Support\Scope;
 use Modules\Library\Services\LibraryAccess;
 
 /**
- * What an account may browse: only titles of libraries it may see (LIB-11, LIB-13).
+ * What an account may browse: only titles of libraries it may see (LIB-11, LIB-13), within its
+ * age limit (PRO-05).
  */
 class Catalog
 {
@@ -36,8 +38,10 @@ class Catalog
         }
 
         $scope = $this->scope->of($actor, enabledOnly: false);
+        // Episodes and seasons have the rating of their show.
+        $rated = Scope::limitOf($scope)?->allows($top->ratingAge) ?? true;
 
-        return Scope::hasLibrary($scope, $top->libraryId) || Scope::hasTitle($scope, $top->id) ? $title : null;
+        return $rated && (Scope::hasLibrary($scope, $top->libraryId) || Scope::hasTitle($scope, $top->id)) ? $title : null;
     }
 
     /** The movie or show a title that find() returned belongs to; itself for those. */
@@ -72,9 +76,15 @@ class Catalog
         }
 
         $granted  = $this->scope->granted($actor);
+        $limit    = $this->scope->ageLimit($actor);
         $contexts = [];
 
         foreach ($found as $id => [$title, $top]) {
+            if ($limit !== null && ! $limit->allows($top->ratingAge)) {
+                // Above the account's age limit (PRO-05); episodes have the rating of their show.
+                continue;
+            }
+
             if (isset($libraries[$top->libraryId])) {
                 $contexts[$id] = new TitleContext($title, $top, $libraries[$top->libraryId]);
             } elseif (isset($granted[$top->id])) {
@@ -84,6 +94,12 @@ class Catalog
         }
 
         return $contexts;
+    }
+
+    /** The highest age rating the account may see (PRO-05); null for none. */
+    public function ageLimit(Actor $actor): ?AgeLimit
+    {
+        return $this->scope->ageLimit($actor);
     }
 
     /**

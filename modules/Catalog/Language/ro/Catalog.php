@@ -62,6 +62,7 @@ return [
             'part'         => 'Partea este un număr între 1 și 999.',
             'numbers'      => 'Introduceți sezonul și numerele episoadelor.',
             'kind'         => 'Această bibliotecă nu conține acest fel de titlu.',
+            'rating'       => 'Alege vârsta acestei clasificări, de la 0 la 18.',
         ],
     ],
     'statuses' => [

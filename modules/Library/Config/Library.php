@@ -37,6 +37,12 @@ class Library extends BaseConfig
     /** Files read and recognized together; one GuessIt run per batch. */
     public int $scanBatchSize = 100;
 
+    /**
+     * Class implementing Modules\Library\Services\FileGate, which says which files an age limit
+     * leaves playable; Catalog fills it in through its Registrar. Empty: a limited account plays nothing.
+     */
+    public string $fileGate = '';
+
     public function __construct()
     {
         parent::__construct();

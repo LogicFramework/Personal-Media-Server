@@ -123,9 +123,11 @@ Every account has exactly one personal identity on a server: display name, avata
 
 ```json
 { "access": { "all": false, "libraries": [3], "titles": [], "collections": [], "sources": [{ "grant_id": 5, "label": "Movies night", "scope": "library", "scope_id": 3, "expires_at": null }] },
-  "limits": { "max_streams": 2, "max_devices": 5, "max_height": 1080, "transcoding": false, "download": false },
+  "limits": { "max_streams": 2, "max_devices": 5, "max_height": 1080, "transcoding": false, "download": false, "max_age": 12, "unrated": false },
   "membership": { "state": "active", "access_expires_at": null } }
 ```
+
+`max_age` (added 2026-12-21, additive) is the highest age rating the account may see, 0 to 18, or null for none; `unrated` says whether titles without a known rating are allowed under it (always true without `max_age`). A title above the limit is outside the grants: lists leave it out and its own endpoints answer `404`, its episodes and files included. Title details carry `content_rating` (the label, such as `PG-13`) and `min_age` (its age, or null).
 
 Deny by default: an account with no active grant sees nothing. Content outside the grants answers `404` (an object), or `403 forbidden` for an action the role never has (`library management`, `metadata edits`, `deletion`, `invitations`). Limits are enforced when a playback session is created: `409 stream_limit_reached`, `403 quality_not_allowed`, `403 transcoding_not_allowed`, `403 download_not_allowed`; each body names the limit and `detail` explains the choice that is unavailable. Direct Play counts as a stream; a session abandoned without reports stops counting after its idle timeout (120 seconds); several sessions of the same file by one account (a retry, a reload, a seek) count once.
 

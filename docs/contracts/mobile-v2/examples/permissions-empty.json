@@ -24,7 +24,9 @@
         "max_devices": null,
         "max_height": null,
         "transcoding": false,
-        "download": false
+        "download": false,
+        "max_age": null,
+        "unrated": true
       },
       "membership": {
         "state": "active",

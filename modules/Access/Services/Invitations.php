@@ -80,6 +80,8 @@ final class Invitations
             'max_height'        => Members::positiveOrNull($in['limits']['max_height'] ?? null),
             'allow_transcoding' => ! empty($in['limits']['allow_transcoding']),
             'allow_download'    => ! empty($in['limits']['allow_download']),
+            'max_age'           => Members::ageOrNull($in['limits']['max_age'] ?? null),
+            'allow_unrated'     => (bool) ($in['limits']['allow_unrated'] ?? true),
         ];
 
         $token = Secrets::token();

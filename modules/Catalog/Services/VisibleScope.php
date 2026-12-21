@@ -7,13 +7,15 @@ namespace Modules\Catalog\Services;
 use Modules\Catalog\Repositories\TitleRepository;
 use Modules\Catalog\Support\Scope;
 use Modules\Library\Services\Actor;
+use Modules\Library\Services\AgeLimit;
 use Modules\Library\Services\Library;
 use Modules\Library\Services\LibraryAccess;
 
 /**
  * The one answer to "what may this account browse": whole libraries from library and "all"
- * grants, plus single movies and shows from movie, series and collection grants. Everything that
- * lists, searches, counts, opens or plays titles asks here, so one policy covers them all.
+ * grants, plus single movies and shows from movie, series and collection grants, all of them no
+ * higher than the account's age limit (PRO-05). Everything that lists, searches, counts, opens or
+ * plays titles asks here, so one policy covers them all.
  */
 class VisibleScope
 {
@@ -44,7 +46,19 @@ class VisibleScope
             }
         }
 
+        $limit = $this->ageLimit($actor);
+
+        if ($scope !== [] && $limit !== null) {
+            $scope[] = Scope::ageLimit($limit);
+        }
+
         return $scope;
+    }
+
+    /** The highest age rating the account may see; null for none (administrators never have one). */
+    public function ageLimit(Actor $actor): ?AgeLimit
+    {
+        return $this->access->ageLimit($actor);
     }
 
     /**

@@ -10,6 +10,10 @@ $limits = [];
 if ($v['max_streams'] !== '') { $limits[] = lang('AccessAdmin.review.streams', [$v['max_streams']]); }
 if ($v['max_devices'] !== '') { $limits[] = lang('AccessAdmin.review.devices', [$v['max_devices']]); }
 if ($v['max_height'] !== '') { $limits[] = lang('AccessAdmin.review.height', [$v['max_height']]); }
+if ($v['max_age'] !== '') {
+    $limits[] = lang('AccessAdmin.review.age', [$v['max_age']]);
+    $limits[] = lang($v['allow_unrated'] ? 'AccessAdmin.review.unratedOn' : 'AccessAdmin.review.unratedOff');
+}
 $limits[] = lang($v['allow_transcoding'] ? 'AccessAdmin.review.transcodingOn' : 'AccessAdmin.review.transcodingOff');
 $limits[] = lang($v['allow_download'] ? 'AccessAdmin.review.downloadOn' : 'AccessAdmin.review.downloadOff');
 ?>

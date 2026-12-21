@@ -34,6 +34,7 @@ class LibraryAccess
         private readonly FolderAccess $folders,
         private readonly AuditLog $audit,
         private readonly JobQueue $queue,
+        private readonly FileGate $gate = new ClosedGate(),
     ) {
     }
 
@@ -54,6 +55,31 @@ class LibraryAccess
     public function titleScopes(Actor $actor): array
     {
         return $actor->isAdmin ? [] : $this->access->titleScopes($actor->userId);
+    }
+
+    /**
+     * The highest age rating the account may see (PRO-05), asked on every request like the
+     * libraries. Administrators are never limited.
+     */
+    public function ageLimit(Actor $actor): ?AgeLimit
+    {
+        $row = $actor->isAdmin ? null : $this->access->ageLimit($actor->userId);
+
+        return $row === null ? null : new AgeLimit($row['max_age'], $row['allow_unrated']);
+    }
+
+    /**
+     * The files of a list an account may play as far as its age limit goes; all without one.
+     *
+     * @param list<int> $fileIds
+     *
+     * @return list<int>
+     */
+    public function withinAgeLimit(Actor $actor, array $fileIds): array
+    {
+        $limit = $this->ageLimit($actor);
+
+        return $limit === null || $fileIds === [] ? $fileIds : $this->gate->allowed($limit, $fileIds);
     }
 
     /**
@@ -334,16 +360,19 @@ class LibraryAccess
         $matching = $this->files->countListed($libraryId, $search);
         $pages    = max(1, (int) ceil($matching / self::LISTING_LIMIT));
         $page     = max(1, min($pages, $page));
+        $listed   = $this->files->listing($libraryId, self::LISTING_LIMIT, ($page - 1) * self::LISTING_LIMIT, $search);
+        // A file above the account's age limit is not named either: its name says what it is.
+        $allowed  = array_flip($this->withinAgeLimit($actor, array_map(static fn (array $file): int => (int) $file['id'], $listed)));
 
         return [
             'counts'   => $this->files->statusCounts($libraryId),
-            'files'    => array_map(
+            'files'    => array_values(array_map(
                 // Playable: on disk, read by a scan, and in a library that is enabled.
                 static fn (array $file): array => $file + [
                     'playable' => $library->enabled && $file['status'] === 'present' && (int) $file['is_read'] === 1,
                 ],
-                $this->files->listing($libraryId, self::LISTING_LIMIT, ($page - 1) * self::LISTING_LIMIT, $search),
-            ),
+                array_filter($listed, static fn (array $file): bool => isset($allowed[(int) $file['id']])),
+            )),
             'matching' => $matching,
             'page'     => $page,
             'pages'    => $pages,

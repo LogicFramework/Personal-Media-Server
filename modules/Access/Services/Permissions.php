@@ -28,7 +28,7 @@ final class Permissions
         if ($this->members->isAdmin($userId)) {
             return [
                 'access'     => ['all' => true, 'libraries' => [], 'titles' => [], 'collections' => [], 'sources' => []],
-                'limits'     => ['max_streams' => null, 'max_devices' => null, 'max_height' => null, 'transcoding' => true, 'download' => true],
+                'limits'     => ['max_streams' => null, 'max_devices' => null, 'max_height' => null, 'transcoding' => true, 'download' => true, 'max_age' => null, 'unrated' => true],
                 'membership' => ['state' => $state === 'suspended' ? 'suspended' : 'active', 'access_expires_at' => null],
             ];
         }
@@ -41,6 +41,8 @@ final class Permissions
                 'max_height'  => $row['max_height'] === null ? null : (int) $row['max_height'],
                 'transcoding' => (bool) $row['allow_transcoding'],
                 'download'    => (bool) $row['allow_download'],
+                'max_age'     => $row['max_age'] === null ? null : (int) $row['max_age'],
+                'unrated'     => (bool) $row['allow_unrated'],
             ],
             'membership' => [
                 'state'             => $state,

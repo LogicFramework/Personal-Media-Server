@@ -235,7 +235,8 @@ class TitleRepository
     /**
      * Writes what a person typed and keeps it from automation.
      *
-     * @param array<string, string|null> $values by column: name with sort_name and search_name, overview
+     * @param array<string, string|int|null> $values by column: name with sort_name and search_name, overview,
+     *                                            content_rating with rating_age
      * @param list<string>               $fields to add to the locked ones
      */
     public function correct(int $id, array $values, array $fields): void
@@ -252,6 +253,32 @@ class TitleRepository
         $this->execute(
             'UPDATE ' . $this->table('titles') . " SET {$set}, locked_fields = ?, updated_at = now() WHERE id = ?",
             [...array_values($values), json_encode($locked, JSON_THROW_ON_ERROR), $id],
+        );
+    }
+
+    /** @return list<string> the fields of a title a person wrote, which automation keeps */
+    public function lockedFields(int $id): array
+    {
+        $row    = $this->row('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ?', [$id]);
+        $locked = json_decode((string) ($row['locked_fields'] ?? '[]'), true);
+
+        return is_array($locked) ? array_values(array_filter($locked, is_string(...))) : [];
+    }
+
+    /** Gives one field a person wrote back to automation, keeping its value for now. */
+    public function unlockField(int $id, string $field): void
+    {
+        $row = $this->row('SELECT locked_fields FROM ' . $this->table('titles') . ' WHERE id = ?', [$id]);
+
+        if ($row === null) {
+            return;
+        }
+
+        $locked = json_decode((string) $row['locked_fields'], true);
+        $locked = array_values(array_diff(is_array($locked) ? $locked : [], [$field]));
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . ' SET locked_fields = ?, updated_at = now() WHERE id = ?',
+            [json_encode($locked, JSON_THROW_ON_ERROR), $id],
         );
     }
 
@@ -431,6 +458,37 @@ class TitleRepository
 
         foreach ($rows as $row) {
             $found[(int) $row['id']] = [Title::fromRow($row), $tops[(int) $row['top_id']]];
+        }
+
+        return $found;
+    }
+
+    /**
+     * The minimum ages of the movies and shows each file plays (PRO-05).
+     *
+     * @param list<int> $fileIds
+     *
+     * @return array<int, list<int|null>> by file id; files linked to nothing are absent
+     */
+    public function ageOfFiles(array $fileIds): array
+    {
+        $titles = $this->table('titles');
+        $found  = [];
+
+        foreach (array_chunk($fileIds, 1000) as $chunk) {
+            $rows = $this->rows(
+                "SELECT DISTINCT tf.media_file_id, top.id, top.rating_age FROM {$this->table('title_files')} AS tf
+                 JOIN {$titles} AS t ON t.id = tf.title_id
+                 LEFT JOIN {$titles} AS p ON p.id = t.parent_id
+                 LEFT JOIN {$titles} AS g ON g.id = p.parent_id
+                 JOIN {$titles} AS top ON top.id = COALESCE(g.id, p.id, t.id)
+                 WHERE tf.media_file_id IN ?",
+                [$chunk],
+            );
+
+            foreach ($rows as $row) {
+                $found[(int) $row['media_file_id']][] = $row['rating_age'] === null ? null : (int) $row['rating_age'];
+            }
         }
 
         return $found;

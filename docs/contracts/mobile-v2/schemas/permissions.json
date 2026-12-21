@@ -30,13 +30,15 @@
     },
     "limits": {
       "type": "object",
-      "required": ["max_streams", "max_devices", "max_height", "transcoding", "download"],
+      "required": ["max_streams", "max_devices", "max_height", "transcoding", "download", "max_age", "unrated"],
       "properties": {
         "max_streams": { "type": ["integer", "null"] },
         "max_devices": { "type": ["integer", "null"] },
         "max_height": { "type": ["integer", "null"] },
         "transcoding": { "type": "boolean" },
-        "download": { "type": "boolean" }
+        "download": { "type": "boolean" },
+        "max_age": { "type": ["integer", "null"], "minimum": 0, "maximum": 18 },
+        "unrated": { "type": "boolean" }
       }
     },
     "membership": {

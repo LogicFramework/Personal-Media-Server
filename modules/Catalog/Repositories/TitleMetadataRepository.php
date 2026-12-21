@@ -6,6 +6,7 @@ namespace Modules\Catalog\Repositories;
 
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Exceptions\DatabaseException;
+use Modules\Catalog\Services\AgeRatings;
 use Modules\Catalog\Services\MetadataState;
 use Modules\Catalog\Services\MetadataTarget;
 use Modules\Catalog\Services\SeasonTarget;
@@ -20,7 +21,7 @@ use Modules\Catalog\Services\TitleKind;
 class TitleMetadataRepository
 {
     /** Columns a source fills that may stay empty. */
-    private const OPTIONAL = ['original_name', 'release_date', 'runtime_ms', 'overview', 'rating', 'content_rating'];
+    private const OPTIONAL = ['original_name', 'release_date', 'runtime_ms', 'overview', 'rating', 'content_rating', 'rating_age'];
 
     /**
      * Stands in metadata_attempted_at for "a person asked for a new lookup". It is
@@ -277,11 +278,17 @@ class TitleMetadataRepository
             'runtime_ms'     => $details->runtimeMs,
             'overview'       => $details->overview,
             'rating'         => $details->rating,
-            'content_rating' => $details->contentRating,
+            'content_rating' => AgeRatings::label($details->contentRating),
+            'rating_age'     => AgeRatings::age($details->contentRating, $details->ratingCountry),
         ];
 
         if ($details->tmdbId !== null) {
             $values['tmdb_id'] = $details->tmdbId;
+        }
+
+        // A rating set by hand is one field of two columns: its label and its age.
+        if (in_array('content_rating', $locked, true)) {
+            $locked[] = 'rating_age';
         }
 
         $values = array_diff_key($values, array_flip($locked));
@@ -318,6 +325,11 @@ class TitleMetadataRepository
 
         foreach ($rows as $row) {
             $locked = $this->lockedFields((int) $row['id']) ?? [];
+
+            if (in_array('content_rating', $locked, true)) {
+                $locked[] = 'rating_age';
+            }
+
             $values = array_diff_key(array_fill_keys(self::OPTIONAL, null), array_flip($locked));
 
             if (! in_array('name', $locked, true)) {

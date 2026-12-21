@@ -29,6 +29,7 @@ final readonly class ShowDetails
         public array $seasons,
         public DateTimeImmutable $fetchedAt,
         public TitleExtras $extras = new TitleExtras(),
+        public ?string $ratingCountry = null,
     ) {
     }
 }

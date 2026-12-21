@@ -47,7 +47,7 @@ $meta  = array_filter([
         </span>
         <?php if (! $plays): ?>
             <span class="pms-card-title" dir="auto"><?= esc($card->name) ?></span>
-            <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?></span>
+            <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?><?php if ($card->rating !== null): ?> <span class="pms-rating"><?= esc($card->rating) ?></span><?php endif ?></span>
         <?php endif ?>
     <?= $select ? '</label>' : '</a>' ?>
     <?php if ($plays): ?>
@@ -55,7 +55,7 @@ $meta  = array_filter([
         <div class="pms-card-foot">
             <a class="pms-card-text" href="<?= esc($card->url) ?>">
                 <span class="pms-card-title" dir="auto"><?= esc($card->name) ?></span>
-                <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?></span>
+                <span class="pms-card-meta"><?= esc(implode(' · ', $meta)) ?><?php if ($card->rating !== null): ?> <span class="pms-rating"><?= esc($card->rating) ?></span><?php endif ?></span>
             </a>
             <?php if ($card->dismissId !== null): ?>
                 <div class="dropdown">

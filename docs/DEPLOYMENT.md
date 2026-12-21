@@ -30,6 +30,7 @@ The names below are CodeIgniter's. In the production image, `.env` is handed to 
 | `pms.subsroApiKey` | Subs.ro API key (from the account page at subs.ro/utilizator/api) for subtitle search, mostly Romanian; used beside SubDL when both are set. The worker needs outbound HTTPS to `api.subs.ro` |
 | `pms.subtitlesPath` | Where downloaded subtitles are kept; default `writable/subtitles` (writable by the web and worker user, never below a media root). Saved by [backups](#backups) |
 | `metadata.language` | Metadata language, default `en-US` (MET-05) |
+| `metadata.ratingCountry` | Country whose content ratings are kept (ISO 3166-1, such as `RO`; PRO-05). Empty (default): the region of `metadata.language`, otherwise `US`. Where TMDB has no rating for it, the United States' is used |
 | `pms.castEnabled` | `true` offers Google Cast; default off. Also in *Admin → Settings*, which wins ([STREAMING §9](STREAMING.md#9-google-cast)) |
 | `pms.castDevice` | `chromecast_google_tv` (default) or `google_tv_streamer`: what casts are prepared for |
 | `pms.castPrivateCertificate` | `true` when the certificate comes from an authority only your devices trust; the image sets it for `PMS_TLS_INTERNAL` |

@@ -110,7 +110,7 @@ Turning two-factor sign-in off deletes the account's rows of all three tables.
 
 Tables of `modules/Access` (migrations `2026-12-18-*`; the first refuses to run, before any write, when an account still has more than one profile).
 
-- **account_access**: `user_id` (cascade, primary key), `email` (normalized, unique), `email_verified_at`, `status` (`active`, `suspended`), `suspended_at`, `access_expires_at`, limits `max_streams`, `max_devices`, `max_height`, `allow_transcoding`, `allow_download` (null = no cap; the last two default off), `invited_by`, `created_at`.
+- **account_access**: `user_id` (cascade, primary key), `email` (normalized, unique), `email_verified_at`, `status` (`active`, `suspended`), `suspended_at`, `access_expires_at`, limits `max_streams`, `max_devices`, `max_height`, `allow_transcoding`, `allow_download` (null = no cap; the last two default off), `max_age` (null = no age limit, otherwise 0 to 18) and `allow_unrated` (default on; whether titles without a rating are allowed under `max_age`; both PRO-05, migration `2026-12-21-000005_AddAgeLimits`), `invited_by`, `created_at`. Library's `AccessRepository` reads the age limit, as it reads the grants.
 - **invitations**: `kind` (`email`, `link`), `email` null, `token_hash`, `created_by`, `expires_at` null (never), `max_uses` null (unlimited), `used_count`, `grant_expires_at`, `limits` json, `revoked_at`, `sent_at`, `created_at`. **invitation_redemptions**: unique (`invitation_id`, `user_id`) makes accepting idempotent; the use is counted by one conditional update.
 - **access_grants**: `user_id`, `invitation_id` null, `scope` (`all`, `library`, `movie`, `series`, `collection`), `scope_id` null for `all`, `label`, `expires_at`, `revoked_at`. Unique per user, scope, id and invitation. Grants merge; nothing is visible without one. The migration turned old `library_shares` into library grants labelled "Earlier share"; ownership and `shared_all` no longer widen access.
 - **login_challenges**: `transaction_id_hash`, `purpose` (`login`, `invitation`), `email`, `code_hash` (keyed hash; null for an address that gets no mail), `attempts`, `expires_at`, `resend_at`, `consumed_at`, `invitation_id`, `client` json.
@@ -195,7 +195,8 @@ Scan rules (`modules/Library`):
 | runtime_ms | bigint null | |
 | overview | text null | |
 | rating | numeric(3,1) null | |
-| content_rating | text null | |
+| content_rating | text null | the label as shown (`PG-13`, `FSK 12`), of the country in `metadata.ratingCountry` or else the United States; at most 20 characters |
+| rating_age | smallint null | the minimum age the label stands for, 0 to 18 (PRO-05; migration `2026-12-21-000004_AddAgeRatings`, which filled it from the labels already stored); null: unrated. Movies and shows only: episodes count with their show. Locked with `content_rating` when set by hand |
 | tmdb_id | int null | |
 | collection_id | FK collections null | movies only; set null when the collection goes. Cleared with everything else TMDB said about the title |
 | collection_checked | boolean | false for movies matched before collections existed: the next lookup fetches such a movie again, once, to learn its collection |
