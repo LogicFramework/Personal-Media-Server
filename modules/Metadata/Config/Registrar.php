@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Config;
 
+use Modules\Metadata\Jobs\FetchCandidateJob;
 use Modules\Metadata\Jobs\FetchMetadataJob;
 use Modules\Metadata\Jobs\FetchPersonJob;
 use Modules\Metadata\Jobs\ScheduleMetadataJob;
@@ -25,6 +26,7 @@ class Registrar
                 FetchMetadataJob::TYPE    => FetchMetadataJob::class,
                 ScheduleMetadataJob::TYPE => ScheduleMetadataJob::class,
                 FetchPersonJob::TYPE      => FetchPersonJob::class,
+                FetchCandidateJob::TYPE   => FetchCandidateJob::class,
                 TmdbChangesJob::TYPE      => TmdbChangesJob::class,
             ],
             'schedule' => [

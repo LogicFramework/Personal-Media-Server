@@ -24,7 +24,7 @@ final class FakeTmdb
 
     private const SERVICES = [
         'metadataProvider', 'titleMatcher', 'metadataSync', 'artworkSync', 'artworkStore', 'metadataRepository',
-        'reviewQueue', 'catalogMetadata', 'titleArtwork', 'metadataRetention', 'metadataSearch', 'titleCorrections', 'catalogCorrection', 'titleReview', 'expectedEpisodes', 'expectedEpisodesSync', 'personLookup', 'changeWatch', 'titleFacts',
+        'reviewQueue', 'catalogMetadata', 'titleArtwork', 'metadataRetention', 'metadataSearch', 'titleCorrections', 'catalogCorrection', 'titleReview', 'expectedEpisodes', 'expectedEpisodesSync', 'personLookup', 'changeWatch', 'titleFacts', 'candidateLookup', 'candidateFacts',
     ];
 
     public readonly RoutedTransport $api;

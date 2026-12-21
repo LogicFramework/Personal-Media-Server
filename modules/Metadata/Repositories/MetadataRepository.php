@@ -286,6 +286,139 @@ class MetadataRepository
         }
     }
 
+    /** @return array<string, mixed>|null the stored record of a title the server may not have */
+    public function candidate(string $kind, int $tmdbId): ?array
+    {
+        return $this->rows('SELECT * FROM ' . $this->table('tmdb_candidates') . ' WHERE kind = ? AND tmdb_id = ?', [$kind, $tmdbId])[0] ?? null;
+    }
+
+    /** A title known only by its name (a missing part of a collection), until its record is fetched. */
+    public function insertCandidateName(string $kind, int $tmdbId, string $name, DateTimeInterface $at): void
+    {
+        $this->execute(
+            'INSERT INTO ' . $this->table('tmdb_candidates') . ' (kind, tmdb_id, name, fetched_at) VALUES (?, ?, ?, ?) ON CONFLICT (kind, tmdb_id) DO NOTHING',
+            [$kind, $tmdbId, $name, $this->time($at)],
+        );
+    }
+
+    /**
+     * Whether the own record of a known title is missing or older than the refresh age, and was
+     * not tried in the last six hours.
+     */
+    public function candidateToFetch(string $kind, int $tmdbId, int $refreshAfterDays): bool
+    {
+        return $this->rows(
+            'SELECT 1 AS due FROM ' . $this->table('tmdb_candidates') . '
+             WHERE kind = ? AND tmdb_id = ? AND (full_fetched_at IS NULL OR full_fetched_at < days_ago(?))
+               AND (attempted_at IS NULL OR attempted_at < hours_ago(6))',
+            [$kind, $tmdbId, $refreshAfterDays],
+        ) !== [];
+    }
+
+    /** Notes that the own record of a title was asked for, whatever the answer. */
+    public function candidateAttempted(string $kind, int $tmdbId): void
+    {
+        $this->execute('UPDATE ' . $this->table('tmdb_candidates') . ' SET attempted_at = now() WHERE kind = ? AND tmdb_id = ?', [$kind, $tmdbId]);
+    }
+
+    /**
+     * The own record of a title the server does not have, with its IMDb id and the titles TMDB
+     * recommends beside it, which replace those of the record before.
+     *
+     * @param list<int> $recommendations TMDB ids, the closest first
+     */
+    public function saveFullCandidate(CandidateRecord $record, ?string $imdbId, array $recommendations, DateTimeInterface $fetchedAt): void
+    {
+        $kind = $record->kind->value;
+        $this->saveCandidates([$record], $fetchedAt);
+        $this->execute(
+            'UPDATE ' . $this->table('tmdb_candidates') . ' SET imdb_id = ?, full_fetched_at = ?, attempted_at = now() WHERE kind = ? AND tmdb_id = ?',
+            [$imdbId, $this->time($fetchedAt), $kind, $record->tmdbId],
+        );
+        $this->execute('DELETE FROM ' . $this->table('candidate_recommendations') . ' WHERE kind = ? AND source_tmdb_id = ?', [$kind, $record->tmdbId]);
+
+        foreach (array_values(array_unique($recommendations)) as $position => $tmdbId) {
+            $this->execute(
+                'INSERT INTO ' . $this->table('candidate_recommendations') . ' (kind, source_tmdb_id, tmdb_id, position) VALUES (?, ?, ?, ?)',
+                [$kind, $record->tmdbId, $tmdbId, $position],
+            );
+        }
+    }
+
+    /** Deletes candidate records, with their recommendations, kept longer than TMDB allows (MET-04). */
+    public function removeCandidatesFetchedBefore(int $days): void
+    {
+        $this->execute('DELETE FROM ' . $this->table('candidate_recommendations') . ' WHERE (kind, source_tmdb_id) IN (SELECT kind, tmdb_id FROM ' . $this->table('tmdb_candidates') . ' WHERE fetched_at < days_ago(?))', [$days]);
+        $this->execute('DELETE FROM ' . $this->table('tmdb_candidates') . ' WHERE fetched_at < days_ago(?)', [$days]);
+    }
+
+    /**
+     * @param list<array{string, int}> $keys kind and TMDB id
+     *
+     * @return list<array<string, mixed>> the stored rows of those fetched within the expiry age
+     */
+    public function candidateRows(array $keys, int $expireAfterDays): array
+    {
+        $found = [];
+
+        foreach (array_chunk($keys, 400) as $chunk) {
+            $pairs = implode(', ', array_fill(0, count($chunk), '(?, ?)'));
+            $binds = array_merge(...array_map(static fn (array $key): array => [$key[0], $key[1]], $chunk));
+            $found = [...$found, ...$this->rows(
+                'SELECT * FROM ' . $this->table('tmdb_candidates') . " WHERE fetched_at >= days_ago(?) AND (kind, tmdb_id) IN (VALUES {$pairs})",
+                [$expireAfterDays, ...$binds],
+            )];
+        }
+
+        return $found;
+    }
+
+    /** @return list<int> TMDB ids, the closest first */
+    public function candidateRecommendations(string $kind, int $tmdbId): array
+    {
+        return array_map(static fn (array $row): int => (int) $row['tmdb_id'], $this->rows(
+            'SELECT tmdb_id FROM ' . $this->table('candidate_recommendations') . ' WHERE kind = ? AND source_tmdb_id = ? ORDER BY position',
+            [$kind, $tmdbId],
+        ));
+    }
+
+    public function candidateIsFresh(string $kind, int $tmdbId, int $refreshAfterDays): bool
+    {
+        return $this->rows(
+            'SELECT 1 AS fresh FROM ' . $this->table('tmdb_candidates') . ' WHERE kind = ? AND tmdb_id = ? AND full_fetched_at >= days_ago(?)',
+            [$kind, $tmdbId, $refreshAfterDays],
+        ) !== [];
+    }
+
+    /** @return list<string> the genre_ids column of every candidate record within the expiry age */
+    public function candidateGenreLists(int $expireAfterDays): array
+    {
+        return array_map(static fn (array $row): string => (string) $row['genre_ids'], $this->rows(
+            'SELECT genre_ids FROM ' . $this->table('tmdb_candidates') . ' WHERE fetched_at >= days_ago(?)',
+            [$expireAfterDays],
+        ));
+    }
+
+    /**
+     * @param list<int> $tmdbGenreIds
+     *
+     * @return array<int, string> names of the genres the server knows, by TMDB id
+     */
+    public function genreNames(array $tmdbGenreIds): array
+    {
+        if ($tmdbGenreIds === []) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($this->rows('SELECT tmdb_id, name FROM ' . $this->table('genres') . ' WHERE tmdb_id IN (' . implode(', ', array_fill(0, count($tmdbGenreIds), '?')) . ')', $tmdbGenreIds) as $row) {
+            $names[(int) $row['tmdb_id']] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+
     /** The day (`YYYY-MM-DD`) up to which the change list of a kind was read, or null. */
     public function changesCheckedOn(string $kind): ?string
     {

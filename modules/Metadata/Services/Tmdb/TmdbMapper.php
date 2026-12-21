@@ -493,6 +493,7 @@ class TmdbMapper
             array_values(array_unique($recommended)),
             $translations,
             array_values($candidates),
+            $this->int($data, 'vote_count'),
         );
     }
 

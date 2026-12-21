@@ -478,6 +478,7 @@ class MetadataSync
                 $record->votes,
                 $record->originalLanguage,
             ), array_slice($extras->candidates, 0, self::KEPT_RECOMMENDATIONS)),
+            $extras->votes,
         );
     }
 

@@ -41,6 +41,7 @@ class MetadataRetention
             ];
             $this->catalog->lookUpAgain($this->metadata->removeFetchedBefore($this->expireAfterDays));
             $this->metadata->removeUnused();
+            $this->metadata->removeCandidatesFetchedBefore($this->expireAfterDays);
             $collections = $this->catalog->staleCollections($this->expireAfterDays);
             $files       = [...$files, ...$this->images->removeOfCollections($collections)];
             $this->catalog->deleteCollections($collections);

@@ -27,9 +27,11 @@ use Modules\Metadata\Services\Review\TitleCorrections;
 use Modules\Metadata\Services\Review\TitleReview;
 use Modules\Metadata\Services\Sync\ExpectedEpisodesSync;
 use Modules\Metadata\Services\Sync\MetadataRetention;
+use Modules\Metadata\Services\Sync\CandidateLookup;
 use Modules\Metadata\Services\Sync\ChangeWatch;
 use Modules\Metadata\Services\Sync\MetadataSync;
 use Modules\Metadata\Services\Sync\PersonLookup;
+use Modules\Metadata\Services\CandidateFacts;
 use Modules\Metadata\Services\TitleFacts;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Metadata\Services\Tmdb\TmdbProvider;
@@ -157,6 +159,37 @@ class Services extends BaseService
             $config->refreshAfterDays,
             $config->token() !== '',
         );
+    }
+
+    public static function candidateLookup(bool $getShared = true): CandidateLookup
+    {
+        if ($getShared) {
+            return static::getSharedInstance('candidateLookup');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new CandidateLookup(
+            static::metadataProvider(),
+            static::metadataRepository(),
+            service('jobQueue'),
+            AppServices::logger(),
+            $config->refreshAfterDays,
+            $config->token() !== '',
+        );
+    }
+
+    public static function candidateFacts(bool $getShared = true): CandidateFacts
+    {
+        if ($getShared) {
+            return static::getSharedInstance('candidateFacts');
+        }
+
+        /** @var Metadata $config */
+        $config = config(Metadata::class);
+
+        return new CandidateFacts(static::metadataRepository(), $config->refreshAfterDays, $config->expireAfterDays);
     }
 
     public static function changeWatch(bool $getShared = true): ChangeWatch

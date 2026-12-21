@@ -18,6 +18,7 @@ final readonly class TitleExtras
      * @param list<int>                                                                           $recommendations TMDB ids of titles of the same kind, the closest first
      * @param array<string, array{name: string|null, overview: string|null, tagline: string|null}> $translations    by language ("ro")
      * @param list<CandidateRecord>                                                               $candidates      the recommended titles as the rows describe them, adult ones left out
+     * @param int|null                                                                            $votes           how many votes TMDB's rating of the title rests on
      */
     public function __construct(
         public ?string $tagline = null,
@@ -32,6 +33,7 @@ final readonly class TitleExtras
         public array $recommendations = [],
         public array $translations = [],
         public array $candidates = [],
+        public ?int $votes = null,
     ) {
     }
 }
