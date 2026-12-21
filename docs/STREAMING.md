@@ -262,7 +262,7 @@ Checked with generated media on the development machine (Docker Desktop on Windo
 
 ## 9. Google Cast
 
-Stage 1 is built (2026-12-10): the sender in the web player with Google's Default Media Receiver. **Nothing has run on a Cast device yet**: the behaviour of the receiver is tested only against a fake of the sender framework (`tests/js/cast.test.mjs`) and marked **(validate)** below. T1.7 and T7 stay open.
+Stage 1 is built (2026-12-10): the sender in the web player with Google's Default Media Receiver. Casting a movie or episode works in daily use at the owner's home (owner's report, 2026-12-21). Results per device and codec are not recorded yet, so the receiver details below stay marked **(validate)** and T1.7 and T7 stay open; the automated tests still run against a fake of the sender framework (`tests/js/cast.test.mjs`).
 
 ### Components
 

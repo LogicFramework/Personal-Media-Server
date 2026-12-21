@@ -10,7 +10,7 @@ Made by [MURAVIAN](https://muravian.com).
 
 **Project page:** <https://logicframework.github.io/Personal-Media-Server/> · **Android app:** [Personal-Media-Android](https://github.com/LogicFramework/Personal-Media-Android)
 
-> **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and casting are still being proven on real devices.
+> **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and Google Cast are in daily use on the maintainer's home setup; other browsers, televisions and Cast devices are still being tried.
 
 ![Home: the featured title and the movies not watched yet](docs/images/home.jpg)
 
@@ -117,7 +117,7 @@ Requires Docker. Copy `.env.example` to `.env`, run `docker compose up -d --buil
 - Search and filters, grid and list views
 - Web player with audio and subtitle selection and subtitle search
 - Direct Play first; remux when needed; video transcoding optional and off by default
-- Google Cast to a TV (off by default, not yet tested on a device)
+- Google Cast to a TV (off by default; in daily use at the maintainer's home)
 - Original media files are never modified
 
 Sign-in needs HTTPS or `localhost`. To use phones and TVs, let the install script set up HTTPS for your network or give the server a domain ([Deployment](docs/DEPLOYMENT.md#https-in-the-image)).
