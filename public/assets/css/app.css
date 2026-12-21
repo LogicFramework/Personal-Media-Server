@@ -2251,8 +2251,8 @@ main:has(> .pms-adminnav) .table th {
 [data-tv] :focus-visible,
 [data-tv] .btn:focus-visible,
 [data-tv] .dropdown-item:focus-visible {
-    outline: 4px solid var(--pms-accent);
-    outline-offset: 3px;
+    outline: 2px solid var(--pms-accent);
+    outline-offset: 2px;
 }
 [data-tv] .pms-row { grid-auto-columns: 13rem; gap: 1.25rem; padding: .75rem; margin: 0 -.75rem; }
 [data-tv] .pms-grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.5rem; }
@@ -2261,9 +2261,9 @@ main:has(> .pms-adminnav) .table th {
 [data-tv] .pms-card:focus .pms-art,
 [data-tv] .pms-card:focus-visible .pms-art {
     transform: scale(1.06);
-    box-shadow: 0 1rem 2rem rgba(0, 0, 0, .6), 0 0 0 4px var(--pms-accent);
+    box-shadow: 0 1rem 2rem rgba(0, 0, 0, .6), 0 0 0 2px var(--pms-accent);
 }
-[data-tv] .pms-episode:focus-within { box-shadow: inset .35rem 0 0 var(--pms-accent); }
+[data-tv] .pms-episode:focus-within { box-shadow: inset .2rem 0 0 var(--pms-accent); }
 /* A television has no mouse: the bottom bar of phones is never needed. */
 [data-tv] .pms-bottomnav { display: none !important; }
 [data-tv] .pms-topnav { display: flex !important; }

@@ -169,7 +169,7 @@ Every page with the navigation is as wide as the navigation (the layout's `.cont
 
 - WCAG 2.1 AA: contrast, visible focus, labels, keyboard operation, reduced motion.
 - Dark theme default, light available.
-- Keyboard focus is a discreet 1 px outline in the accent text color (65 %) on every control, replacing Bootstrap's shadows; a text field or select shows it by its accent border alone. TV mode keeps a 4 px outline, seen from the sofa. Form control borders keep enough contrast to be seen in both themes, and focused content stays clear of the bottom bar.
+- Keyboard focus is a discreet 1 px outline in the accent text color (65 %) on every control, replacing Bootstrap's shadows; a text field or select shows it by its accent border alone. TV mode shows every focus, also one a page sets, as a 2 px outline in the full accent, and a focused card as a 2 px ring. Form control borders keep enough contrast to be seen in both themes, and focused content stays clear of the bottom bar.
 - The stand-alone error pages follow the system's light or dark preference, not the theme chosen in the app.
 - English and Romanian, chosen in the account; before sign-in the browser's language decides.
 - All strings in language files; CSS logical properties and Bootstrap's RTL build for right-to-left languages; locale-aware dates and numbers.
