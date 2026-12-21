@@ -36,8 +36,9 @@ $auto   = ($autoCheck ?? false) && ! $busy;
 <?php elseif ($status !== null && $status['state'] === 'done' && $state !== 'available'): ?>
     <p class="alert alert-success" role="status"><?= esc(lang('Admin.update.done', [$short($status['to'])])) ?></p>
 <?php endif ?>
-<p class="d-flex align-items-center gap-2 text-body-secondary" role="status" data-update-checking hidden>
-    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span><?= esc(lang('Admin.update.checking')) ?></span>
+<?php // No display class on this element: Bootstrap's d-flex (!important) would override [hidden]. ?>
+<p class="text-body-secondary" role="status" data-update-checking hidden>
+    <span class="d-inline-flex align-items-center gap-2"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span><?= esc(lang('Admin.update.checking')) ?></span></span>
 </p>
 <dl class="row mb-3">
     <dt class="col-sm-4"><?= esc(lang('Admin.update.running')) ?></dt>
