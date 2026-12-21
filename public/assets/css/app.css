@@ -368,8 +368,11 @@ html:has(> body.pms-has-dock) {
     gap: .75rem;
     overflow-x: auto;
     scroll-snap-type: x proximity;
-    padding: .25rem;
-    margin: 0 -.25rem;
+    /* A scrolling row also clips upward: the top keeps room for a card that lifts on hover with its ring. */
+    padding: .5rem .25rem .25rem;
+    margin: -.25rem -.25rem 0;
+    /* Snapping stops at the padding, not at the edge, so the first card keeps room for its ring. */
+    scroll-padding-inline: .25rem;
     /* The bar only shows while the row is in use, and then thin and in the colors of the page. */
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
