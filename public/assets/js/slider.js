@@ -1,12 +1,15 @@
 /**
- * The slider at the top of Home: one way of moving between slides, whatever a slide looks like.
+ * The slider of featured titles on Home: one title fades into the next every 8 seconds.
  *
- * It moves by the arrows and the numbers under the stage, by the arrow keys (Home and End for the
- * first and the last) and by a swipe. It does not move by itself for now: the slides are
- * designs to be compared, each to be looked at for as long as it takes.
+ * The wait is the bar that fills under the stage (a CSS animation, `--pms-hs-time`); when it is
+ * full the next title comes. It holds where it is while the mouse is over the slider, while a key
+ * has put the focus in it and in a hidden tab. After the stop button, and for people who asked
+ * their system for less motion, it does not move by itself at all. The names under the stage, the
+ * arrows, the arrow keys (Home and End for the first and the last) and a swipe keep working and
+ * start the wait again.
  *
- * It also tells each picture its own shape (--ar), so the box a design draws around a picture is
- * the picture's, whatever its proportions.
+ * It also tells each picture its own shape (--ar), so the fade over a picture is the picture's
+ * size, whatever its proportions.
  */
 const SWIPE = 40;
 
@@ -32,17 +35,32 @@ export function initSlider() {
     });
 
     const slides = [...element.querySelectorAll('[data-slide]')];
-    const dots = [...element.querySelectorAll('[data-slide-to]')];
+    const tabs = [...element.querySelectorAll('[data-slide-to]')];
     const bar = element.querySelector('[data-slider-bar]');
 
-    if (slides.length < 2 || dots.length !== slides.length || !bar) {
+    if (slides.length < 2 || tabs.length !== slides.length || !bar) {
         return;
     }
 
     const stage = element.querySelector('[data-slides]');
-    const name = element.querySelector('[data-slider-name]');
+    const toggle = element.querySelector('[data-slider-toggle]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const backwards = () => getComputedStyle(element).direction === 'rtl';
+    const state = { hovered: false, focused: false, hidden: document.hidden, stopped: reduced.matches };
     let current = Math.max(0, slides.findIndex((slide) => slide.classList.contains('is-active')));
+
+    const update = () => {
+        element.classList.toggle('is-held', state.hovered || state.focused || state.hidden);
+        element.classList.toggle('is-stopped', state.stopped);
+        // Read out a change the person asked for, not one that came by itself.
+        stage.setAttribute('aria-live', state.stopped || state.focused ? 'polite' : 'off');
+
+        if (toggle) {
+            toggle.setAttribute('aria-pressed', String(state.stopped));
+            toggle.setAttribute('aria-label', state.stopped ? toggle.dataset.labelPlay : toggle.dataset.labelPause);
+            toggle.querySelector('use')?.setAttribute('href', `/assets/icons.svg#${state.stopped ? 'play' : 'pause'}`);
+        }
+    };
 
     const show = (index) => {
         const next = (index + slides.length) % slides.length;
@@ -53,24 +71,19 @@ export function initSlider() {
 
         const hadFocus = slides[current].contains(document.activeElement);
 
-        // From now on a design may move its parts in; the first paint of the page stays still.
+        // From now on a slide may move its parts in; the first paint of the page stays still.
         element.classList.add('is-moved');
         slides.forEach((slide, at) => {
             slide.classList.toggle('is-active', at === next);
             slide.inert = at !== next;
         });
-        dots.forEach((dot, at) => {
+        tabs.forEach((tab, at) => {
             if (at === next) {
-                dot.setAttribute('aria-current', 'true');
+                tab.setAttribute('aria-current', 'true');
             } else {
-                dot.removeAttribute('aria-current');
+                tab.removeAttribute('aria-current');
             }
         });
-
-        if (name) {
-            name.textContent = slides[next].dataset.name ?? '';
-        }
-
         current = next;
 
         // The slide that had the focus can no longer hold it.
@@ -80,9 +93,16 @@ export function initSlider() {
     };
 
     bar.hidden = false;
-    dots.forEach((dot, at) => dot.addEventListener('click', () => show(at)));
+    tabs.forEach((tab, at) => tab.addEventListener('click', () => show(at)));
     element.querySelectorAll('[data-slider-step]').forEach((arrow) => {
         arrow.addEventListener('click', () => show(current + Number(arrow.dataset.sliderStep)));
+    });
+
+    // The bar of the title on show is full: the next one.
+    element.addEventListener('animationend', (event) => {
+        if (event.animationName === 'pms-hs-progress') {
+            show(current + 1);
+        }
     });
 
     element.addEventListener('keydown', (event) => {
@@ -96,6 +116,32 @@ export function initSlider() {
         } else if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault();
             show(event.key === 'Home' ? 0 : slides.length - 1);
+        }
+    });
+
+    element.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse') {
+            state.hovered = true;
+            update();
+        }
+    });
+    element.addEventListener('pointerleave', (event) => {
+        if (event.pointerType === 'mouse') {
+            state.hovered = false;
+            update();
+        }
+    });
+    // Only a keyboard focus holds it: a click on an arrow or a name should not hold it for good.
+    element.addEventListener('focusin', (event) => {
+        if (event.target.matches(':focus-visible')) {
+            state.focused = true;
+            update();
+        }
+    });
+    element.addEventListener('focusout', (event) => {
+        if (state.focused && !element.contains(event.relatedTarget)) {
+            state.focused = false;
+            update();
         }
     });
 
@@ -122,4 +168,19 @@ export function initSlider() {
     stage.addEventListener('pointercancel', () => {
         start = null;
     });
+
+    toggle?.addEventListener('click', () => {
+        state.stopped = !state.stopped;
+        update();
+    });
+    reduced.addEventListener('change', () => {
+        state.stopped = reduced.matches;
+        update();
+    });
+    document.addEventListener('visibilitychange', () => {
+        state.hidden = document.hidden;
+        update();
+    });
+
+    update();
 }

@@ -1,33 +1,32 @@
 /*
  * The slider at the top of Home. Loaded by that page only.
  *
- * For now it holds six designs of the same slide, to be compared (.pms-hd1 to .pms-hd6); when one
- * is chosen the other blocks go. What every design shares comes first: the stage, the way slides
- * change, the picture and the bar under the stage.
- *
- * The one rule no design may break: the picture is shown whole. It is never cropped, stretched or
- * rounded off, and nothing here uses "cover". The room the picture leaves free belongs to the
- * design. In designs 1 to 5 nothing lies over the picture either; design 6 is the owner's idea of
- * the picture as the ground of the slide, with a fade and the text over a part of it.
+ * The owner chose this design out of six (2026-12-21): the picture is the ground of the slide,
+ * whole and as large as the slide can hold. Where the slide is wider than the picture, the
+ * picture takes the whole height at the far end; where it is narrower, the whole width at the
+ * top. It is never cropped or stretched, and nothing here uses "cover". A fade of the slide's own
+ * colour lies over the picture towards the start and along the bottom, and the text stands at the
+ * bottom of the start. On a phone and a tablet the picture keeps the top and the text stands
+ * under it.
  */
 
-/* ---------------------------------------------------------------- shared */
-
 .pms-hs {
+    --pms-hs-ground: 13 14 16;
+    --pms-hs-time: 8s;
     position: relative;
     margin-block-end: 1.5rem;
     container-type: inline-size;
 }
 
-/* One height for all slides, so nothing below moves when the slide changes. On a phone and a
-   tablet the text stands under the picture: the picture's height (9/16 of the width) and room
-   for the text. From 992 px the stage takes what the window has left. */
+/* One height for every slide, so nothing below moves when the slide changes. On a phone and a
+   tablet: a 16:9 picture (9/16 of the width) and room for the text under it. From 992 px the
+   stage takes what the window has left. */
 .pms-hs-stage {
     display: grid;
-    block-size: calc(56.25cqi + 19rem);
+    block-size: calc(56.25cqi + 15rem);
     overflow: hidden;
     border-radius: 1.25rem;
-    background: #0d0e10;
+    background: rgb(var(--pms-hs-ground));
     color: #f2f3f5;
     box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 40%);
     touch-action: pan-y;
@@ -35,7 +34,7 @@
 
 @media (min-width: 768px) {
     .pms-hs-stage {
-        block-size: calc(56.25cqi + 17rem);
+        block-size: calc(56.25cqi + 14rem);
     }
 }
 
@@ -46,15 +45,18 @@
     }
 }
 
+/* The slides lie on one another; the one on show fades in. */
 .pms-hs-slide {
     position: relative;
     grid-area: 1 / 1;
+    display: grid;
+    align-items: end;
     min-inline-size: 0;
     min-block-size: 0;
     overflow: hidden;
     opacity: 0;
     visibility: hidden;
-    transition: opacity .45s ease, visibility 0s linear .45s;
+    transition: opacity .6s ease, visibility 0s linear .6s;
 }
 
 .pms-hs-slide.is-active {
@@ -63,20 +65,23 @@
     transition-delay: 0s;
 }
 
+/* The room of the picture: the 16:9 top of the slide on a phone and a tablet, all of it from 992 px. */
+.pms-hs-ground {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 56.25cqi;
+}
+
 /*
- * The picture. The box takes the room its design gives it; the picture in it is the largest box
- * of the picture's own shape that fits, in the middle. --ar is that shape (width / height): 16:9
- * until the script has read the real one. The frame and the glow some designs add have the same
- * box, so they follow the picture.
+ * The picture is the largest box of its own shape that fits the room. --ar is that shape
+ * (width / height): 16:9 for a backdrop and 2:3 for a cover until the script has read the real
+ * one. The fade has the same box, so it follows the picture.
  */
 .pms-hs-pic {
     --ar: 1.7778;
     display: grid;
-    place-items: center;
     inline-size: 100%;
     block-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 0;
     container-type: size;
 }
 
@@ -86,6 +91,7 @@
 
 .pms-hs-pic > * {
     grid-area: 1 / 1;
+    place-self: start center;
     display: block;
     inline-size: 100%;
     block-size: 100%;
@@ -101,23 +107,30 @@
     }
 }
 
-.pms-hs-pic > img {
+.pms-hs-img {
     object-fit: contain;
     object-position: center center;
 }
 
-/* The picture lies over the layers a design adds behind it; nothing lies over the picture. */
-.pms-hs-img {
+/* Where the text stands under the picture, only the lower edge of the picture fades. */
+.pms-hs-fade {
     position: relative;
     z-index: 1;
-}
-
-.pms-hs-glow,
-.pms-hs-frame {
+    background: linear-gradient(to top, rgb(var(--pms-hs-ground)) 0%, rgb(var(--pms-hs-ground) / 50%) 20%, transparent 45%);
     pointer-events: none;
 }
 
-/* Text every design uses; each sets its own sizes. */
+.pms-hs-text {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: start;
+    gap: .5rem;
+    min-inline-size: 0;
+    padding: 1.25rem;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+
 .pms-hs-title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -125,13 +138,17 @@
     overflow: hidden;
     margin: 0;
     padding-block-end: .08em;
+    font-size: clamp(1.75rem, 7.5cqi, 2.5rem);
+    font-weight: 300;
+    letter-spacing: .01em;
+    line-height: 1.05;
     overflow-wrap: anywhere;
     text-wrap: balance;
 }
 
 .pms-hs-facts {
     margin: 0;
-    color: #b4b9c2;
+    color: #d5d8de;
     font-size: .9375rem;
 }
 
@@ -141,35 +158,104 @@
     -webkit-line-clamp: 3;
     overflow: hidden;
     margin: 0;
-    color: #d5d8de;
+    color: #eceef1;
     font-size: .9375rem;
     line-height: 1.5;
+}
+
+/* On a phone the description would leave no room for the buttons. */
+@media (max-width: 575.98px) {
+    .pms-hs-overview {
+        -webkit-line-clamp: 2;
+    }
 }
 
 .pms-hs-actions {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
+    margin-block-start: .375rem;
 }
 
 .pms-hs-actions .btn {
     padding-inline: 1.25rem;
+    text-shadow: none;
     white-space: nowrap;
 }
 
 .pms-hs-actions .btn-quiet {
     --bs-btn-color: #f2f3f5;
-    --bs-btn-bg: rgb(255 255 255 / 6%);
+    --bs-btn-bg: rgb(0 0 0 / 45%);
     --bs-btn-border-color: rgb(255 255 255 / 22%);
     --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: rgb(255 255 255 / 14%);
+    --bs-btn-hover-bg: rgb(0 0 0 / 65%);
     --bs-btn-hover-border-color: rgb(255 255 255 / 40%);
+    -webkit-backdrop-filter: blur(.5rem);
+    backdrop-filter: blur(.5rem);
 }
 
-/* The bar under the stage: arrows, the designs by number, and the name of the one on show. */
+/* A title with neither backdrop nor cover: its flat colour stands in for the picture. */
+.pms-hs-blank {
+    border-radius: 0;
+}
+
+@media (min-width: 992px) {
+    .pms-hs-ground {
+        inset: 0;
+        block-size: auto;
+    }
+
+    /* At the far end: as tall as the slide when the slide is the wider, at the top when it is narrower. */
+    .pms-hs-pic > * {
+        place-self: start end;
+    }
+
+    .pms-hs-fade {
+        background:
+            linear-gradient(to right, rgb(var(--pms-hs-ground)) 0%, rgb(var(--pms-hs-ground) / 80%) 20%, rgb(var(--pms-hs-ground) / 32%) 45%, transparent 66%),
+            linear-gradient(to top, rgb(var(--pms-hs-ground)) 0%, rgb(var(--pms-hs-ground) / 55%) 24%, transparent 55%);
+    }
+
+    [dir="rtl"] .pms-hs-fade {
+        background:
+            linear-gradient(to left, rgb(var(--pms-hs-ground)) 0%, rgb(var(--pms-hs-ground) / 80%) 20%, rgb(var(--pms-hs-ground) / 32%) 45%, transparent 66%),
+            linear-gradient(to top, rgb(var(--pms-hs-ground)) 0%, rgb(var(--pms-hs-ground) / 55%) 24%, transparent 55%);
+    }
+
+    .pms-hs-text {
+        gap: .625rem;
+        max-inline-size: min(40rem, 52%);
+        padding: clamp(1.75rem, 3.5cqi, 3.25rem);
+    }
+
+    .pms-hs-title {
+        font-size: clamp(2.25rem, 4.6cqi, 4.25rem);
+    }
+}
+
+/* After a change of slide, never on the first paint: the picture fades in and the text rises. */
+@keyframes pms-hs-fade-in {
+    from { opacity: 0; }
+}
+
+@keyframes pms-hs-rise {
+    from { opacity: 0; transform: translateY(.75rem); }
+}
+
+.pms-hs.is-moved .pms-hs-slide.is-active .pms-hs-img {
+    animation: pms-hs-fade-in .9s ease both;
+}
+
+.pms-hs.is-moved .pms-hs-slide.is-active .pms-hs-text {
+    animation: pms-hs-rise .7s .2s ease both;
+}
+
+/*
+ * Under the stage: the arrows, one name for each title and the stop button. The bar over a name
+ * fills while its title is on show; when it is full the next title comes.
+ */
 .pms-hs-bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: .5rem;
     margin-block-start: .75rem;
@@ -203,808 +289,90 @@
     transform: none;
 }
 
-.pms-hs-dots {
-    display: flex;
+.pms-hs-toggle {
+    margin-inline-start: .25rem;
 }
 
-.pms-hs-dot {
-    min-inline-size: 2.75rem;
+.pms-hs-tabs {
+    display: flex;
+    flex: 1 1 auto;
+    gap: .5rem;
+    min-inline-size: 0;
+}
+
+.pms-hs-tab {
+    flex: 1 1 0;
+    min-inline-size: 0;
     min-block-size: 2.5rem;
-    padding: 0;
+    padding: .5rem 0;
     border: 0;
-    border-block-end: 2px solid transparent;
     background: none;
     color: var(--bs-secondary-color);
-    font-size: .9375rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: .04em;
-}
-
-.pms-hs-dot:hover {
-    color: var(--bs-body-color);
-}
-
-/* The narrowest phones: the arrows and all the numbers keep to one line. */
-@media (max-width: 399.98px) {
-    .pms-hs-dot {
-        min-inline-size: 2.25rem;
-    }
-}
-
-.pms-hs-dot[aria-current] {
-    border-block-end-color: var(--pms-accent);
-    color: var(--bs-body-color);
-    font-weight: 600;
-}
-
-/* Only while the designs are compared. */
-.pms-hs-name {
-    margin: 0;
-    margin-inline-start: auto;
-    padding: .25rem .75rem;
-    border: 1px dashed var(--pms-control-border);
-    border-radius: 2rem;
-    color: var(--bs-secondary-color);
     font-size: .8125rem;
+    text-align: start;
 }
 
-/* A design moves its parts in only after a change of slide, never on the first paint. */
-@keyframes pms-hs-fade {
-    from { opacity: 0; }
+.pms-hs-tab:hover,
+.pms-hs-tab[aria-current] {
+    color: var(--bs-body-color);
 }
 
-@keyframes pms-hs-rise {
-    from { opacity: 0; transform: translateY(.75rem); }
+.pms-hs-progress {
+    display: block;
+    block-size: .1875rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: color-mix(in srgb, currentColor 30%, transparent);
 }
 
-/* ------------------------------------------- design 1, Premium Minimalist */
-
-/* A flat ground, the picture as large as the slide allows, one line of text under a hairline. */
-.pms-hd1 {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 1rem;
-    padding: 1rem;
-    background: #131417;
-}
-
-.pms-hd1-bar {
-    display: grid;
-    gap: .625rem;
-    padding-block-start: 1rem;
-    border-block-start: 1px solid rgb(255 255 255 / 10%);
-}
-
-.pms-hd1 .pms-hs-title {
-    font-size: clamp(1.625rem, 7cqi, 2.25rem);
-    font-weight: 200;
-    letter-spacing: -.01em;
-    line-height: 1.08;
-}
-
-.pms-hd1 .pms-hs-facts {
-    margin-block-start: .25rem;
-}
-
-.pms-hd1 .pms-hs-actions .btn-primary {
-    padding-inline: 1.75rem;
-    font-weight: 600;
-}
-
-@media (min-width: 992px) {
-    .pms-hd1 {
-        gap: clamp(1.25rem, 2cqi, 2rem);
-        padding: clamp(1.75rem, 3cqi, 3rem) clamp(1.75rem, 3.5cqi, 3.5rem) clamp(1.5rem, 2.5cqi, 2.5rem);
-    }
-
-    .pms-hd1-bar {
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-        align-items: end;
-        gap: clamp(1.5rem, 3cqi, 3rem);
-        padding-block-start: clamp(1.25rem, 1.75cqi, 1.75rem);
-    }
-
-    .pms-hd1 .pms-hs-title {
-        font-size: clamp(2rem, 3.4cqi, 3.25rem);
-    }
-
-    .pms-hd1 .pms-hs-overview {
-        -webkit-line-clamp: 2;
-    }
-
-    .pms-hd1 .pms-hs-actions {
-        flex-wrap: nowrap;
-    }
-
-    .pms-hd1 .pms-hs-actions .btn {
-        padding-block: .625rem;
-    }
-}
-
-.pms-hs.is-moved .pms-hd1.is-active .pms-hs-pic {
-    animation: pms-hs-fade .7s ease both;
-}
-
-.pms-hs.is-moved .pms-hd1.is-active .pms-hd1-bar {
-    animation: pms-hs-rise .6s .12s ease both;
-}
-
-/* ------------------------------------------ design 2, Modern Split Screen */
-
-/* Two zones that do not look alike: a lit panel for the text with a slanted edge, and a darker,
-   finely lined zone where the picture stands on a thin frame set a little off it. */
-.pms-hd2 {
-    display: grid;
-    grid-template-rows: calc(56.25cqi + .75rem) minmax(0, 1fr);
-    background: #0a0b0d;
-}
-
-.pms-hd2-zone {
-    min-block-size: 0;
-    padding: 1rem 1.75rem 1.75rem 1rem;
-    background: repeating-linear-gradient(135deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px .875rem);
-}
-
-.pms-hd2 .pms-hs-img {
-    box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 65%);
-}
-
-.pms-hd2 .pms-hs-frame {
-    border: 1px solid var(--pms-accent);
-    transform: translate(.75rem, .75rem);
-}
-
-.pms-hd2-panel {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: .625rem;
-    min-block-size: 0;
-    padding: 1.25rem;
-    background: #1c1e22;
-}
-
-.pms-hd2 .pms-hs-facts {
-    color: var(--pms-accent);
-    font-weight: 600;
-}
-
-.pms-hd2 .pms-hs-title {
-    font-size: clamp(1.625rem, 7cqi, 2.25rem);
-    font-weight: 600;
-    letter-spacing: -.015em;
-    line-height: 1.08;
-}
-
-.pms-hd2 .pms-hs-actions {
-    margin-block-start: .375rem;
-}
-
-@media (min-width: 992px) {
-    .pms-hd2 {
-        grid-template-rows: minmax(0, 1fr);
-        grid-template-columns: minmax(0, 33fr) minmax(0, 67fr);
-    }
-
-    .pms-hd2-panel {
-        grid-area: 1 / 1;
-        gap: 1rem;
-        padding: 2.5rem 1.5rem 2.5rem clamp(1.75rem, 3.5cqi, 3.5rem);
-    }
-
-    /* The slanted edge: a triangle of the panel's colour that reaches into the picture's zone. */
-    .pms-hd2-panel::after {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 100%;
-        inline-size: 3.5rem;
-        background: inherit;
-        clip-path: polygon(0 0, 100% 0, 0 100%);
-    }
-
-    [dir="rtl"] .pms-hd2-panel::after {
-        clip-path: polygon(0 0, 100% 0, 100% 100%);
-    }
-
-    .pms-hd2-zone {
-        grid-area: 1 / 2;
-        padding: 2rem 2.75rem 2.25rem 4.75rem;
-    }
-
-    [dir="rtl"] .pms-hd2-zone {
-        padding: 2rem 4.75rem 2.25rem 2.75rem;
-    }
-
-    .pms-hd2 .pms-hs-frame {
-        transform: translate(1rem, 1rem);
-    }
-
-    .pms-hd2 .pms-hs-title {
-        font-size: clamp(1.875rem, 3.1cqi, 3rem);
-    }
-
-    .pms-hd2 .pms-hs-overview {
-        -webkit-line-clamp: 5;
-    }
-}
-
-@keyframes pms-hd2-panel {
-    from { opacity: 0; transform: translateX(-1.25rem); }
-}
-
-@keyframes pms-hd2-frame {
-    from { transform: none; }
-}
-
-.pms-hs.is-moved .pms-hd2.is-active .pms-hd2-panel > * {
-    animation: pms-hd2-panel .55s ease both;
-}
-
-.pms-hs.is-moved .pms-hd2.is-active .pms-hs-img {
-    animation: pms-hs-fade .6s ease both;
-}
-
-.pms-hs.is-moved .pms-hd2.is-active .pms-hs-frame {
-    animation: pms-hd2-frame .7s .25s cubic-bezier(.2, .7, .2, 1) both;
-}
-
-/* ----------------------------------------------- design 3, Immersive Hero */
-
-/* The picture lights the room: a blurred copy of the same size glows out from behind it, two
-   soft lights drift across the dark, and the text stands centred under it. */
-.pms-hd3 {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 1.125rem;
-    padding: 1.5rem 1.25rem 1.25rem;
-    background: radial-gradient(120% 90% at 50% 0%, #1a1c21 0%, #07080a 72%);
-    text-align: center;
-}
-
-.pms-hd3::before {
-    content: "";
-    position: absolute;
-    inset: -15%;
-    background:
-        radial-gradient(38% 34% at 80% 20%, rgb(229 168 59 / 18%), transparent 70%),
-        radial-gradient(44% 40% at 14% 82%, rgb(110 140 255 / 12%), transparent 70%);
-    pointer-events: none;
-}
-
-.pms-hd3 > * {
-    position: relative;
-}
-
-.pms-hd3 .pms-hs-glow {
-    filter: blur(2.75rem) saturate(1.6) brightness(1.1);
-    opacity: .8;
-    transform: scale(1.12);
-}
-
-.pms-hd3 .pms-hs-img {
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 1.5rem 4rem rgb(0 0 0 / 55%);
-}
-
-.pms-hd3-text {
-    display: grid;
-    justify-items: center;
-    gap: .5rem;
-}
-
-.pms-hd3 .pms-hs-title {
-    font-size: clamp(1.75rem, 7.5cqi, 2.5rem);
-    font-weight: 200;
-    letter-spacing: .01em;
-    line-height: 1.08;
-    text-shadow: 0 0 2.5rem rgb(255 255 255 / 25%);
-}
-
-.pms-hd3 .pms-hs-overview {
-    max-inline-size: 44rem;
-    -webkit-line-clamp: 2;
-}
-
-.pms-hd3 .pms-hs-actions {
-    justify-content: center;
-    margin-block-start: .375rem;
-}
-
-.pms-hd3 .pms-hs-actions .btn {
-    border-radius: 2rem;
-}
-
-.pms-hd3 .pms-hs-actions .btn-quiet {
-    -webkit-backdrop-filter: blur(.75rem);
-    backdrop-filter: blur(.75rem);
-}
-
-@media (min-width: 992px) {
-    .pms-hd3 {
-        gap: clamp(1.25rem, 2cqi, 2rem);
-        padding: clamp(2rem, 3.2cqi, 3rem) 2rem clamp(1.5rem, 2.4cqi, 2.25rem);
-    }
-
-    .pms-hd3 .pms-hs-title {
-        font-size: clamp(2.25rem, 4cqi, 4rem);
-    }
-}
-
-@keyframes pms-hd3-drift {
-    to { transform: translate(4%, -3%) scale(1.06); }
-}
-
-@keyframes pms-hd3-breathe {
-    to { opacity: .55; }
-}
-
-@keyframes pms-hd3-arrive {
-    from { opacity: 0; transform: scale(.94); }
-}
-
-.pms-hd3.is-active::before {
-    animation: pms-hd3-drift 14s ease-in-out infinite alternate;
-}
-
-.pms-hd3.is-active .pms-hs-glow {
-    animation: pms-hd3-breathe 6s ease-in-out infinite alternate;
-}
-
-.pms-hs.is-moved .pms-hd3.is-active .pms-hs-img {
-    animation: pms-hd3-arrive .8s cubic-bezier(.2, .7, .2, 1) both;
-}
-
-.pms-hs.is-moved .pms-hd3.is-active .pms-hd3-text {
-    animation: pms-hs-rise .7s .2s ease both;
-}
-
-/* ----------------------------------------- design 4, Floating Composition */
-
-/* Nothing stands on a line with anything else: the picture floats high at the start on an amber
-   slab, the text sits low at the end, and a ring, a field of dots and a small disc lie behind. */
-.pms-hd4 {
-    display: grid;
-    grid-template-rows: calc(56.25cqi + 1.25rem) minmax(0, 1fr);
-    background: linear-gradient(150deg, #1d2025 0%, #101114 58%, #0c0d0f 100%);
-}
-
-.pms-hd4 > * {
-    position: relative;
-}
-
-.pms-hd4-ring,
-.pms-hd4-dots,
-.pms-hd4-disc {
-    position: absolute !important;
-    pointer-events: none;
-}
-
-.pms-hd4-ring {
-    inset-block-start: 30%;
-    inset-inline-start: 46%;
-    inline-size: max(16rem, 42cqi);
-    aspect-ratio: 1;
-    border: 1px solid rgb(255 255 255 / 13%);
-    border-radius: 50%;
-}
-
-.pms-hd4-dots {
-    inset-block-start: calc(56.25cqi + 1.25rem);
-    inset-inline-end: 1.25rem;
-    inline-size: 6rem;
-    block-size: 2.25rem;
-    background: radial-gradient(circle, rgb(255 255 255 / 28%) 1px, transparent 1.5px) 0 0 / .75rem .75rem;
-}
-
-.pms-hd4-disc {
-    inset-block-start: 1rem;
-    inset-inline-end: 1.125rem;
-    inline-size: .75rem;
-    block-size: .75rem;
-    border-radius: 50%;
+.pms-hs-progress > span {
+    display: block;
+    inline-size: 0;
+    block-size: 100%;
     background: var(--pms-accent);
 }
 
-.pms-hd4-float {
-    min-block-size: 0;
-    padding: 1.75rem 2.75rem 1rem 1.75rem;
+.pms-hs-tab[aria-current] .pms-hs-progress > span {
+    animation: pms-hs-progress var(--pms-hs-time) linear forwards;
 }
 
-.pms-hd4 .pms-hs-pic {
-    place-items: start;
+.pms-hs.is-held .pms-hs-tab[aria-current] .pms-hs-progress > span {
+    animation-play-state: paused;
 }
 
-.pms-hd4 .pms-hs-frame {
-    background: linear-gradient(135deg, var(--pms-accent-strong), #b97a1e);
-    transform: translate(-.625rem, -.625rem);
+/* Stopped: no wait to show; the bar only marks the title on show. */
+.pms-hs.is-stopped .pms-hs-tab[aria-current] .pms-hs-progress > span {
+    inline-size: 100%;
+    animation: none;
 }
 
-.pms-hd4 .pms-hs-img {
-    box-shadow:
-        0 1.25rem 2.5rem -.75rem rgb(0 0 0 / 80%),
-        0 3rem 5rem -1.5rem rgb(0 0 0 / 65%);
+@keyframes pms-hs-progress {
+    from { inline-size: 0; }
+    to { inline-size: 100%; }
 }
 
-.pms-hd4-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: .625rem;
-    min-block-size: 0;
-    padding: .5rem 1.25rem 1.25rem;
-}
-
-.pms-hd4-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-    margin: 0;
-    font-size: .8125rem;
-}
-
-.pms-hd4-chips > span {
-    padding: .125rem .625rem;
-    border: 1px solid rgb(255 255 255 / 20%);
-    border-radius: 2rem;
-    background: rgb(255 255 255 / 5%);
+/* On a phone the bars alone; a name has room from 576 px. */
+.pms-hs-name {
+    display: none;
+    overflow: hidden;
+    margin-block-start: .375rem;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.pms-hd4 .pms-hs-title {
-    font-size: clamp(1.625rem, 7cqi, 2.25rem);
-    font-weight: 500;
-    letter-spacing: -.01em;
-    line-height: 1.08;
-}
-
-@media (min-width: 992px) {
-    .pms-hd4 {
-        grid-template-rows: minmax(0, 1fr);
-        grid-template-columns: minmax(0, 65fr) minmax(0, 32fr);
-        column-gap: clamp(1.5rem, 3cqi, 3rem);
-        padding: clamp(2.25rem, 4cqi, 3.75rem);
+@media (min-width: 576px) {
+    .pms-hs-name {
+        display: block;
     }
 
-    .pms-hd4-float {
-        align-self: start;
-        block-size: 84%;
-        padding: 0;
-    }
-
-    /* Wherever the picture is the narrower of the two, it hangs in the middle of its part. */
-    .pms-hd4 .pms-hs-pic {
-        place-items: center start;
-    }
-
-    .pms-hd4 .pms-hs-frame {
-        transform: translate(-.875rem, -.875rem);
-    }
-
-    .pms-hd4-text {
-        align-self: end;
-        gap: .875rem;
-        padding: 0;
-    }
-
-    .pms-hd4-ring {
-        inset-block-start: 34%;
-        inset-inline-start: 40%;
-        inline-size: 38cqi;
-    }
-
-    .pms-hd4-dots {
-        inset-block: auto clamp(1.5rem, 3cqi, 2.75rem);
-        inset-inline: clamp(2.25rem, 4cqi, 3.75rem) auto;
-        inline-size: 10rem;
-        block-size: 5.25rem;
-    }
-
-    .pms-hd4-disc {
-        inset-block-start: 16%;
-        inset-inline-end: 30%;
-        inline-size: 1rem;
-        block-size: 1rem;
-    }
-
-    .pms-hd4 .pms-hs-title {
-        font-size: clamp(1.875rem, 3.1cqi, 3rem);
-    }
-
-    .pms-hd4 .pms-hs-overview {
-        -webkit-line-clamp: 4;
+    .pms-hs-bar {
+        align-items: flex-start;
     }
 }
-
-@keyframes pms-hd4-bob {
-    to { transform: translateY(-.5rem); }
-}
-
-@keyframes pms-hd4-land {
-    from { opacity: 0; transform: translateY(-1.25rem); }
-}
-
-@keyframes pms-hd4-grow {
-    from { opacity: 0; transform: scale(.8); }
-}
-
-.pms-hd4.is-active .pms-hs-pic {
-    animation: pms-hd4-bob 5s ease-in-out infinite alternate;
-}
-
-.pms-hs.is-moved .pms-hd4.is-active .pms-hd4-float {
-    animation: pms-hd4-land .8s cubic-bezier(.2, .7, .2, 1) both;
-}
-
-.pms-hs.is-moved .pms-hd4.is-active .pms-hd4-ring {
-    animation: pms-hd4-grow 1s ease both;
-}
-
-.pms-hs.is-moved .pms-hd4.is-active .pms-hd4-text {
-    animation: pms-hs-rise .6s .25s ease both;
-}
-
-/* -------------------------------------- design 5, Creative / Art Direction */
-
-/* A strip of film runs across the slide from edge to edge, with its perforations; the picture is
-   the frame in the gate and the frames before and after it are still blank. Over the strip the
-   name is set like a title card, in a serif italic; under it stand the words and the buttons. */
-.pms-hd5 {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    background: #17181b;
-}
-
-.pms-hd5-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .125rem 1.5rem;
-    padding: 1rem 1.25rem .75rem;
-}
-
-.pms-hd5 .pms-hs-title {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    font-size: clamp(1.875rem, 8.5cqi, 2.75rem);
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: -.01em;
-    line-height: 1.05;
-}
-
-.pms-hd5 .pms-hs-facts {
-    color: var(--pms-accent);
-}
-
-.pms-hd5-film {
-    position: relative;
-    min-block-size: 0;
-    padding-block: 1.625rem;
-    background: #050506;
-}
-
-/* The perforations: holes through which the slide's own ground shows. */
-.pms-hd5-film::before,
-.pms-hd5-film::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    block-size: .625rem;
-    background: repeating-linear-gradient(to right, #17181b 0 .875rem, transparent .875rem 1.75rem);
-}
-
-.pms-hd5-film::before {
-    inset-block-start: .5rem;
-}
-
-.pms-hd5-film::after {
-    inset-block-end: .5rem;
-}
-
-/* The blank frames before and after the picture, each as large as the picture. */
-.pms-hd5 .pms-hs-frame {
-    position: relative;
-}
-
-.pms-hd5 .pms-hs-frame::before,
-.pms-hd5 .pms-hs-frame::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #1b1d21, #0e0f11);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
-}
-
-.pms-hd5 .pms-hs-frame::before {
-    transform: translateX(calc(-100% - .75rem));
-}
-
-.pms-hd5 .pms-hs-frame::after {
-    transform: translateX(calc(100% + .75rem));
-}
-
-.pms-hd5-credits {
-    display: grid;
-    gap: .75rem;
-    padding: .875rem 1.25rem 1.125rem;
-}
-
-.pms-hd5 .pms-hs-overview {
-    -webkit-line-clamp: 2;
-}
-
-@media (min-width: 992px) {
-    .pms-hd5-top {
-        padding: clamp(1.25rem, 2cqi, 1.75rem) clamp(1.75rem, 3.5cqi, 3.5rem) clamp(.875rem, 1.4cqi, 1.25rem);
-    }
-
-    .pms-hd5 .pms-hs-title {
-        font-size: clamp(2.25rem, 4.4cqi, 4.25rem);
-    }
-
-    .pms-hd5-film {
-        padding-block: 1.875rem;
-    }
-
-    .pms-hd5-film::before,
-    .pms-hd5-film::after {
-        block-size: .75rem;
-        background: repeating-linear-gradient(to right, #17181b 0 1.125rem, transparent 1.125rem 2.25rem);
-    }
-
-    .pms-hd5-credits {
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: clamp(1.5rem, 3cqi, 3rem);
-        padding: clamp(.875rem, 1.5cqi, 1.25rem) clamp(1.75rem, 3.5cqi, 3.5rem) clamp(1.125rem, 1.8cqi, 1.5rem);
-    }
-
-    .pms-hd5 .pms-hs-overview {
-        max-inline-size: 52rem;
-    }
-}
-
-/* The strip runs on by a part of a frame and stops with the picture in the gate. */
-@keyframes pms-hd5-advance {
-    from { transform: translateX(30%); }
-}
-
-@keyframes pms-hd5-holes {
-    from { background-position-x: 9rem; }
-}
-
-.pms-hs.is-moved .pms-hd5.is-active .pms-hs-pic {
-    animation: pms-hd5-advance .9s cubic-bezier(.16, .8, .24, 1) both;
-}
-
-.pms-hs.is-moved .pms-hd5.is-active .pms-hd5-film::before,
-.pms-hs.is-moved .pms-hd5.is-active .pms-hd5-film::after {
-    animation: pms-hd5-holes .9s cubic-bezier(.16, .8, .24, 1) both;
-}
-
-.pms-hs.is-moved .pms-hd5.is-active .pms-hd5-top,
-.pms-hs.is-moved .pms-hd5.is-active .pms-hd5-credits {
-    animation: pms-hs-fade .7s .15s ease both;
-}
-
-/* ------------------------------------------ design 6, Full-Height Backdrop */
-
-/* The picture is the ground of the slide: as large as the slide can hold whole, at the far end
-   when the slide is wider than the picture and at the top when it is narrower. A fade of the
-   slide's own colour lies over it, densest at the start and along the bottom, so the edge of the
-   picture melts into the slide and the text at the bottom of the start can be read. */
-.pms-hd6 {
-    --hd6-ground: 13 14 16;
-    display: grid;
-    align-items: end;
-    background: rgb(var(--hd6-ground));
-}
-
-.pms-hd6-ground {
-    position: absolute;
-    inset: 0;
-}
-
-/* A slide wider than the picture: the picture takes the whole height, at the far end. */
-.pms-hd6 .pms-hs-pic > * {
-    place-self: center end;
-}
-
-/* A slide narrower than the picture: it takes the whole width, at the top. */
-@container (max-aspect-ratio: 16 / 9) {
-    .pms-hd6 .pms-hs-pic > * {
-        place-self: start center;
-    }
-}
-
-/* On a phone and a tablet the text stands under the picture, so only its lower edge fades. */
-.pms-hd6 .pms-hs-frame {
-    z-index: 2;
-    background: linear-gradient(to top, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 50%) 20%, transparent 45%);
-}
-
-.pms-hd6-text {
-    position: relative;
-    z-index: 3;
-    display: grid;
-    justify-items: start;
-    gap: .5rem;
-    min-inline-size: 0;
-    padding: 1.25rem;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
-}
-
-.pms-hd6 .pms-hs-title {
-    font-size: clamp(1.75rem, 7.5cqi, 2.5rem);
-    font-weight: 300;
-    letter-spacing: .01em;
-    line-height: 1.05;
-}
-
-.pms-hd6 .pms-hs-facts {
-    color: #d5d8de;
-}
-
-.pms-hd6 .pms-hs-overview {
-    color: #eceef1;
-}
-
-.pms-hd6 .pms-hs-actions {
-    margin-block-start: .375rem;
-}
-
-.pms-hd6 .pms-hs-actions .btn {
-    text-shadow: none;
-}
-
-.pms-hd6 .pms-hs-actions .btn-quiet {
-    --bs-btn-bg: rgb(0 0 0 / 45%);
-    --bs-btn-hover-bg: rgb(0 0 0 / 65%);
-    -webkit-backdrop-filter: blur(.5rem);
-    backdrop-filter: blur(.5rem);
-}
-
-@media (min-width: 992px) {
-    .pms-hd6 .pms-hs-frame {
-        background:
-            linear-gradient(to right, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 80%) 20%, rgb(var(--hd6-ground) / 32%) 45%, transparent 66%),
-            linear-gradient(to top, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 55%) 24%, transparent 55%);
-    }
-
-    [dir="rtl"] .pms-hd6 .pms-hs-frame {
-        background:
-            linear-gradient(to left, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 80%) 20%, rgb(var(--hd6-ground) / 32%) 45%, transparent 66%),
-            linear-gradient(to top, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 55%) 24%, transparent 55%);
-    }
-
-    .pms-hd6-text {
-        gap: .625rem;
-        max-inline-size: min(40rem, 52%);
-        padding: clamp(1.75rem, 3.5cqi, 3.25rem);
-    }
-
-    .pms-hd6 .pms-hs-title {
-        font-size: clamp(2.25rem, 4.6cqi, 4.25rem);
-    }
-}
-
-.pms-hs.is-moved .pms-hd6.is-active .pms-hs-img {
-    animation: pms-hs-fade .9s ease both;
-}
-
-.pms-hs.is-moved .pms-hd6.is-active .pms-hd6-text {
-    animation: pms-hs-rise .7s .2s ease both;
-}
-
-/* ---------------------------------------------------------- less motion */
 
 @media (prefers-reduced-motion: reduce) {
     .pms-hs-slide,
-    .pms-hs-slide *,
-    .pms-hs-slide::before,
-    .pms-hs-slide *::before,
-    .pms-hs-slide *::after {
+    .pms-hs-slide * {
         animation: none !important;
         transition: none !important;
     }

@@ -23,16 +23,6 @@ return [
         'next'     => 'Titlul următor',
         'pause'    => 'Oprește derularea',
         'play'     => 'Pornește derularea',
-        // The designs under comparison; they go when one is chosen.
-        'design'   => 'Design {0, number, integer}: {1}',
-        'designs'  => [
-            1 => 'Premium Minimalist',
-            2 => 'Modern Split Screen',
-            3 => 'Immersive Hero',
-            4 => 'Floating Composition',
-            5 => 'Creative / Art Direction',
-            6 => 'Full-Height Backdrop',
-        ],
     ],
     'home'          => [
         'continue' => 'Continuați vizionarea sau mergeți mai departe',
