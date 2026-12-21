@@ -139,7 +139,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | ID | Pri | Requirement |
 |---|---|---|
 | DSC-01 | S | Each account can like or dislike a movie, a show and a person; the mark is kept by TMDB's id, so it outlives the expiry of TMDB's data and the deletion of a library. These are not the dropped favorites (ACT-02). |
-| DSC-02 | S | Suggestions of movies and shows that are **not** on the server, built from what the account watched and marked (common people, genres, TMDB's recommendations and rating, missing parts of collections), each with the reason it is suggested: one row at the end of Home and the page *Discover*. |
+| DSC-02 | S | Suggestions of movies and shows that are **not** on the server, built from what the account watched and marked (common people, genres, TMDB's recommendations and rating, missing parts of collections), each with the reason it is suggested: one row at the end of Home and the page *Discover*. Not for a member with an age limit (PRO-05): the suggestions are not rated. |
 | DSC-03 | S | Every suggestion can be hidden for good, or marked as seen and liked or not, which teaches the suggestions; every mark can be undone. |
 | DSC-04 | S | *Want it* puts a suggestion on the account's wanted list, which empties itself as titles arrive; the administrator sees what members want and how many, never who. |
 

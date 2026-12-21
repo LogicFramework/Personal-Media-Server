@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Discovery\Services;
 
 use Modules\Activity\Services\TasteMarks;
-use Modules\Discovery\Config\Discovery;
 use Modules\Discovery\Repositories\SuggestionRepository;
 use Modules\Discovery\Services\Rules\ReasonKind;
 use Modules\Library\Services\Actor;
@@ -28,7 +27,6 @@ class Suggestions
     private const SAME_REASON = 2;
 
     public function __construct(
-        private readonly Discovery $config,
         private readonly SuggestionRepository $store,
         private readonly TasteMarks $marks,
         private readonly OnServer $onServer,

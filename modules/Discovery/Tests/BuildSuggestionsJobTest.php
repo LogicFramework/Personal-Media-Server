@@ -8,7 +8,6 @@ use CodeIgniter\I18n\Time;
 use Modules\Activity\Services\TitleMark;
 use Modules\Browse\Tests\Support\BrowseTestCase;
 use Modules\Discovery\Jobs\BuildSuggestionsJob;
-use Modules\Discovery\Jobs\ScheduleSuggestionsJob;
 use Modules\Metadata\Data\CandidateRecord;
 use Modules\Metadata\Data\TitleKind;
 use Modules\Metadata\Jobs\FetchCandidateJob;
@@ -22,13 +21,12 @@ use Modules\Metadata\Tests\Support\FakeTmdb;
  */
 final class BuildSuggestionsJobTest extends BrowseTestCase
 {
-    private FakeTmdb $tmdb;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->tmdb = new FakeTmdb($this->media->path . '/cache');
+        // Sets a token and answers in place of TMDB until tearDown().
+        new FakeTmdb($this->media->path . '/cache');
     }
 
     protected function tearDown(): void
@@ -100,6 +98,18 @@ final class BuildSuggestionsJobTest extends BrowseTestCase
         $this->assertSame([], $this->jobs(FetchCandidateJob::TYPE));
     }
 
+    public function testNothingIsBuiltOrLookedUpForAMemberWithAnAgeLimit(): void
+    {
+        $this->known(1000);
+        service('tasteMarks')->want($this->profile(), 'movie', 1000);
+        $this->db->table('account_access')->where('user_id', (int) $this->ana->id)->update(['max_age' => 12, 'allow_unrated' => 0]);
+
+        $this->assertNull(service('suggestionRuns')->run($this->profile()));
+
+        $this->assertFalse(service('suggestions')->hasList($this->profile()));
+        $this->assertSame([], $this->jobs(FetchCandidateJob::TYPE));
+    }
+
     public function testAWantedTitleThatArrivedLeavesTheList(): void
     {
         $this->known(604);
@@ -125,7 +135,6 @@ final class BuildSuggestionsJobTest extends BrowseTestCase
         service('suggestionRuns')->scheduleActive();
 
         $this->assertSame([$this->profile()], array_map(static fn (array $job): int => json_decode($job['payload'], true)['profile_id'], $this->jobs(BuildSuggestionsJob::TYPE)));
-        $this->assertNotNull(ScheduleSuggestionsJob::TYPE);
     }
 
     public function testAWantedTitleWhoseRecordExpiredIsLookedUpAgain(): void

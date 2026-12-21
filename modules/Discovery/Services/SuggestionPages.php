@@ -33,6 +33,12 @@ class SuggestionPages
     ) {
     }
 
+    /** Whether the account has Discover at all: not with an age limit (SuggestionRuns::isOpenTo()). */
+    public function isOpenTo(Actor $actor): bool
+    {
+        return $this->runs->isOpenTo($actor);
+    }
+
     /**
      * @param string|null $kind "movie", "show" or null for both
      *
@@ -86,7 +92,7 @@ class SuggestionPages
      */
     public function row(Actor $actor, int $profileId): array
     {
-        if (config(Metadata::class)->token() === '') {
+        if (config(Metadata::class)->token() === '' || ! $this->isOpenTo($actor)) {
             return [];
         }
 
@@ -166,7 +172,7 @@ class SuggestionPages
             'restore'  => $this->marks->markTitle($profileId, $kind, $tmdbId, null),
         };
 
-        $name = ($this->candidates->records([[$kind, $tmdbId]])[$kind . ':' . $tmdbId] ?? null)?->name ?? '';
+        $name = $this->candidates->records([[$kind, $tmdbId]])[$kind . ':' . $tmdbId]->name ?? '';
         $name = $name !== '' ? $name : lang('Discovery.unknownTitle', [$tmdbId]);
 
         return ['name' => $name, 'undo' => match ($action) {
@@ -269,10 +275,11 @@ class SuggestionPages
 
         foreach ($keys as [$kind, $id]) {
             $record  = $records[$kind . ':' . $id] ?? null;
+            $name    = $record->name ?? '';
             $found[] = [
                 'kind'   => $kind,
                 'tmdbId' => $id,
-                'name'   => ($record?->name ?? '') !== '' ? $record->name : lang('Discovery.unknownTitle', [$id]),
+                'name'   => $name !== '' ? $name : lang('Discovery.unknownTitle', [$id]),
                 'year'   => $record?->releaseDate === null ? null : (int) substr((string) $record->releaseDate, 0, 4),
                 'poster' => self::coverUrl($kind, $id, $record?->posterPath),
                 'tmdb'   => self::tmdbUrl($kind, $id),

@@ -144,7 +144,7 @@ class SuggestionBuilder
     /**
      * What the profile finished watching on the server, by record.
      *
-     * @return array<string, array{weight: float, title: Title|null}>
+     * @return array<string, array{weight: float, title: Title|null, explains?: bool}>
      */
     private function watchedWeights(Actor $actor, int $profileId, TasteBuilder $taste, DateTimeImmutable $now): array
     {
@@ -177,7 +177,7 @@ class SuggestionBuilder
     }
 
     /**
-     * @param array<string, array{weight: float, title: Title|null}> $weights
+     * @param array<string, array{weight: float, title: Title|null, explains?: bool}> $weights
      *
      * @return list<Signal>
      */
@@ -200,7 +200,7 @@ class SuggestionBuilder
                 $people   = array_map(static fn (array $c): PersonCredit => new PersonCredit($c['tmdbId'], $c['role'], $c['order'], null), $fact['credits']);
                 $similar  = $fact['recommends'];
             } else {
-                $genreIds = ($records[$key] ?? null)?->genreIds ?? [];
+                $genreIds = $records[$key]->genreIds ?? [];
                 $people   = array_map(static fn (array $c): PersonCredit => new PersonCredit($c['tmdbId'], $c['role'], $c['order'], $c['episodes']), $credits[$key] ?? []);
                 $similar  = $this->candidates->recommendationsOf($kind, $id);
             }
@@ -216,7 +216,7 @@ class SuggestionBuilder
      * people, and the missing parts of collections it began.
      *
      * @param list<Signal>                                            $signals
-     * @param array<string, array{weight: float, title: Title|null}>  $weights
+     * @param array<string, array{weight: float, title: Title|null, explains?: bool}>  $weights
      * @param array<int, array{fresh: bool, entries: list<array{kind: string, id: int, role: string, order: int|null, episodes: int|null}>}> $films
      *
      * @return array{array<string, array{credits: list<PersonCredit>, collection: int|null}>, array<int, true>, array<string, string>}
@@ -269,7 +269,7 @@ class SuggestionBuilder
      * Own records worth fetching: liked titles that are not on the server (their
      * recommendations), wanted titles, and missing collection parts without a record.
      *
-     * @param array<string, array{weight: float, title: Title|null}> $weights
+     * @param array<string, array{weight: float, title: Title|null, explains?: bool}> $weights
      * @param array<string, array{mark: TitleMark, updatedAt: string}> $marks
      * @param list<string>                                             $wanted
      * @param array<string, string>                                    $partNames

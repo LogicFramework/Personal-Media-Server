@@ -51,6 +51,7 @@ class Services extends BaseService
             service('personLookup'),
             service('candidateLookup'),
             service('jobQueue'),
+            service('libraryAccess'),
         );
     }
 
@@ -77,7 +78,6 @@ class Services extends BaseService
         }
 
         return new Suggestions(
-            config(Discovery::class),
             new SuggestionRepository(Database::connect()),
             service('tasteMarks'),
             new OnServer(service('catalogMetadata'), service('catalogBrowser')),

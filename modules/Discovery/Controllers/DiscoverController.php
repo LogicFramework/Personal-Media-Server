@@ -25,6 +25,8 @@ class DiscoverController extends BaseController
 
     public function index(): string
     {
+        $this->open();
+
         $kind = $this->kind();
         $page = $this->page();
         $data = service('suggestionPages')->discover($this->actor(), $this->profile()->id, $kind, $page);
@@ -40,6 +42,8 @@ class DiscoverController extends BaseController
 
     public function wanted(): string
     {
+        $this->open();
+
         return view('Modules\Discovery\Views\wanted', [
             'title' => lang('Discovery.wanted.title'),
             'nav'   => 'home',
@@ -49,6 +53,8 @@ class DiscoverController extends BaseController
 
     public function hidden(): string
     {
+        $this->open();
+
         return view('Modules\Discovery\Views\hidden', [
             'title' => lang('Discovery.hidden.title'),
             'nav'   => 'home',
@@ -59,6 +65,8 @@ class DiscoverController extends BaseController
     /** One of the buttons; a script asks for JSON and gets the message and the way back. */
     public function mark(): RedirectResponse|ResponseInterface
     {
+        $this->open();
+
         $kind   = $this->field('kind');
         $id     = $this->field('tmdb_id');
         $action = $this->field('action');
@@ -92,6 +100,8 @@ class DiscoverController extends BaseController
     /** The cover of a title the profile was shown, from this server's own cache. */
     public function cover(string $kind, string $id, string $file): ResponseInterface
     {
+        $this->open();
+
         // The cover may have to be fetched first; the other requests of this session need not wait for that.
         session_write_close();
 
@@ -106,6 +116,14 @@ class DiscoverController extends BaseController
             ->setHeader('Cache-Control', 'private, max-age=86400')
             ->setHeader('Content-Type', CandidatePosters::contentType($file))
             ->setBody($body);
+    }
+
+    /** Discover is not there for an account with an age limit. */
+    private function open(): void
+    {
+        if (! service('suggestionPages')->isOpenTo($this->actor())) {
+            throw PageNotFoundException::forPageNotFound();
+        }
     }
 
     private function kind(): ?string
