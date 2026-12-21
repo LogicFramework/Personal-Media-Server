@@ -13,7 +13,7 @@ docker compose exec php composer check
 
 ## Checks
 
-CI runs the same checks on every pull request. `composer check` runs all of them; run one at a time with:
+CI runs the same checks when a version is released, not on every push or pull request; run them yourself before you push. CI can also be started by hand: *Actions* → *CI* → *Run workflow*, or `gh workflow run ci.yml --ref main`. `composer check` runs all of them; run one at a time with:
 
 | Command (after `docker compose exec php`) | Check |
 |---|---|
@@ -32,8 +32,8 @@ Versions follow [Semantic Versioning](https://semver.org/) and the only source o
 
 1. Every change adds a line to *Unreleased* in `CHANGELOG.md`, as today. A change that needs a migration or breaks an address, a setting or a file format says so in bold.
 2. Before cutting a release, open *Unreleased* with a short `### Highlights` list: what a user notices, one line each, in plain words. It heads the release text people see in their GitHub feed.
-3. On a clean `main` that CI has passed, run `tools/release/prepare.sh 0.1.0`. It moves *Unreleased* under `## [0.1.0] - date`, commits only `CHANGELOG.md` and creates the annotated tag. It refuses a branch other than `main`, a `main` that differs from `origin/main`, an existing tag and an empty release. It never pushes.
-4. Publish with `git push origin main v0.1.0`. The *Release* workflow checks that the tag is a Semantic Version on `main`, and publishes the GitHub release with that section of the changelog as its text (a pre-release for `0.x` and for suffixes).
+3. On a clean `main` whose checks pass (`composer check` and the player scripts, or a CI run started by hand), run `tools/release/prepare.sh 0.1.0`. It moves *Unreleased* under `## [0.1.0] - date`, commits only `CHANGELOG.md` and creates the annotated tag. It refuses a branch other than `main`, a `main` that differs from `origin/main`, an existing tag and an empty release. It never pushes.
+4. Publish with `git push origin main v0.1.0`. The *Release* workflow first runs all of CI on the tagged commit and stops there if a check fails: nothing is published, and the fix goes out as the next patch version. Then it checks that the tag is a Semantic Version on `main`, and publishes the GitHub release with that section of the changelog as its text (a pre-release for `0.x` and for suffixes).
 
 A tag is never moved or deleted once pushed: fix forward with the next patch version. `tools/release/notes.sh 0.1.0` prints the text a release would get.
 

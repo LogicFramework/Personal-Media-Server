@@ -28,7 +28,7 @@ if ! git diff --quiet -- CHANGELOG.md || ! git diff --cached --quiet; then
 fi
 git fetch --quiet origin main
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
-    echo "main differs from origin/main: pull or push first, so the tag lands on a commit CI has seen." >&2
+    echo "main differs from origin/main: pull or push first, so the tag lands on the published main." >&2
     exit 1
 fi
 if ! grep -q '^## \[Unreleased\]' CHANGELOG.md; then

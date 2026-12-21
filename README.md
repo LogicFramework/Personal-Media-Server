@@ -1,6 +1,6 @@
 # Personal Media Server
 
-[![CI](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/ci.yml)
+[![Release](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/release.yml/badge.svg)](https://github.com/LogicFramework/Personal-Media-Server/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![PHP 8.3 | 8.4](https://img.shields.io/badge/PHP-8.3%20%7C%208.4-777BB4.svg)
 

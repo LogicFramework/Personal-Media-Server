@@ -1,18 +1,14 @@
 name: CI
 
+# The checks run when a version is released (release.yml calls this workflow before it
+# publishes anything) and on demand from the Actions tab or `gh workflow run ci.yml`;
+# not on every push.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
-
-# A newer push to a pull request replaces its older run; every commit on main runs to the end,
-# so that the badge shows a result instead of "cancelled".
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:

@@ -2,6 +2,7 @@ name: Release
 
 # A tag vMAJOR.MINOR.PATCH (Semantic Versioning) publishes a GitHub release whose text
 # is the matching section of CHANGELOG.md. Cut one with tools/release/prepare.sh.
+# The CI checks run first on the tagged commit; if one fails, nothing is published.
 on:
   push:
     tags: ["v*"]
@@ -10,8 +11,15 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   release:
     name: GitHub release
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
