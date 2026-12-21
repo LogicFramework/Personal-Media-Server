@@ -10,8 +10,10 @@ use Modules\Activity\Listeners\MoveActivity;
 use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Activity\Repositories\CustomListRepository;
 use Modules\Activity\Repositories\ListRepository;
+use Modules\Activity\Repositories\NotificationRepository;
 use Modules\Activity\Repositories\ProgressRepository;
 use Modules\Activity\Services\ListService;
+use Modules\Activity\Services\Notifications;
 use Modules\Activity\Services\ProgressService;
 use Modules\Activity\Services\Rules\ContinueWatching;
 use Modules\Activity\Services\Rules\ManualMarking;
@@ -29,6 +31,11 @@ class Services extends BaseService
     public static function titleRequests(bool $getShared = true): TitleRequests
     {
         return $getShared ? static::getSharedInstance('titleRequests') : new TitleRequests(Database::connect());
+    }
+
+    public static function notifications(bool $getShared = true): Notifications
+    {
+        return $getShared ? static::getSharedInstance('notifications') : new Notifications(service('catalog'), new NotificationRepository(Database::connect()));
     }
 
     public static function watchProgress(bool $getShared = true): ProgressService

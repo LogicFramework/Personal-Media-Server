@@ -87,6 +87,21 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
                         <span class="pms-activity-text" data-activity-text><?= esc(lang('Admin.activity.summary.idle')) ?></span>
                     </a>
                 <?php endif ?>
+                <?php if ($hasNav && ! $preview): ?>
+                    <?php
+                    // New movies and episodes, and newer versions for administrators. Without JavaScript the bell is a link to the page.
+                    $unread    = service('notifications')->unread(new \Modules\Library\Services\Actor((int) auth()->user()->id, auth()->user()->inGroup('admin')));
+                    $bellLabel = $unread > 0 ? lang('App.nav.notificationsUnread', [$unread]) : lang('App.nav.notifications');
+                    ?>
+                    <div class="dropdown" data-notifications>
+                        <a class="btn btn-sm btn-quiet pms-bell" href="/notifications" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                           aria-expanded="false" aria-label="<?= esc($bellLabel, 'attr') ?>" title="<?= esc(lang('App.nav.notifications'), 'attr') ?>">
+                            <?= icon('bell') ?><span class="pms-bell-count" data-notification-count<?= $unread > 0 ? '' : ' hidden' ?>><?= $unread > 99 ? '99+' : $unread ?></span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end pms-notes-menu p-0" data-notification-panel data-url="/notifications/panel"
+                             data-failed="<?= esc(lang('Browse.notifications.failed'), 'attr') ?>"></div>
+                    </div>
+                <?php endif ?>
                 <button type="button" class="btn btn-sm btn-quiet" data-theme-toggle
                         aria-label="<?= esc(lang('App.nav.theme'), 'attr') ?>"
                         title="<?= esc(lang('App.nav.theme'), 'attr') ?>"><?= icon('theme') ?></button>

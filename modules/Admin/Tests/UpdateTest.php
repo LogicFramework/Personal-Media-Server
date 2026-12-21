@@ -83,12 +83,17 @@ final class UpdateTest extends AdminTestCase
         $this->assertSame('current', $result['state']);
         $this->assertSame('v0.2.0', $result['latest']);
         $this->assertFalse(service('updateChecker')->isAvailable());
+        $this->assertSame(0, $this->db->table('notifications')->countAllResults());
 
         array_unshift($list, ['tag_name' => 'v0.10.0', 'draft' => false, 'prerelease' => true]);
         $result = $this->releases($list)->check();
         $this->assertSame('available', $result['state']);
         $this->assertSame('v0.10.0', $result['latest']);
         $this->assertTrue(service('updateChecker')->isAvailable());
+
+        // The administrators' bell hears of a version once, however often it is checked.
+        $this->releases($list)->check();
+        $this->assertSame(['v0.10.0'], array_column($this->db->table('notifications')->get()->getResultArray(), 'version'));
     }
 
     public function testAPublishedImageWithoutAnyReleaseAnswerKeepsTheLastAnswer(): void

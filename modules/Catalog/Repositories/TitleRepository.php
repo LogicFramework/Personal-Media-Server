@@ -61,6 +61,31 @@ class TitleRepository
     }
 
     /**
+     * Movies and episodes of a library added at or after a moment, oldest first.
+     *
+     * @param string $since UTC, `Y-m-d H:i:s`
+     *
+     * @return list<array{id: int, kind: string, added_at: string}>
+     */
+    public function addedSince(int $libraryId, string $since): array
+    {
+        $titles = $this->table('titles');
+        $rows   = $this->rows(
+            "SELECT t.id, t.kind, t.added_at FROM {$titles} AS t
+             WHERE t.kind = 'movie' AND t.library_id = ? AND t.added_at >= ?
+             UNION ALL
+             SELECT e.id, e.kind, e.added_at FROM {$titles} AS e
+             JOIN {$titles} AS s ON s.id = e.parent_id
+             JOIN {$titles} AS w ON w.id = s.parent_id
+             WHERE e.kind = 'episode' AND w.library_id = ? AND e.added_at >= ?
+             ORDER BY 3, 1",
+            [$libraryId, $since, $libraryId, $since],
+        );
+
+        return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'kind' => (string) $r['kind'], 'added_at' => (string) $r['added_at']], $rows);
+    }
+
+    /**
      * Movies, shows, seasons and episodes of these libraries, as a statement to
      * place in another.
      *

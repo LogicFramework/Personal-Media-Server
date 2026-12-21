@@ -125,8 +125,7 @@ final class UpdateChecker
                 : ['state' => 'available', 'behind' => isset($compare['ahead_by']) ? (int) $compare['ahead_by'] : null];
         }
 
-        service('settings')->set('Update.result', json_encode($result, JSON_UNESCAPED_SLASHES));
-        service('settings')->forget('Update.failure');
+        $this->remember($result);
 
         return $result;
     }
@@ -165,10 +164,24 @@ final class UpdateChecker
             'behind'    => null,
         ];
 
+        $this->remember($result);
+
+        return $result;
+    }
+
+    /**
+     * Stores the answer; a newer version also goes to the administrators' notifications, once.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function remember(array $result): void
+    {
         service('settings')->set('Update.result', json_encode($result, JSON_UNESCAPED_SLASHES));
         service('settings')->forget('Update.failure');
 
-        return $result;
+        if ($result['state'] === 'available') {
+            service('notifications')->recordUpdate((string) $result['latest']);
+        }
     }
 
     /** @return array<mixed>|null an object or, for a list endpoint, a list */

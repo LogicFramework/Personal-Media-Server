@@ -2321,3 +2321,72 @@ main:has(> .pms-adminnav) .table th {
     font-size: 1.5rem;
     font-weight: 600;
 }
+
+/* Notifications: the bell in the header and its list (docs/UI-UX.md, Notifications). */
+.pms-bell {
+    position: relative;
+}
+
+.pms-bell-count {
+    position: absolute;
+    inset-block-start: -.375rem;
+    inset-inline-end: -.375rem;
+    min-inline-size: 1.125rem;
+    padding: 0 .25rem;
+    border-radius: 1rem;
+    background: var(--pms-accent);
+    color: var(--pms-on-accent);
+    font-size: .6875rem;
+    font-weight: 700;
+    line-height: 1.125rem;
+    text-align: center;
+}
+
+.pms-notes-menu {
+    inline-size: min(24rem, calc(100vw - 1.5rem));
+    max-block-size: min(32rem, 75vh);
+    overflow-y: auto;
+}
+
+.pms-note {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding-inline-end: .5rem;
+    border-block-start: 1px solid var(--bs-border-color);
+}
+
+.pms-note-link {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    gap: .625rem;
+    align-items: baseline;
+    padding: .5rem .75rem;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.pms-note-link:hover {
+    background: var(--bs-secondary-bg);
+}
+
+.pms-note-dot {
+    flex: none;
+    inline-size: .5rem;
+    block-size: .5rem;
+    border-radius: 50%;
+}
+
+/* Unread is also said in words, for screen readers, and by the "mark as read" button beside it. */
+.pms-note.is-unread .pms-note-dot {
+    background: var(--pms-accent);
+}
+
+.pms-note:not(.is-unread) .pms-note-link {
+    color: var(--bs-secondary-color);
+}
+
+.pms-note:not(.is-unread) .fw-semibold {
+    font-weight: 400 !important;
+}

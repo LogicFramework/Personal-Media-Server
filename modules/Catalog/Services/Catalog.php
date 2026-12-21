@@ -99,6 +99,19 @@ class Catalog
     }
 
     /**
+     * Movies and episodes a library gained at or after a moment, oldest first. It trusts its
+     * caller: who may hear of them is decided by find() and visibleIds().
+     *
+     * @param string $since UTC, `Y-m-d H:i:s`
+     *
+     * @return list<array{id: int, kind: string, added_at: string}>
+     */
+    public function addedSince(int $libraryId, string $since): array
+    {
+        return $this->titles->addedSince($libraryId, $since);
+    }
+
+    /**
      * @param list<int> $showIds shows the account may see
      *
      * @return array<int, list<Title>> every episode of each show, with or without a file

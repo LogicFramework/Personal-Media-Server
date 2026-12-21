@@ -24,6 +24,8 @@ return [
         'libraries' => 'Libraries',
         'search' => 'Search',
         'theme'  => 'Switch light or dark theme',
+        'notifications' => 'Notifications',
+        'notificationsUnread' => 'Notifications, {0, number, integer} unread',
         'scan'   => 'Scan my libraries now',
         'short'  => [
             'home'   => 'Home',

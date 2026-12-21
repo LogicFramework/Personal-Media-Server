@@ -22,3 +22,9 @@ $routes->group('api/v1', ['namespace' => 'Modules\Activity\Controllers\Api', 'fi
     $routes->put('titles/(:num)/watchlist', 'ActivityController::addToWatchlist/$1');
     $routes->delete('titles/(:num)/watchlist', 'ActivityController::removeFromWatchlist/$1');
 });
+
+// The header bell: every account, for what it may see now (docs/API.md, Notifications).
+$routes->group('api/v1', ['namespace' => 'Modules\Activity\Controllers\Api', 'filter' => 'profile'], static function (RouteCollection $routes): void {
+    $routes->get('notifications', 'NotificationController::index');
+    $routes->post('notifications/read', 'NotificationController::read');
+});

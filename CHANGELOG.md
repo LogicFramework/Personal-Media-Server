@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Added
 
+- 2026-12-21: Notifications. A bell beside the theme button in the header counts what is new and opens the list: new movies, new episodes (one entry per show and day) and, for administrators, a newer version of the server. Each person sees only titles they may watch, decided when the list is read, and keeps their own read state (*Mark as read*, *Mark all as read*); the last 30 days are listed. Also as `/notifications` without JavaScript and for apps as `GET /api/v1/notifications` and `POST /api/v1/notifications/read`. New tables `notifications`, `notification_marks` and `notification_reads` (migration `2026-12-21-000001_CreateNotifications`).
 - 2026-12-21: A test keeps the modules to the dependency table of ARCHITECTURE §3 (`tests/feature/ModuleDependenciesTest.php`): a module that names one it may not depend on fails it. The 31 places that go against the table today are listed in the test and may only become fewer.
 
 ### Changed

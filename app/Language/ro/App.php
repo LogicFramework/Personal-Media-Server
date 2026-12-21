@@ -25,6 +25,8 @@ return [
         'search' => 'Căutare',
         'scan'   => 'Scanează bibliotecile mele acum',
         'theme'  => 'Comută tema luminoasă sau întunecată',
+        'notifications' => 'Notificări',
+        'notificationsUnread' => 'Notificări, {0, number, integer} necitite',
         'short'  => [
             'home'   => 'Acasă',
             'movies' => 'Filme',

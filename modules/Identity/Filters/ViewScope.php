@@ -30,9 +30,11 @@ final class ViewScope
             'playback/' . self::SESSION,
             'files/' . self::ID . '/subtitle-search',
             'subtitle-downloads/' . self::ID,
+            'notifications',
         ],
         'POST'   => [
             'auth/logout',
+            'notifications/read',
             'playback',
             'playback/' . self::SESSION . '/seek',
             'files/' . self::ID . '/(?:subtitle-search|subtitle-downloads)',

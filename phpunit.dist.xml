@@ -27,6 +27,7 @@
             <file>./modules/Playback/Tests/GrantServiceTest.php</file>
             <file>./modules/Playback/Tests/PlaybackAuthorizationTest.php</file>
             <file>./modules/Playback/Tests/PlayerProgressTest.php</file>
+            <file>./modules/Activity/Tests/NotificationsTest.php</file>
         </testsuite>
     </testsuites>
 

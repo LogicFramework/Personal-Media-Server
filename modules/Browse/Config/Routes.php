@@ -33,6 +33,10 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->post('lists/(:num)/items', 'CustomListController::add/$1');
     $routes->post('lists/(:num)/items/(:num)/delete', 'CustomListController::remove/$1/$2');
     $routes->post('lists/(:num)/items/(:num)/move', 'CustomListController::move/$1/$2');
+    // The header bell; what an account hears of is decided by Activity's Notifications.
+    $routes->get('notifications', 'NotificationController::index');
+    $routes->get('notifications/panel', 'NotificationController::panel');
+    $routes->post('notifications/read', 'NotificationController::read');
     $routes->get('requests', 'RequestController::index');
     $routes->post('requests', 'RequestController::create');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');

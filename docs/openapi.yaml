@@ -3827,6 +3827,167 @@
         }
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Notifications of the header bell",
+        "description": "New movies and episodes of libraries and titles the account may see now, and for administrators a newer version of the server, from the last `window_days` days; newest first, at most 30 entries, not paginated. The episodes of one show added on one day are one entry.",
+        "security": [
+          {
+            "deviceToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Notification"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "unread",
+                        "window_days"
+                      ],
+                      "properties": {
+                        "unread": {
+                          "type": "integer",
+                          "description": "Unread notifications in the window, counted one by one (an entry of several episodes counts each)"
+                        },
+                        "window_days": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "operationId": "markNotificationsRead",
+        "tags": [
+          "activity"
+        ],
+        "summary": "Mark notifications read",
+        "description": "`ids` marks those notifications (an entry's `ids`), `all` every notification there is now. Ids the account does not hear of change nothing visible.",
+        "security": [
+          {
+            "session": [],
+            "csrfToken": []
+          },
+          {
+            "deviceToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "ids"
+                    ],
+                    "properties": {
+                      "ids": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 500,
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "all"
+                    ],
+                    "properties": {
+                      "all": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Marked"
+          },
+          "401": {
+            "description": "`code`: `unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`code`: `csrf_invalid`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`code`: `validation_failed`: neither a list of up to 500 ids nor `all: true`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lists": {
       "get": {
         "operationId": "listCustomLists",
@@ -16053,6 +16214,122 @@
               "integer",
               "null"
             ]
+          }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "required": [
+          "ids",
+          "kind",
+          "created_at",
+          "read",
+          "title",
+          "episodes",
+          "version"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The notifications this entry stands for; send them to mark it read"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "episodes",
+              "update"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the newest of them happened"
+          },
+          "read": {
+            "type": "boolean",
+            "description": "True when all of them are read"
+          },
+          "title": {
+            "description": "The movie, or the show of the episodes; null for an update",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind",
+                  "name",
+                  "year"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "movie",
+                      "show"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "year": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "episodes": {
+            "type": "array",
+            "description": "Empty unless kind is episodes; by season and number",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "season_number",
+                "episode_number"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "season_number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "episode_number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For an update: the release tag (`v0.4.0`) or, for a build from source, the revision"
           }
         }
       },

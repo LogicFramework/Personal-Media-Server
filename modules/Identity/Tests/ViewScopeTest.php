@@ -45,6 +45,8 @@ final class ViewScopeTest extends DeviceTestCase
         'GET api/v1/people/{id}',
         'GET api/v1/lists',
         'GET api/v1/lists/{id}',
+        'GET api/v1/notifications',
+        'POST api/v1/notifications/read',
         'DELETE api/v1/titles/{id}/continue',
         'PUT api/v1/titles/{id}/watched',
         'DELETE api/v1/titles/{id}/watched',
