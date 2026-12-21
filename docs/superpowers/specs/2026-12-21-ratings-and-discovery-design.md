@@ -190,7 +190,7 @@ What leaves the server: the public TMDB ids of titles and people it asks about, 
 - **Home:** the last row, after the genre rows: *Discover*, up to 20 suggestions, at most two with the same first reason, with *See all*. Cards show the cover, name and year and lead to the suggestion on the Discover page; nothing plays. The row is absent when there are no suggestions.
 - **Discover** (`/suggestions`), also in the account menu:
   - filter: All · Movies · Shows;
-  - sections: *Because you liked …* (one per leading signal), *With people you follow*, *Missing from your collections*, *Your genres*, *Well rated*; a title appears once, in the section of its first reason (§8);
+  - sections: *Because you liked …* or *Because you watched …* (one per leading signal), *With people from what you watched*, *Missing from your collections*, *Your genres*, *Well rated*; a title appears once, in the section of its first reason (§8); a cold-start signal is never named (implementation, 2026-12-21);
   - each suggestion: cover, name, year, genres, TMDB's rating with the number of votes, description, the reason line, the score's four bars, a link to TMDB (and to IMDb when the full record is known);
   - four buttons: *Want it* · *Seen, liked it* · *Seen, not for me* · *Hide*. Each is a form that works without scripts; a small module removes the card in place and shows *Undo*;
   - 40 per page.
