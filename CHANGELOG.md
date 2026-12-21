@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-21: A test keeps the modules to the dependency table of ARCHITECTURE §3 (`tests/feature/ModuleDependenciesTest.php`): a module that names one it may not depend on fails it. The 31 places that go against the table today are listed in the test and may only become fewer.
+
 ### Changed
 
 - 2026-12-21: Every page is as wide as the navigation on a desktop: the account, servers, library and title pages no longer center a narrower column. Form panels keep a readable width and the phone remote a phone's, both in line with the navigation.

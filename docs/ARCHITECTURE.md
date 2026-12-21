@@ -60,6 +60,7 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 Rules:
 
 - Dependencies point only in the direction listed; no cycles. `Library` announces changes through CodeIgniter Events, which `Catalog` consumes.
+- `tests/feature/ModuleDependenciesTest.php` holds the same table and reads every module file (classes and views, not tests or comments) for the names of other modules. A use the table does not allow fails it. The places that go against the table today are listed there as `KNOWN` (the administration's navigation and base controller used from below, Library's password field used by `Access`, and classes of `Identity`, `Library` and `Access` used by modules that do not list them); nothing may be added to the list, and an entry must be removed once its file is fixed.
 - Controllers are thin. Business rules live in services. Database access lives in models/repositories.
 - A module reads another module's data through its services, not its tables.
 - Exception: Catalog's list query reads Library's file, stream and subtitle tables, read-only, for the BRW-05 filters.
