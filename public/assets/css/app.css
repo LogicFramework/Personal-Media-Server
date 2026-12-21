@@ -46,8 +46,9 @@ body {
     min-block-size: 100vh;
 }
 
+/* The focus is shown, but discreetly: a thin line in a softened accent. */
 :focus-visible {
-    outline: 2px solid var(--pms-accent-text);
+    outline: 1px solid color-mix(in srgb, var(--pms-accent-text) 65%, transparent);
     outline-offset: 2px;
 }
 
@@ -56,11 +57,16 @@ body {
 .btn:focus-visible,
 .btn-check:focus-visible + .btn,
 .form-check-input:focus-visible,
-.form-control:focus-visible,
-.form-select:focus-visible,
 .form-range:focus-visible {
-    outline: 2px solid var(--pms-accent-text);
+    outline: 1px solid color-mix(in srgb, var(--pms-accent-text) 65%, transparent);
     outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* A text field shows its focus by its border alone. */
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: none;
 }
 
 /* What gets the focus stays clear of the fixed bottom bar. */
@@ -128,7 +134,7 @@ html:has(> body.pms-has-dock) {
 .form-select:focus {
     background-color: var(--pms-surface);
     border-color: var(--pms-accent);
-    box-shadow: 0 0 0 .2rem rgba(229, 168, 59, .25);
+    box-shadow: none;
 }
 
 .form-check-input {
