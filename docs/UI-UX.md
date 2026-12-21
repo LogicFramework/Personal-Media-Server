@@ -161,6 +161,8 @@ Built so far (T4.5), administrators only, linked from the account menu and from 
 | 576–1199 px | 4–6 columns, collapsible filters |
 | ≥ 1200 px | 6–10 columns, inline filters, extra list columns |
 
+Every page with the navigation is as wide as the navigation (the layout's `.container`, owner's decision, 2026-12-21): no page centers a narrower column. A form panel keeps a readable width (40rem) and the phone remote a phone's (32rem), both at the start of the page, in line with the navigation.
+
 ## Accessibility and i18n
 
 - WCAG 2.1 AA: contrast, visible focus, labels, keyboard operation, reduced motion.

@@ -991,9 +991,9 @@ summary {
     min-inline-size: 0;
 }
 
-.pms-wide {
+/* Every page is as wide as the navigation; a form panel keeps a readable width, at the start. */
+.pms-wide > .pms-panel {
     max-inline-size: 40rem;
-    margin-inline: auto;
 }
 
 .pms-tag {
@@ -1215,11 +1215,6 @@ summary {
     position: static;
     margin-block: .25rem;
     border-radius: .25rem;
-}
-
-.pms-detail {
-    max-inline-size: 56rem;
-    margin-inline: auto;
 }
 
 .pms-detail .pms-backdrop {
@@ -2168,7 +2163,6 @@ main:has(> .pms-adminnav) .table th {
 /* The phone as a remote: large targets for one hand. */
 .pms-remote {
     max-inline-size: 32rem;
-    margin-inline: auto;
 }
 
 .pms-remote-buttons {
@@ -2213,6 +2207,7 @@ main:has(> .pms-adminnav) .table th {
 .pms-remote-quiet .form-range {
     opacity: .45;
 }
+/* A phone page: on a wide screen it stays phone-sized, at the start like every page. */
 
 /* The lists a person names themselves. */
 .pms-list-name {
