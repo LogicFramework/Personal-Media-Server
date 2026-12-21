@@ -431,6 +431,7 @@ return [
             'walking' => 'Looking through the folders for files.',
             'registering' => 'Noting new, changed and moved files.',
             'subtitles' => 'Looking for subtitle files next to the videos.',
+            'nfo' => 'Reading NFO files next to the videos.',
             'reading' => 'Reading file {0} of {1} (streams, duration).',
             'recognizing' => 'Recognizing names, {0} of {1} files read.',
         ],

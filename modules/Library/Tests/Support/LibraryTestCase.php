@@ -12,7 +12,10 @@ use Config\Services;
 use Modules\Library\Events\LibraryChanges;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Repositories\LibraryRepository;
+use Modules\Library\Nfo\NfoDiscovery;
+use Modules\Library\Nfo\NfoParser;
 use Modules\Library\Repositories\MediaFileRepository;
+use Modules\Library\Repositories\NfoRepository;
 use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
@@ -39,6 +42,9 @@ abstract class LibraryTestCase extends CIUnitTestCase
     protected FakeProber $prober;
     protected FakeParser $parser;
     protected LibraryService $libraries;
+
+    /** What the setting pms.readNfo says (REC-08). */
+    protected bool $readNfo = true;
 
     /** @var list<LibraryChanges> */
     protected array $announced = [];
@@ -86,6 +92,7 @@ abstract class LibraryTestCase extends CIUnitTestCase
             $this->parser,
             new ExternalSubtitleFinder(),
             $batchSize,
+            new NfoDiscovery(new NfoRepository($this->db), new NfoParser(), $this->readNfo),
         );
     }
 

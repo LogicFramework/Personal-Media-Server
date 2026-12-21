@@ -50,6 +50,27 @@ return [
         'ignore'         => 'Ignorați fișierul',
         'recognizeAgain' => 'Recunoașteți din nou automat',
         'saved'          => 'Salvat.',
+        'nfo'            => [
+            'heading'  => 'Fișiere NFO',
+            'help'     => 'Citite din fișierele NFO de lângă fișier, care nu sunt modificate niciodată. Ce spun ele are întâietate față de numele fișierului; o corectură făcută aici are întâietate față de ele.',
+            'own'      => 'NFO-ul fișierului',
+            'show'     => 'NFO-ul serialului',
+            'kinds'    => [
+                'movie'   => 'film',
+                'tvshow'  => 'serial',
+                'episode' => 'episod',
+                'link'    => 'doar o adresă',
+            ],
+            'problems' => [
+                'too_large' => 'Necitit: mai mare de 1 MB.',
+                'dtd'       => 'Necitit: declară un tip de document, ceea ce este refuzat din motive de siguranță.',
+                'not_nfo'   => 'Necitit: nu este nici un document NFO, nici adresa unei înregistrări.',
+            ],
+            'ids'      => 'Identificatori',
+            'noIds'    => 'Niciun identificator.',
+            'title'    => 'Titlu',
+            'episodes' => 'Sezon și episoade',
+        ],
         'errors'         => [
             'unknownTitle' => 'Nu există un asemenea film sau serial.',
             'unknownFile'  => 'Nu există un asemenea fișier.',

@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Metadata\Tests;
+
+use Modules\Catalog\Tests\Support\CatalogTestCase;
+use Modules\Metadata\Jobs\FetchRequest;
+use Modules\Metadata\Tests\Support\FakeTmdb;
+use Modules\Metadata\Tests\Support\Fixtures;
+
+/**
+ * What NFO files next to media say decides recognition (REC-08): a record number is the
+ * record, a title and year are what is searched for, episode numbers are the episodes, a
+ * person's decision still comes first (REC-07), and without TMDB the NFO describes the title
+ * (MET-06). TMDB is a fake throughout.
+ *
+ * @internal
+ */
+final class NfoRecognitionTest extends CatalogTestCase
+{
+    private FakeTmdb $tmdb;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->tmdb = new FakeTmdb($this->media->path . '/cache');
+    }
+
+    protected function tearDown(): void
+    {
+        FakeTmdb::reset();
+
+        parent::tearDown();
+    }
+
+    public function testATmdbNumberIsTheRecordWithoutASearchOrAReview(): void
+    {
+        $this->file('movies/Some.Cut.2160p.mkv');
+        $this->file('movies/Some.Cut.2160p.nfo', '<?xml version="1.0" encoding="UTF-8"?><movie><title>Matrix</title><uniqueid type="tmdb" default="true">603</uniqueid><uniqueid type="imdb">tt0133093</uniqueid></movie>');
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        unset($this->tmdb->api->routes['search/movie']);
+        $before = $this->media->snapshot();
+
+        $this->catalogue($this->library());
+
+        $movie = $this->movie();
+        $this->assertSame(['matched', 603, 'The Matrix', 'Matrix'], [$movie['metadata_status'], (int) $movie['tmdb_id'], $movie['name'], $movie['recognized_name']]);
+        $this->assertNotContains('search/movie', $this->tmdb->api->paths);
+        $this->assertNotContains('find/tt0133093', $this->tmdb->api->paths);
+        $this->assertSame(0, service('reviewQueue')->count());
+        $this->assertSame(['Some.Cut.2160p.mkv' => 'matched'], $this->states());
+        // The media folder is only read (rule 1).
+        $root = fn (array $snapshot): array => array_filter($snapshot, fn (string $path): bool => str_starts_with($path, $this->root), ARRAY_FILTER_USE_KEY);
+        $this->assertSame($root($before), $root($this->media->snapshot()));
+    }
+
+    public function testAnImdbAddressIsFoundThroughFind(): void
+    {
+        $this->file('movies/Unknown Rip/rip.mkv');
+        $this->file('movies/Unknown Rip/movie.nfo', "https://www.imdb.com/title/tt0133093/\n");
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        $this->tmdb->api->routes['find/tt0133093'] = ['movie_results' => [Fixtures::searchMovie(603, 'The Matrix', '1999-03-31')], 'tv_results' => []];
+        unset($this->tmdb->api->routes['search/movie']);
+
+        $this->catalogue($this->library());
+
+        $this->assertSame(['matched', 603], [$this->movie()['metadata_status'], (int) $this->movie()['tmdb_id']]);
+        $this->assertSame('imdb_id', $this->query('find/tt0133093')['external_source']);
+        $this->assertNotContains('search/movie', $this->tmdb->api->paths);
+    }
+
+    public function testAShowIsFoundByTheTvdbNumberOfItsNfo(): void
+    {
+        $this->file('tv/GoT/tvshow.nfo', '<tvshow><title>Game of Thrones</title><year>2011</year><uniqueid type="tvdb" default="true">121361</uniqueid></tvshow>');
+        $this->file('tv/GoT/Season 1/GoT - S01E01.mkv');
+        $this->tmdb->api->routes['find/121361'] = ['movie_results' => [], 'tv_results' => [Fixtures::searchShow(1399, 'Game of Thrones', '2011-04-17')]];
+        $this->tmdb->api->routes['tv/1399']     = Fixtures::show();
+        $this->tmdb->picture('w500/poster.jpg');
+
+        $this->catalogue($this->shows());
+
+        $show = $this->db->table('titles')->where('kind', 'show')->get()->getRowArray();
+        $this->assertSame(['matched', 1399, 2011], [$show['metadata_status'], (int) $show['tmdb_id'], (int) $show['year']]);
+        $this->assertSame('tvdb_id', $this->query('find/121361')['external_source']);
+        $this->assertNotContains('search/tv', $this->tmdb->api->paths);
+    }
+
+    public function testTheTitleAndYearOfAnNfoAreSearchedForInsteadOfTheFileName(): void
+    {
+        $this->file('movies/Disc 1/VTS_01_1.mkv');
+        $this->file('movies/Disc 1/VTS_01_1.nfo', '<movie><title>Star Wars</title><premiered>1977-05-25</premiered></movie>');
+        $this->tmdb->movie(11, 'Star Wars', '1977-05-25');
+
+        $this->catalogue($this->library());
+
+        $movie = $this->movie();
+        $this->assertSame(['Star Wars', 1977, 'matched', 11], [$movie['recognized_name'], (int) $movie['year'], $movie['metadata_status'], (int) $movie['tmdb_id']]);
+        $this->assertSame(['Star Wars', '1977'], [$this->query('search/movie')['query'], $this->query('search/movie')['year'] ?? $this->query('search/movie')['primary_release_year'] ?? null]);
+    }
+
+    public function testANumberTmdbDoesNotKnowIsPassedOverForASearch(): void
+    {
+        $this->file('movies/Star Wars (1977).mkv');
+        $this->file('movies/Star Wars (1977).nfo', '<movie><title>Star Wars</title><year>1977</year><tmdbid>999999</tmdbid></movie>');
+        $this->tmdb->movie(11, 'Star Wars', '1977-05-25');
+
+        $this->catalogue($this->library());
+
+        $this->assertContains('movie/999999', $this->tmdb->api->paths);
+        $this->assertSame(['matched', 11], [$this->movie()['metadata_status'], (int) $this->movie()['tmdb_id']]);
+    }
+
+    public function testEpisodeNumbersOfAnNfoReplaceThoseOfTheFileName(): void
+    {
+        FakeTmdb::reset();
+        $this->file('tv/Thrones/tvshow.nfo', '<tvshow><title>Game of Thrones</title><year>2011</year></tvshow>');
+        $this->file('tv/Thrones/Season 1/Thrones - S01E05.mkv');
+        $this->file('tv/Thrones/Season 1/Thrones - S01E05.nfo', '<episodedetails><title>The Wolf</title><season>2</season><episode>7</episode></episodedetails>');
+        $this->file('tv/Thrones/Season 1/Thrones - S01E08.mkv');
+        $this->file(
+            'tv/Thrones/Season 1/Thrones - S01E08.nfo',
+            '<?xml version="1.0"?><episodedetails><season>3</season><episode>2</episode></episodedetails>'
+            . '<?xml version="1.0"?><episodedetails><season>3</season><episode>1</episode></episodedetails>',
+        );
+        // Not a season the NFO can tell: the file name's numbers stay.
+        $this->file('tv/Thrones/Season 1/Thrones - S01E09.mkv');
+        $this->file('tv/Thrones/Season 1/Thrones - S01E09.nfo', '<episodedetails><title>Baelor</title></episodedetails>');
+
+        $this->catalogue($this->shows());
+
+        $this->assertSame([
+            'Game of Thrones (2011) S1E9' => ['Thrones/Season 1/Thrones - S01E09.mkv #1'],
+            'Game of Thrones (2011) S2E7' => ['Thrones/Season 1/Thrones - S01E05.mkv #1'],
+            'Game of Thrones (2011) S3E1' => ['Thrones/Season 1/Thrones - S01E08.mkv #1'],
+            'Game of Thrones (2011) S3E2' => ['Thrones/Season 1/Thrones - S01E08.mkv #1'],
+        ], $this->titles());
+        $this->assertSame('The Wolf', $this->db->table('titles')->where(['kind' => 'episode', 'episode_number' => 7])->get()->getRowArray()['name']);
+        $this->assertSame(['matched', 'matched', 'matched'], array_values($this->states()));
+    }
+
+    public function testWithoutTmdbTheNfoDescribesTheTitle(): void
+    {
+        FakeTmdb::reset();
+        $this->file('movies/mtrx.mkv');
+        $this->file('movies/mtrx.nfo', "\xEF\xBB\xBF<movie><title>The Matrix</title><year>1999</year><plot>A hacker learns the truth.</plot><tmdbid>603</tmdbid></movie>");
+
+        $this->catalogue($this->library());
+
+        $movie = $this->movie();
+        $this->assertSame(['The Matrix', 1999, 'A hacker learns the truth.'], [$movie['name'], (int) $movie['year'], $movie['overview']]);
+        $this->assertSame('pending', $movie['metadata_status']);
+
+        // With TMDB, its description replaces the NFO's; forgetting it brings the NFO's back.
+        $this->tmdb = new FakeTmdb($this->media->path . '/cache');
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        $this->lookUp();
+        $this->assertSame(['matched', 'A farm boy leaves home.'], [$this->movie()['metadata_status'], $this->movie()['overview']]);
+
+        service('catalogCorrection')->automatic((int) $movie['id']);
+        $this->assertSame('A hacker learns the truth.', $this->movie()['overview']);
+    }
+
+    public function testAPersonsChoiceWinsOverTheNfo(): void
+    {
+        $library = $this->library();
+        $this->file('movies/Matrix.mkv');
+        $this->file('movies/Matrix.nfo', '<movie><title>The Matrix</title><plot>From the NFO.</plot><tmdbid>603</tmdbid></movie>');
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        $this->tmdb->movie(11, 'Star Wars', '1977-05-25');
+        $this->catalogue($library);
+        $id = (int) $this->movie()['id'];
+
+        // A person says it is another record and writes its description.
+        service('titleCorrections')->choose($id, 11);
+        service('catalogCorrection')->edit($id, null, 'Written by a person.');
+        $this->lookUp();
+        $this->assertSame(11, (int) $this->movie()['tmdb_id']);
+
+        // The NFO changes: the file stays where the person put it, and so does the record.
+        $this->file('movies/Matrix.nfo', '<movie><title>The Matrix Reloaded</title><plot>Changed.</plot><tmdbid>604</tmdbid></movie>', 10);
+        $this->catalogue($library);
+        $this->lookUp();
+
+        $movie = $this->movie();
+        $this->assertSame([11, 'Written by a person.'], [(int) $movie['tmdb_id'], $movie['overview']]);
+        $this->assertSame(['Matrix.mkv' => 'manual'], $this->states());
+        $this->assertNotContains('movie/604', $this->tmdb->api->paths);
+        $this->assertSame(1, $this->db->table('titles')->where('kind', 'movie')->countAllResults());
+    }
+
+    public function testTheFilePageShowsTheNfoAndItsIds(): void
+    {
+        FakeTmdb::reset();
+        $this->file('tv/Lost/tvshow.nfo', '<tvshow><title>Lost</title><uniqueid type="tvdb">73739</uniqueid><uniqueid type="imdb">tt0411008</uniqueid></tvshow>');
+        $this->file('tv/Lost/Lost.S01E01.mkv');
+        $this->file('tv/Lost/Lost.S01E01.nfo', '<!DOCTYPE x><episodedetails/>');
+        $this->catalogue($this->shows());
+        $file = service('fileMatching')->file((int) array_values($this->rows())[0]['id']);
+
+        $this->assertNotNull($file);
+        $this->assertSame(['Lost/Lost.S01E01.nfo', null, 'dtd'], [$file->nfo?->relativePath, $file->nfo?->info, $file->nfo?->problem]);
+        $this->assertSame(['Lost/tvshow.nfo', 73739, 'tt0411008'], [$file->showNfo?->relativePath, $file->showNfo?->info?->tvdbId, $file->showNfo?->info?->imdbId]);
+
+        $html = view('Modules\Catalog\Views\admin\file', ['file' => $file, 'played' => []], ['saveData' => false]);
+        $this->assertStringContainsString('Lost/tvshow.nfo', $html);
+        $this->assertStringContainsString('IMDb tt0411008 · TVDB 73739', $html);
+        $this->assertStringContainsString(esc(lang('Catalog.correction.nfo.problems.dtd')), $html);
+    }
+
+    private function lookUp(): void
+    {
+        FetchRequest::push();
+        $this->runJobs();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function movie(): array
+    {
+        return $this->db->table('titles')->where('kind', 'movie')->get()->getRowArray();
+    }
+
+    /**
+     * @return array<string, mixed> the query of the last request to TMDB for this path
+     */
+    private function query(string $path): array
+    {
+        foreach (array_reverse($this->tmdb->api->sent) as $options) {
+            $url = (string) $options[CURLOPT_URL];
+
+            if (str_contains($url, '/3/' . $path . '?')) {
+                parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+                return $query;
+            }
+        }
+
+        $this->fail("No request for {$path}.");
+    }
+}

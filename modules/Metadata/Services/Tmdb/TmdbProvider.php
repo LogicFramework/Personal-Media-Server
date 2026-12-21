@@ -114,7 +114,17 @@ class TmdbProvider implements MetadataProvider
             return null;
         }
 
-        $data = $this->fetch("find/{$imdbId}", ['external_source' => 'imdb_id']);
+        return $this->find($kind, $imdbId, 'imdb_id');
+    }
+
+    public function byTvdbId(TitleKind $kind, int $tvdbId): ?SearchResult
+    {
+        return $tvdbId > 0 ? $this->find($kind, (string) $tvdbId, 'tvdb_id') : null;
+    }
+
+    private function find(TitleKind $kind, string $id, string $source): ?SearchResult
+    {
+        $data = $this->fetch("find/{$id}", ['external_source' => $source]);
         $rows = $data[$kind === TitleKind::Movie ? 'movie_results' : 'tv_results'] ?? null;
 
         return $this->mapper->searchResults(['results' => is_array($rows) ? $rows : []], $kind, $this->now())[0] ?? null;

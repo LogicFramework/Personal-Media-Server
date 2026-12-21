@@ -12,7 +12,10 @@ use Modules\Jobs\Services\Worker;
 use Modules\Library\Events\LibraryChanges;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Repositories\LibraryRepository;
+use Modules\Library\Nfo\NfoDiscovery;
+use Modules\Library\Nfo\NfoParser;
 use Modules\Library\Repositories\MediaFileRepository;
+use Modules\Library\Repositories\NfoRepository;
 use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
@@ -54,6 +57,7 @@ abstract class CatalogTestCase extends LibraryTestCase
             service('filenameParser'),
             new ExternalSubtitleFinder(),
             $batchSize,
+            new NfoDiscovery(new NfoRepository($this->db), new NfoParser(), $this->readNfo),
         );
     }
 

@@ -34,6 +34,13 @@ class Library extends BaseConfig
     /** Larger files are never taken for samples. */
     public int $sampleMaxBytes = 314_572_800;
 
+    /**
+     * Whether scans read the NFO files Kodi, Jellyfin, Emby and tinyMediaManager leave next to
+     * media, and recognition uses them (REC-08). Server-wide, like the other scan settings; set
+     * pms.readNfo = false to turn it off: the next scan forgets what was read.
+     */
+    public bool $readNfo = true;
+
     /** Files read and recognized together; one GuessIt run per batch. */
     public int $scanBatchSize = 100;
 
@@ -53,6 +60,12 @@ class Library extends BaseConfig
             if (is_string($value) && $value !== '') {
                 $this->{$property} = $value;
             }
+        }
+
+        $nfo = env('pms.readNfo') ?? env('pms_readNfo');
+
+        if (is_bool($nfo) || (is_string($nfo) && $nfo !== '')) {
+            $this->readNfo = filter_var($nfo, FILTER_VALIDATE_BOOL);
         }
 
         $ignore = env('pms.scanIgnore') ?? env('pms_scanIgnore');

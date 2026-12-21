@@ -10,7 +10,7 @@ use Modules\Library\Support\ResolvedFolder;
 use Modules\Library\Support\VideoFiles;
 
 /**
- * Lists the video files of one library folder. Only lists and stats; whatever
+ * Lists the video and NFO files of one library folder. Only lists and stats; whatever
  * cannot be examined is reported as unknown rather than as absent (LIB-05).
  */
 final class FolderWalker
@@ -35,7 +35,7 @@ final class FolderWalker
             return null;
         }
 
-        $files = $unknown = $errors = [];
+        $files = $nfos = $unknown = $errors = [];
         $stack = [[$folder->path, '', $entries, [$folder->path]]];
 
         while ($stack !== []) {
@@ -104,7 +104,9 @@ final class FolderWalker
                     continue;
                 }
 
-                if (! VideoFiles::isVideo($name)) {
+                $isNfo = strtolower(substr($name, -4)) === '.nfo';
+
+                if (! $isNfo && ! VideoFiles::isVideo($name)) {
                     continue;
                 }
 
@@ -117,7 +119,11 @@ final class FolderWalker
                     continue;
                 }
 
-                if (! $this->rules->ignoresFile($relative, $stat['size'])) {
+                if ($isNfo) {
+                    if (! $this->rules->ignoresFile($relative, $stat['size'])) {
+                        $nfos[$relative] = new FoundFile($relative, $stat['size'], $stat['mtime']);
+                    }
+                } elseif (! $this->rules->ignoresFile($relative, $stat['size'])) {
                     $files[$relative] = new FoundFile($relative, $stat['size'], $stat['mtime']);
                 }
             }
@@ -125,7 +131,9 @@ final class FolderWalker
 
         ksort($files, SORT_STRING);
 
-        return new WalkResult($files, $unknown, $errors);
+        ksort($nfos, SORT_STRING);
+
+        return new WalkResult($files, $unknown, $errors, $nfos);
     }
 
     /**

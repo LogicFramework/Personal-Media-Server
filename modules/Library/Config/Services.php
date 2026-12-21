@@ -10,6 +10,8 @@ use Config\Pms;
 use Modules\Library\Probe\FfprobeProber;
 use Modules\Library\Probe\MediaProber;
 use Modules\Library\Markers\MediaMarkers;
+use Modules\Library\Nfo\NfoDiscovery;
+use Modules\Library\Nfo\NfoParser;
 use Modules\Library\Process\NativeProcessRunner;
 use Modules\Library\Process\ProcessRunner;
 use Modules\Library\Recognition\FilenameParser;
@@ -18,6 +20,7 @@ use Modules\Library\Recognition\GuessItResultMapper;
 use Modules\Library\Repositories\AccessRepository;
 use Modules\Library\Repositories\LibraryRepository;
 use Modules\Library\Repositories\MediaFileRepository;
+use Modules\Library\Repositories\NfoRepository;
 use Modules\Library\Scan\Fingerprinter;
 use Modules\Library\Scan\FolderWalker;
 use Modules\Library\Scan\IgnoreRules;
@@ -137,7 +140,9 @@ class Services extends BaseService
             return static::getSharedInstance('fileMatching');
         }
 
-        return new FileMatching(new MediaFileRepository(Database::connect()), new GuessItResultMapper());
+        $db = Database::connect();
+
+        return new FileMatching(new MediaFileRepository($db), new GuessItResultMapper(), new NfoRepository($db));
     }
 
     public static function libraryAccess(bool $getShared = true): LibraryAccess
@@ -248,6 +253,7 @@ class Services extends BaseService
             static::filenameParser(),
             static::externalSubtitleFinder(),
             $config->scanBatchSize,
+            new NfoDiscovery(new NfoRepository($db), new NfoParser(), $config->readNfo),
         );
     }
 }

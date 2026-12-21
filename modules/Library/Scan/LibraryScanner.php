@@ -9,6 +9,7 @@ use CodeIgniter\Events\Events;
 use Modules\Jobs\Services\Exceptions\JobCancelled;
 use Modules\Jobs\Services\Exceptions\JobInterrupted;
 use Modules\Library\Events\LibraryChanges;
+use Modules\Library\Nfo\NfoDiscovery;
 use Modules\Library\Probe\MediaProber;
 use Modules\Library\Probe\ProbeException;
 use Modules\Library\Recognition\FilenameParser;
@@ -42,6 +43,8 @@ class LibraryScanner
         private readonly FilenameParser $parser,
         private readonly ExternalSubtitleFinder $subtitles,
         private readonly int $batchSize = 100,
+        /** Null: NFO files are neither read nor forgotten. */
+        private readonly ?NfoDiscovery $nfo = null,
     ) {
     }
 
@@ -103,6 +106,7 @@ class LibraryScanner
 
         $paths      = []; // Folder id => absolute path, for the folders that could be examined.
         $found      = []; // Folder id => relative path => FoundFile.
+        $walks      = []; // Folder id => WalkResult.
         $incomplete = false;
 
         foreach ($this->libraries->folders($library->id) as $folder) {
@@ -142,12 +146,19 @@ class LibraryScanner
 
             $paths[$folder->id] = $resolved->path;
             $found[$folder->id] = $walk->files;
+            $walks[$folder->id] = $walk;
             $summary->seen += count($walk->files);
         }
 
         [$present, $moved] = $this->applyDifferences($library, $known, $paths, $found, $alive('registering'), $summary);
 
         $this->discoverSubtitles($present, $paths, $alive('subtitles'), $summary);
+
+        if ($this->nfo !== null) {
+            // Before recognition, so that new files are linked with their NFO at once.
+            $handed = $this->nfo->discover($library->id, $present, $paths, $walks, $alive('nfo'), $summary);
+            $this->announce(new LibraryChanges($library->id, changed: $handed));
+        }
         $this->process($library, $kind, $present, $moved, $paths, $tick, $summary);
 
         $summary->status = $incomplete ? ScanStatus::Incomplete : ScanStatus::Completed;

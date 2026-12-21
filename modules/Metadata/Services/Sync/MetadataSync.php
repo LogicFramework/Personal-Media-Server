@@ -134,14 +134,11 @@ class MetadataSync
                 return;
             }
 
-            $named = $target->imdbId === null ? null : $this->provider->byImdbId(
-                $target->kind === CatalogKind::Movie ? TitleKind::Movie : TitleKind::Show,
-                $target->imdbId,
-            );
+            $named = $this->named($target);
 
-            // The file names the record itself; nothing is left to guess.
-            if ($named !== null && ! $this->catalog->isTaken($target, $named->id)) {
-                $this->apply($target, $this->details($target->kind, $named->id), null);
+            // The files name the record themselves; nothing is left to guess.
+            if ($named !== null) {
+                $this->apply($target, $named, null);
 
                 return;
             }
@@ -164,6 +161,35 @@ class MetadataSync
             $this->logger->warning("Metadata of title {$target->id} failed: {$e->getMessage()}");
             $this->failed($target, $e);
         }
+    }
+
+    /**
+     * The record the files of a title name (REC-08): the TMDB number of an NFO file, else an
+     * IMDb id (of an NFO file, else written in a path), else for a show the TVDB number of its
+     * tvshow.nfo. A record another title of the library has is not used, and an NFO number
+     * TMDB does not know is passed over; the title is then searched for as usual.
+     *
+     * @throws MetadataException
+     */
+    private function named(MetadataTarget $target): MovieDetails|ShowDetails|null
+    {
+        $kind = $target->kind === CatalogKind::Movie ? TitleKind::Movie : TitleKind::Show;
+
+        if ($target->nfoTmdbId !== null && ! $this->catalog->isTaken($target, $target->nfoTmdbId)) {
+            try {
+                return $this->details($target->kind, $target->nfoTmdbId);
+            } catch (NotFoundException $e) {
+                $this->logger->warning("The NFO record of title {$target->id} is not known: {$e->getMessage()}");
+            }
+        }
+
+        $found = $target->imdbId === null ? null : $this->provider->byImdbId($kind, $target->imdbId);
+
+        if ($found === null && $target->tvdbId !== null && $kind === TitleKind::Show) {
+            $found = $this->provider->byTvdbId($kind, $target->tvdbId);
+        }
+
+        return $found === null || $this->catalog->isTaken($target, $found->id) ? null : $this->details($target->kind, $found->id);
     }
 
     /**

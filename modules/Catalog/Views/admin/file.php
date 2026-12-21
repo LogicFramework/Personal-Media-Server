@@ -42,6 +42,47 @@ $typed  = static fn (string $field, int|string|null $value): string => esc((stri
     </ul>
 </section>
 
+<?php if ($file->nfo !== null || $file->showNfo !== null): ?>
+    <section class="pms-panel mb-3">
+        <h2 class="h5"><?= esc(lang('Catalog.correction.nfo.heading')) ?></h2>
+        <p class="small text-body-secondary"><?= esc(lang('Catalog.correction.nfo.help')) ?></p>
+        <dl class="mb-0">
+            <?php foreach (['own' => $file->nfo, 'show' => $file->showNfo] as $role => $nfo): ?>
+                <?php if ($nfo === null) {
+                    continue;
+                } ?>
+                <dt><?= esc(lang('Catalog.correction.nfo.' . $role)) ?></dt>
+                <dd>
+                    <span class="text-break" dir="ltr"><?= esc($nfo->relativePath) ?></span>
+                    <?php if ($nfo->info === null): ?>
+                        <div class="text-body-secondary"><?= esc(lang('Catalog.correction.nfo.problems.' . $nfo->problem)) ?></div>
+                    <?php else: ?>
+                        <?php $info = $nfo->info ?>
+                        · <span class="pms-tag"><?= esc(lang('Catalog.correction.nfo.kinds.' . $info->kind->value)) ?></span>
+                        <?php $ids = array_filter(['TMDB' => $info->tmdbId, 'IMDb' => $info->imdbId, 'TVDB' => $info->tvdbId], static fn ($id): bool => $id !== null) ?>
+                        <div>
+                            <?= esc(lang('Catalog.correction.nfo.ids')) ?>:
+                            <?php if ($ids === []): ?>
+                                <?= esc(lang('Catalog.correction.nfo.noIds')) ?>
+                            <?php else: ?>
+                                <span dir="ltr"><?= esc(implode(' · ', array_map(static fn (string $source, int|string $id): string => $source . ' ' . $id, array_keys($ids), $ids))) ?></span>
+                            <?php endif ?>
+                        </div>
+                        <?php if ($info->title !== null): ?>
+                            <div><?= esc(lang('Catalog.correction.nfo.title')) ?>: <span dir="auto"><?= esc($info->title) ?></span><?= $info->year === null ? '' : ' (' . $info->year . ')' ?></div>
+                        <?php endif ?>
+                        <?php if ($info->episodes !== []): ?>
+                            <div><?= esc(lang('Catalog.correction.nfo.episodes')) ?>:
+                                <span dir="ltr"><?= esc(implode(', ', array_map(static fn (\Modules\Library\Nfo\NfoEpisode $e): string => 'S' . ($e->season ?? '?') . 'E' . ($e->episode ?? '?'), $info->episodes))) ?></span>
+                            </div>
+                        <?php endif ?>
+                    <?php endif ?>
+                </dd>
+            <?php endforeach ?>
+        </dl>
+    </section>
+<?php endif ?>
+
 <section class="pms-panel mb-3">
     <h2 class="h5"><?= esc(lang($shows ? 'Catalog.correction.isEpisode' : 'Catalog.correction.isMovie')) ?></h2>
     <form method="post" action="/admin/files/<?= $file->id ?>/<?= $shows ? 'episodes' : 'movie' ?>">

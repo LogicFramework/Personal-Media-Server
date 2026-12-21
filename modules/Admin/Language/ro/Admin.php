@@ -431,6 +431,7 @@ return [
             'walking' => 'Caută fișiere prin foldere.',
             'registering' => 'Notează fișierele noi, modificate și mutate.',
             'subtitles' => 'Caută subtitrări lângă filme.',
+            'nfo' => 'Citește fișierele NFO de lângă filme.',
             'reading' => 'Citește fișierul {0} din {1} (fluxuri, durată).',
             'recognizing' => 'Recunoaște numele, {0} din {1} fișiere citite.',
         ],

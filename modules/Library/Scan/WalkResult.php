@@ -11,11 +11,13 @@ final readonly class WalkResult
      * @param list<string>             $unknown Relative paths that could not be examined. Nothing
      *                                          at or below them may be declared missing.
      * @param list<string>             $errors
+     * @param array<string, FoundFile> $nfos    NFO files by relative path (REC-08).
      */
     public function __construct(
         public array $files,
         public array $unknown = [],
         public array $errors = [],
+        public array $nfos = [],
     ) {
     }
 

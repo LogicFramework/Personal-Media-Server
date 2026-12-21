@@ -83,6 +83,13 @@ interface MetadataProvider
     public function byImdbId(TitleKind $kind, string $imdbId): ?SearchResult;
 
     /**
+     * The movie or show a TheTVDB number stands for, or null (REC-08).
+     *
+     * @throws MetadataException
+     */
+    public function byTvdbId(TitleKind $kind, int $tvdbId): ?SearchResult;
+
+    /**
      * The ids of the movies or shows whose record changed between two days (`YYYY-MM-DD`,
      * at most 14 days apart).
      *

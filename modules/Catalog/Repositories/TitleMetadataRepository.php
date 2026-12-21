@@ -85,6 +85,8 @@ class TitleMetadataRepository
             [...$binds, $limit],
         );
 
+        $nfo = $this->nfoIds($rows);
+
         return array_map(fn (array $row): MetadataTarget => new MetadataTarget(
             (int) $row['id'],
             TitleKind::from($row['kind']),
@@ -95,8 +97,65 @@ class TitleMetadataRepository
             $row['tmdb_id'] === null ? null : (int) $row['tmdb_id'],
             $this->bool($row['match_locked']),
             $row['metadata_status'] === MetadataState::Matched->value,
-            preg_match('/(?<![A-Za-z0-9])(tt\d{7,9})(?![0-9])/', (string) ($row['imdb_path'] ?? ''), $found) === 1 ? $found[1] : null,
+            $nfo[(int) $row['id']]['imdb'] ?? (preg_match('/(?<![A-Za-z0-9])(tt\d{7,9})(?![0-9])/', (string) ($row['imdb_path'] ?? ''), $found) === 1 ? $found[1] : null),
+            $nfo[(int) $row['id']]['tmdb'] ?? null,
+            $nfo[(int) $row['id']]['tvdb'] ?? null,
         ), $rows);
+    }
+
+    /**
+     * The record numbers the NFO files of these movies and shows give (REC-08): a movie's from
+     * the NFO of one of its files, a show's from the tvshow.nfo of one of its episodes. The
+     * first NFO file read wins.
+     *
+     * @param list<array<string, mixed>> $rows titles
+     *
+     * @return array<int, array{tmdb: ?int, imdb: ?string, tvdb: ?int}> by title id
+     */
+    private function nfoIds(array $rows): array
+    {
+        $ids = [];
+
+        foreach ($rows as $row) {
+            $ids[$row['kind']][] = (int) $row['id'];
+        }
+
+        $titles  = $this->table('titles');
+        $files   = $this->table('title_files');
+        $links   = $this->table('media_file_nfo');
+        $nfo     = $this->table('media_nfo');
+        $anyId   = 'AND (n.tmdb_id IS NOT NULL OR n.imdb_id IS NOT NULL OR n.tvdb_id IS NOT NULL)';
+        $queries = [
+            TitleKind::Movie->value => "SELECT f.title_id AS id, n.tmdb_id, n.imdb_id, NULL AS tvdb_id
+                FROM {$files} AS f
+                JOIN {$links} AS l ON l.media_file_id = f.media_file_id
+                JOIN {$nfo} AS n ON n.id = l.nfo_id
+                WHERE f.title_id IN ? AND n.kind IN ('movie', 'link') {$anyId}
+                ORDER BY n.id",
+            TitleKind::Show->value => "SELECT s.parent_id AS id, n.tmdb_id, n.imdb_id, n.tvdb_id
+                FROM {$titles} AS s
+                JOIN {$titles} AS e ON e.parent_id = s.id
+                JOIN {$files} AS f ON f.title_id = e.id
+                JOIN {$links} AS l ON l.media_file_id = f.media_file_id
+                JOIN {$nfo} AS n ON n.id = l.show_nfo_id
+                WHERE s.parent_id IN ? AND n.kind IN ('tvshow', 'link') {$anyId}
+                ORDER BY n.id",
+        ];
+        $found = [];
+
+        foreach ($queries as $kind => $sql) {
+            foreach (array_chunk($ids[$kind] ?? [], 500) as $chunk) {
+                foreach ($this->rows($sql, [$chunk]) as $row) {
+                    $found[(int) $row['id']] ??= [
+                        'tmdb' => $row['tmdb_id'] === null ? null : (int) $row['tmdb_id'],
+                        'imdb' => $row['imdb_id'],
+                        'tvdb' => $row['tvdb_id'] === null ? null : (int) $row['tvdb_id'],
+                    ];
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -276,7 +335,7 @@ class TitleMetadataRepository
             'original_name'  => $details->originalName,
             'release_date'   => $details->releaseDate,
             'runtime_ms'     => $details->runtimeMs,
-            'overview'       => $details->overview,
+            'overview'       => $details->overview ?? $this->recognizedOverview($id),
             'rating'         => $details->rating,
             'content_rating' => AgeRatings::label($details->contentRating),
             'rating_age'     => AgeRatings::age($details->contentRating, $details->ratingCountry),
@@ -334,6 +393,11 @@ class TitleMetadataRepository
 
             if (! in_array('name', $locked, true)) {
                 $values += $this->names($this->recognizedName((int) $row['id']));
+            }
+
+            // The plot of an NFO file returns, as the name from the file does.
+            if (array_key_exists('overview', $values)) {
+                $values['overview'] = $this->recognizedOverview((int) $row['id']);
             }
 
             if (! $keepChoice || ! $this->bool($row['match_locked'])) {
@@ -488,6 +552,13 @@ class TitleMetadataRepository
         $locked = json_decode((string) $row['locked_fields'], true);
 
         return is_array($locked) ? array_values(array_filter($locked, is_string(...))) : [];
+    }
+
+    private function recognizedOverview(int $id): ?string
+    {
+        $row = $this->rows('SELECT recognized_overview FROM ' . $this->table('titles') . ' WHERE id = ?', [$id])[0] ?? null;
+
+        return $row['recognized_overview'] ?? null;
     }
 
     private function recognizedName(int $id): string

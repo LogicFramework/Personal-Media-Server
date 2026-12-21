@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Services;
 
+use Modules\Library\Nfo\NfoFile;
 use Modules\Library\Recognition\GuessItResultMapper;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Recognition\ParsedKind;
@@ -11,6 +12,7 @@ use Modules\Library\Recognition\ParsedName;
 use Modules\Library\Recognition\ParseIssue;
 use Modules\Library\Recognition\ParseRequest;
 use Modules\Library\Repositories\MediaFileRepository;
+use Modules\Library\Repositories\NfoRepository;
 
 /**
  * What the catalog may ask about media files. It trusts its caller: who may see
@@ -24,6 +26,7 @@ class FileMatching
     public function __construct(
         private readonly MediaFileRepository $files,
         private readonly GuessItResultMapper $mapper,
+        private readonly NfoRepository $nfo,
     ) {
     }
 
@@ -44,6 +47,9 @@ class FileMatching
      */
     public function pending(int $libraryId, int $afterId, int $limit): array
     {
+        $rows = $this->files->pendingOfLibrary($libraryId, $afterId, $limit);
+        $nfo  = $this->nfo->ofFiles(array_map(static fn (array $row): int => (int) $row['id'], $rows));
+
         return array_map(
             fn (array $row): RecognizedFile => new RecognizedFile(
                 (int) $row['id'],
@@ -51,8 +57,9 @@ class FileMatching
                 (int) $row['library_folder_id'],
                 $row['relative_path'],
                 $this->read((string) $row['parsed'], $row['relative_path'], LibraryKind::from($row['kind'])),
+                ...($nfo[(int) $row['id']] ?? [null, null]),
             ),
-            $this->files->pendingOfLibrary($libraryId, $afterId, $limit),
+            $rows,
         );
     }
 
@@ -73,7 +80,7 @@ class FileMatching
     {
         $rows = $this->files->details([$fileId]);
 
-        return $rows === [] ? null : $this->detail($rows[0]);
+        return $rows === [] ? null : $this->detail($rows[0], $this->nfo->ofFiles([$fileId])[$fileId] ?? [null, null]);
     }
 
     public function countInState(MatchState $state): int
@@ -86,7 +93,7 @@ class FileMatching
      */
     public function inState(MatchState $state, int $limit, int $offset = 0): array
     {
-        return array_map($this->detail(...), $this->files->details($this->files->idsInMatchState($state->value, $limit, $offset)));
+        return array_map(fn (array $row): FileDetail => $this->detail($row), $this->files->details($this->files->idsInMatchState($state->value, $limit, $offset)));
     }
 
     /**
@@ -154,9 +161,10 @@ class FileMatching
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param array<string, mixed>       $row
+     * @param array{?NfoFile, ?NfoFile} $nfo
      */
-    private function detail(array $row): FileDetail
+    private function detail(array $row, array $nfo = [null, null]): FileDetail
     {
         $kind = LibraryKind::from($row['kind']);
 
@@ -170,6 +178,7 @@ class FileMatching
             $row['status'],
             MatchState::from($row['match_status']),
             $row['parsed'] === null ? null : $this->read((string) $row['parsed'], $row['relative_path'], $kind),
+            ...$nfo,
         );
     }
 

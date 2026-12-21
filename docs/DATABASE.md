@@ -148,6 +148,8 @@ Tables of `modules/Access` (migrations `2026-12-18-*`; the first refuses to run,
 
 **media_streams**: `media_file_id` (cascade), `stream_index`, `kind` (`video`, `audio`, `subtitle`), `codec`, `profile`, `level`, `width`, `height`, `bit_depth`, `frame_rate`, `hdr_format`, `channels`, `language`, `label`, `is_default`, `is_forced`. Unique (`media_file_id`, `stream_index`).
 
+**media_nfo** (REC-08): one row per NFO file a present video uses. `library_folder_id` (cascade), `relative_path` (unique with folder), `size_bytes` and `modified_epoch` (integer seconds) of the file when read, `kind` (`movie`, `tvshow`, `episode`, `link` for a bare IMDb address) or null with `problem` (`too_large`, `dtd`, `not_nfo`), `tmdb_id`, `imdb_id`, `tvdb_id`, `title`, `original_title`, `year`, `plot` (null when absent), `episodes` (JSON `[[season, episode, title], …]` of an episode NFO), `read_at`. Read again only when size or modification time change; a row nobody uses any more is deleted. **media_file_nfo**: `media_file_id` (primary key, cascade), `nfo_id` (the file's own NFO) and `show_nfo_id` (its `tvshow.nfo`), each null or a `media_nfo` row (set null). Both written only by scans; see [ARCHITECTURE](ARCHITECTURE.md#4-key-flows) for which NFO a video uses and what recognition makes of it.
+
 **media_file_checks**: `media_file_id` (PK, cascade), `size_bytes` and `modified_at` of the file when checked, `status` (`ok`, `problem`), `problems` (comma separated: `unreachable`, `no_video`, `no_audio`, `no_duration`, `decode_errors`, `timeout`), `detail` null (up to 1000 characters of FFmpeg errors), `checked_at`. The worker job `file_check`, every 15 minutes, decodes 8 seconds at the start, middle and end of the next 6 present files that were never checked or whose size or modification time changed (`ffmpeg -v error … -f null -`, one thread); more than 3 error lines at one point, a non-zero exit or a 90-second timeout is a problem. FFmpeg only reads the file. Shown in the admin *Library report*.
 
 **audio_fingerprints**: `media_file_id` (PK, cascade), `size_bytes` and `modified_at` of the file when read, `head` and `tail` (base64 of raw Chromaprint values from FFmpeg's `chromaprint` muxer, one every 0.1238 s: the first quarter of the episode up to 10 minutes, and the last 5 minutes), `tail_offset_ms`, `created_at`, `analyzed_at` null until compared. **media_markers**: primary key (`media_file_id` cascade, `kind` `intro` or `credits`), `start_ms`, `end_ms`. The worker job `find_markers`, every 15 minutes, fingerprints 4 present episode files with sound whose season has another present file (again when size or modification time changes), then compares each new one with up to 3 episodes of its season, nearest numbers first: the longest stretch of near-equal values (at most 6 of 32 bits differ, gaps up to 3.5 s) of at least 15 s is the intro (at most 180 s) at the start and the credits at the end. A new fingerprint makes the episodes of its season that lack a marker compare again. Validated with real FFmpeg on generated audio (within about a second); real series **(validate)**.
@@ -170,7 +172,7 @@ A scan reads and writes `embedded` and `external` rows only; `downloaded` rows s
 
 Scan rules (`modules/Library`):
 
-- A file is unchanged when path, size and modification time (whole seconds) match. An incremental scan does not read it again unless probing or recognition is unfinished (`probed_at` or `parsed` null). External subtitles are listed for every present file.
+- A file is unchanged when path, size and modification time (whole seconds) match. An incremental scan does not read it again unless probing or recognition is unfinished (`probed_at` or `parsed` null). External subtitles and NFO files are listed for every present file; an NFO file is read only when new or changed, and a video whose NFO appeared, changed or went returns to `pending` unless it is `manual` or `ignored`.
 - `library:scan <id> --accept-empty <folder id,...>` confirms that those folders were emptied on purpose; the ids may be left out only when the library has one folder.
 - Nothing is deleted by a scan. A file not found becomes `missing`. A folder that cannot be resolved or listed, or that holds no video although entries exist, is left untouched; so are entries below a sub-folder or link that cannot be examined. `library:scan --accept-empty` confirms that a folder was emptied on purpose.
 - `fingerprint` is the size plus a SHA-256 of the first and last 64 KiB; empty files have none. A missing file and a new one with the same fingerprint in the same library are one moved file when that is unambiguous (one on each side, or equal file names): the row keeps its id, `parsed` is read again and the row returns to `pending` for the catalog, unless it is `manual` or `ignored`. Moves between libraries are not detected.
@@ -189,6 +191,7 @@ Scan rules (`modules/Library`):
 | match_key | text null | movies and shows: the recognized name reduced as for `search_name`; unique per library, kind and year; metadata does not change it |
 | name, sort_name, search_name, original_name | text | `search_name` is unaccented and lowercased; `name` is empty for seasons and for unnamed episodes |
 | recognized_name | text | the name from the file, restored when metadata is discarded |
+| recognized_overview | text null | movies and shows: the plot of an NFO file (REC-08), shown while no source gives one and restored when metadata is discarded |
 | season_number, episode_number | int null | |
 | year | smallint null | |
 | release_date | date null | |
@@ -219,6 +222,7 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 - Only files with `match_status` `pending` and a stored `parsed` are linked; all other links survive every scan, full ones included.
 - `matched`: linked from the name (`match_confidence` 1). `review`: the season was assumed to be 1 (linked, confidence 0.5), or the name is not recognized (nothing linked, earlier links kept, no confidence). `manual` and `ignored` are never changed. The state is about the link between file and title, not about TMDB.
+- What the NFO files of a file say (REC-08) replaces what GuessIt read before linking: the title and year of a movie NFO or of the show's `tvshow.nfo`, and the season and episodes of an episode NFO. A movie or show gets the NFO's plot as `recognized_overview`, shown as `overview` while no source gave one and not written by a person.
 - A movie is found by library, reduced name and year. A show too, except that a file without a year joins the only show of that name, and the first year seen is given to a show that had none.
 - A multi-episode file is linked to each of its episodes. `part_number` comes from the part or disc marker; `version_label` from edition and screen size.
 - A renamed file is read again. If it was the only file of its movie and no movie has the new name and year, the title is renamed and keeps its id; otherwise the link moves to the other movie or episode.
@@ -227,7 +231,7 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 #### Metadata rules
 
-- Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name` or file links, and never a field listed in `locked_fields`.
+- Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name`, `recognized_overview` or file links, and never a field listed in `locked_fields`.
 - A title with `match_locked` is not searched for; if it has a `tmdb_id`, that record is fetched.
 - When the linker renames a movie, or gives a show its first year, an unlocked title forgets its metadata, its seasons and episodes included, and is `pending` again. Pictures are shown only for `matched` titles.
 - A season or episode TMDB does not know is marked as looked up and not asked about again until a refresh.

@@ -166,6 +166,24 @@ class TitleRepository
         )['id'];
     }
 
+    /**
+     * The plot an NFO file gives a movie or show (REC-08). It is shown until a source says
+     * more, and again when what a source said is forgotten; a plot a person wrote stays (REC-07).
+     */
+    public function describe(int $id, string $plot): void
+    {
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . " SET recognized_overview = ?,
+                 overview = CASE
+                     WHEN jsonb_exists(locked_fields, 'overview') THEN overview
+                     WHEN overview IS NOT NULL AND overview IS NOT recognized_overview THEN overview
+                     ELSE ? END,
+                 updated_at = now()
+             WHERE id = ?",
+            [$plot, $plot, $id],
+        );
+    }
+
     /** A new identity. A name a person wrote stays the one shown (REC-07). */
     public function rename(int $id, string $key, string $name, ?int $year): void
     {

@@ -43,6 +43,7 @@ class CatalogLinker
         private readonly TitleRepository $titles,
         private readonly FileMatching $files,
         private readonly TitleMetadataRepository $metadata,
+        private readonly NfoRecognition $nfo = new NfoRecognition(),
     ) {
     }
 
@@ -77,7 +78,9 @@ class CatalogLinker
 
     private function link(RecognizedFile $file): bool
     {
-        $parsed     = $file->parsed;
+        // What NFO files say wins over the file name (REC-08).
+        $parsed     = $this->nfo->parsed($file);
+        $file       = new RecognizedFile($file->id, $file->libraryId, $file->folderId, $file->relativePath, $parsed, $file->nfo, $file->showNfo);
         $recognized = $this->isUsable($parsed);
         $assumed    = in_array(ParseIssue::SeasonAssumed, $parsed->issues, true);
         $state      = $recognized && ! $assumed ? MatchState::Matched : MatchState::Review;
@@ -96,8 +99,14 @@ class CatalogLinker
             // An unrecognized new name leaves earlier links as they were.
             if ($recognized) {
                 $earlier = $this->titles->titlesOfFile($file->id);
-                $targets = $file->parsed->kind === ParsedKind::Movie ? [$this->movie($file)] : $this->episodes($file);
+                $owner   = $file->parsed->kind === ParsedKind::Movie ? $this->movie($file) : $this->show($file);
+                $targets = $file->parsed->kind === ParsedKind::Movie ? [$owner] : $this->episodes($file, $owner);
                 $part    = max(1, min(self::MAX_PART, $file->parsed->part ?? 1));
+                $plot    = $this->nfo->plot($file, $file->parsed->kind);
+
+                if ($plot !== null) {
+                    $this->titles->describe($owner, $plot);
+                }
 
                 $this->titles->linkFile($file->id, $targets, $part, $this->versionLabel($file->parsed));
                 Replacements::announce($this->titles, $earlier, $targets);
@@ -153,11 +162,11 @@ class CatalogLinker
     /**
      * @return non-empty-list<int> the episodes in a file, with their show and season created as needed
      */
-    private function episodes(RecognizedFile $file): array
+    private function episodes(RecognizedFile $file, int $showId): array
     {
         $parsed   = $file->parsed;
         $season   = (int) $parsed->season;
-        $seasonId = $this->titles->season($this->show($file), $season);
+        $seasonId = $this->titles->season($showId, $season);
 
         // One name cannot be told apart into several episodes.
         $name = count($parsed->episodes) === 1 && $parsed->episodeTitle !== null ? $this->clipped($parsed->episodeTitle) : '';

@@ -50,6 +50,27 @@ return [
         'ignore'         => 'Ignore this file',
         'recognizeAgain' => 'Recognize automatically again',
         'saved'          => 'Saved.',
+        'nfo'            => [
+            'heading'  => 'NFO files',
+            'help'     => 'Read from the NFO files next to the file, never changed. What they say comes before the file name; a correction made here comes before them.',
+            'own'      => 'NFO of the file',
+            'show'     => 'NFO of the show',
+            'kinds'    => [
+                'movie'   => 'movie',
+                'tvshow'  => 'show',
+                'episode' => 'episode',
+                'link'    => 'link only',
+            ],
+            'problems' => [
+                'too_large' => 'Not read: larger than 1 MB.',
+                'dtd'       => 'Not read: it declares a document type, which is refused for safety.',
+                'not_nfo'   => 'Not read: neither an NFO document nor the address of a record.',
+            ],
+            'ids'      => 'Ids',
+            'noIds'    => 'No ids.',
+            'title'    => 'Title',
+            'episodes' => 'Season and episodes',
+        ],
         'errors'         => [
             'unknownTitle' => 'There is no such movie or show.',
             'unknownFile'  => 'There is no such file.',

@@ -218,6 +218,18 @@ final class TmdbProviderTest extends MetadataTestCase
         $this->assertCount(2, $this->transport->sent);
     }
 
+    public function testFindsTheRecordOfATvdbNumber(): void
+    {
+        $this->transport->respond(['movie_results' => [], 'tv_results' => [Fixtures::searchShow(1399, 'Game of Thrones', '2011-04-17')]]);
+
+        $this->assertSame(1399, $this->provider()->byTvdbId(TitleKind::Show, 121361)?->id);
+        $this->assertStringContainsString('/find/121361?', $this->transport->url());
+        $this->assertSame('tvdb_id', $this->transport->query()['external_source']);
+        // Nothing is asked for a number that cannot be one.
+        $this->assertNull($this->provider()->byTvdbId(TitleKind::Show, 0));
+        $this->assertCount(1, $this->transport->sent);
+    }
+
     public function testReadsEveryPageOfAChangeList(): void
     {
         $this->transport->respond(['results' => [['id' => 1, 'adult' => false], ['id' => 2, 'adult' => false]], 'page' => 1, 'total_pages' => 2])
