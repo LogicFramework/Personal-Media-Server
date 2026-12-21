@@ -11,8 +11,9 @@
     <?= view('components/empty', ['symbol' => 'movie', 'heading' => lang('App.home.title'), 'text' => lang('Browse.home.empty'), 'setup' => true], ['saveData' => false]) ?>
 <?php else: ?>
     <?php $count = count($slides) ?>
-    <?php /* The address carries the time the file last changed, so a browser never keeps an older copy. */ ?>
+    <?php /* The addresses carry the time each file last changed, so a browser never keeps an older copy. */ ?>
     <link rel="stylesheet" href="/assets/css/hero-slider.css?v=<?= (int) @filemtime(FCPATH . 'assets/css/hero-slider.css') ?>">
+    <script type="module" src="/assets/js/hero-slider.js?v=<?= (int) @filemtime(FCPATH . 'assets/js/hero-slider.js') ?>"></script>
     <section id="home-slider" class="pms-hs" data-pms-slider aria-roledescription="carousel" aria-label="<?= esc(lang('Browse.slider.label'), 'attr') ?>">
         <div class="pms-hs-stage" data-slides data-bs-theme="dark">
             <?php foreach ($slides as $index => $slide): ?>
