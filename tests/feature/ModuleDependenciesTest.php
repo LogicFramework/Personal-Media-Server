@@ -29,10 +29,11 @@ final class ModuleDependenciesTest extends CIUnitTestCase
         'Catalog'   => ['Identity', 'Library', 'Jobs'],
         'Metadata'  => ['Identity', 'Library', 'Catalog', 'Jobs'],
         'Activity'  => ['Identity', 'Library', 'Catalog'],
-        'Browse'    => ['Identity', 'Library', 'Catalog', 'Metadata', 'Activity'],
+        'Browse'    => ['Identity', 'Library', 'Catalog', 'Metadata', 'Activity', 'Discovery'],
+        'Discovery' => ['Identity', 'Library', 'Catalog', 'Metadata', 'Activity', 'Jobs'],
         'Playback'  => ['Identity', 'Access', 'Jobs', 'Library', 'Catalog', 'Activity'],
         'Subtitles' => ['Identity', 'Jobs', 'Library', 'Catalog', 'Playback'],
-        'Admin'     => ['Identity', 'Access', 'Jobs', 'Library', 'Catalog', 'Metadata', 'Activity', 'Browse', 'Playback', 'Subtitles'],
+        'Admin'     => ['Identity', 'Access', 'Jobs', 'Library', 'Catalog', 'Metadata', 'Activity', 'Browse', 'Playback', 'Subtitles', 'Discovery'],
     ];
 
     /**
