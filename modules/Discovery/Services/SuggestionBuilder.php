@@ -244,7 +244,7 @@ class SuggestionBuilder
                 if ($collection !== null) {
                     $begun[$collection->tmdbId] = true;
 
-                    foreach ($this->collections->missingParts($collection->id) as $part) {
+                    foreach ($this->collections->missingPartRecords($collection->id) as $part) {
                         $key                       = 'movie:' . $part['tmdb_id'];
                         $pool[$key]              ??= ['credits' => [], 'collection' => null];
                         $pool[$key]['collection'] = $collection->tmdbId;

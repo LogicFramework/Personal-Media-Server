@@ -79,9 +79,22 @@ class CatalogCollections
     /**
      * The released movies TMDB lists in a collection that no library has a present file of.
      *
-     * @return list<array{name: string, release_date: string, tmdb_id: int}> earliest first
+     * @return list<array{name: string, release_date: string}> earliest first
      */
     public function missingParts(int $collectionId, ?\DateTimeImmutable $now = null): array
+    {
+        return array_map(
+            static fn (array $part): array => ['name' => $part['name'], 'release_date' => $part['release_date']],
+            $this->missingPartRecords($collectionId, $now),
+        );
+    }
+
+    /**
+     * The same, with TMDB's id of each part.
+     *
+     * @return list<array{name: string, release_date: string, tmdb_id: int}> earliest first
+     */
+    public function missingPartRecords(int $collectionId, ?\DateTimeImmutable $now = null): array
     {
         return $this->collections->missingParts($collectionId, ($now ?? new \DateTimeImmutable())->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d'));
     }
