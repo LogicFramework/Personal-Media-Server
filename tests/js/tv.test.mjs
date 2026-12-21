@@ -35,3 +35,17 @@ test('up from the row reaches the button above it', () => {
     assert.equal(nearest(layout.a3, all('a3'), 'up'), 'top');
     assert.equal(nearest(layout.b1, all('b1'), 'up'), 'a1');
 });
+
+test('down goes to the next row even when it is short, never past it', () => {
+    // A button on the right, a short row of two at the start below it, a full row under that.
+    const rows = {
+        resume: box(700, 0, 140, 50),
+        c1: box(0, 120), c2: box(120, 120),
+        e1: box(0, 340), e2: box(120, 340), e3: box(240, 340), e4: box(700, 340),
+    };
+    const others = (except) => Object.entries(rows).filter(([name]) => name !== except).map(([name, rect]) => ({ rect, item: name }));
+
+    assert.equal(nearest(rows.resume, others('resume'), 'down'), 'c2');
+    assert.equal(nearest(rows.e4, others('e4'), 'up'), 'c2');
+    assert.equal(nearest(rows.c1, others('c1'), 'down'), 'e1');
+});

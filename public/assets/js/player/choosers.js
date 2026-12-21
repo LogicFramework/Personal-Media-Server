@@ -4,7 +4,8 @@
  * Many television browsers cannot open a <select>: its list never appears, above all in
  * fullscreen (seen on a TCL television). In TV mode each menu is shown as buttons that mirror
  * the hidden <select>; a button sets the select's value and fires its `change`, so the player's
- * own code does not change. Left and right (and up and down) move between the buttons.
+ * own code does not change. Left and right move between the buttons; up and down leave the row
+ * (tv.js).
  */
 export function initChoosers(scope) {
     if (!('tv' in document.documentElement.dataset)) {
@@ -72,7 +73,7 @@ function mirror(select) {
     });
 
     list.addEventListener('keydown', (event) => {
-        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         const buttons = [...list.querySelectorAll('button:not([disabled])')];
         const index = buttons.indexOf(document.activeElement);
 
@@ -81,7 +82,7 @@ function mirror(select) {
         }
 
         event.preventDefault();
-        const ltr = getComputedStyle(list).direction !== 'rtl' || event.key === 'ArrowUp' || event.key === 'ArrowDown';
+        const ltr = getComputedStyle(list).direction !== 'rtl';
         buttons[(index + (ltr ? step : -step) + buttons.length) % buttons.length].focus();
     });
 

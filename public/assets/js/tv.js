@@ -1,6 +1,8 @@
 // TV mode: a television browser is driven by the arrow keys of its remote. Each arrow moves the
 // focus to the nearest control in that direction, Enter presses it (the browser does that), and
-// Back goes to the previous page. The player keeps its own keys.
+// Back goes to the previous page. On the player page the arrows keep seeking until Down brings the
+// focus to the controls; from there they move between the controls, and Up to the picture gives
+// them back to the player.
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -11,8 +13,9 @@ const BACK = new Set(['GoBack', 'BrowserBack', 'Backspace', 'Escape', 'XF86Back'
 
 /**
  * The candidate nearest to `from` in a direction, or null. Rectangles are { left, top, width, height }.
- * Left and right only reach controls in the same row. Up and down prefer the same column, then the
- * shortest distance along the direction, then across it.
+ * Left and right only reach controls in the same row. Up and down go to the next row (the controls
+ * level with the nearest one in that direction), never past it, and there prefer the same column,
+ * then the shortest distance across.
  *
  * @template T
  * @param {{left: number, top: number, width: number, height: number}} from
@@ -23,8 +26,7 @@ const BACK = new Set(['GoBack', 'BrowserBack', 'Backspace', 'Escape', 'XF86Back'
 export function nearest(from, candidates, direction) {
     const horizontal = direction === 'left' || direction === 'right';
     const forward = direction === 'right' || direction === 'down';
-    let best = null;
-    let bestScore = Infinity;
+    const ahead = [];
 
     for (const { rect, item } of candidates) {
         // Distance along the direction, edge to edge; behind or level with `from` does not count.
@@ -48,7 +50,23 @@ export function nearest(from, candidates, direction) {
             continue;
         }
 
-        const score = (across > 0 ? 1e6 : 0) + Math.max(0, along) + across * 2;
+        ahead.push({ rect, item, along: Math.max(0, along), across });
+    }
+
+    let row = ahead;
+
+    // Up and down: only the next row counts, so a short row (two cards at the start) is not
+    // skipped for a longer one farther away that happens to lie in the same column.
+    if (!horizontal && ahead.length) {
+        const closest = ahead.reduce((a, b) => (b.along < a.along || (b.along === a.along && b.across < a.across) ? b : a));
+        row = ahead.filter(({ rect }) => rect.top < closest.rect.top + closest.rect.height && closest.rect.top < rect.top + rect.height);
+    }
+
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const { item, along, across } of row) {
+        const score = (across > 0 ? 1e6 : 0) + along + across * 2;
 
         if (score < bestScore) {
             bestScore = score;
@@ -99,22 +117,45 @@ export function initTv() {
         });
     }
 
-    if (!('tv' in root.dataset) || document.querySelector('[data-player]')) {
+    if (!('tv' in root.dataset)) {
         return;
     }
 
-    // The focus starts on the page's first control rather than nowhere.
-    const first = [...document.querySelectorAll(`#content ${FOCUSABLE.split(', ').join(`, #content `)}`)].find(visible);
+    const player = document.querySelector('[data-player]');
+
+    // The focus starts on the page's first control rather than nowhere; on the player, on nothing,
+    // so that the arrows seek.
+    const first = player ? null : [...document.querySelectorAll(`#content ${FOCUSABLE.split(', ').join(`, #content `)}`)].find(visible);
     if (first && document.activeElement === document.body) {
         first.focus({ preventScroll: true });
     }
 
     document.addEventListener('keydown', (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey) {
+        // A row of choices in the player moves the focus itself.
+        if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) {
             return;
         }
 
         const current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+
+        if (player) {
+            // Back is the player's own (it ends the session before leaving).
+            if (BACK.has(event.key)) {
+                return;
+            }
+
+            // Nothing chosen, or the picture: the arrows seek; Down brings the focus to the controls.
+            if (!current || current.matches('video')) {
+                const play = player.querySelector('.pms-control-row [data-play]');
+
+                if (event.key === 'ArrowDown' && play && visible(play)) {
+                    event.preventDefault();
+                    play.focus({ preventScroll: true });
+                }
+
+                return;
+            }
+        }
 
         if (BACK.has(event.key)) {
             if (current && typing(current)) {
@@ -129,8 +170,11 @@ export function initTv() {
 
         const direction = KEYS[event.key];
 
-        // Left and right move the caret while typing, up and down change a list's choice.
-        if (!direction || (current && typing(current) && (direction === 'left' || direction === 'right' || current instanceof HTMLSelectElement))) {
+        // Left and right move the caret while typing and a slider's value, up and down change a list's choice.
+        const sideways = direction === 'left' || direction === 'right';
+        if (!direction
+            || (current && typing(current) && (sideways || current instanceof HTMLSelectElement))
+            || (sideways && current?.matches('input[type="range"]'))) {
             return;
         }
 

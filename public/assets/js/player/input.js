@@ -69,6 +69,14 @@ export function initInput(stage, video, actions) {
             return;
         }
 
+        // TV mode (tv.js): once a control has the focus the arrows move between the controls, and
+        // Down brings the focus to them; on nothing or on the picture left and right still seek.
+        // The television's own buttons set the volume.
+        if (key.startsWith('Arrow') && 'tv' in document.documentElement.dataset
+            && (key === 'ArrowUp' || key === 'ArrowDown' || !(target === document.body || target.matches?.('video')))) {
+            return;
+        }
+
         const handlers = {
             ' ': actions.play,
             k: actions.play,
