@@ -55,6 +55,11 @@ class TitleMetadataRepository
                         AND (t.metadata_attempted_at IS NULL OR t.metadata_attempted_at < hours_ago(?)))";
         $binds[] = $retryAfterHours;
 
+        // Movies and shows matched before what TMDB recommends beside them was kept: asked once more.
+        $stale .= " OR (t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND NOT t.recommendations_checked
+                        AND (t.metadata_attempted_at IS NULL OR t.metadata_attempted_at < hours_ago(?)))";
+        $binds[] = $retryAfterHours;
+
         $stale  .= " OR (t.metadata_status = 'matched' AND t.tmdb_id IS NOT NULL AND t.metadata_attempted_at = ?)";
         $binds[] = self::REQUESTED;
 
@@ -385,8 +390,9 @@ class TitleMetadataRepository
             $values += $this->names($details->name ?? $this->recognizedName($id));
         }
 
-        $values['metadata_status']     = MetadataState::Matched->value;
-        $values['metadata_fetched_at'] = $details->fetchedAt->format('Y-m-d H:i:sP');
+        $values['metadata_status']         = MetadataState::Matched->value;
+        $values['metadata_fetched_at']     = $details->fetchedAt->format('Y-m-d H:i:sP');
+        $values['recommendations_checked'] = 1;
         $this->update($id, $values);
     }
 

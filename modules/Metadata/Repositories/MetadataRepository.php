@@ -22,6 +22,12 @@ use Throwable;
  */
 class MetadataRepository
 {
+    /**
+     * The shape of the filmography savePerson() writes. 2: with the billing position of a movie
+     * credit, and its rows kept as candidate records. An older one counts as missing.
+     */
+    public const FILMOGRAPHY_VERSION = 2;
+
     public function __construct(private readonly BaseConnection $db)
     {
     }
@@ -221,7 +227,7 @@ class MetadataRepository
     {
         $row = $this->rows(
             'SELECT id, tmdb_id FROM ' . $this->table('people') . '
-             WHERE id = ? AND (details_fetched_at IS NULL OR details_fetched_at < days_ago(?))
+             WHERE id = ? AND (details_fetched_at IS NULL OR details_fetched_at < days_ago(?) OR filmography_version < ' . self::FILMOGRAPHY_VERSION . ')
                AND (details_attempted_at IS NULL OR details_attempted_at < hours_ago(6))',
             [$personId, $refreshAfterDays],
         )[0] ?? null;
@@ -239,7 +245,7 @@ class MetadataRepository
     {
         $this->execute(
             'UPDATE ' . $this->table('people') . ' SET name = ?, profile_path = ?, biographies = ?, birthday = ?, deathday = ?, place_of_birth = ?,
-                 imdb_id = ?, filmography = ?, details_fetched_at = ?, details_attempted_at = now(), fetched_at = ? WHERE id = ?',
+                 imdb_id = ?, filmography = ?, filmography_version = ' . self::FILMOGRAPHY_VERSION . ', details_fetched_at = ?, details_attempted_at = now(), fetched_at = ? WHERE id = ?',
             [
                 $person->name, $person->profilePath,
                 json_encode($person->biographies, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_FORCE_OBJECT),
