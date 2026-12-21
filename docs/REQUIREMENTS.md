@@ -103,7 +103,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | PLY-03 | M | Video transcoding is disabled by default and requires explicit administrator opt-in. |
 | PLY-04 | M | When a file cannot be played, the reason is shown (codec, HDR, image subtitle, and so on). |
 | PLY-05 | M | Selection among multiple audio tracks. |
-| PLY-06 | M | External and embedded text subtitles (SRT, WebVTT, ASS as plain text), delivered as WebVTT. |
+| PLY-06 | M | External and embedded text subtitles (SRT, WebVTT, ASS as plain text), delivered as WebVTT. ASS as plain text is now the fallback where PLY-16 cannot draw it. |
 | PLY-07 | C | Image-based subtitles (PGS, VobSub). Requires video transcoding. |
 | PLY-08 | M | Every media request is authorized by a short-lived, revocable playback grant. |
 | PLY-09 | M | Concurrent FFmpeg processes are limited and cleaned up when playback stops or goes idle. |
@@ -113,6 +113,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | PLY-13 | S | *Watch together*: people allowed to watch the same title are kept at the same place; each watches their own stream (built 2026-12-18). |
 | PLY-14 | S | A phone as the remote of the account's open web players (built 2026-12-18). |
 | PLY-15 | C | Night mode for sound: loudness evened out in the browser (built 2026-12-18). |
+| PLY-16 | S | ASS/SSA subtitles drawn with their fonts, colours, positions and effects in the web player (libass in WebAssembly), WebVTT text where the browser cannot, in picture-in-picture and on Cast; *Styled subtitles* switch per browser (built 2026-12-21). |
 | CST-01 | M | Cast from supported browsers to Google TV with play, pause, seek, volume and stop. |
 | CST-02 | M | Audio and subtitle track selection while casting. |
 | CST-03 | M | Progress is saved while casting. |

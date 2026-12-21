@@ -470,6 +470,8 @@ class PlaybackService
                 'format'   => $row['format'],
                 // Null: an image subtitle, or text that cannot be converted.
                 'url'      => $this->subtitles->isDeliverable($row, $file->relativePath) ? "{$base}/subtitles/{$id}.vtt" : null,
+                // ASS/SSA also as ASS, which the web player draws with its styles.
+                'styled_url' => $this->subtitles->isStyled($row, $file->relativePath) ? "{$base}/subtitles/{$id}.ass" : null,
                 'burn_in'  => in_array((int) $id, $burnable, true),
                 'selected' => (int) $id === $subtitleId,
             ];

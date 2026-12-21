@@ -7,6 +7,7 @@ namespace Modules\Playback\Tests;
 use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
 use Modules\Jobs\Services\JobContext;
 use Modules\Playback\Jobs\ConvertSubtitleJob;
+use Modules\Playback\Services\Captions\SubtitleCache;
 use Modules\Playback\Tests\Support\SessionTestCase;
 
 /**
@@ -18,6 +19,12 @@ use Modules\Playback\Tests\Support\SessionTestCase;
 final class SubtitleDeliveryTest extends SessionTestCase
 {
     private const SRT = "1\n00:00:01,000 --> 00:00:02,000\nHello\n";
+
+    private const ASS = "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\n"
+        . "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        . "Style: Sign,Arial,40,&H0000FFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,8,10,10,10,1\n\n[Events]\n"
+        . "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        . "Dialogue: 0,0:00:01.00,0:00:02.00,Sign,,0,0,0,,{\\pos(320,40)}Сигнал\n";
 
     public function testChoosingASubtitleQueuesItsConversionAndThenServesIt(): void
     {
@@ -117,6 +124,84 @@ final class SubtitleDeliveryTest extends SessionTestCase
         $this->assertServed($url);
 
         $this->api('DELETE', 'api/v1/playback/' . $session['id'])->assertStatus(204);
+
+        $this->assertRefused($url);
+    }
+
+    public function testAnAssSubtitleIsAlsoDeliveredAsAssThroughTheGrant(): void
+    {
+        $file = $this->mediaFile('a.mp4');
+        $this->media->file('root/ana/films/a.ru.ass', iconv('UTF-8', 'CP1251', self::ASS));
+        $subtitle = $this->subtitle($file, ['relative_path' => 'a.ru.ass', 'format' => 'ass', 'language' => 'ru']);
+        $this->watchAs($this->ana);
+
+        $track = $this->started($file, ['subtitle_id' => $subtitle])['subtitles'][0];
+        $this->assertStringEndsWith("/subtitles/{$subtitle}.ass", (string) $track['styled_url']);
+        $this->assertSame(substr((string) $track['url'], 0, -4), substr((string) $track['styled_url'], 0, -4));
+
+        $this->fetch($track['styled_url'])->assertStatus(503);
+        $this->work();
+
+        $row    = $this->row($subtitle);
+        $served = $this->assertServed($track['styled_url']);
+        $name   = substr((string) $row['cache_name'], 0, -4) . '.ass';
+        $served->assertHeader('X-Accel-Redirect', '/_cache/' . $name);
+        $served->assertHeader('Content-Type', 'text/x-ssa; charset=utf-8');
+        $served->assertHeader('Access-Control-Allow-Origin', '*');
+        // The original script, only made UTF-8; the source is untouched.
+        $this->assertSame(self::ASS, file_get_contents($this->cache . '/' . $name));
+        $this->assertSame(iconv('UTF-8', 'CP1251', self::ASS), file_get_contents($this->root . '/ana/films/a.ru.ass'));
+        $this->assertSame(['a.mp4', 'a.ru.ass'], array_values(array_diff((array) scandir($this->root . '/ana/films'), ['.', '..'])));
+        // The WebVTT of the same subtitle is still there for Cast and other browsers.
+        $this->assertServed($track['url']);
+
+        // A television asks for WebVTT moved by an offset: ASS is only in file time.
+        $this->assertRefused($track['styled_url'] . '?offset_ms=1000');
+
+        // Converted before ASS was kept: the next request has it made.
+        unlink($this->cache . '/' . $name);
+        $this->fetch($track['styled_url'])->assertStatus(503);
+        $this->work();
+        $this->assertServed($track['styled_url']);
+    }
+
+    public function testAssIsOnlyForAssSubtitlesOfTheGrantsOwnFile(): void
+    {
+        $file  = $this->mediaFile('a.mp4');
+        $other = $this->mediaFile('b.mp4');
+        $this->media->file('root/ana/films/a.en.srt', self::SRT);
+        $this->media->file('root/ana/films/b.ass', self::ASS);
+        $srt = $this->subtitle($file, ['relative_path' => 'a.en.srt']);
+        $ass = $this->subtitle($other, ['relative_path' => 'b.ass', 'format' => 'ass']);
+        $this->watchAs($this->ana);
+
+        $track = $this->started($file, ['subtitle_id' => $srt])['subtitles'][0];
+        $this->assertNull($track['styled_url']);
+        $base = substr((string) $track['url'], 0, (int) strrpos((string) $track['url'], '/'));
+
+        // SubRip has no ASS, and the grant of one file opens no subtitle of another.
+        $this->assertRefused("{$base}/{$srt}.ass");
+        $this->assertRefused("{$base}/{$ass}.ass");
+        $this->assertRefused("{$base}/{$ass}.ssa");
+        // Only the chosen SubRip subtitle was queued; refused requests queue nothing.
+        $this->assertSame(1, $this->db->table('jobs')->where('type', 'convert_subtitle')->countAllResults());
+    }
+
+    public function testAnOversizedAssIsNotDelivered(): void
+    {
+        $file = $this->mediaFile('a.mp4');
+        $this->media->file('root/ana/films/a.ass', self::ASS);
+        $subtitle = $this->subtitle($file, ['relative_path' => 'a.ass', 'format' => 'ass']);
+        $this->watchAs($this->ana);
+        $url = $this->started($file, ['subtitle_id' => $subtitle])['subtitles'][0]['styled_url'];
+        $this->work();
+        $this->assertServed($url);
+
+        $styled = $this->cache . '/' . substr((string) $this->row($subtitle)['cache_name'], 0, -4) . '.ass';
+        // Sparse: the size counts, nothing is written.
+        $handle = fopen($styled, 'r+b');
+        ftruncate($handle, SubtitleCache::MAX_STYLED_BYTES + 1);
+        fclose($handle);
 
         $this->assertRefused($url);
     }

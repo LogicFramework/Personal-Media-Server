@@ -12240,6 +12240,7 @@
           "sdh",
           "format",
           "url",
+          "styled_url",
           "burn_in",
           "selected"
         ],
@@ -12268,6 +12269,13 @@
               "null"
             ],
             "description": "Relative to the server. `null` for images and for text that cannot be converted"
+          },
+          "styled_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Relative to the server: the ASS text of an ASS/SSA subtitle in UTF-8 (`text/x-ssa`), in file time, for a client that draws it with its styles. `null` for every other subtitle"
           },
           "burn_in": {
             "type": "boolean",

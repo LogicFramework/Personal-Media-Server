@@ -50,6 +50,8 @@ return [
         'subtitlesOff'    => 'Off',
         'noAudio'         => 'No audio',
         'noSubtitles'     => 'None for this file',
+        'styled'          => 'Styled subtitles',
+        'styledHelp'      => 'Shows ASS and SSA subtitles with their fonts, colours and positions. Off: plain text.',
         'delay'           => 'Subtitle delay',
         'earlier'         => 'Show subtitles earlier',
         'later'           => 'Show subtitles later',

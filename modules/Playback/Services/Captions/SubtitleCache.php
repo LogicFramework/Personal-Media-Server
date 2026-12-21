@@ -17,6 +17,9 @@ class SubtitleCache
 {
     private const NAME = '#^subtitles/[0-9a-f]{2}/[0-9a-f]{64}\.vtt$#D';
 
+    /** Largest ASS text handed to a browser, which parses it whole in WebAssembly. */
+    public const MAX_STYLED_BYTES = 20 * 1_048_576;
+
     public function __construct(
         private readonly MediaDetails $details,
         private readonly JobQueue $queue,
@@ -39,6 +42,40 @@ class SubtitleCache
         return $subtitle['source'] !== 'embedded'
             ? SubtitleConverter::acceptsFile((string) $subtitle['relative_path'])
             : SubtitleConverter::acceptsStream($videoPath, (string) $subtitle['format']);
+    }
+
+    /**
+     * Whether a subtitle can also be delivered as ASS, for the player to draw with its styles.
+     *
+     * @param array<string, mixed> $subtitle
+     */
+    public function isStyled(array $subtitle, string $videoPath): bool
+    {
+        return in_array(strtolower((string) $subtitle['format']), SubtitleConverter::STYLED, true)
+            && $this->isDeliverable($subtitle, $videoPath);
+    }
+
+    /**
+     * The ASS kept beside the converted subtitle, as [X-Accel-Redirect target, size in
+     * bytes], or null when it is not there (a file converted before it was kept).
+     *
+     * @param array<string, mixed> $subtitle
+     *
+     * @return array{string, int}|null
+     */
+    public function styled(array $subtitle): ?array
+    {
+        $uri = $this->accelUri($subtitle);
+
+        if ($uri === null) {
+            return null;
+        }
+
+        $path = SubtitleConverter::styledPath(rtrim($this->cachePath, '/') . substr($uri, strlen('/_cache')));
+        clearstatcache(true, $path);
+        $size = is_file($path) ? filesize($path) : false;
+
+        return $size === false ? null : [SubtitleConverter::styledPath($uri), $size];
     }
 
     /**

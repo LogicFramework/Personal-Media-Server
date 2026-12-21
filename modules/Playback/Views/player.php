@@ -26,7 +26,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
      data-title="<?= $titleId ?>" data-next-part="<?= $nextPartFileId ?>"
      data-audio-index="<?= $audioIndex ?>" data-subtitle-id="<?= $subtitleId ?>" data-night-audio="<?= $nightAudio ? '1' : '0' ?>"
      <?php if ($party !== null): ?>data-party="<?= esc($party, 'attr') ?>"<?php endif ?>
-     data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>"
+     data-hls="/assets/vendor/hls.js/hls.min.js" data-jassub="/assets/vendor/jassub/dist/jassub.js" data-strings="<?= esc($strings, 'attr') ?>"
      <?php if ($cast !== null && $cast['problem'] === null): ?>data-cast-sdk="<?= esc(\Modules\Playback\Services\Cast\CastSupport::SDK_URL, 'attr') ?>" data-cast-base="<?= esc($cast['baseUrl'], 'attr') ?>"<?php endif ?>>
     <a class="pms-back" data-back href="<?= esc($back['url']) ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc($back['label']) ?></a>
     <h1 class="h5 text-break" dir="auto"><?= esc($name) ?></h1>
@@ -110,6 +110,11 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 <div class="pms-menu" data-subtitle-menu hidden>
                     <label for="player-subtitles"><?= $t('subtitles') ?></label>
                     <select class="form-select" id="player-subtitles" data-subtitles disabled></select>
+                    <?php // Shown by the script for an ASS/SSA subtitle where the browser can draw it. ?>
+                    <div class="form-check form-switch mt-1 mb-0" data-styled-option hidden>
+                        <input class="form-check-input" type="checkbox" role="switch" id="player-styled" data-styled checked>
+                        <label class="form-check-label small" for="player-styled" title="<?= $attr('styledHelp') ?>"><?= $t('styled') ?></label>
+                    </div>
                 </div>
                 <div>
                     <label for="player-speed"><?= $t('speed') ?></label>

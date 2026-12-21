@@ -126,6 +126,7 @@ Show and season cards display the unwatched episode count. State is never convey
 ## Player
 
 - Controls: play/pause, ±10 s, timeline with time, volume, audio menu, subtitle menu (with delay), Cast button (where supported), fullscreen, next episode.
+- Styled subtitles (2026-12-21, PLY-16): an ASS or SSA subtitle is drawn with its fonts, colours and positions over the picture. Under the subtitle menu a *Styled subtitles* switch (on by default, kept in this browser) appears only for such a subtitle and only where the browser can draw it; off, or where it cannot, the subtitle is plain text as before. Picture-in-picture and the television show plain text.
 - Keyboard: Space/K play, ←/→ seek 10 s, ↑/↓ volume, F fullscreen, M mute, C subtitles, N next, Esc back.
 - Touch: tap to show controls, double-tap sides to seek.
 - Shows the playback mode on demand ("Direct Play", "Remux", …) with reasons.

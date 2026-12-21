@@ -131,8 +131,8 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 | Input | Handling |
 |---|---|
 | External SRT, VTT | Detect encoding, convert to UTF-8 WebVTT in cache |
-| External ASS/SSA | Convert to WebVTT; styling is lost |
-| Embedded text | Extract to WebVTT in a background job (reads the whole file); cache |
+| External ASS/SSA | Convert to WebVTT, and keep the script as UTF-8 ASS for styled rendering in the web player (below) |
+| Embedded text | Extract to WebVTT in a background job (reads the whole file); cache. An ASS/SSA track is kept as UTF-8 ASS too |
 | Image (PGS, VobSub, DVB) | Drawn into the video when video transcoding is on (§8); otherwise listed but unsupported |
 
 - External files are matched by base name with optional language, `forced` and `sdh` suffixes, in the same folder or a `Subs` folder.
@@ -143,12 +143,21 @@ Alternatives to compare in the PoC: a playlist precomputed from a keyframe index
 - When an HLS run starts at an offset, the player moves cues earlier by `actual_offset_ms` (status request) and drops cues that end before the run, as `SubtitleMarkup::shiftWebVtt` does (trial: `poc:subtitle … --offset <ms>`). Shifting by the offset alone left cues 83–104 ms early (see P4 below), so the web player also adds the run's first video timestamp (§5). For Cast the server moves them (§9) **(validate, T1.7)**.
 - The web player supports a manual delay adjustment, in steps of 0.25 s, kept until the page is left.
 
+**Styled ASS/SSA (PLY-16, 2026-12-21).** The web player draws ASS and SSA subtitles with their fonts, colours, positions and effects through JASSUB (libass in WebAssembly, vendored: ARCHITECTURE §5, `public/assets/vendor/jassub/NOTICE.md`).
+
+- The same `convert_subtitle` job that writes the WebVTT also writes, for an ASS/SSA source, the script itself decoded to UTF-8 beside it in the cache (`<hash>.ass`; drawings and styles kept). An embedded track is extracted with `-c:s copy` to the `ass` muxer, which writes the header and styles of the track back. FFmpeg runs only in the worker, from an argument array; nothing is written under a media root. A cache entry from before (WebVTT without the ASS) is converted again on the next request for the ASS.
+- Delivery: `/stream/{token}/subtitles/{id}.ass`, `text/x-ssa; charset=utf-8`, through the same grant check as the WebVTT (the grant's own file, an ASS/SSA subtitle only; `503` with `Retry-After` while a worker converts it). Always in **source time**: `offset_ms` is refused. Larger than 20 MiB: `404`. The session lists it as `styled_url` (API).
+- Player: for a subtitle with `styled_url`, where the browser has WebAssembly, module workers, `OffscreenCanvas` and `requestVideoFrameCallback` and *Styled subtitles* is on, the player imports JASSUB (only then: no cost for other playback) and it draws on a canvas laid over the video, rendering at `mediaTime − (cue shift + delay)`, so HLS runs and the delay adjustment use the same times as the WebVTT cues above. Frames come from `requestVideoFrameCallback`, so seeking, pauses and speed changes follow the picture; the canvas sits in the stage and goes along into fullscreen and TV mode. Otherwise, and whenever JASSUB fails to start, the WebVTT track is shown as before. Choosing another subtitle, turning subtitles off, a new stream run and casting end the renderer and its worker. Picture-in-picture shows the WebVTT track (the window has the video without the canvas) and the styled one returns after. A television always gets WebVTT: Cast receivers do not run JASSUB.
+- Fonts: every font a script names is drawn with JASSUB's default, Liberation Sans. Font queries are off (`queryFonts: false`): no Local Font Access permission prompt, no Google Fonts. Fonts attached to MKV files are not used yet (T12.12).
+- Without cross-origin isolation (COOP/COEP, which this server does not send), JASSUB renders on one thread. It still creates its WebAssembly memory as shared; that this works in Firefox and Safari without isolation is **(validate, T12.13)**.
+- Content-Security-Policy: `'wasm-unsafe-eval'` on the player page and on the static files under `/assets/vendor/jassub/` only (SECURITY).
+
 Conversion rules (from T1.6, `modules/Playback/Services/Subtitle*`):
 
 - Encoding order: explicit choice, byte order mark, BOM-less UTF-16, valid UTF-8, then the Windows code page of the language (from the file name or stream tag). Without a language only text that looks Western European is converted (as Windows-1252); anything else is refused rather than shown as garbage. UTF-8 with a few damaged bytes is refused too.
 - **Limitation:** a single-byte code page accepts almost any bytes, so a wrong language gives wrong characters without an error. This also applies to Big5 files tagged only `zh`/`chi` (read as GB18030). The user needs a way to choose the encoding.
 - PHP decodes to UTF-8 first (`iconv`), because FFmpeg 7.1 dropped cues from UTF-16 and wrong-code-page input and still exited successfully. Output without any cue is an error.
-- FFmpeg's WebVTT output is then repaired: cue text is escaped, only `<b>`, `<i>` and `<u>` stay, and empty lines inside a cue and cues without text are removed. ASS drawing commands are removed before conversion; all styling and positioning is lost.
+- FFmpeg's WebVTT output is then repaired: cue text is escaped, only `<b>`, `<i>` and `<u>` stay, and empty lines inside a cue and cues without text are removed. ASS drawing commands are removed before conversion; all styling and positioning is lost in the WebVTT (the styled path above keeps them).
 - Embedded text codecs: SubRip, ASS/SSA, WebVTT, `mov_text`, in Matroska/WebM and MP4/MOV. Other containers and image subtitles are refused.
 - The demuxer is forced from the extension and FFmpeg may only use the `file` protocol. Cache names are hashes of source path, size, modification time and options; files are written under a temporary name and renamed. A cache folder that overlaps a media root is refused.
 - Trial: `php spark poc:subtitle <file> [--stream <index>] [--language <code>] [--encoding <name>]`; a video without `--stream` lists its subtitle streams.

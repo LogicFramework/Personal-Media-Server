@@ -11,8 +11,9 @@ use Modules\Library\Process\ProcessRunner;
 
 /**
  * Converts external and embedded text subtitles to UTF-8 WebVTT in the cache.
- * CLI only. Sources are only read; every file written is inside the cache, and a
- * cache that overlaps a media root is refused.
+ * An ASS/SSA source is also kept beside it as UTF-8 ASS, which the web player
+ * draws with its styles (styledPath()). CLI only. Sources are only read; every
+ * file written is inside the cache, and a cache that overlaps a media root is refused.
  */
 final class SubtitleConverter
 {
@@ -60,6 +61,15 @@ final class SubtitleConverter
         }
     }
 
+    /** Formats whose original text is kept for styled rendering. */
+    public const STYLED = ['ass', 'ssa'];
+
+    /** The UTF-8 ASS kept beside a converted WebVTT file of an ASS/SSA source. */
+    public static function styledPath(string $webVttPath): string
+    {
+        return preg_replace('/\.vtt$/D', '', $webVttPath) . '.ass';
+    }
+
     /** Whether convertFile() accepts a file with this name. */
     public static function acceptsFile(string $path): bool
     {
@@ -87,7 +97,8 @@ final class SubtitleConverter
         $language ??= $this->languageFromName($source);
         $target = $this->target($source, ['file', $language, $encoding]);
 
-        if (is_file($target)) {
+        // A file converted before styled copies were kept is converted again.
+        if (is_file($target) && (! in_array($format, self::STYLED, true) || is_file(self::styledPath($target)))) {
             return new ConvertedSubtitle($target, true);
         }
 
@@ -102,7 +113,7 @@ final class SubtitleConverter
         $source = $this->source($path);
         $target = $this->target($source, ['stream', $index, $language, $encoding]);
 
-        if (is_file($target)) {
+        if (is_file($target) && is_file(self::styledPath($target))) {
             return new ConvertedSubtitle($target, true);
         }
 
@@ -124,6 +135,11 @@ final class SubtitleConverter
         }
 
         [$codec, $format] = self::TEXT_CODECS[$track->codec];
+
+        // Only an ASS track converted before styled copies were kept needs the work again.
+        if (is_file($target) && $format !== 'ass') {
+            return new ConvertedSubtitle($target, true);
+        }
 
         $intermediate = $this->temporary($target, $format);
 
@@ -217,6 +233,15 @@ final class SubtitleConverter
             }
 
             $this->write($output, $vtt);
+
+            // The styled copy first: a WebVTT file in place means both are there.
+            if ($format === 'ass') {
+                $this->write($utf8, $decoded->text);
+
+                if (! rename($utf8, self::styledPath($target))) {
+                    throw new SubtitleException('Could not store the result in the cache.');
+                }
+            }
 
             // Atomic: readers never see a partial file.
             if (! rename($output, $target)) {

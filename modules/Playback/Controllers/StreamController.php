@@ -9,9 +9,10 @@ use Closure;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Playback\Config\Services;
+use Modules\Playback\Services\Captions\SubtitleCache;
+use Modules\Playback\Services\Captions\SubtitleMarkup;
 use Modules\Playback\Services\Sessions\PlaybackAccess;
 use Modules\Playback\Services\Sessions\PlaybackException;
-use Modules\Playback\Services\Captions\SubtitleMarkup;
 use Throwable;
 
 /**
@@ -21,7 +22,7 @@ class StreamController extends Controller
 {
     private const PLAYER_STATES = ['playing', 'paused', 'ended'];
     private const HLS_FILE      = '/^(?:index\.m3u8|init\.mp4|seg\d{5}\.m4s)$/D';
-    private const SUBTITLE_FILE = '/^([1-9]\d{0,17})\.vtt$/D';
+    private const SUBTITLE_FILE = '/^([1-9]\d{0,17})\.(vtt|ass)$/D';
     private const MAX_OFFSET_MS = 604_800_000;
 
     public function file(string $token): ResponseInterface
@@ -90,6 +91,10 @@ class StreamController extends Controller
                 return $this->response->setStatusCode(404);
             }
 
+            if ($match[2] === 'ass') {
+                return $this->styledSubtitle($subtitle, $grant->file->relativePath);
+            }
+
             // A television plays a stream that starts part way through and cannot move
             // the cues itself, as the web player does: it asks for them moved.
             $offset = $this->request->getGet('offset_ms') ?? '0';
@@ -119,6 +124,39 @@ class StreamController extends Controller
 
             return $this->notReady();
         });
+    }
+
+    /**
+     * The ASS text of an ASS/SSA subtitle, converted to UTF-8 by the same worker job as
+     * its WebVTT, for the web player to draw with its styles. Always in file time:
+     * the player moves it itself, and a television gets the WebVTT.
+     *
+     * @param array<string, mixed> $subtitle
+     */
+    private function styledSubtitle(array $subtitle, string $videoPath): ResponseInterface
+    {
+        $cache = Services::subtitleCache();
+
+        if (! $cache->isStyled($subtitle, $videoPath) || $this->request->getGet('offset_ms') !== null) {
+            return $this->response->setStatusCode(404);
+        }
+
+        $styled = $cache->styled($subtitle);
+
+        if ($styled !== null) {
+            return $styled[1] > SubtitleCache::MAX_STYLED_BYTES
+                ? $this->response->setStatusCode(404)
+                : $this->deliver($styled[0], 'text/x-ssa; charset=utf-8');
+        }
+
+        if ($subtitle['cache_status'] === 'failed') {
+            return $this->response->setStatusCode(404);
+        }
+
+        // Not converted yet, or converted before the ASS was kept beside the WebVTT.
+        $cache->request($subtitle);
+
+        return $this->notReady();
     }
 
     /** A sheet of the seek-bar pictures of the grant's own file. */

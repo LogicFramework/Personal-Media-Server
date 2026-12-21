@@ -86,9 +86,27 @@ final class WebServerHeadersTest extends CIUnitTestCase
             $this->config('pms-http.conf'),
             $map,
         ));
-        // Nothing from PHP, or a file delivery whose PHP headers Nginx drops.
-        $this->assertSame(2, preg_match_all('/^\s*"(?:|~\^\/)"\s+"default-src \'self\';[^"]*frame-ancestors \'none\'[^"]*";$/m', $map[1]));
+        // Nothing from PHP (a static file), or a file delivery whose PHP headers Nginx drops.
+        $this->assertMatchesRegularExpression('/^\s*""\s+\$pms_static_csp;$/m', $map[1]);
+        $this->assertSame(1, preg_match_all('/^\s*"~\^\/"\s+"default-src \'self\';[^"]*frame-ancestors \'none\'[^"]*";$/m', $map[1]));
         $this->assertMatchesRegularExpression('/^\s*default\s+"";$/m', $map[1]);
+
+        $this->assertSame(1, preg_match('/map \$uri \$pms_static_csp \{(.*?)\}/s', $this->config('pms-http.conf'), $static));
+        $this->assertSame(2, preg_match_all('/^\s*(?:"[^"]*"|default)\s+"default-src \'self\';[^"]*frame-ancestors \'none\'[^"]*";$/m', $static[1]));
+        $this->assertStringNotContainsString('unsafe-eval\'', str_replace("'wasm-unsafe-eval'", '', $static[1]));
+    }
+
+    /** WebAssembly only for the styled-subtitle renderer's own files, whose worker needs it. */
+    public function testOnlyJassubFilesMayCompileWebAssembly(): void
+    {
+        $this->assertSame(1, preg_match('/map \$uri \$pms_static_csp \{(.*?)\}/s', $this->config('pms-http.conf'), $static));
+        preg_match_all('/^\s*("[^"]*"|default)\s+"([^"]*)";$/m', $static[1], $lines, PREG_SET_ORDER);
+        $policies = array_column($lines, 2, 1);
+
+        $this->assertSame(['"~^/assets/vendor/jassub/"', 'default'], array_keys($policies));
+        $this->assertStringContainsString("script-src 'self' 'wasm-unsafe-eval';", $policies['"~^/assets/vendor/jassub/"']);
+        $this->assertStringNotContainsString('script-src', $policies['default']);
+        $this->assertStringContainsString("text/x-ssa                    ass;", $this->config('pms-internal.conf'));
     }
 
     /**
@@ -101,6 +119,7 @@ final class WebServerHeadersTest extends CIUnitTestCase
 
         yield 'imported module' => ['/assets/js/player/progress.js', false];
         yield 'versioned module' => ['/assets/v1/js/player/progress.js', false];
+        yield 'styled-subtitle worker' => ['/assets/vendor/jassub/dist/worker/worker.js', false];
         yield 'unknown path, handed to PHP' => ['/assets/missing.js', true];
         yield 'refused by Nginx' => ['/missing.php', false];
         yield 'internal location' => ['/_cache/anything', false];
@@ -150,6 +169,7 @@ final class WebServerHeadersTest extends CIUnitTestCase
         $this->assertStringContainsString("frame-ancestors 'none'", $policies[0]);
         // Only PHP's policy needs the blob: worker of the player.
         $this->assertSame($fromPhp, str_contains($policies[0], 'worker-src'), $path);
+        $this->assertSame(str_starts_with($path, '/assets/vendor/jassub/'), str_contains($policies[0], "'wasm-unsafe-eval'"), $path);
         // Plain HTTP: browsers would ignore it, so it is not sent.
         $this->assertSame(str_starts_with($base, 'https:'), isset($headers['strict-transport-security']), $path);
     }

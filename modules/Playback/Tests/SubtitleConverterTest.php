@@ -136,6 +136,43 @@ final class SubtitleConverterTest extends CIUnitTestCase
         $this->assertSame(self::ASS_AS_VTT, file_get_contents($this->converter()->convertFile($source)->path));
     }
 
+    #[DataProvider('assProvider')]
+    public function testAssIsAlsoKeptAsUtf8AssForStyledRendering(string $extension): void
+    {
+        $source = $this->media . '/a.ru.' . $extension;
+        file_put_contents($source, iconv('UTF-8', 'CP1251', self::ASS));
+
+        $result = $this->converter()->convertFile($source);
+        $styled = SubtitleConverter::styledPath($result->path);
+
+        $this->assertSame(substr($result->path, 0, -4) . '.ass', $styled);
+        // The original script, styles and drawings included, only made UTF-8.
+        $this->assertSame(self::ASS, file_get_contents($styled));
+        $this->assertNoTemporaryFiles();
+    }
+
+    public function testOtherFormatsKeepNoAss(): void
+    {
+        $source = $this->media . '/a.srt';
+        file_put_contents($source, "1\n00:00:01,000 --> 00:00:02,000\none\n");
+
+        $this->assertFileDoesNotExist(SubtitleConverter::styledPath($this->converter()->convertFile($source)->path));
+    }
+
+    public function testAnAssConvertedBeforeStyledCopiesIsConvertedAgain(): void
+    {
+        $source = $this->media . '/a.ass';
+        file_put_contents($source, self::ASS);
+        $first = $this->converter()->convertFile($source);
+        unlink(SubtitleConverter::styledPath($first->path));
+
+        $again = $this->converter()->convertFile($source);
+
+        $this->assertFalse($again->cached);
+        $this->assertFileExists(SubtitleConverter::styledPath($again->path));
+        $this->assertTrue($this->converter()->convertFile($source)->cached);
+    }
+
     public function testExternalVttIsNormalized(): void
     {
         $source = $this->media . '/a.vtt';
@@ -193,6 +230,18 @@ final class SubtitleConverterTest extends CIUnitTestCase
         $result = $this->converter()->extractTrack($video, 1);
 
         $this->assertSame(self::ASS_AS_VTT, file_get_contents($result->path));
+        // FFmpeg writes the script back from the track: same styles and events.
+        $styled = (string) file_get_contents(SubtitleConverter::styledPath($result->path));
+        $this->assertStringContainsString('Style: Default,Arial,20,', $styled);
+        $this->assertStringContainsString('{\\p1}m 0 0 l 100 0 100 100{\\p0}', $styled);
+        $this->assertStringContainsString('{\\pos(10,10)}above', $styled);
+        $this->assertTrue($this->converter()->extractTrack($video, 1)->cached);
+
+        // Converted before styled copies were kept: extracted again.
+        unlink(SubtitleConverter::styledPath($result->path));
+        $this->assertFalse($this->converter()->extractTrack($video, 1)->cached);
+        $this->assertFileExists(SubtitleConverter::styledPath($result->path));
+        $this->assertNoTemporaryFiles();
     }
 
     public function testStreamThatIsNotASubtitleIsRefused(): void
@@ -207,11 +256,14 @@ final class SubtitleConverterTest extends CIUnitTestCase
     {
         $video = $this->video('mkv', 'srt', "1\n00:00:01,000 --> 00:00:02,000\nx\n");
         file_put_contents($this->media . '/b.ru.srt', iconv('UTF-8', 'CP1251', "1\n00:00:01,000 --> 00:00:02,000\nПривет\n"));
+        file_put_contents($this->media . '/c.ru.ass', iconv('UTF-8', 'CP1251', self::ASS));
         file_put_contents($this->media . '/empty.srt', '');
         $before = $this->snapshot();
 
         $this->converter()->extractTrack($video, 1);
         $this->converter()->convertFile($this->media . '/b.ru.srt');
+        // The styled copy of an ASS file goes to the cache too, never beside the source.
+        $this->assertStringStartsWith($this->cache . '/', SubtitleConverter::styledPath($this->converter()->convertFile($this->media . '/c.ru.ass')->path));
 
         try {
             $this->converter()->convertFile($this->media . '/empty.srt');

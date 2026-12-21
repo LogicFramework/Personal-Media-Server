@@ -50,6 +50,9 @@ class PlayerController extends BaseController
         $audio   = PreferredTracks::audio($profile, $streams);
         $cast = $this->cast();
         $party = $this->party($account, $profile, $file->id);
+        // Styled ASS/SSA subtitles: JASSUB checks for WebAssembly on this page before its worker
+        // compiles libass. Only this page, and never 'unsafe-eval' (docs/SECURITY.md).
+        $this->response->getCSP()->addScriptSrc('wasm-unsafe-eval');
         // So that two sessions opened at once already carry the same one (WebSession).
         WebSession::remember($this->request, $this->response);
 

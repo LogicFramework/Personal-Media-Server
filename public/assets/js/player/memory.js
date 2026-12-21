@@ -1,8 +1,9 @@
-// What the player remembers in this browser: the volume, and the delay a viewer
-// set for a subtitle. Without storage it still holds for the life of the page.
+// What the player remembers in this browser: the volume, the delay a viewer
+// set for a subtitle, and whether ASS/SSA subtitles are drawn with their styles. Without storage it still holds for the life of the page.
 
 const VOLUME_KEY = 'pms_volume';
 const DELAY_KEY = 'pms_subtitle_delays';
+const STYLED_KEY = 'pms_styled_subtitles';
 
 /** Subtitles whose delay is kept; the one set longest ago goes first. */
 export const DELAYS_KEPT = 200;
@@ -41,6 +42,15 @@ export class PlayerMemory {
 
     saveVolume(volume, muted) {
         this.#write(VOLUME_KEY, { volume, muted });
+    }
+
+    /** Styled ASS/SSA subtitles: on unless turned off in this browser. */
+    styledSubtitles() {
+        return this.#read(STYLED_KEY) !== false;
+    }
+
+    saveStyledSubtitles(on) {
+        this.#write(STYLED_KEY, on === true);
     }
 
     /** Milliseconds; 0 when none was set. */

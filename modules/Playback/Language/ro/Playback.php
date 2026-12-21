@@ -50,6 +50,8 @@ return [
         'subtitlesOff'    => 'Oprite',
         'noAudio'         => 'Fără sunet',
         'noSubtitles'     => 'Nu există pentru acest fișier',
+        'styled'          => 'Subtitrări cu stil',
+        'styledHelp'      => 'Afișează subtitrările ASS și SSA cu fonturile, culorile și pozițiile lor. Oprit: text simplu.',
         'delay'           => 'Decalaj subtitrare',
         'earlier'         => 'Afișează subtitrarea mai devreme',
         'later'           => 'Afișează subtitrarea mai târziu',

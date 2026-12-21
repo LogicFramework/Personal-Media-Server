@@ -11,6 +11,7 @@
 
 import { Playback } from './playback.js';
 import { Subtitles } from './subtitles.js';
+import { StyledRenderer, loadJassub, styledSupported } from './styled-subtitles.js';
 import { clock, audioLabel, subtitleLabel } from './labels.js';
 import { initInput } from './input.js';
 import { ProgressReporter } from './progress.js';
@@ -62,8 +63,19 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     // Set once Google Cast is on for this page (cast-view.js).
     let cast = null;
     const resumeOnTv = takeContinue(browserStorage('sessionStorage'), fileId);
-    const subtitles = new Subtitles(video);
     const memory = new PlayerMemory(browserStorage());
+    // ASS/SSA with their styles where the browser can; JASSUB is fetched only then.
+    const canStyle = styledSupported(window);
+    const styledToggle = find('styled');
+    const subtitles = new Subtitles(video, {
+        styled: canStyle ? new StyledRenderer(video, () => loadJassub(root.dataset.jassub)) : null,
+        context: () => ({
+            enabled: memory.styledSubtitles(),
+            supported: canStyle,
+            casting: Boolean(cast?.active),
+            pictureInPicture: document.pictureInPictureElement === video,
+        }),
+    });
     const speedMenu = find('speed');
     const pip = find('pip');
     // The tracks the profile prefers, as the page names them.
@@ -275,6 +287,8 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
     function showSubtitle() {
         const track = playback.session?.subtitles.find((t) => t.id === playback.subtitleId && t.url !== null) ?? null;
         find('delay').hidden = track === null;
+        find('styled-option').hidden = !(canStyle && track?.styled_url);
+        styledToggle.checked = memory.styledSubtitles();
         notice('');
         // A delay belongs to the subtitle it was set for.
         subtitles.delayMs = track ? memory.delay(track.id) : 0;
@@ -465,13 +479,23 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         }
 
         const base = session.url.replace(/\/(file|hls\/[^/]*)$/, '');
-        session.subtitles.push({ ...detail, url: `${base}/subtitles/${detail.id}.vtt`, selected: false });
+        const styled = ['ass', 'ssa'].includes(String(detail.format).toLowerCase());
+        session.subtitles.push({
+            ...detail,
+            url: `${base}/subtitles/${detail.id}.vtt`,
+            styled_url: styled ? `${base}/subtitles/${detail.id}.ass` : null,
+            selected: false,
+        });
         renderTracks();
         chooseSubtitle(detail.id);
     });
 
     subtitleMenu.addEventListener('change', () => {
         chooseSubtitle(subtitleMenu.value === '' ? null : Number(subtitleMenu.value));
+    });
+    styledToggle.addEventListener('change', () => {
+        memory.saveStyledSubtitles(styledToggle.checked);
+        subtitles.refresh();
     });
 
     const previousLink = root.querySelector('a[rel="prev"]');
@@ -639,8 +663,15 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         speedMenu.value = String(video.playbackRate);
         renderMediaSession();
     });
-    video.addEventListener('enterpictureinpicture', () => toggleIcon(pip, true));
-    video.addEventListener('leavepictureinpicture', () => toggleIcon(pip, false));
+    // The picture-in-picture window has the video without the canvas: plain text there.
+    video.addEventListener('enterpictureinpicture', () => {
+        toggleIcon(pip, true);
+        subtitles.refresh();
+    });
+    video.addEventListener('leavepictureinpicture', () => {
+        toggleIcon(pip, false);
+        subtitles.refresh();
+    });
     setInterval(() => {
         if (!video.paused && !video.ended) {
             report('playing');

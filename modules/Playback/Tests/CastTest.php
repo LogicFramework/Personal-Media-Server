@@ -126,6 +126,20 @@ final class CastTest extends ActivityTestCase
         $this->assertStringNotContainsString('gstatic', $this->policyOf($this->fresh('libraries/' . $this->films->id)));
     }
 
+    /** Styled subtitles: JASSUB compiles WebAssembly on the player page only (docs/SECURITY.md). */
+    public function testOnlyThePlayerPageMayCompileWebAssembly(): void
+    {
+        $file = $this->mediaFile('a.mp4');
+        $this->watchAs($this->ana);
+
+        $policy = $this->policyOf($this->player($file));
+        $this->assertMatchesRegularExpression("/script-src [^;]*'wasm-unsafe-eval'/", $policy);
+        $this->assertStringNotContainsString(" 'unsafe-eval'", $policy);
+        $this->assertMatchesRegularExpression("/worker-src 'self'/", $policy);
+
+        $this->assertStringNotContainsString('wasm-unsafe-eval', $this->policyOf($this->fresh('')));
+    }
+
     public function testACastSessionNamesWhatTheTelevisionNeeds(): void
     {
         $this->switchOn();
