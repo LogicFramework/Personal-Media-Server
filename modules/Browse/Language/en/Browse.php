@@ -31,6 +31,7 @@ return [
         'unwatchedMovies'   => 'Movies you have not watched',
         'missing'    => 'Aired but not on the server',
         'missingAll' => 'All missing episodes',
+        'discover'   => 'Discover: not on the server yet',
         'missingLine' => '{0} missing · from {1}',
         'unwatched' => 'Mark as unwatched',
         'unwatchedTitle' => 'Mark as unwatched: {0}',

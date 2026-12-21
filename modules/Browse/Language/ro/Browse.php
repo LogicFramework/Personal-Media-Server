@@ -31,6 +31,7 @@ return [
         'unwatchedMovies'   => 'Filme nevăzute',
         'missing'    => 'Apărute, dar nu sunt pe server',
         'missingAll' => 'Toate episoadele lipsă',
+        'discover'   => 'De descoperit: încă nu sunt pe server',
         'missingLine' => '{0} lipsă · de la {1}',
         'unwatched' => 'Marchează ca nevăzut',
         'unwatchedTitle' => 'Marchează ca nevăzut: {0}',

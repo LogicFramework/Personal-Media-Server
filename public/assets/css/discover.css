@@ -1,0 +1,61 @@
+/* Discover, Wanted and Hidden (modules/Discovery/Views). */
+.pms-suggestions {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+}
+
+.pms-suggestion-art {
+    flex: 0 0 auto;
+    width: 6.5rem;
+    aspect-ratio: 2 / 3;
+}
+
+.pms-listed-art {
+    flex: 0 0 auto;
+    width: 2.5rem;
+    aspect-ratio: 2 / 3;
+}
+
+.pms-suggestion-overview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+.pms-suggestion-parts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: .75rem;
+    row-gap: .25rem;
+    margin-top: .5rem;
+}
+
+.pms-suggestion-parts dd {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.pms-suggestion-bar {
+    display: inline-block;
+    flex: 1 1 auto;
+    max-width: 10rem;
+    height: .375rem;
+    border-radius: 1rem;
+    background: var(--bs-secondary-bg);
+    overflow: hidden;
+}
+
+.pms-suggestion-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--bs-primary);
+}
+
+.min-w-0 {
+    min-width: 0;
+}

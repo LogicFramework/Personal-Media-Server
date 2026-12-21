@@ -235,6 +235,22 @@ class MetadataRepository
         return $row === null ? null : ['id' => (int) $row['id'], 'tmdb_id' => (int) $row['tmdb_id']];
     }
 
+    /**
+     * @param list<int> $tmdbIds
+     *
+     * @return array<int, string> names of the people the server knows, by TMDB id
+     */
+    public function personNames(array $tmdbIds): array
+    {
+        $names = [];
+
+        foreach ($tmdbIds === [] ? [] : $this->rows('SELECT tmdb_id, name FROM ' . $this->table('people') . ' WHERE tmdb_id IN ?', [$tmdbIds]) as $row) {
+            $names[(int) $row['tmdb_id']] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+
     /** The person row of a TMDB person id, or null. */
     public function personOfRecord(int $tmdbId): ?int
     {

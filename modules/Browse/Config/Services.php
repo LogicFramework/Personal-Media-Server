@@ -71,7 +71,7 @@ class Services extends BaseService
             return static::getSharedInstance('homeContent');
         }
 
-        return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('continueList'), service('nextUp'), service('titleCards'), service('titleFacts'), service('stateOverview'), service('expectedEpisodes'));
+        return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('continueList'), service('nextUp'), service('titleCards'), service('titleFacts'), service('stateOverview'), service('expectedEpisodes'), service('suggestionPages'));
     }
 
     public static function calendar(bool $getShared = true): Calendar

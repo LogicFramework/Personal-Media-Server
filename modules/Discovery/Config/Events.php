@@ -9,3 +9,8 @@ use Modules\Activity\Events\TasteChanged;
 Events::on(TasteChanged::EVENT, static function (TasteChanged $event): void {
     service('suggestionRuns')->tasteChanged($event->profileId);
 });
+
+// The account menu leads to Discover.
+Events::on('profile.menu', static function (ArrayObject $items): void {
+    $items[] = ['href' => '/suggestions', 'label' => lang('Discovery.title')];
+});

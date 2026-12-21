@@ -1,4 +1,4 @@
-<?php /** Variables: $slides, $continue, $recent, $unwatchedEpisodes, $unwatchedMovies, $genres, $missing. */ ?>
+<?php /** Variables: $slides, $continue, $recent, $unwatchedEpisodes, $unwatchedMovies, $genres, $missing, $discover. */ ?>
 <?= $this->extend('layouts/main') ?>
 
 <?php $ambient = $slides[0]['card']->poster ?? $slides[0]['backdrop'] ?? null ?>
@@ -94,5 +94,14 @@
             'links'   => ['/movies?genre=' . $genre['id'] => lang('App.nav.short.movies'), '/shows?genre=' . $genre['id'] => lang('App.nav.short.shows')],
         ], ['saveData' => false]) ?>
     <?php endforeach ?>
+    <?php if (($discover ?? []) !== []): ?>
+        <?= view('Modules\Browse\Views\row', [
+            'id'      => 'row-discover',
+            'heading' => lang('Browse.home.discover'),
+            'cards'   => $discover,
+            'quick'   => false,
+            'links'   => ['/suggestions' => lang('Browse.home.seeAll')],
+        ], ['saveData' => false]) ?>
+    <?php endif ?>
 <?php endif ?>
 <?= $this->endSection() ?>

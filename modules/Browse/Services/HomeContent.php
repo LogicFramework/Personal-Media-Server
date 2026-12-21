@@ -20,6 +20,7 @@ use Modules\Catalog\Services\ExpectedEpisodes;
 use Modules\Catalog\Services\ShowGaps;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleKind;
+use Modules\Discovery\Services\SuggestionPages;
 use Modules\Library\Services\Actor;
 use Modules\Metadata\Services\TitleFacts;
 
@@ -51,7 +52,26 @@ class HomeContent
         private readonly TitleFacts $facts,
         private readonly StateOverview $states,
         private readonly ?ExpectedEpisodes $expected = null,
+        private readonly ?SuggestionPages $suggestions = null,
     ) {
+    }
+
+    /**
+     * The last row: titles the server does not have, suggested to the profile. Nothing plays;
+     * each leads to its place on the Discover page.
+     *
+     * @return list<Card>
+     */
+    public function discoverRow(Actor $actor, int $profileId): array
+    {
+        return array_map(static fn (array $item): Card => new Card(
+            $item['tmdbId'],
+            $item['kind'] === 'show' ? TitleKind::Show : TitleKind::Movie,
+            $item['name'],
+            $item['year'],
+            '/suggestions#s-' . $item['kind'] . '-' . $item['tmdbId'],
+            $item['poster'],
+        ), $this->suggestions?->row($actor, $profileId) ?? []);
     }
 
     /**

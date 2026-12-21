@@ -143,6 +143,16 @@ class CandidateFacts
     }
 
     /**
+     * @param list<int> $tmdbIds
+     *
+     * @return array<int, string> names of the people the server knows, by TMDB id
+     */
+    public function personNames(array $tmdbIds): array
+    {
+        return $this->metadata->personNames(array_values(array_unique($tmdbIds)));
+    }
+
+    /**
      * @param list<int> $tmdbGenreIds
      *
      * @return array<int, string> names of the genres the server knows, by TMDB id
