@@ -95,7 +95,7 @@ final class CandidateBackfillTest extends CatalogTestCase
         $this->tmdb->api->routes['person/2'] = Fixtures::person(2, 'Actor One') + ['biography' => '', 'combined_credits' => ['cast' => [], 'crew' => []]];
 
         $this->assertTrue(service('personLookup')->request($person));
-        $this->runJobs();
+        $this->runJobs(['interactive']);
         $this->assertNull($metadata->personToFetch($person, 150));
 
         // Fetched yesterday, before filmographies carried what suggestions need.

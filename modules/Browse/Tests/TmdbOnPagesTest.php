@@ -146,7 +146,7 @@ final class TmdbOnPagesTest extends ApiTestCase
         // Once fetched, the biography is shown in the reader's language when there is one.
         $this->db->table('people')->where('id', $person)->update([
             'biographies' => json_encode(['en' => 'An actor.', 'ro' => 'O actriță.']), 'birthday' => '1980-02-03', 'place_of_birth' => 'Cluj',
-            'details_fetched_at' => gmdate('Y-m-d H:i:sP'),
+            'details_fetched_at' => gmdate('Y-m-d H:i:sP'), 'filmography_version' => \Modules\Metadata\Repositories\MetadataRepository::FILMOGRAPHY_VERSION,
         ]);
         $page = $this->page("people/{$person}");
         $this->assertStringContainsString('An actor.', $page);

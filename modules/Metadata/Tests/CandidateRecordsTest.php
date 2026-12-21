@@ -124,7 +124,8 @@ final class CandidateRecordsTest extends CatalogTestCase
         ];
 
         $this->assertTrue(service('personLookup')->request($person));
-        $this->runJobs();
+        // A person's page waits for it: the interactive queue.
+        $this->runJobs(['interactive']);
 
         $this->assertSame([603, 620], array_map('intval', array_keys($this->candidates())));
         $this->assertSame([70], array_map('intval', array_keys($this->candidates('show'))));
