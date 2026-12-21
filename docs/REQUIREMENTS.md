@@ -64,11 +64,15 @@ Personal Media Server (PMS) is a lightweight, self-hosted application for organi
 | PRO-03 | S | Per-account preferences: interface language, audio language, subtitle language and mode, list/grid view. |
 | PRO-04 | M | Access is granted by scope: all libraries (including future ones) or any combination of libraries, movies, series and collections; grants merge, deny by default, with per-member limits (streams, devices, quality, transcoding, downloads, expiry, suspension). |
 | ACT-01 | M | Each account has its own playback progress and watch history. |
-| ACT-02 | — | ~~Each profile has favorites and a watchlist.~~ **Dropped on 2026-12-09 (owner):** the *My List* page and the favorite and watchlist buttons are gone. The shows a profile follows from a source (*Following*, Phase 9) take their place in the main navigation. The viewing history stays, at `/history`. The API endpoints and tables of the two lists are unused and are kept until removed on request. |
+| ACT-02 | — | ~~Each profile has favorites and a watchlist.~~ **Dropped on 2026-12-09 (owner):** the *My List* page and the favorite and watchlist buttons are gone. The viewing history stays, at `/history`. The API endpoints and tables of the two lists are unused and are kept until removed on request. Lists of one's own (ACT-08) came later instead. |
 | ACT-03 | M | Titles show as *unwatched*, *partially watched* or *watched*; shows and seasons aggregate episode state. |
 | ACT-04 | M | Continue watching lists partially watched titles and the next episode of shows in progress. |
 | ACT-05 | M | At the end of an episode the next one is offered, with optional autoplay. |
 | ACT-06 | M | Watched state can be set or cleared manually for an episode, season, show or movie. |
+| ACT-07 | S | Notifications: a bell in the header lists new movies and episodes the account may watch and, for administrators, a newer version of the server, with each account's read state (built 2026-12-21). |
+| ACT-08 | S | Lists of one's own, shared read-only with chosen accounts (built 2026-12-19). |
+| ACT-09 | S | Viewing statistics: a year in numbers for each person; administrators see everyone's (built 2026-12-19). |
+| ACT-10 | S | Requests: members ask for a title they cannot find; an administrator marks it done or declined (built 2026-12-17). |
 
 State rules (configurable defaults): progress is recorded after 60 s; a title is *watched* at 90 % of its duration; otherwise it is *partially watched*.
 
@@ -84,6 +88,8 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | BRW-06 | M | Compact list view and grid view. |
 | BRW-07 | S | *Surprise me* opens a random unwatched title among those matching the current filters. |
 | BRW-08 | S | Collections: movies that belong together (a trilogy, a series) are browsed as one entry next to Movies and Shows, with watch progress, a link from each movie, and search by name. Each part stays in the Movies list. |
+| BRW-09 | S | Person pages with photographs, *More like this* from TMDB's recommendations limited to titles on the server, and titles in the reader's language (built 2026-12-18). |
+| BRW-10 | S | *Calendar*: the episodes airing in the next 30 days of the shows the account has started, or of all shows (built 2026-12-18). |
 
 ### 3.5 Playback
 
@@ -99,6 +105,11 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | PLY-08 | M | Every media request is authorized by a short-lived, revocable playback grant. |
 | PLY-09 | M | Concurrent FFmpeg processes are limited and cleaned up when playback stops or goes idle. |
 | PLY-10 | S | Subtitles can be searched for and downloaded from a free service with an official API, in the profile's subtitle language, from the player and the title pages, and are shown at once as WebVTT. Downloads never touch a media root (ADR-17). |
+| PLY-11 | S | *Skip intro* and *Skip credits*: the worker finds the opening and closing a season's episodes share from audio fingerprints, reading the files only (built 2026-12-18). |
+| PLY-12 | S | Pictures on the seek bar (built 2026-12-18). |
+| PLY-13 | S | *Watch together*: people allowed to watch the same title are kept at the same place; each watches their own stream (built 2026-12-18). |
+| PLY-14 | S | A phone as the remote of the account's open web players (built 2026-12-18). |
+| PLY-15 | C | Night mode for sound: loudness evened out in the browser (built 2026-12-18). |
 | CST-01 | M | Cast from supported browsers to Google TV with play, pause, seek, volume and stop. |
 | CST-02 | M | Audio and subtitle track selection while casting. |
 | CST-03 | M | Progress is saved while casting. |
@@ -114,6 +125,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | ADM-04 | S | View active playback sessions and stop them. |
 | ADM-05 | S | System health page: FFmpeg, FFprobe, GuessIt, TMDB, database, disk space, folder access. |
 | ADM-06 | S | *Missing episodes* page: per show in an enabled library, the episodes TMDB says have aired that have no present file, and the next one to air. TMDB is asked once a day for shows with something airing or undated, once a month for the others. Read-only: nothing is downloaded and nothing is written to a media root. |
+| ADM-07 | S | Library report and *Disk space* page: what takes the most room, unreadable and duplicate files; read-only (built 2026-12-17 and 2026-12-18). |
 
 ### 3.7 External media sources
 
@@ -136,7 +148,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 
 ## 5. Out of scope (for 1.0)
 
-Content discovery or recommendations; downloading or acquiring media; live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps (the server's API serves them, see ARCHITECTURE ADR-20: devices exist since 2026-12-10, catalog and administration endpoints since 2026-12-11; the apps themselves stay out of scope); subtitle downloading; OCR of image subtitles; HDR tone mapping.
+Content discovery beyond the titles on the server (*More like this* shows only those); downloading or acquiring media; live TV and DVR; music and photos; DRM; multi-server federation; social features; native mobile or TV apps (the server's API serves them, see ARCHITECTURE ADR-20: devices exist since 2026-12-10, catalog and administration endpoints since 2026-12-11; the apps themselves stay out of scope); OCR of image subtitles; HDR tone mapping. Subtitle downloading, once listed here, was built as PLY-10.
 
 ## 6. Open questions and accepted defaults
 
