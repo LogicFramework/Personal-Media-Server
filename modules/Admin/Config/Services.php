@@ -34,6 +34,10 @@ use Modules\Admin\Services\ServerResources;
 use Modules\Admin\Services\ViewingReport;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
+use Modules\Admin\Services\Import\HistoryMatcher;
+use Modules\Admin\Services\Import\SourceHttp;
+use Modules\Admin\Services\Import\WatchImportRunner;
+use Modules\Admin\Services\Import\WatchImports;
 use Modules\Admin\Services\IntegrationKey;
 use Modules\Admin\Services\NotificationSender;
 use Modules\Admin\Services\NotificationTargets;
@@ -358,6 +362,42 @@ class Services extends BaseService
         }
 
         return new Announcements(static::notificationTargets(), service('jobQueue'), service('notifications'));
+    }
+
+    /** Imports of watch history from Jellyfin, Emby or Plex (ADM-10); safe for PHP-FPM. */
+    public static function watchImports(bool $getShared = true): WatchImports
+    {
+        if ($getShared) {
+            return static::getSharedInstance('watchImports');
+        }
+
+        return new WatchImports(Database::connect(), service('jobQueue'), service('auditLog'));
+    }
+
+    /** Worker only: it reads the other server over the network. */
+    public static function importHttp(bool $getShared = true): SourceHttp
+    {
+        if ($getShared) {
+            return static::getSharedInstance('importHttp');
+        }
+
+        return new SourceHttp();
+    }
+
+    /** Worker only. */
+    public static function watchImportRunner(bool $getShared = true): WatchImportRunner
+    {
+        if ($getShared) {
+            return static::getSharedInstance('watchImportRunner');
+        }
+
+        return new WatchImportRunner(
+            static::watchImports(),
+            new HistoryMatcher(service('catalogMetadata'), service('titleFacts'), service('catalog')),
+            service('watchProgress'),
+            service('accounts'),
+            service('profiles'),
+        );
     }
 
     public static function tmdbSetup(bool $getShared = true): TmdbSetup

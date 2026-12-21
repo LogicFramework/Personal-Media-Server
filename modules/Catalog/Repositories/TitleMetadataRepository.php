@@ -104,6 +104,35 @@ class TitleMetadataRepository
     }
 
     /**
+     * Every movie and show with the record numbers known for it: its TMDB record, else the one its
+     * NFO files give, and the IMDb and TVDB numbers of its NFO files (REC-08). Nothing is asked of
+     * TMDB.
+     *
+     * @return list<array{id: int, kind: TitleKind, name: string, tmdb: ?int, imdb: ?string, tvdb: ?int}>
+     */
+    public function recordIds(): array
+    {
+        $rows = $this->rows(
+            "SELECT id, kind, name, tmdb_id FROM {$this->table('titles')} WHERE kind IN ('movie', 'show') ORDER BY id",
+            [],
+        );
+        $nfo = $this->nfoIds($rows);
+
+        return array_map(static function (array $row) use ($nfo): array {
+            $id = (int) $row['id'];
+
+            return [
+                'id'   => $id,
+                'kind' => TitleKind::from($row['kind']),
+                'name' => (string) $row['name'],
+                'tmdb' => $row['tmdb_id'] !== null ? (int) $row['tmdb_id'] : ($nfo[$id]['tmdb'] ?? null),
+                'imdb' => $nfo[$id]['imdb'] ?? null,
+                'tvdb' => $nfo[$id]['tvdb'] ?? null,
+            ];
+        }, $rows);
+    }
+
+    /**
      * The record numbers the NFO files of these movies and shows give (REC-08): a movie's from
      * the NFO of one of its files, a show's from the tvshow.nfo of one of its episodes. The
      * first NFO file read wins.

@@ -314,6 +314,16 @@ The server maps the path Sonarr or Radarr sends to its libraries: when both cont
 
 *Administration → Integrations → Add a target* sends news without anyone opening the site: an ntfy topic (the ntfy app on a phone; `https://ntfy.sh` or your own server) or a webhook address (Home Assistant, a script). Choose the news (new movies and episodes, title requests, a newer version) and use *Send a test*. The worker sends the messages, so it has to run, and the server needs to reach the address. A webhook secret makes each request carry `X-PMS-Signature` ([API](API.md#outgoing-notifications)).
 
+### Moving from Plex, Jellyfin or Emby
+
+Watched movies and episodes, and where each person stopped, can come along: *Administration → Import*.
+
+1. Choose the server, type its address as this server reaches it (for example `http://192.168.1.10:8096`, Emby often `http://…:8096/emby`, Plex `http://…:32400`) and its key: Jellyfin and Emby *Dashboard → API keys*; Plex the `X-Plex-Token` of the account to import. Plex answers with the state of that one account: import the other people of a Plex Home each with their own token.
+2. Map each user there to an account here, or skip them, and press *Preview*: it counts what would change and lists what was not found, without changing anything.
+3. *Import*. Running it again changes nothing.
+
+Titles are found by the TMDB, IMDb or TVDB numbers this server already knows (after its metadata lookup, or from NFO files), episodes by show, season and number; nothing is guessed by name. Only what the account may see is imported, a watched title is never made unwatched, and progress newer here wins. The worker does the reading, so it has to run, and the key is forgotten when the import ends or an hour after the last step. Field names follow the published APIs and were not tried against running servers **(validate)**.
+
 ### Metadata
 
 With `pms.tmdbToken` set, a running worker looks up titles after each scan and downloads their artwork into `pms.cachePath/artwork`. Without it the catalog works as before.

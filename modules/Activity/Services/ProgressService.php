@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Activity\Repositories\ProgressRepository;
+use Modules\Activity\Services\Rules\ImportMerge;
 use Modules\Activity\Services\Rules\ManualMarking;
 use Modules\Activity\Services\Rules\ProgressRecorder;
 use Modules\Activity\Services\Rules\ProgressRules;
@@ -16,6 +17,7 @@ use Modules\Activity\Services\Rules\WatchState;
 use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\PlayedTitle;
 use Modules\Catalog\Services\TitleContext;
+use Modules\Catalog\Services\TitleKind;
 use Modules\Library\Services\Actor;
 
 /**
@@ -33,6 +35,7 @@ class ProgressService
         private readonly ProgressRecorder $recorder,
         private readonly ManualMarking $marking,
         private readonly int $historyGapSeconds,
+        private readonly ImportMerge $imports = new ImportMerge(),
     ) {
     }
 
@@ -104,6 +107,78 @@ class ProgressService
                 $this->progress->save($profileId, $id, $progress);
             }
         });
+    }
+
+    /**
+     * Watch history from another server (ADM-10), already matched to movies and episodes. Only
+     * titles the account may see count; nothing already here is lowered (ImportMerge). The time
+     * the other server last played a title becomes its last-played time here; no viewing is
+     * added to the watch history, which records viewings on this server. Running it again changes
+     * nothing.
+     *
+     * @param list<ImportedViewing> $viewings
+     * @param bool                  $dryRun   count what would change and store nothing
+     *
+     * @return array{watched: int, resumed: int, kept: int, too_short: int, hidden: int} titles by outcome;
+     *                                                                                 hidden: not visible to the account
+     */
+    public function import(Actor $actor, int $profileId, array $viewings, bool $dryRun = false): array
+    {
+        $counts = [ImportMerge::WATCHED => 0, ImportMerge::RESUMED => 0, ImportMerge::KEPT => 0, ImportMerge::TOO_SHORT => 0, 'hidden' => 0];
+
+        if ($viewings === []) {
+            return $counts;
+        }
+
+        $ids     = array_values(array_unique(array_map(static fn (ImportedViewing $v): int => $v->titleId, $viewings)));
+        $visible = [];
+
+        foreach (array_chunk($ids, 500) as $chunk) {
+            foreach ($this->catalog->contexts($actor, $chunk) as $id => $context) {
+                if ($context->title->kind === TitleKind::Movie || $context->title->kind === TitleKind::Episode) {
+                    $visible[$id] = true;
+                }
+            }
+        }
+
+        $work = function () use ($profileId, $viewings, $visible, $dryRun, &$counts): void {
+            $now     = Time::now('UTC');
+            $current = [];
+
+            foreach (array_chunk(array_keys($visible), 500) as $chunk) {
+                $current += $this->progress->of($profileId, $chunk);
+            }
+
+            foreach ($viewings as $viewing) {
+                if (! isset($visible[$viewing->titleId])) {
+                    $counts['hidden']++;
+
+                    continue;
+                }
+
+                [$outcome, $after] = $this->imports->merge($current[$viewing->titleId] ?? null, $viewing, $now);
+                $counts[$outcome]++;
+
+                if ($after === null) {
+                    continue;
+                }
+
+                // A title named twice by the other server is merged with what the first gave.
+                $current[$viewing->titleId] = $after;
+
+                if (! $dryRun) {
+                    $this->progress->save($profileId, $viewing->titleId, $after);
+                }
+            }
+        };
+
+        if ($dryRun) {
+            $work();
+        } else {
+            $this->progress->transaction($profileId, $work);
+        }
+
+        return $counts;
     }
 
     /**

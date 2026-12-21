@@ -93,6 +93,13 @@ ACC-03, since 2026-12-21. Administrators may add an authenticator app; members c
 - A webhook with a secret carries `X-PMS-Signature: sha256=<hex HMAC-SHA256 of the raw body>`; the receiver should compare it in constant time. There is no timestamp in the signature, so a receiver that must refuse replays has to keep what it has seen.
 - What a message may carry: titles, years, kinds, season and episode numbers, the text of a title request, a version number, and links to this server, which still need a sign-in. Never an account, a watch or who made a request.
 
+### Watch history import
+
+- *Admin → Import* (ADM-10) asks for the password again to connect and to import; connecting, starting, finishing and cancelling are audited (`import.connect` with source and host, `import.started` and `import.finished` with counts only, `import.cancelled`). Members get `403`.
+- The address must be `http` or `https` with a host and without a user name, password, `@`, query or fragment. Any host is allowed, local ones included: the administrator names their own old server. Only the worker connects (`watch_import` jobs), with a 30 s timeout, 5 s to connect, no redirects and at most 64 MB per answer; PHP-FPM never does.
+- The key travels in a header (`Authorization: MediaBrowser Token="…"` for Jellyfin, `X-Emby-Token` for Emby, `X-Plex-Token` for Plex), never in an address. It is sealed with the address in the run's row, never in a job's payload, a note, an error, a log or the audit log, never shown again or put back into a refused form, and removed when the import ends, a step fails, the run is cancelled, or an hour after the last step (hourly job). Errors say `HTTP <status>`, `unreachable` or `invalid answer`.
+- What is written goes through `Activity` for the mapped account only, limited to the titles that account may see; nothing is lowered and nothing is deleted.
+
 ### Libraries
 
 - Every request about libraries from the web or the API goes through `LibraryAccess` (seeing and changing libraries), `LibrarySharing` (who else sees one), `FolderGrants` (folders an administrator gives an account) or `FolderAccess` (which folders an account may use, and the folder picker); `LibraryService` trusts its caller (command line, jobs).
@@ -173,13 +180,13 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 - `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
 - No telemetry, analytics, remote fonts or CDNs.
 - Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles, or to the holder of a [signed address](#signed-picture-addresses) of an account, that may see the title. Browsers never contact TMDB.
-- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled), and the ntfy servers and webhooks an administrator adds ([below](#notification-targets)).
+- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled), the ntfy servers and webhooks an administrator adds ([below](#notification-targets)), and the Jellyfin, Emby or Plex server an administrator imports watch history from, only while the import runs ([below](#watch-history-import)).
 - Watch history can be cleared per profile.
 - What is stored, what leaves the server and a notice administrators can give their members: [PRIVACY](PRIVACY.md).
 
 ## Logging and audit
 
-Record sign-ins, failures, PIN lockouts, two-factor changes and lockouts, administrator changes and grant revocations. Never log passwords, PINs, tokens, API keys, authenticator or recovery codes, or two-factor secrets. The integration key and notification secrets are never logged or audited; job errors name an HTTP status or `unreachable`, never an address.
+Record sign-ins, failures, PIN lockouts, two-factor changes and lockouts, administrator changes and grant revocations. Never log passwords, PINs, tokens, API keys, authenticator or recovery codes, or two-factor secrets. The integration key, notification secrets and the keys of watch history imports are never logged or audited; job errors name an HTTP status or `unreachable`, never an address.
 
 ## Dependencies
 

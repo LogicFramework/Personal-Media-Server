@@ -25,6 +25,17 @@ class CatalogMetadata
     }
 
     /**
+     * Every movie and show with the record numbers stored for it (TMDB, and IMDb and TVDB of its
+     * NFO files), for matching another server's watch history (ADM-10). Nothing is asked of TMDB.
+     *
+     * @return list<array{id: int, kind: TitleKind, name: string, tmdb: ?int, imdb: ?string, tvdb: ?int}>
+     */
+    public function recordIds(): array
+    {
+        return $this->titles->recordIds();
+    }
+
+    /**
      * Movies and shows with files that wait for a lookup, those tried longest
      * ago first. A title a person locked without choosing a record is left alone.
      *

@@ -64,6 +64,14 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->post('integrations/targets/(:num)/test', 'IntegrationController::testTarget/$1');
     $routes->post('integrations/targets/(:num)/delete', 'IntegrationController::removeTarget/$1');
 
+    $routes->get('import', 'ImportController::index');
+    $routes->post('import', 'ImportController::start');
+    $routes->get('import/(:num)', 'ImportController::show/$1');
+    $routes->get('import/(:num)/not-found', 'ImportController::unmatched/$1');
+    $routes->post('import/(:num)/preview', 'ImportController::preview/$1');
+    $routes->post('import/(:num)/run', 'ImportController::run/$1');
+    $routes->post('import/(:num)/cancel', 'ImportController::cancel/$1');
+
     $routes->get('update', 'UpdateController::index');
     $routes->post('update/check', 'UpdateController::check');
     $routes->get('update/panel', 'UpdateController::panel');

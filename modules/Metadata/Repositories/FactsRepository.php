@@ -109,6 +109,20 @@ class FactsRepository
     }
 
     /**
+     * @return array<int, string> the IMDb number TMDB gave each movie and show that has one, by title id
+     */
+    public function imdbIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->rows('SELECT title_id, imdb_id FROM ' . $this->table('title_extras') . ' WHERE imdb_id IS NOT NULL', []) as $row) {
+            $ids[(int) $row['title_id']] = (string) $row['imdb_id'];
+        }
+
+        return $ids;
+    }
+
+    /**
      * @param list<int> $titleIds
      *
      * @return array<int, array{name: string|null, overview: string|null, tagline: string|null}> the texts in one language, by title id

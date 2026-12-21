@@ -61,6 +61,17 @@ class TitleFacts
     }
 
     /**
+     * The IMDb number TMDB gave each movie and show, for matching another server's watch history
+     * (ADM-10). It trusts its caller.
+     *
+     * @return array<int, string> by title id
+     */
+    public function imdbIds(): array
+    {
+        return $this->facts->imdbIds();
+    }
+
+    /**
      * The names and summaries of titles in the reader's language, for those TMDB has them of.
      * Nothing for the language the titles are described in already.
      *
