@@ -23,6 +23,15 @@ return [
         'next'     => 'Next title',
         'pause'    => 'Stop the slider',
         'play'     => 'Start the slider',
+        // The five designs under comparison; they go when one is chosen.
+        'design'   => 'Design {0, number, integer}: {1}',
+        'designs'  => [
+            1 => 'Premium Minimalist',
+            2 => 'Modern Split Screen',
+            3 => 'Immersive Hero',
+            4 => 'Floating Composition',
+            5 => 'Creative / Art Direction',
+        ],
     ],
     'home'          => [
         'continue' => 'Continue and next up',
