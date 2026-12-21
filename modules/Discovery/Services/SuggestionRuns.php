@@ -67,20 +67,22 @@ class SuggestionRuns
      * arrived on the server, and queues the lookups today's allowance still covers. Without a
      * TMDB token it does nothing.
      *
-     * @return bool whether lookups were queued, so that a later build has more to go on
+     * @return int|null in how many seconds to build again: soon when the profile changed something
+     *                  while this build ran, later when lookups were queued; null for not at all
      */
-    public function run(int $profileId): bool
+    public function run(int $profileId): ?int
     {
         if (config(Metadata::class)->token() === '') {
-            return false;
+            return null;
         }
 
         $actor = $this->actorOf($profileId);
 
         if ($actor === null) {
-            return false;
+            return null;
         }
 
+        $start  = Time::now('UTC');
         $result = $this->builder->build($actor, $profileId);
         $wanted = array_map(static fn (array $w): string => $w['kind'] . ':' . $w['tmdbId'], $this->marks->wanted($profileId));
 
@@ -98,7 +100,8 @@ class SuggestionRuns
                 break;
             }
 
-            if ($type === 'person' ? $this->people->requestInBackground($id) : $this->records->request($kind, $id, $name)) {
+            // A title the build names was marked, wanted or is a part of a collection: it may get a row again.
+            if ($type === 'person' ? $this->people->requestInBackground($id) : $this->records->request($kind, $id, $name, create: true)) {
                 $queued++;
             }
         }
@@ -107,7 +110,12 @@ class SuggestionRuns
             $this->store->addUsed($profileId, $day, $queued);
         }
 
-        return $queued > 0;
+        // A mark made while this build ran found its job running and queued none of its own.
+        if ($this->marks->changedSince($profileId, $start) || $this->states->playedSince($profileId, $start)) {
+            return $this->config->rebuildDelaySeconds;
+        }
+
+        return $queued > 0 ? $this->config->continueDelaySeconds : null;
     }
 
     private function actorOf(int $profileId): ?Actor

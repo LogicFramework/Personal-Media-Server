@@ -80,7 +80,7 @@ class SuggestionBuilder
         if (count(array_filter($weights, static fn (array $w): bool => $w['weight'] > 0)) < $this->config->coldStartSignals) {
             foreach ($this->browser->first($actor, new BrowseQuery([TitleKind::Movie, TitleKind::Show]), self::COLD_START_TITLES) as $title) {
                 if (self::markable($title)) {
-                    $weights[$title->kind->value . ':' . $title->tmdbId] ??= ['weight' => $this->config->coldStartWeight, 'title' => $title];
+                    $weights[$title->kind->value . ':' . $title->tmdbId] ??= ['weight' => $this->config->coldStartWeight, 'title' => $title, 'explains' => false];
                 }
             }
         }
@@ -205,7 +205,7 @@ class SuggestionBuilder
                 $similar  = $this->candidates->recommendationsOf($kind, $id);
             }
 
-            $signals[] = new Signal($kind, $id, $weight['weight'], $genreIds, $people, $similar);
+            $signals[] = new Signal($kind, $id, $weight['weight'], $genreIds, $people, $similar, $weight['explains'] ?? true);
         }
 
         return $signals;

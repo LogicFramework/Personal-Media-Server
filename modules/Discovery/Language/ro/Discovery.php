@@ -22,13 +22,15 @@ return [
     'movie'        => 'Film',
     'section'      => [
         'similar'    => 'Pentru că ți-a plăcut {0}',
-        'people'     => 'Cu oameni pe care îi urmărești',
+        'watched'    => 'Pentru că ai văzut {0}',
+        'people'     => 'Cu oameni din ce ai văzut',
         'collection' => 'Lipsesc din colecțiile tale',
         'genres'     => 'Genurile tale',
         'rated'      => 'Bine notate',
     ],
     'reason' => [
         'similar'    => 'Pentru că ți-a plăcut {0}',
+        'watched'    => 'Pentru că ai văzut {0}',
         'people'     => 'Cu {0}',
         'genres'     => 'Genurile tale: {0}',
         'collection' => 'Lipsește dintr-o colecție începută',
@@ -37,7 +39,7 @@ return [
     'parts' => [
         'label' => 'De ce e sugerat',
         'S'     => 'Seamănă cu ce ți-a plăcut',
-        'P'     => 'Oameni pe care îi urmărești',
+        'P'     => 'Oameni din ce ai văzut',
         'G'     => 'Genurile tale',
         'Q'     => 'Nota TMDB',
     ],

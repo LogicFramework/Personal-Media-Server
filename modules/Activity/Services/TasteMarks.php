@@ -138,6 +138,12 @@ class TasteMarks
         );
     }
 
+    /** Whether the profile marked or wanted something after this moment. */
+    public function changedSince(int $profileId, \DateTimeInterface $since): bool
+    {
+        return $this->marks->changedSince($profileId, $since);
+    }
+
     /** @return list<int> profiles that marked or wanted something at or after this moment */
     public function activeProfiles(\DateTimeInterface $since): array
     {

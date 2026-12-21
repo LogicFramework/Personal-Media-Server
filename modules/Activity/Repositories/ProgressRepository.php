@@ -60,6 +60,15 @@ class ProgressRepository extends Repository
         ));
     }
 
+    /** Whether the profile played anything after this moment. */
+    public function playedSince(int $profileId, DateTimeInterface $since): bool
+    {
+        return $this->rows(
+            'SELECT 1 AS played FROM ' . $this->table('playback_progress') . ' WHERE profile_id = ? AND last_played_at > ? LIMIT 1',
+            [$profileId, $this->timestamp($since)],
+        ) !== [];
+    }
+
     /** @return list<int> profiles that played anything at or after this moment */
     public function activeSince(DateTimeInterface $since): array
     {

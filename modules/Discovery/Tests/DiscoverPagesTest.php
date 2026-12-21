@@ -77,7 +77,9 @@ final class DiscoverPagesTest extends BrowseTestCase
         $page = $this->page('suggestions');
 
         $this->assertStringContainsString('The Matrix Reloaded', $page);
-        $this->assertStringContainsString(esc(lang('Discovery.section.similar', ['The Matrix'])), $page);
+        // Watched, not liked: the page says so.
+        $this->assertStringContainsString(esc(lang('Discovery.section.watched', ['The Matrix'])), $page);
+        $this->assertStringContainsString('Because you watched The Matrix', $page);
         $this->assertStringContainsString('https://www.themoviedb.org/movie/604', $page);
         $this->assertStringContainsString('https://www.imdb.com/title/tt0234215/', $page);
         $this->assertStringNotContainsString('https://www.imdb.com/title/tt', substr($page, (int) strpos($page, 'id="s-movie-605"')));
@@ -190,6 +192,25 @@ final class DiscoverPagesTest extends BrowseTestCase
         $this->assertStringContainsString('/suggestions#s-movie-604', $home);
         $this->assertGreaterThan((int) strrpos($home, 'id="row-recent"'), (int) strpos($home, 'id="row-discover"'));
         $this->assertStringContainsString('href="/suggestions"', $home);
+    }
+
+    public function testALikedTitleIsNamedAsLiked(): void
+    {
+        $this->suggested();
+        service('tasteMarks')->markTitle($this->profile(), 'movie', 603, TitleMark::Like);
+        service('suggestionBuilder')->build($this->actorOf($this->ana), $this->profile());
+
+        $this->assertStringContainsString('Because you liked The Matrix', $this->page('suggestions'));
+    }
+
+    public function testHomeQueuesTheFirstBuild(): void
+    {
+        $this->movie('Lonely');
+        $this->watchAs($this->ana);
+
+        $this->page('/');
+
+        $this->assertSame(1, $this->db->table('jobs')->where('type', 'build_suggestions')->countAllResults());
     }
 
     public function testHomeHasNoDiscoverRowWithoutSuggestions(): void

@@ -22,13 +22,15 @@ return [
     'movie'        => 'Movie',
     'section'      => [
         'similar'    => 'Because you liked {0}',
-        'people'     => 'With people you follow',
+        'watched'    => 'Because you watched {0}',
+        'people'     => 'With people from what you watched',
         'collection' => 'Missing from your collections',
         'genres'     => 'Your genres',
         'rated'      => 'Well rated',
     ],
     'reason' => [
         'similar'    => 'Because you liked {0}',
+        'watched'    => 'Because you watched {0}',
         'people'     => 'With {0}',
         'genres'     => 'Your genres: {0}',
         'collection' => 'Missing from a collection you began',
@@ -37,7 +39,7 @@ return [
     'parts' => [
         'label' => 'Why it is suggested',
         'S'     => 'Like what you liked',
-        'P'     => 'People you follow',
+        'P'     => 'People from what you watched',
         'G'     => 'Your genres',
         'Q'     => 'TMDB rating',
     ],

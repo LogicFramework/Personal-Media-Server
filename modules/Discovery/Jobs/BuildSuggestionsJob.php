@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Discovery\Jobs;
 
-use Modules\Discovery\Config\Discovery;
 use Modules\Jobs\Services\JobContext;
 use Modules\Jobs\Services\JobHandler;
 
@@ -24,8 +23,10 @@ final class BuildSuggestionsJob implements JobHandler
             return;
         }
 
-        if (service('suggestionRuns')->run($profileId)) {
-            $context->postpone(config(Discovery::class)->continueDelaySeconds);
+        $again = service('suggestionRuns')->run($profileId);
+
+        if ($again !== null) {
+            $context->postpone($again);
         }
     }
 }

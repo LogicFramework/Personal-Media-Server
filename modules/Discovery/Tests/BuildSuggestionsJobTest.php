@@ -75,11 +75,11 @@ final class BuildSuggestionsJobTest extends BrowseTestCase
             service('tasteMarks')->want($this->profile(), 'movie', $id);
         }
 
-        $this->assertTrue(service('suggestionRuns')->run($this->profile()), 'It goes on later.');
+        $this->assertNotNull(service('suggestionRuns')->run($this->profile()), 'It goes on later.');
         $this->assertCount(200, $this->jobs(FetchCandidateJob::TYPE));
 
         // Nothing more today.
-        $this->assertFalse(service('suggestionRuns')->run($this->profile()));
+        $this->assertNull(service('suggestionRuns')->run($this->profile()));
         $this->assertCount(200, $this->jobs(FetchCandidateJob::TYPE));
 
         // Tomorrow the rest; those still queued are not asked for twice.
@@ -94,7 +94,7 @@ final class BuildSuggestionsJobTest extends BrowseTestCase
         $this->known(1000);
         service('tasteMarks')->want($this->profile(), 'movie', 1000);
 
-        $this->assertFalse(service('suggestionRuns')->run($this->profile()));
+        $this->assertNull(service('suggestionRuns')->run($this->profile()));
 
         $this->assertFalse(service('suggestions')->hasList($this->profile()));
         $this->assertSame([], $this->jobs(FetchCandidateJob::TYPE));
@@ -126,6 +126,49 @@ final class BuildSuggestionsJobTest extends BrowseTestCase
 
         $this->assertSame([$this->profile()], array_map(static fn (array $job): int => json_decode($job['payload'], true)['profile_id'], $this->jobs(BuildSuggestionsJob::TYPE)));
         $this->assertNotNull(ScheduleSuggestionsJob::TYPE);
+    }
+
+    public function testAWantedTitleWhoseRecordExpiredIsLookedUpAgain(): void
+    {
+        $this->known(604);
+        service('tasteMarks')->want($this->profile(), 'movie', 604);
+        // The tidy-up deleted what TMDB said (MET-04).
+        $this->db->table('tmdb_candidates')->where('tmdb_id', 604)->delete();
+
+        service('suggestionRuns')->run($this->profile());
+
+        $this->assertSame(['{"kind":"movie","tmdb_id":604}'], array_column($this->jobs(FetchCandidateJob::TYPE), 'payload'));
+    }
+
+    public function testAMarkMadeWhileTheBuildRunsBuildsAgainSoon(): void
+    {
+        $this->known(604);
+        $marked = false;
+        // Another request marks a title while the build writes its list.
+        $other = function ($query) use (&$marked): void {
+            if (! $marked && preg_match('/^\s*DELETE FROM\s+\S*suggestions\b/i', (string) $query) === 1) {
+                $marked = true;
+                Time::setTestNow(Time::now('UTC')->addSeconds(1));
+                service('tasteMarks')->markTitle($this->profile(), 'movie', 604, TitleMark::Like);
+            }
+        };
+        \CodeIgniter\Events\Events::on('DBQuery', $other);
+
+        try {
+            $again = service('suggestionRuns')->run($this->profile());
+        } finally {
+            \CodeIgniter\Events\Events::removeListener('DBQuery', $other);
+        }
+
+        $this->assertTrue($marked);
+        $this->assertSame(60, $again);
+    }
+
+    public function testNothingChangedMeansNoRebuild(): void
+    {
+        service('tasteMarks')->markTitle($this->profile(), 'movie', 604, TitleMark::Hidden);
+
+        $this->assertNull(service('suggestionRuns')->run($this->profile()));
     }
 
     public function testAPageWithoutAListQueuesABuildAtOnce(): void

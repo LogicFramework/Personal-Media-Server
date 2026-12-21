@@ -54,7 +54,7 @@ class SuggestionPages
         }
 
         $found    = $this->suggestions->page($actor, $profileId, $kind, $page);
-        $items    = $this->present($actor, $found['items']);
+        $items    = $this->present($actor, $profileId, $found['items']);
         $sections = [];
 
         foreach ($items as $item) {
@@ -63,7 +63,7 @@ class SuggestionPages
             $sections[$key] ??= [
                 'reason'  => $item['first']->value,
                 'heading' => $item['first'] === ReasonKind::Similar
-                    ? lang('Discovery.section.similar', [$item['lead'] ?? ''])
+                    ? lang('Discovery.section.' . ($item['leadLiked'] ? 'similar' : 'watched'), [$item['lead'] ?? ''])
                     : lang('Discovery.section.' . $item['first']->value),
                 'items'   => [],
             ];
@@ -90,7 +90,14 @@ class SuggestionPages
             return [];
         }
 
-        return $this->present($actor, $this->suggestions->row($actor, $profileId));
+        // Home, like Discover, asks for a profile's first list.
+        if (! $this->suggestions->hasList($profileId)) {
+            $this->runs->requestBuild($profileId);
+
+            return [];
+        }
+
+        return $this->present($actor, $profileId, $this->suggestions->row($actor, $profileId));
     }
 
     /**
@@ -159,7 +166,8 @@ class SuggestionPages
             'restore'  => $this->marks->markTitle($profileId, $kind, $tmdbId, null),
         };
 
-        $name = ($this->candidates->records([[$kind, $tmdbId]])[$kind . ':' . $tmdbId] ?? null)?->name ?? (string) $tmdbId;
+        $name = ($this->candidates->records([[$kind, $tmdbId]])[$kind . ':' . $tmdbId] ?? null)?->name ?? '';
+        $name = $name !== '' ? $name : lang('Discovery.unknownTitle', [$tmdbId]);
 
         return ['name' => $name, 'undo' => match ($action) {
             'want'                       => 'unwant',
@@ -200,11 +208,13 @@ class SuggestionPages
      *
      * @return list<array<string, mixed>>
      */
-    private function present(Actor $actor, array $items): array
+    private function present(Actor $actor, int $profileId, array $items): array
     {
+        $liked   = array_keys(array_filter($this->marks->titleMarks($profileId), static fn (array $m): bool => $m['mark'] === TitleMark::Like));
+        $liked   = array_flip($liked);
         $signals = array_values(array_unique(array_merge(...array_map(static fn (array $i): array => $i['reasons']['signals'], $items))));
         $names   = array_map(static fn ($title): string => $title->name, $this->onServer->titles($actor, $signals));
-        $names  += array_map(static fn (CandidateRecord $r): string => $r->name, $this->candidates->records(array_map(SuggestionBuilder::split(...), array_diff($signals, array_keys($names)))));
+        $names  += array_filter(array_map(static fn (CandidateRecord $r): string => $r->name, $this->candidates->records(array_map(SuggestionBuilder::split(...), array_diff($signals, array_keys($names))))), static fn (string $n): bool => $n !== '');
         $people  = $this->candidates->personNames(array_merge(...array_map(static fn (array $i): array => $i['reasons']['people'], $items)));
         $genres  = $this->candidates->genreNames(array_merge(...array_map(static fn (array $i): array => $i['record']->genreIds, $items)));
         $imdb    = $this->candidates->imdbIds(array_map(static fn (array $i): array => [$i['kind'], $i['tmdbId']], $items));
@@ -212,12 +222,19 @@ class SuggestionPages
 
         foreach ($items as $item) {
             $record  = $item['record'];
-            $liked   = array_values(array_filter(array_map(static fn (string $key): ?string => $names[$key] ?? null, $item['reasons']['signals'])));
+            $byLike  = static fn (bool $was): array => array_values(array_filter(array_map(
+                static fn (string $key): ?string => isset($liked[$key]) === $was ? ($names[$key] ?? null) : null,
+                $item['reasons']['signals'],
+            )));
+            $loved   = $byLike(true);
+            $seen    = $byLike(false);
+            $lead    = $item['reasons']['signals'][0] ?? null;
             $with    = array_values(array_filter(array_map(static fn (int $id): ?string => $people[$id] ?? null, $item['reasons']['people'])));
             $because = array_values(array_filter(array_map(static fn (int $id): ?string => $genres[$id] ?? null, $item['reasons']['genres'])));
             $reasons = array_values(array_filter([
                 $item['reasons']['collection'] !== null ? lang('Discovery.reason.collection') : null,
-                $liked !== [] ? lang('Discovery.reason.similar', [implode(lang('Discovery.and'), $liked)]) : null,
+                $loved !== [] ? lang('Discovery.reason.similar', [implode(lang('Discovery.and'), $loved)]) : null,
+                $seen !== [] ? lang('Discovery.reason.watched', [implode(lang('Discovery.and'), $seen)]) : null,
                 $with !== [] ? lang('Discovery.reason.people', [implode(lang('Discovery.and'), $with)]) : null,
                 $because !== [] ? lang('Discovery.reason.genres', [implode(', ', $because)]) : null,
             ]));
@@ -230,7 +247,8 @@ class SuggestionPages
                 'poster'  => self::coverUrl($item['kind'], $item['tmdbId'], $record->posterPath),
                 'tmdb'    => self::tmdbUrl($item['kind'], $item['tmdbId']),
                 'imdb'    => isset($imdb[$item['kind'] . ':' . $item['tmdbId']]) ? 'https://www.imdb.com/title/' . $imdb[$item['kind'] . ':' . $item['tmdbId']] . '/' : null,
-                'lead'    => $liked[0] ?? null,
+                'lead'    => $lead === null ? null : ($names[$lead] ?? null),
+                'leadLiked' => $lead !== null && isset($liked[$lead]),
                 'because' => $reasons === [] ? [lang('Discovery.reason.rated')] : $reasons,
             ];
         }
@@ -254,7 +272,7 @@ class SuggestionPages
             $found[] = [
                 'kind'   => $kind,
                 'tmdbId' => $id,
-                'name'   => $record?->name ?? lang('Discovery.unknownTitle', [$id]),
+                'name'   => ($record?->name ?? '') !== '' ? $record->name : lang('Discovery.unknownTitle', [$id]),
                 'year'   => $record?->releaseDate === null ? null : (int) substr((string) $record->releaseDate, 0, 4),
                 'poster' => self::coverUrl($kind, $id, $record?->posterPath),
                 'tmdb'   => self::tmdbUrl($kind, $id),

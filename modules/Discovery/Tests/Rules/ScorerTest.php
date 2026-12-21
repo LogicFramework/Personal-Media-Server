@@ -84,6 +84,18 @@ final class ScorerTest extends TestCase
         $this->assertSame(['movie:101'], $found[302]->reasons['signals']);
     }
 
+    public function testATitleThatOnlyFillsAColdStartIsNoReason(): void
+    {
+        // A library title the profile never watched: it counts a little, and explains nothing.
+        $signals = [new Signal('movie', 101, 0.2, [28], [], [301], explains: false)];
+
+        $found = $this->score($signals, [self::candidate(301), self::candidate(302)]);
+
+        $this->assertGreaterThan($found[302]->score, $found[301]->score);
+        $this->assertSame([], $found[301]->reasons['signals']);
+        $this->assertNotSame(ReasonKind::Similar, $found[301]->first);
+    }
+
     public function testFewVotesDoNotCarryARating(): void
     {
         $candidates = [self::candidate(401, rating: 9.5, votes: 4), self::candidate(402, rating: 8.0, votes: 20000)];

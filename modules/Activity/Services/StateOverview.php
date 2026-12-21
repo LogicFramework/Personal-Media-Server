@@ -49,6 +49,12 @@ class StateOverview
         return $movies + $this->shows(array_keys($shows), $progress);
     }
 
+    /** Whether the profile played anything after this moment. */
+    public function playedSince(int $profileId, \DateTimeInterface $since): bool
+    {
+        return $this->progress->playedSince($profileId, $since);
+    }
+
     /** @return list<int> profiles that played anything at or after this moment */
     public function activeProfiles(\DateTimeInterface $since): array
     {

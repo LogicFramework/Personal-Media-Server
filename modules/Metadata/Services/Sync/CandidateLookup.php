@@ -44,11 +44,13 @@ class CandidateLookup
      * Queues the lookup of a title whose own record is missing or getting old. Nothing is asked
      * of TMDB here.
      *
-     * @param string|null $name for a title not known yet (a missing part of a collection)
+     * @param string|null $name   for a title not known yet (a missing part of a collection)
+     * @param bool        $create also without a name: for a title a profile already marked or wants,
+     *                            whose record expired
      *
      * @return bool whether a lookup was queued now; false when one is queued already or nothing is due
      */
-    public function request(string $kind, int $tmdbId, ?string $name = null): bool
+    public function request(string $kind, int $tmdbId, ?string $name = null, bool $create = false): bool
     {
         if (! $this->configured || ! in_array($kind, self::KINDS, true) || $tmdbId < 1) {
             return false;
@@ -57,7 +59,7 @@ class CandidateLookup
         if ($this->metadata->candidate($kind, $tmdbId) === null) {
             $name = trim((string) $name);
 
-            if ($name === '') {
+            if ($name === '' && ! $create) {
                 return false;
             }
 

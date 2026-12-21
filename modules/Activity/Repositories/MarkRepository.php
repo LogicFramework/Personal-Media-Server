@@ -116,6 +116,19 @@ class MarkRepository extends Repository
         ));
     }
 
+    /** Whether the profile marked a title or person, or wanted one, after this moment. */
+    public function changedSince(int $profileId, DateTimeInterface $since): bool
+    {
+        $at = $this->timestamp($since);
+
+        return $this->rows(
+            'SELECT 1 AS changed FROM ' . $this->table('title_marks') . ' WHERE profile_id = ? AND updated_at > ?
+             UNION SELECT 1 FROM ' . $this->table('person_marks') . ' WHERE profile_id = ? AND updated_at > ?
+             UNION SELECT 1 FROM ' . $this->table('wanted_titles') . ' WHERE profile_id = ? AND created_at > ?',
+            [$profileId, $at, $profileId, $at, $profileId, $at],
+        ) !== [];
+    }
+
     /** @return list<int> profiles that marked a title or person, or wanted one, at or after this moment */
     public function activeSince(DateTimeInterface $since): array
     {

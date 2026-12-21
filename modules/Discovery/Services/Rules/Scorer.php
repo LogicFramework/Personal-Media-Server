@@ -30,6 +30,7 @@ final class Scorer
         }
 
         $similar = $this->similarity($signals);
+        $quiet   = array_flip(array_map(static fn (Signal $s): string => $s->key(), array_filter($signals, static fn (Signal $s): bool => ! $s->explains)));
         $top     = array_flip($taste->topPeople());
         $mean    = $this->meanRating($candidates);
         $norm    = $this->genreNorm($taste->genres);
@@ -49,7 +50,7 @@ final class Scorer
             $raw[$index] = [
                 'S'       => array_sum($sources),
                 'P'       => array_sum($people),
-                'sources' => $sources,
+                'sources' => array_diff_key($sources, $quiet),
                 'people'  => $people,
             ];
         }
