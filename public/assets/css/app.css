@@ -271,6 +271,11 @@ html:has(> body.pms-has-dock) {
     background: #2f3542;
 }
 
+[data-bs-theme="light"] .pms-art > img {
+    outline: 1px solid rgb(0 0 0 / 12%);
+    outline-offset: -1px;
+}
+
 .pms-art > .pms-icon {
     inline-size: 2rem;
     block-size: 2rem;
@@ -625,7 +630,8 @@ html:has(> body.pms-has-dock) {
     display: block;
     inline-size: 100%;
     aspect-ratio: 16 / 9;
-    max-block-size: 70vh;
+    /* Room on the first screen for the header, the title and the control bar below the picture */
+    max-block-size: max(12rem, calc(100svh - 18rem));
     background: #000;
     touch-action: manipulation;
 }
@@ -782,6 +788,31 @@ html:has(> body.pms-has-dock) {
     .pms-controls { padding-inline: .5rem; }
     .pms-control-row { gap: .25rem; }
     .pms-control-row .btn { padding-inline: .625rem; }
+
+    /* One row of buttons on a phone: the time stands on its own line above them, and
+       ±10 s is a double tap on either side of the picture. */
+    .pms-control-row > .pms-time {
+        order: -1;
+        flex-basis: 100%;
+    }
+
+    .pms-control-row > .pms-skip-button {
+        display: none;
+    }
+}
+
+/* A menu with one choice or none: its value as text */
+.pms-menu-value {
+    display: none;
+}
+
+.pms-menu[data-fixed] > :not(label, .pms-menu-value) {
+    display: none !important;
+}
+
+.pms-menu[data-fixed] > .pms-menu-value {
+    display: block;
+    padding-block: .375rem;
 }
 
 .pms-menus {
@@ -1216,14 +1247,21 @@ summary {
 
 /* Under a picture that plays: the name leads to the page, the menu holds the rest */
 .pms-card-foot {
-    display: flex;
-    align-items: flex-start;
-    gap: .25rem;
+    position: relative;
+}
+
+.pms-card-foot > .dropdown {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+}
+
+.pms-card-foot:has(.pms-card-menu) .pms-card-title {
+    padding-inline-end: 2rem;
 }
 
 .pms-card-text {
-    flex: 1;
-    min-inline-size: 0;
+    display: block;
     color: var(--bs-body-color);
     text-decoration: none;
 }
@@ -1234,8 +1272,6 @@ summary {
 }
 
 .pms-card-menu {
-    flex: none;
-    margin-block-start: .25rem;
     padding: .25rem;
     border-color: transparent;
     background: transparent;

@@ -91,8 +91,10 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
         renderMarker(position);
 
         const shown = scrubbing ? Number(timeline.value) * 1000 : position;
-        find('time').textContent = `${clock(shown)} / ${clock(duration)}`;
-        timeline.setAttribute('aria-valuetext', `${clock(shown)} / ${clock(duration)}`);
+        // Until the stream says how long it is, the length is a dash rather than a wrong 0:00.
+        const length = duration > 0 ? clock(duration) : '–:––';
+        find('time').textContent = `${clock(shown)} / ${length}`;
+        timeline.setAttribute('aria-valuetext', `${clock(shown)} / ${length}`);
         renderMediaSession();
     }
 
@@ -242,6 +244,10 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             ? audio.map((track, i) => option(String(track.index), audioLabel(track, i, strings, locale), { selected: track.selected }))
             : [option('', strings.noAudio)]));
         audioMenu.disabled = audio.length < 2;
+        // One track or none: its name as text, not a list with nothing to choose.
+        find('audio-menu').hidden = false;
+        find('audio-menu').toggleAttribute('data-fixed', audioMenu.disabled);
+        find('audio-value').textContent = audioMenu.options[0]?.text ?? '';
 
         subtitleMenu.replaceChildren(
             option('', tracks.length ? strings.subtitlesOff : strings.noSubtitles),
@@ -251,6 +257,7 @@ export function initPlayer(root = document.querySelector('[data-player]')) {
             })),
         );
         subtitleMenu.disabled = tracks.length === 0;
+        find('subtitle-menu').hidden = tracks.length === 0;
     }
 
     function renderMode() {

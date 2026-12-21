@@ -83,8 +83,8 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                        title="<?= esc(lang('Playback.player.previousEpisode') . ': ' . $previous['label'], 'attr') ?>"><span class="pms-flip d-inline-flex"><?= icon('skip-start') ?></span></a>
                 <?php endif ?>
                 <button type="button" class="btn btn-primary" data-play <?= $switch('play', 'pause', 'play', 'pause') ?></button>
-                <button type="button" class="btn btn-quiet" data-skip="-10" aria-label="<?= $attr('rewind') ?>" title="<?= $attr('rewind') ?>"><?= icon('back') ?></button>
-                <button type="button" class="btn btn-quiet" data-skip="10" aria-label="<?= $attr('forward') ?>" title="<?= $attr('forward') ?>"><?= icon('forward') ?></button>
+                <button type="button" class="btn btn-quiet pms-skip-button" data-skip="-10" aria-label="<?= $attr('rewind') ?>" title="<?= $attr('rewind') ?>"><?= icon('back') ?></button>
+                <button type="button" class="btn btn-quiet pms-skip-button" data-skip="10" aria-label="<?= $attr('forward') ?>" title="<?= $attr('forward') ?>"><?= icon('forward') ?></button>
                 <?php if ($next !== null): ?>
                     <a class="btn btn-quiet" href="/play/<?= $next['fileId'] ?>" rel="next" data-episode-link
                        aria-label="<?= esc(lang('Playback.player.nextEpisode') . ': ' . $next['label'], 'attr') ?>"
@@ -100,11 +100,14 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 <button type="button" class="btn btn-quiet" data-fullscreen <?= $switch('fullscreen', 'fullscreen-exit', 'fullscreen', 'exitFullscreen') ?></button>
             </div>
             <div class="pms-menus">
-                <div>
+                <?php // Shown once the stream names its tracks; with one choice or none the menu is a line of text (data-fixed). ?>
+                <div class="pms-menu" data-audio-menu hidden>
                     <label for="player-audio"><?= $t('audio') ?></label>
                     <select class="form-select" id="player-audio" data-audio disabled></select>
+                    <span class="pms-menu-value" data-audio-value dir="auto"></span>
                 </div>
-                <div>
+                <?php // Hidden while the file has no subtitles: the search below is then the way to one. ?>
+                <div class="pms-menu" data-subtitle-menu hidden>
                     <label for="player-subtitles"><?= $t('subtitles') ?></label>
                     <select class="form-select" id="player-subtitles" data-subtitles disabled></select>
                 </div>

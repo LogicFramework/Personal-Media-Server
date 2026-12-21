@@ -31,7 +31,7 @@ $mark                    = ['titleId' => $item->id, 'from' => null, 'hint' => nu
     ], ['saveData' => false]) ?>
 
     <?php if ($collection !== null): ?>
-        <p class="mb-3"><a href="/collections/<?= $collection->id ?>"><?= icon('collection') ?><?= esc(lang('Browse.collection.partOf', [$collection->name])) ?></a></p>
+        <p class="mb-3"><a class="d-inline-flex align-items-center gap-1" href="/collections/<?= $collection->id ?>"><?= icon('collection') ?><?= esc(lang('Browse.collection.partOf', [$collection->name])) ?></a></p>
     <?php endif ?>
 
     <div id="actions" class="mb-3">
