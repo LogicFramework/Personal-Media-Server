@@ -6,8 +6,9 @@ namespace Modules\Playback\Tests;
 
 use CodeIgniter\Test\CIUnitTestCase;
 use InvalidArgumentException;
-use LogicException;
-use Modules\Playback\Services\Captions\ProcessRunner;
+use Modules\Library\Process\NativeProcessRunner;
+use Modules\Library\Process\ProcessResult;
+use Modules\Library\Tests\Support\FakeProcessRunner;
 use Modules\Playback\Services\Captions\SubtitleConverter;
 use Modules\Playback\Services\Captions\SubtitleException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -261,7 +262,7 @@ final class SubtitleConverterTest extends CIUnitTestCase
         $before = $this->snapshot();
 
         try {
-            (new SubtitleConverter(new ProcessRunner(), $cache, [$root]))->convertFile($source);
+            (new SubtitleConverter(new NativeProcessRunner(), $cache, [$root]))->convertFile($source);
             $this->fail('The cache must be refused.');
         } catch (SubtitleException) {
         }
@@ -272,7 +273,7 @@ final class SubtitleConverterTest extends CIUnitTestCase
     public function testMediaRootsMustBeConfigured(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new SubtitleConverter(new ProcessRunner(), $this->cache, []);
+        new SubtitleConverter(new NativeProcessRunner(), $this->cache, []);
     }
 
     public function testHostileFileNamesAreOnlyNames(): void
@@ -294,28 +295,23 @@ final class SubtitleConverterTest extends CIUnitTestCase
         $this->converter()->convertFile($source);
     }
 
-    public function testProcessesAreRefusedOutsideTheCli(): void
+    // That a runaway program is killed, and that nothing runs outside the CLI, is NativeProcessRunnerTest's.
+    public function testARunawayProgramFailsTheConversion(): void
     {
-        $this->expectException(LogicException::class);
-        (new ProcessRunner('fpm-fcgi'))->run(['true'], 1);
-    }
+        $source = $this->media . '/movie.srt';
+        file_put_contents($source, "1\n00:00:01,000 --> 00:00:02,000\nHello\n");
+        $runner    = FakeProcessRunner::returning(new ProcessResult(-1, '', '', timedOut: true));
+        $converter = new SubtitleConverter($runner, $this->cache, [$this->media]);
 
-    public function testRunawayProcessIsStopped(): void
-    {
-        $start = microtime(true);
+        $this->expectException(SubtitleException::class);
+        $this->expectExceptionMessage('exceeded the limit');
 
-        try {
-            (new ProcessRunner())->run(['sleep', '30'], 1);
-            $this->fail('The time limit must apply.');
-        } catch (SubtitleException) {
-        }
-
-        $this->assertLessThan(5, microtime(true) - $start);
+        $converter->convertFile($source);
     }
 
     private function converter(): SubtitleConverter
     {
-        return new SubtitleConverter(new ProcessRunner(), $this->cache, [$this->media]);
+        return new SubtitleConverter(new NativeProcessRunner(), $this->cache, [$this->media]);
     }
 
     /** Two seconds of video with one subtitle stream. */
@@ -344,7 +340,7 @@ final class SubtitleConverterTest extends CIUnitTestCase
      */
     private function process(array $command): void
     {
-        $result = (new ProcessRunner())->run($command, 60);
+        $result = (new NativeProcessRunner())->run($command, timeoutSeconds: 60);
         $this->assertSame(0, $result->exitCode, $result->stderr);
     }
 

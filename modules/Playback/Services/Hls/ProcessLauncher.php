@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services\Hls;
 
-interface ProcessRunner
+/**
+ * Starts FFmpeg in the background for the stream supervisor, which watches and stops it. A
+ * program run to its end, with a time limit, goes through Library's ProcessRunner instead.
+ */
+interface ProcessLauncher
 {
     /**
      * Starts a long-running program without a shell.

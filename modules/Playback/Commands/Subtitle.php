@@ -7,9 +7,9 @@ namespace Modules\Playback\Commands;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use InvalidArgumentException;
+use Modules\Library\Process\NativeProcessRunner;
 use Modules\Playback\Config\Subtitles;
 use Modules\Playback\Services\Captions\ConvertedSubtitle;
-use Modules\Playback\Services\Captions\ProcessRunner;
 use Modules\Playback\Services\Captions\SubtitleConverter;
 use Modules\Playback\Services\Captions\SubtitleException;
 use Modules\Playback\Services\Captions\SubtitleMarkup;
@@ -93,7 +93,7 @@ class Subtitle extends BaseCommand
         $config = config(Subtitles::class);
 
         return new SubtitleConverter(
-            new ProcessRunner(),
+            new NativeProcessRunner(),
             $config->cachePath,
             $config->mediaRootPaths(),
             $config->ffmpegPath,

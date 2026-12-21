@@ -9,7 +9,7 @@ use Config\Database;
 use Modules\Playback\Config\Services;
 use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\SupervisorLock;
-use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\Hls\SystemProcessLauncher;
 use Modules\Playback\Services\Grants\IssuedGrant;
 
 /**
@@ -152,7 +152,7 @@ final class SupervisorProcessTest extends PlaybackTestCase
     public function testProgramThatIgnoresTheStopRequestIsKilled(): void
     {
         $ready   = $this->base . '/ready';
-        $process = (new SystemProcessRunner('setpriv'))->start(
+        $process = (new SystemProcessLauncher('setpriv'))->start(
             [PHP_BINARY, '-r', 'pcntl_signal(SIGTERM, SIG_IGN); touch($argv[1]); sleep(60);', $ready],
             $this->base . '/error.log',
         );

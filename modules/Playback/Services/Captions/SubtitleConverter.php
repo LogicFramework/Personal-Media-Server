@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Playback\Services\Captions;
 
 use InvalidArgumentException;
+use Modules\Library\Process\ProcessException;
+use Modules\Library\Process\ProcessResult;
+use Modules\Library\Process\ProcessRunner;
 
 /**
  * Converts external and embedded text subtitles to UTF-8 WebVTT in the cache.
@@ -21,6 +24,9 @@ final class SubtitleConverter
     private const CONVERT_TIMEOUT = 60;
 
     private const PROBE_TIMEOUT = 60;
+
+    /** FFprobe's answer and FFmpeg's messages are small; anything larger is a fault. */
+    private const MAX_OUTPUT_BYTES = 1_048_576;
 
     /** File extension => FFmpeg demuxer. Forced, so content cannot pick another one. */
     private const EXTERNAL = ['srt' => 'srt', 'ass' => 'ass', 'ssa' => 'ass', 'vtt' => 'webvtt'];
@@ -143,7 +149,7 @@ final class SubtitleConverter
     public function tracks(string $path): array
     {
         $source = $this->source($path);
-        $result = $this->processes->run([
+        $result = $this->run([
             $this->ffprobe, '-v', 'error',
             '-protocol_whitelist', 'file',
             '-f', $this->container($source),
@@ -229,7 +235,7 @@ final class SubtitleConverter
      */
     private function ffmpeg(string $demuxer, string $input, array $options, string $muxer, string $output, int $timeout): void
     {
-        $result = $this->processes->run([
+        $result = $this->run([
             $this->ffmpeg, '-nostdin', '-hide_banner', '-v', 'error', '-y',
             // The prefix and the whitelist stop a name or content from being read as a URL.
             '-protocol_whitelist', 'file',
@@ -361,6 +367,30 @@ final class SubtitleConverter
         if (is_file($temporary)) {
             unlink($temporary);
         }
+    }
+
+    /**
+     * Runs FFmpeg or FFprobe; whatever stops it becomes a SubtitleException, as the job expects.
+     *
+     * @param non-empty-list<string> $command
+     */
+    private function run(array $command, int $timeoutSeconds): ProcessResult
+    {
+        try {
+            $result = $this->processes->run($command, timeoutSeconds: $timeoutSeconds, maxOutputBytes: self::MAX_OUTPUT_BYTES);
+        } catch (ProcessException $e) {
+            throw new SubtitleException($e->getMessage(), 0, $e);
+        }
+
+        if ($result->timedOut) {
+            throw new SubtitleException(sprintf('%s exceeded the limit of %d s.', $command[0], $timeoutSeconds));
+        }
+
+        if ($result->outputExceeded) {
+            throw new SubtitleException(sprintf('%s wrote more than %d bytes.', $command[0], self::MAX_OUTPUT_BYTES));
+        }
+
+        return $result;
     }
 
     private function lastLine(string $stderr): string

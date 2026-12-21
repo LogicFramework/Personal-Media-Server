@@ -86,7 +86,7 @@ Rules:
 
 **GuessIt integration:** `tools/guessit_batch.py` reads one JSON object per line on stdin and writes one result per line. One Python start-up per batch, no Python service. GuessIt only sees paths relative to the library folder. PHP then corrects the result: in TV libraries the folder above `Season N` or `Specials` names the show; "Part 2" before the year stays in a movie title, while `cd1`, `disc 1` or a part marker after the year makes a multi-part movie; a missing season is assumed to be 1 and flagged.
 
-**Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell and refuses to run outside the CLI.
+**Binaries:** `ProcessRunner`, in `Library` (which `Playback` may depend on), runs an argument array without a shell to its end, with a time limit, and refuses to run outside the CLI; a caller may pass a callback that runs while it waits (the subtitle job reports it is alive) and stops the program by throwing. The one other way to start a program is `Playback`'s `Hls\ProcessLauncher`, which starts FFmpeg in the background, with fewer rights (`setpriv`), for the stream supervisor to watch.
 
 **Playback:** client sends its capabilities → decision engine picks a mode and tracks → a grant is created → client loads `/stream/{token}/…` → PHP validates and replies with `X-Accel-Redirect` → Nginx sends the file or segment. Whether the account may still play the file is asked of `Library` (`PlayableFiles`) on every request. Subtitles are converted by the `convert_subtitle` job. See [STREAMING](STREAMING.md).
 

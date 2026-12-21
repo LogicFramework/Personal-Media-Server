@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Process;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
 
@@ -21,8 +22,15 @@ final class NativeProcessRunner implements ProcessRunner
     /** Consecutive failures of stream_select() that mean more than a passing signal. */
     private const MAX_FAILED_WAITS = 50;
 
-    public function __construct(private readonly string $sapi = PHP_SAPI)
-    {
+    /**
+     * @param (Closure(): void)|null $whileWaiting called repeatedly while a program runs, for
+     *                                             example to tell the job queue the job is alive;
+     *                                             if it throws, the program is killed
+     */
+    public function __construct(
+        private readonly string $sapi = PHP_SAPI,
+        private readonly ?Closure $whileWaiting = null,
+    ) {
     }
 
     public function run(
@@ -108,6 +116,11 @@ final class NativeProcessRunner implements ProcessRunner
 
             if ($remaining <= 0) {
                 return new ProcessResult(-1, $output[1], $output[2], timedOut: true);
+            }
+
+            if ($this->whileWaiting !== null) {
+                // run() kills the program when this throws.
+                ($this->whileWaiting)();
             }
 
             $read   = array_values($open);

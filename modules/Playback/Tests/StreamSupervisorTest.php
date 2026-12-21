@@ -16,14 +16,14 @@ use Modules\Playback\Services\Sessions\PlaybackLimits;
 use Modules\Playback\Services\Decision\TranscodeSettings;
 use Modules\Playback\Services\Hls\VideoEncoder;
 use Modules\Playback\Tests\Support\FakeInspector;
-use Modules\Playback\Tests\Support\FakeRunner;
+use Modules\Playback\Tests\Support\FakeLauncher;
 
 /**
  * @internal
  */
 final class StreamSupervisorTest extends PlaybackTestCase
 {
-    private FakeRunner $runner;
+    private FakeLauncher $launcher;
     private FakeInspector $inspector;
     private StreamSupervisor $supervisor;
 
@@ -31,7 +31,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
     {
         parent::setUp();
 
-        $this->runner     = new FakeRunner();
+        $this->launcher     = new FakeLauncher();
         $this->inspector  = new FakeInspector();
         $this->supervisor = $this->supervisor();
     }
@@ -45,12 +45,12 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->supervisor->tick();
 
-        $this->assertCount(2, $this->runner->processes);
+        $this->assertCount(2, $this->launcher->processes);
         $this->assertSame('active', $this->streamStatus($first));
         $this->assertSame('active', $this->streamStatus($second));
         $this->assertSame('created', $this->streamStatus($third));
 
-        $this->runner->processes[0]->finish(0);
+        $this->launcher->processes[0]->finish(0);
         $this->supervisor->tick();
 
         $this->assertSame('complete', $this->streamStatus($first));
@@ -84,7 +84,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         Services::grants()->revoke($grant->id);
         $this->supervisor->tick();
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[0]->stopped);
         $this->assertDirectoryDoesNotExist($directory);
         $this->assertSame('stopped', $this->streamStatus($grant));
     }
@@ -97,15 +97,15 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->advance('90 seconds');
         $this->supervisor->tick();
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[0]->stopped);
         $this->assertSame('idle', $this->streamStatus($grant));
         $this->supervisor->tick();
-        $this->assertCount(1, $this->runner->processes);
+        $this->assertCount(1, $this->launcher->processes);
 
         Services::grants()->wake($grant->id);
         $this->supervisor->tick();
 
-        $this->assertCount(2, $this->runner->processes);
+        $this->assertCount(2, $this->launcher->processes);
         $this->assertSame('active', $this->streamStatus($grant));
     }
 
@@ -113,7 +113,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
     {
         $grant = $this->stream();
         $this->supervisor->tick();
-        $this->runner->processes[0]->finish(0);
+        $this->launcher->processes[0]->finish(0);
         $this->supervisor->tick();
 
         $this->advance('29 minutes');
@@ -134,9 +134,9 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->assertTrue(Services::grants()->seek($grant->id, 47_000));
         $this->supervisor->tick();
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
-        $this->assertCount(2, $this->runner->processes);
-        $this->assertContains('46.140', $this->runner->commands[1], 'starts at the keyframe before the target');
+        $this->assertTrue($this->launcher->processes[0]->stopped);
+        $this->assertCount(2, $this->launcher->processes);
+        $this->assertContains('46.140', $this->launcher->commands[1], 'starts at the keyframe before the target');
         $this->assertDirectoryDoesNotExist(Services::hlsCache()->directory($grant->id, 1));
         $state = Services::grants()->state($grant->id);
         $this->assertSame(2, (int) $state['generation']);
@@ -156,7 +156,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $badAudio = Services::grants()->issue('main', 'a.mp4', mode: 'remux', audioStream: 9);
 
         $this->supervisor->tick();
-        $this->runner->processes[0]->finish(1);
+        $this->launcher->processes[0]->finish(1);
         $this->supervisor->tick();
 
         $this->assertSame('failed', $this->streamStatus($crashes));
@@ -177,7 +177,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->assertSame('created', $this->streamStatus($second));
         $this->assertSame('active', $this->streamStatus($remux));
 
-        $this->runner->processes[0]->finish(0);
+        $this->launcher->processes[0]->finish(0);
         $this->supervisor->tick();
 
         $this->assertSame('active', $this->streamStatus($second));
@@ -188,17 +188,17 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->supervisor->applyTranscoding(new TranscodeSettings(true, encoder: VideoEncoder::Vaapi));
         $grant = $this->conversion();
         $this->supervisor->tick();
-        $this->assertContains('h264_vaapi', $this->runner->commands[0]);
+        $this->assertContains('h264_vaapi', $this->launcher->commands[0]);
 
-        $this->runner->processes[0]->finish(1);
+        $this->launcher->processes[0]->finish(1);
         $this->supervisor->tick();
         $this->supervisor->tick();
 
-        $this->assertContains('libx264', $this->runner->commands[1]);
+        $this->assertContains('libx264', $this->launcher->commands[1]);
         $this->assertSame('active', $this->streamStatus($grant));
 
         // Software has no further fallback.
-        $this->runner->processes[1]->finish(1);
+        $this->launcher->processes[1]->finish(1);
         $this->supervisor->tick();
         $this->assertSame('failed', $this->streamStatus($grant));
     }
@@ -209,7 +209,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->supervisor->tick();
 
-        $this->assertSame([], $this->runner->processes);
+        $this->assertSame([], $this->launcher->processes);
         $this->assertSame('failed', $this->streamStatus($grant));
     }
 
@@ -232,7 +232,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->supervisor->shutdown();
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[0]->stopped);
         $this->assertSame(0, $this->supervisor->runningCount());
         $this->assertSame('idle', $this->streamStatus($grant));
     }
@@ -243,7 +243,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->supervisor(cacheLimit: 0)->tick();
 
-        $this->assertCount(0, $this->runner->processes);
+        $this->assertCount(0, $this->launcher->processes);
     }
 
     public function testRunningStreamsAreStoppedAtTheHardCacheLimit(): void
@@ -257,8 +257,8 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->supervisor->tick();
 
-        $this->assertFalse($this->runner->processes[0]->stopped);
-        $this->assertTrue($this->runner->processes[1]->stopped);
+        $this->assertFalse($this->launcher->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[1]->stopped);
         $this->assertSame('active', $this->streamStatus($small));
         $this->assertSame('failed', $this->streamStatus($large));
         $this->assertStringContainsString('cache is full', Services::grants()->state($large->id)['error']);
@@ -270,7 +270,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $finished         = $this->stream();
         $this->supervisor->tick();
         $this->produce($finished, 150);
-        $this->runner->processes[0]->finish(0);
+        $this->launcher->processes[0]->finish(0);
         $this->supervisor->tick();
         $next = $this->stream();
 
@@ -303,7 +303,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->advance('1 second');
         $this->supervisor->tick();
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[0]->stopped);
         $this->assertSame('failed', $this->streamStatus($grant));
         $this->assertStringContainsString('no output', Services::grants()->state($grant->id)['error']);
     }
@@ -313,7 +313,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $stuck = $this->stream();
         $this->stream();
         $this->supervisor->tick();
-        $this->runner->processes[0]->unkillable = true;
+        $this->launcher->processes[0]->unkillable = true;
         Services::grants()->revoke($stuck->id);
         $waiting = $this->stream();
 
@@ -322,7 +322,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->assertSame(2, $this->supervisor->runningCount());
         $this->assertSame('created', $this->streamStatus($waiting));
 
-        $this->runner->processes[0]->unkillable = false;
+        $this->launcher->processes[0]->unkillable = false;
         $this->supervisor->tick();
 
         $this->assertSame('active', $this->streamStatus($waiting));
@@ -336,7 +336,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $this->supervisor->tick();
         $this->supervisor->tick();
 
-        $this->assertCount(0, $this->runner->processes);
+        $this->assertCount(0, $this->launcher->processes);
         $this->assertSame('stopped', $this->streamStatus($grant));
     }
 
@@ -347,7 +347,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
 
         $this->supervisor->tick();
 
-        $this->assertCount(0, $this->runner->processes);
+        $this->assertCount(0, $this->launcher->processes);
     }
 
     public function testDeletedSessionLosesItsProcessAndFiles(): void
@@ -355,13 +355,13 @@ final class StreamSupervisorTest extends PlaybackTestCase
         $running  = $this->stream();
         $finished = $this->stream();
         $this->supervisor->tick();
-        $this->runner->processes[1]->finish(0);
+        $this->launcher->processes[1]->finish(0);
         $this->supervisor->tick();
         Database::connect()->table('playback_sessions')->whereIn('id', [$running->id, $finished->id])->delete();
 
         $this->supervisor->tick();
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[0]->stopped);
         $this->assertSame([], Services::hlsCache()->sessionIds());
     }
 
@@ -379,8 +379,8 @@ final class StreamSupervisorTest extends PlaybackTestCase
             $db->query('ALTER TABLE playback_sessions_away RENAME TO playback_sessions');
         }
 
-        $this->assertTrue($this->runner->processes[0]->stopped);
-        $this->assertTrue($this->runner->processes[1]->stopped);
+        $this->assertTrue($this->launcher->processes[0]->stopped);
+        $this->assertTrue($this->launcher->processes[1]->stopped);
         $this->assertSame([], Services::hlsCache()->sessionIds());
     }
 
@@ -416,7 +416,7 @@ final class StreamSupervisorTest extends PlaybackTestCase
             Database::connect(),
             new MediaPathResolver('main:' . $this->root),
             $this->inspector,
-            $this->runner,
+            $this->launcher,
             new FfmpegCommand('ffmpeg', 0, 0),
             Services::hlsCache(),
             2,

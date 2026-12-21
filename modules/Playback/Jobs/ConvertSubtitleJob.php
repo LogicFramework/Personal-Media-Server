@@ -8,12 +8,12 @@ use Config\Pms;
 use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
 use Modules\Jobs\Services\JobContext;
 use Modules\Jobs\Services\JobHandler;
+use Modules\Library\Process\NativeProcessRunner;
 use Modules\Playback\Config\Subtitles;
-use Modules\Playback\Services\Grants\MediaFile;
-use Modules\Playback\Services\Grants\MediaPathResolver;
-use Modules\Playback\Services\Captions\ProcessRunner;
 use Modules\Playback\Services\Captions\SubtitleConverter;
 use Modules\Playback\Services\Captions\SubtitleException;
+use Modules\Playback\Services\Grants\MediaFile;
+use Modules\Playback\Services\Grants\MediaPathResolver;
 
 /**
  * The "convert_subtitle" job: one subtitle to WebVTT in the cache. Payload: subtitle_id.
@@ -62,7 +62,7 @@ final class ConvertSubtitleJob implements JobHandler
 
         $converter = new SubtitleConverter(
             // Extraction reads the whole video, which can outlast the job's reservation.
-            new ProcessRunner(whileWaiting: $context->heartbeat(...)),
+            new NativeProcessRunner(whileWaiting: $context->heartbeat(...)),
             $config->cachePath,
             $paths->rootPaths(),
             $config->ffmpegPath,

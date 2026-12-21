@@ -10,7 +10,7 @@ use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
-use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\Hls\SystemProcessLauncher;
 use Modules\Playback\Services\Grants\IssuedGrant;
 use Modules\Playback\Services\Grants\MediaPathResolver;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -46,7 +46,7 @@ final class HlsPipelineTest extends PlaybackTestCase
             Database::connect(),
             new MediaPathResolver('main:' . $this->root),
             new FfprobeInspector('ffprobe'),
-            new SystemProcessRunner('setpriv'),
+            new SystemProcessLauncher('setpriv'),
             new FfmpegCommand('ffmpeg', 0, 0),
             Services::hlsCache(),
             2,

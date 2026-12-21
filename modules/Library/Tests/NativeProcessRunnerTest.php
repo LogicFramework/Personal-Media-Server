@@ -8,6 +8,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use LogicException;
 use Modules\Library\Process\NativeProcessRunner;
 use Modules\Library\Process\ProcessException;
+use RuntimeException;
 
 /**
  * @internal
@@ -103,6 +104,27 @@ final class NativeProcessRunnerTest extends CIUnitTestCase
 
         $this->assertTrue($signalled);
         $this->assertSame('done', $result->stdout);
+    }
+
+    public function testTheWaitCanBeCalledOffAndTheProgramIsKilled(): void
+    {
+        $calls   = 0;
+        $started = microtime(true);
+        $runner  = new NativeProcessRunner(whileWaiting: static function () use (&$calls): void {
+            if (++$calls === 3) {
+                throw new RuntimeException('The job was cancelled.');
+            }
+        });
+
+        try {
+            $runner->run([PHP_BINARY, '-r', 'sleep(30);'], timeoutSeconds: 20);
+            $this->fail('The callback must stop the wait.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('The job was cancelled.', $e->getMessage());
+        }
+
+        $this->assertSame(3, $calls);
+        $this->assertLessThan(5, microtime(true) - $started);
     }
 
     public function testRefusesToRunOutsideTheCommandLine(): void

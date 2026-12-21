@@ -38,7 +38,7 @@ final class StreamSupervisor
         private readonly BaseConnection $db,
         private readonly MediaPathResolver $paths,
         private readonly StreamInspector $inspector,
-        private readonly ProcessRunner $runner,
+        private readonly ProcessLauncher $launcher,
         private readonly FfmpegCommand $ffmpeg,
         private readonly HlsCache $cache,
         private int $maxStreams,
@@ -302,7 +302,7 @@ final class StreamSupervisor
             $directory = $this->cache->prepare($row->id, (int) $row->generation);
             $channels  = $row->audio_channels === null ? null : (int) $row->audio_channels;
             $command   = $this->ffmpeg->hls($file->absolutePath, $directory, $row->mode, $info, $audio, $offset, $channels, $video);
-            $process   = $this->runner->start($command, $directory . '/ffmpeg.log');
+            $process   = $this->launcher->start($command, $directory . '/ffmpeg.log');
 
             $this->running[$row->id] = [
                 'process'    => $process,

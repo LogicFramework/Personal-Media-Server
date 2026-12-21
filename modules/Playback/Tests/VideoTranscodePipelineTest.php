@@ -11,7 +11,7 @@ use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
-use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\Hls\SystemProcessLauncher;
 use Modules\Playback\Services\Captions\ImageSubtitles;
 use Modules\Playback\Services\Grants\MediaPathResolver;
 use Modules\Playback\Services\Decision\TranscodeSettings;
@@ -172,7 +172,7 @@ final class VideoTranscodePipelineTest extends SessionTestCase
             Database::connect(),
             new MediaPathResolver('main:' . $this->root),
             new FfprobeInspector('ffprobe'),
-            new SystemProcessRunner('setpriv'),
+            new SystemProcessLauncher('setpriv'),
             new FfmpegCommand('ffmpeg', 0, 0),
             Services::hlsCache(),
             2,

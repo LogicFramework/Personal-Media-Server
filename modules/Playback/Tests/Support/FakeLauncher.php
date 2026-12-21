@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\Playback\Tests\Support;
 
 use Modules\Playback\Services\Hls\ManagedProcess;
-use Modules\Playback\Services\Hls\ProcessRunner;
+use Modules\Playback\Services\Hls\ProcessLauncher;
 
-final class FakeRunner implements ProcessRunner
+final class FakeLauncher implements ProcessLauncher
 {
     /** @var list<FakeProcess> */
     public array $processes = [];

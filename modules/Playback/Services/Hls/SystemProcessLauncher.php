@@ -13,7 +13,7 @@ use Throwable;
  * Where util-linux setpriv works, the kernel kills each program as soon as this
  * process dies, even when it gets no chance to clean up.
  */
-final class SystemProcessRunner implements ProcessRunner
+final class SystemProcessLauncher implements ProcessLauncher
 {
     /** @var list<string>|null */
     private ?array $prefix = null;

@@ -17,7 +17,7 @@ final class RemuxProbe
     public function __construct(
         private readonly FfprobeInspector $inspector,
         private readonly FfmpegCommand $ffmpeg,
-        private readonly ProcessRunner $runner,
+        private readonly ProcessLauncher $launcher,
         private readonly HlsCache $cache,
         private readonly int $pollMicroseconds = 100_000,
     ) {
@@ -48,7 +48,7 @@ final class RemuxProbe
         try {
             try {
                 $command = $this->ffmpeg->hls($file->absolutePath, $directory, $mode, $info, null, 0);
-                $process = $this->runner->start($command, $directory . '/ffmpeg.log');
+                $process = $this->launcher->start($command, $directory . '/ffmpeg.log');
             } catch (Throwable $e) {
                 return new RemuxProbeReport(false, 'cannot_start', $info->videoCodec, $info->audioChannels, $e->getMessage(), $elapsed());
             }

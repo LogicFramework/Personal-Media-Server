@@ -9,7 +9,7 @@ use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\HlsCache;
 use Modules\Playback\Services\Hls\RemuxProbe;
-use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\Hls\SystemProcessLauncher;
 use Modules\Playback\Services\Grants\MediaPathResolver;
 
 /**
@@ -77,7 +77,7 @@ final class RemuxProbeTest extends CIUnitTestCase
         $probe = new RemuxProbe(
             new FfprobeInspector('ffprobe'),
             new FfmpegCommand('/nonexistent/ffmpeg', 0, 0),
-            new SystemProcessRunner(''),
+            new SystemProcessLauncher(''),
             new HlsCache($this->base . '/cache'),
             10_000,
         );
@@ -104,7 +104,7 @@ final class RemuxProbeTest extends CIUnitTestCase
         return new RemuxProbe(
             new FfprobeInspector('ffprobe'),
             new FfmpegCommand('ffmpeg', 0, 0),
-            new SystemProcessRunner('setpriv'),
+            new SystemProcessLauncher('setpriv'),
             new HlsCache($this->base . '/cache'),
             20_000,
         );

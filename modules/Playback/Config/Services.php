@@ -19,7 +19,7 @@ use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\RemuxProbe;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\Hls\SupervisorLock;
-use Modules\Playback\Services\Hls\SystemProcessRunner;
+use Modules\Playback\Services\Hls\SystemProcessLauncher;
 use Modules\Playback\Services\Captions\ImageSubtitles;
 use Modules\Playback\Services\Decision\MediaInfoMapper;
 use Modules\Playback\Services\Cast\PlaybackDiagnosis;
@@ -192,7 +192,7 @@ class Services extends BaseService
             Database::connect(),
             new MediaPathResolver($config->mediaRoots),
             new FfprobeInspector($config->ffprobePath),
-            new SystemProcessRunner($config->setprivPath),
+            new SystemProcessLauncher($config->setprivPath),
             static::ffmpegCommand(),
             $cache,
             $config->maxStreams,
@@ -241,7 +241,7 @@ class Services extends BaseService
         return new RemuxProbe(
             new FfprobeInspector($config->ffprobePath),
             static::ffmpegCommand(),
-            new SystemProcessRunner($config->setprivPath),
+            new SystemProcessLauncher($config->setprivPath),
             // Beside the stream cache, not in it: the supervisor removes every folder there that no session owns.
             new HlsCache(rtrim($config->cachePath, '/') . '/probe'),
         );
