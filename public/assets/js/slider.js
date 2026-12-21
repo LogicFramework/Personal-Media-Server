@@ -2,7 +2,7 @@
  * The slider at the top of Home: one way of moving between slides, whatever a slide looks like.
  *
  * It moves by the arrows and the numbers under the stage, by the arrow keys (Home and End for the
- * first and the last) and by a swipe. It does not move by itself for now: the slides are five
+ * first and the last) and by a swipe. It does not move by itself for now: the slides are
  * designs to be compared, each to be looked at for as long as it takes.
  *
  * It also tells each picture its own shape (--ar), so the box a design draws around a picture is

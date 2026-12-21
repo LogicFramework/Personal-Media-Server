@@ -12,11 +12,11 @@
 <?php else: ?>
     <?php
     /*
-     * For now the slider compares five designs: the same title in each, so that only the design
+     * For now the slider compares six designs: the same title in each, so that only the design
      * differs (owner's request, 2026-12-21). The title is the first featured one that has both a
      * backdrop and a description. Once a design is chosen, each of $slides gets it.
      */
-    $designs = 5;
+    $designs = 6;
     $demo    = $slides[0];
 
     foreach ($slides as $candidate) {

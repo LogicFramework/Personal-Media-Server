@@ -1,13 +1,14 @@
 /*
  * The slider at the top of Home. Loaded by that page only.
  *
- * For now it holds five designs of the same slide, to be compared (.pms-hd1 to .pms-hd5); when one
- * is chosen the other four blocks go. What every design shares comes first: the stage, the way
- * slides change, the picture and the bar under the stage.
+ * For now it holds six designs of the same slide, to be compared (.pms-hd1 to .pms-hd6); when one
+ * is chosen the other blocks go. What every design shares comes first: the stage, the way slides
+ * change, the picture and the bar under the stage.
  *
- * The one rule no design may break: the picture is shown whole. It is never cropped, stretched,
- * rounded off or covered, and nothing here uses "cover". The room the picture leaves free belongs
- * to the design.
+ * The one rule no design may break: the picture is shown whole. It is never cropped, stretched or
+ * rounded off, and nothing here uses "cover". The room the picture leaves free belongs to the
+ * design. In designs 1 to 5 nothing lies over the picture either; design 6 is the owner's idea of
+ * the picture as the ground of the slide, with a fade and the text over a part of it.
  */
 
 /* ---------------------------------------------------------------- shared */
@@ -221,6 +222,13 @@
 
 .pms-hs-dot:hover {
     color: var(--bs-body-color);
+}
+
+/* The narrowest phones: the arrows and all the numbers keep to one line. */
+@media (max-width: 399.98px) {
+    .pms-hs-dot {
+        min-inline-size: 2.25rem;
+    }
 }
 
 .pms-hs-dot[aria-current] {
@@ -878,6 +886,115 @@
 .pms-hs.is-moved .pms-hd5.is-active .pms-hd5-top,
 .pms-hs.is-moved .pms-hd5.is-active .pms-hd5-credits {
     animation: pms-hs-fade .7s .15s ease both;
+}
+
+/* ------------------------------------------ design 6, Full-Height Backdrop */
+
+/* The picture is the ground of the slide: as large as the slide can hold whole, at the far end
+   when the slide is wider than the picture and at the top when it is narrower. A fade of the
+   slide's own colour lies over it, densest at the start and along the bottom, so the edge of the
+   picture melts into the slide and the text at the bottom of the start can be read. */
+.pms-hd6 {
+    --hd6-ground: 13 14 16;
+    display: grid;
+    align-items: end;
+    background: rgb(var(--hd6-ground));
+}
+
+.pms-hd6-ground {
+    position: absolute;
+    inset: 0;
+}
+
+/* A slide wider than the picture: the picture takes the whole height, at the far end. */
+.pms-hd6 .pms-hs-pic > * {
+    place-self: center end;
+}
+
+/* A slide narrower than the picture: it takes the whole width, at the top. */
+@container (max-aspect-ratio: 16 / 9) {
+    .pms-hd6 .pms-hs-pic > * {
+        place-self: start center;
+    }
+}
+
+/* On a phone and a tablet the text stands under the picture, so only its lower edge fades. */
+.pms-hd6 .pms-hs-frame {
+    z-index: 2;
+    background: linear-gradient(to top, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 50%) 20%, transparent 45%);
+}
+
+.pms-hd6-text {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    justify-items: start;
+    gap: .5rem;
+    min-inline-size: 0;
+    padding: 1.25rem;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+
+.pms-hd6 .pms-hs-title {
+    font-size: clamp(1.75rem, 7.5cqi, 2.5rem);
+    font-weight: 300;
+    letter-spacing: .01em;
+    line-height: 1.05;
+}
+
+.pms-hd6 .pms-hs-facts {
+    color: #d5d8de;
+}
+
+.pms-hd6 .pms-hs-overview {
+    color: #eceef1;
+}
+
+.pms-hd6 .pms-hs-actions {
+    margin-block-start: .375rem;
+}
+
+.pms-hd6 .pms-hs-actions .btn {
+    text-shadow: none;
+}
+
+.pms-hd6 .pms-hs-actions .btn-quiet {
+    --bs-btn-bg: rgb(0 0 0 / 45%);
+    --bs-btn-hover-bg: rgb(0 0 0 / 65%);
+    -webkit-backdrop-filter: blur(.5rem);
+    backdrop-filter: blur(.5rem);
+}
+
+@media (min-width: 992px) {
+    .pms-hd6 .pms-hs-frame {
+        background:
+            linear-gradient(to right, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 80%) 20%, rgb(var(--hd6-ground) / 32%) 45%, transparent 66%),
+            linear-gradient(to top, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 55%) 24%, transparent 55%);
+    }
+
+    [dir="rtl"] .pms-hd6 .pms-hs-frame {
+        background:
+            linear-gradient(to left, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 80%) 20%, rgb(var(--hd6-ground) / 32%) 45%, transparent 66%),
+            linear-gradient(to top, rgb(var(--hd6-ground)) 0%, rgb(var(--hd6-ground) / 55%) 24%, transparent 55%);
+    }
+
+    .pms-hd6-text {
+        gap: .625rem;
+        max-inline-size: min(40rem, 52%);
+        padding: clamp(1.75rem, 3.5cqi, 3.25rem);
+    }
+
+    .pms-hd6 .pms-hs-title {
+        font-size: clamp(2.25rem, 4.6cqi, 4.25rem);
+    }
+}
+
+.pms-hs.is-moved .pms-hd6.is-active .pms-hs-img {
+    animation: pms-hs-fade .9s ease both;
+}
+
+.pms-hs.is-moved .pms-hd6.is-active .pms-hd6-text {
+    animation: pms-hs-rise .7s .2s ease both;
 }
 
 /* ---------------------------------------------------------- less motion */
