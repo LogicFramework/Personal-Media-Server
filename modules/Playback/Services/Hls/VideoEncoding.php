@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services\Hls;
 
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Hls\VideoEncoder;
 
 /** How one stream converts its video. */
 final readonly class VideoEncoding

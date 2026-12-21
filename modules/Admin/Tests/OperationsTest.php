@@ -23,9 +23,9 @@ use Modules\Library\Process\ProcessResult;
 use Modules\Library\Tests\Support\FakeProcessRunner;
 use Modules\Playback\Config\Services as Playback;
 use Modules\Playback\Services\Hls\FfmpegCommand;
-use Modules\Playback\Services\PlaybackLimits;
-use Modules\Playback\Services\TranscodeSettings;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Sessions\PlaybackLimits;
+use Modules\Playback\Services\Decision\TranscodeSettings;
+use Modules\Playback\Services\Hls\VideoEncoder;
 
 /**
  * Jobs, streams, settings and health (ADM-01, ADM-03 to ADM-05).

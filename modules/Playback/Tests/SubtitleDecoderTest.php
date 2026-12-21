@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\Playback\Tests;
 
 use CodeIgniter\Test\CIUnitTestCase;
-use Modules\Playback\Services\SubtitleDecoder;
-use Modules\Playback\Services\SubtitleException;
+use Modules\Playback\Services\Captions\SubtitleDecoder;
+use Modules\Playback\Services\Captions\SubtitleException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

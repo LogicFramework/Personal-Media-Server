@@ -12,8 +12,8 @@ use Modules\Identity\Tests\Support\SignedInApp;
 use Modules\Metadata\Config\Metadata;
 use Modules\Metadata\Services\TmdbTokenStore;
 use Modules\Playback\Config\Services as Playback;
-use Modules\Playback\Services\TranscodeSettings;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Decision\TranscodeSettings;
+use Modules\Playback\Services\Hls\VideoEncoder;
 
 /**
  * The settings of the running server as the app of an administrator uses them.

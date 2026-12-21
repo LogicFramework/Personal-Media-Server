@@ -8,7 +8,7 @@ use App\Support\Problem;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Identity\Controllers\Api\ApiController;
-use Modules\Playback\Services\PlaybackException;
+use Modules\Playback\Services\Sessions\PlaybackException;
 
 /**
  * /api/v1/parties (docs/API.md): watching one file together. The routes require a selected profile.

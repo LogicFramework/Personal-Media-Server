@@ -15,7 +15,7 @@ use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\Library;
 use Modules\Library\Tests\Support\TemporaryDirectory;
-use Modules\Playback\Services\WebSession;
+use Modules\Playback\Services\Sessions\WebSession;
 
 /**
  * Accounts with libraries of scanned files in a throwaway media root, and the

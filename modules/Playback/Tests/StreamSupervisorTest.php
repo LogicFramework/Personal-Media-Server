@@ -10,11 +10,11 @@ use Modules\Playback\Config\Services;
 use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
-use Modules\Playback\Services\IssuedGrant;
-use Modules\Playback\Services\MediaPathResolver;
-use Modules\Playback\Services\PlaybackLimits;
-use Modules\Playback\Services\TranscodeSettings;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Grants\IssuedGrant;
+use Modules\Playback\Services\Grants\MediaPathResolver;
+use Modules\Playback\Services\Sessions\PlaybackLimits;
+use Modules\Playback\Services\Decision\TranscodeSettings;
+use Modules\Playback\Services\Hls\VideoEncoder;
 use Modules\Playback\Tests\Support\FakeInspector;
 use Modules\Playback\Tests\Support\FakeRunner;
 

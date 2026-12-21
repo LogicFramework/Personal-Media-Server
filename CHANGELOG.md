@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-21: `Metadata` may depend on `Identity` and `Library` (ARCHITECTURE §3): its picture and review pages ask `Library` whether the account may see a title.
 - 2026-12-21: Refusals of every module extend `App\Support\Refusal`, so Identity's API controllers no longer name `Access`; the administrator's sign-in address on the account page is saved by `Access` (`POST /account/email`, same address and form); `Playback` may depend on `Access` for a member's limits (ARCHITECTURE §3). Only the *Find subtitles* panel, included as a view by `Browse` and `Playback`, still goes against the table.
 - 2026-12-21: `Actor::of($account)` (Library) builds the account on whose behalf something is done, instead of the same line copied into ten controllers and services.
+- 2026-12-21: `Playback`'s services are grouped by subdomain (`Sessions`, `Grants`, `Decision`, `Hls`, `Captions`, `Cast`, `Remote`, `Thumbnails`; ARCHITECTURE §3) instead of 37 files side by side. The subtitle stream of a file is `Captions\SubtitleStream`, apart from the engine's `Decision\SubtitleTrack`. Nothing changes in behaviour.
 
 ### Changed
 

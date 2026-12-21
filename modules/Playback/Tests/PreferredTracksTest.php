@@ -6,7 +6,7 @@ namespace Modules\Playback\Tests;
 
 use CodeIgniter\Test\CIUnitTestCase;
 use Modules\Identity\Services\Profile;
-use Modules\Playback\Services\PreferredTracks;
+use Modules\Playback\Services\Decision\PreferredTracks;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

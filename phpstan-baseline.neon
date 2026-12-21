@@ -136,25 +136,25 @@ parameters:
 			message: '#^Call to function array_is_list\(\) with non\-empty\-list\<string\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: modules/Playback/Services/ProcessRunner.php
+			path: modules/Playback/Services/Captions/ProcessRunner.php
 
 		-
 			message: '#^Result of \|\| is always false\.$#'
 			identifier: booleanOr.alwaysFalse
 			count: 1
-			path: modules/Playback/Services/ProcessRunner.php
+			path: modules/Playback/Services/Captions/ProcessRunner.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between non\-empty\-list\<string\> and array\{\} will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
-			path: modules/Playback/Services/ProcessRunner.php
+			path: modules/Playback/Services/Captions/ProcessRunner.php
 
 		-
 			message: '#^Ternary operator condition is always true\.$#'
 			identifier: ternary.alwaysTrue
 			count: 1
-			path: modules/Playback/Services/SubtitleConverter.php
+			path: modules/Playback/Services/Captions/SubtitleConverter.php
 
 		-
 			message: '#^If condition is always false\.$#'

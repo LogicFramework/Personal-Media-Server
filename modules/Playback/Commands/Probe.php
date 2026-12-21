@@ -8,7 +8,7 @@ use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use Config\Pms;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\Grants\MediaPathResolver;
 
 final class Probe extends BaseCommand
 {

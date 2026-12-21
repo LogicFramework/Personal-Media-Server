@@ -10,7 +10,7 @@ use Modules\Playback\Services\Hls\FfmpegCommand;
 use Modules\Playback\Services\Hls\ImageSubtitle;
 use Modules\Playback\Services\Hls\MediaInfo;
 use Modules\Playback\Services\Hls\VideoEncoding;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Hls\VideoEncoder;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

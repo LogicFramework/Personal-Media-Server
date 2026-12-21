@@ -10,7 +10,7 @@ use Config\Pms;
 use Config\Services as AppServices;
 use Modules\Activity\Tests\Support\ActivityTestCase;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\CastSupport;
+use Modules\Playback\Services\Cast\CastSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

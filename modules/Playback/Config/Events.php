@@ -7,7 +7,7 @@ use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\DeviceRevoked;
 use Modules\Identity\Services\DeviceService;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\WebSession;
+use Modules\Playback\Services\Sessions\WebSession;
 
 // Signing out, also through a timeout, ends the playback sessions started from
 // this browser. Other devices keep playing; what concerns the whole account

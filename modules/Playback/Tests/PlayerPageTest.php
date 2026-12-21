@@ -8,7 +8,7 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use Modules\Activity\Tests\Support\ActivityTestCase;
 use Modules\Playback\Services\Decision\PlaybackMode;
 use Modules\Playback\Services\Decision\ReasonCode;
-use Modules\Playback\Services\WebSession;
+use Modules\Playback\Services\Sessions\WebSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

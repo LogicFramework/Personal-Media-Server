@@ -27,7 +27,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
      data-audio-index="<?= $audioIndex ?>" data-subtitle-id="<?= $subtitleId ?>" data-night-audio="<?= $nightAudio ? '1' : '0' ?>"
      <?php if ($party !== null): ?>data-party="<?= esc($party, 'attr') ?>"<?php endif ?>
      data-hls="/assets/vendor/hls.js/hls.min.js" data-strings="<?= esc($strings, 'attr') ?>"
-     <?php if ($cast !== null && $cast['problem'] === null): ?>data-cast-sdk="<?= esc(\Modules\Playback\Services\CastSupport::SDK_URL, 'attr') ?>" data-cast-base="<?= esc($cast['baseUrl'], 'attr') ?>"<?php endif ?>>
+     <?php if ($cast !== null && $cast['problem'] === null): ?>data-cast-sdk="<?= esc(\Modules\Playback\Services\Cast\CastSupport::SDK_URL, 'attr') ?>" data-cast-base="<?= esc($cast['baseUrl'], 'attr') ?>"<?php endif ?>>
     <a class="pms-back" data-back href="<?= esc($back['url']) ?>"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc($back['label']) ?></a>
     <h1 class="h5 text-break" dir="auto"><?= esc($name) ?></h1>
     <?php if ($cast !== null && $cast['problem'] !== null): ?>

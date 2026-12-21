@@ -10,8 +10,8 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Identity\Controllers\Api\ApiController;
 use Modules\Identity\Services\Profile;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\PlaybackException;
-use Modules\Playback\Services\WebSession;
+use Modules\Playback\Services\Sessions\PlaybackException;
+use Modules\Playback\Services\Sessions\WebSession;
 
 /**
  * /api/v1/playback (docs/API.md). The routes require a selected profile.

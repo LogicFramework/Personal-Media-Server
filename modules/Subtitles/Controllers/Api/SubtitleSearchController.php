@@ -9,7 +9,7 @@ use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Identity\Controllers\Api\ApiController;
 use Modules\Identity\Services\Profile;
-use Modules\Playback\Services\PlaybackAccess;
+use Modules\Playback\Services\Sessions\PlaybackAccess;
 use Modules\Subtitles\Config\Services;
 use Modules\Subtitles\Services\SubtitleSearchException;
 

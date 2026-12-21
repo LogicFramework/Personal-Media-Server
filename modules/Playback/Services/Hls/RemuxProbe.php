@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services\Hls;
 
-use Modules\Playback\Services\MediaFile;
+use Modules\Playback\Services\Grants\MediaFile;
 use Throwable;
 
 /**

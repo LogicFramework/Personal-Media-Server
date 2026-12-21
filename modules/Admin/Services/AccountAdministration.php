@@ -10,7 +10,7 @@ use Modules\Library\Services\Actor;
 use Modules\Library\Services\Library;
 use Modules\Library\Services\LibraryAccess;
 use Modules\Library\Services\LibraryService;
-use Modules\Playback\Services\GrantService;
+use Modules\Playback\Services\Grants\GrantService;
 use SensitiveParameter;
 
 /**

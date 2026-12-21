@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Playback\Tests;
 
 use CodeIgniter\Test\CIUnitTestCase;
-use Modules\Playback\Services\SubtitleMarkup;
+use Modules\Playback\Services\Captions\SubtitleMarkup;
 
 /**
  * @internal

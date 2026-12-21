@@ -10,7 +10,7 @@ use Modules\Playback\Config\Services;
 use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\SupervisorLock;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
-use Modules\Playback\Services\IssuedGrant;
+use Modules\Playback\Services\Grants\IssuedGrant;
 
 /**
  * The real stream:supervise command with real FFmpeg, stopped, killed and

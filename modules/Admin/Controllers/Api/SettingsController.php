@@ -9,7 +9,7 @@ use Modules\Admin\Config\Services;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Identity\Services\IdentityException;
 use Modules\Library\Controllers\Api\ManagementController;
-use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\Decision\TranscodeSettings;
 
 /**
  * The limits an administrator can change while the server runs (ADM-01), in the

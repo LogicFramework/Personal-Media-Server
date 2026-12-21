@@ -10,12 +10,12 @@ use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\Profile;
 use Modules\Library\Services\LibraryException;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\CastSupport;
-use Modules\Playback\Services\PlaybackAccess;
-use Modules\Playback\Services\PlaybackException;
-use Modules\Playback\Services\PreferredTracks;
-use Modules\Playback\Services\WatchParties;
-use Modules\Playback\Services\WebSession;
+use Modules\Playback\Services\Cast\CastSupport;
+use Modules\Playback\Services\Sessions\PlaybackAccess;
+use Modules\Playback\Services\Sessions\PlaybackException;
+use Modules\Playback\Services\Decision\PreferredTracks;
+use Modules\Playback\Services\Remote\WatchParties;
+use Modules\Playback\Services\Sessions\WebSession;
 
 /**
  * The web player page of one scanned file. The page itself holds no grant: its

@@ -9,8 +9,8 @@ use CodeIgniter\CLI\CLI;
 use Config\Database;
 use Config\Pms;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\PlaybackLimits;
-use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\Sessions\PlaybackLimits;
+use Modules\Playback\Services\Decision\TranscodeSettings;
 use Throwable;
 
 class Supervise extends BaseCommand

@@ -11,8 +11,8 @@ use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\OrphanReaper;
 use Modules\Playback\Services\Hls\StreamSupervisor;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
-use Modules\Playback\Services\IssuedGrant;
-use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\Grants\IssuedGrant;
+use Modules\Playback\Services\Grants\MediaPathResolver;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

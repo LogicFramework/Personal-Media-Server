@@ -8,7 +8,7 @@ use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\TestResponse;
 use Config\Services as AppServices;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\IssuedGrant;
+use Modules\Playback\Services\Grants\IssuedGrant;
 
 /**
  * @internal

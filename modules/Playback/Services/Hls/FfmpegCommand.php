@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Playback\Services\Hls;
 
 use InvalidArgumentException;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Hls\VideoEncoder;
 
 /**
  * Builds the FFmpeg argument list of an HLS stream: remux, audio-only transcode

@@ -7,7 +7,7 @@ namespace Modules\Playback\Tests;
 use CodeIgniter\Test\TestResponse;
 use Modules\Identity\Services\IssuedDevice;
 use Modules\Identity\Tests\Support\SendsDeviceRequests;
-use Modules\Playback\Services\WebSession;
+use Modules\Playback\Services\Sessions\WebSession;
 use Modules\Playback\Tests\Support\SessionTestCase;
 
 /**

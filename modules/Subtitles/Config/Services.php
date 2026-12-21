@@ -8,7 +8,7 @@ use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Config\Pms;
 use Modules\Identity\Config\Identity;
-use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\Grants\MediaPathResolver;
 use Modules\Subtitles\Http\CurlHttpClient;
 use Modules\Subtitles\Http\HttpClient;
 use Modules\Subtitles\Providers\CombinedProvider;

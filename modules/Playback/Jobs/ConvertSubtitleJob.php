@@ -9,11 +9,11 @@ use Modules\Jobs\Services\Exceptions\PermanentJobFailure;
 use Modules\Jobs\Services\JobContext;
 use Modules\Jobs\Services\JobHandler;
 use Modules\Playback\Config\Subtitles;
-use Modules\Playback\Services\MediaFile;
-use Modules\Playback\Services\MediaPathResolver;
-use Modules\Playback\Services\ProcessRunner;
-use Modules\Playback\Services\SubtitleConverter;
-use Modules\Playback\Services\SubtitleException;
+use Modules\Playback\Services\Grants\MediaFile;
+use Modules\Playback\Services\Grants\MediaPathResolver;
+use Modules\Playback\Services\Captions\ProcessRunner;
+use Modules\Playback\Services\Captions\SubtitleConverter;
+use Modules\Playback\Services\Captions\SubtitleException;
 
 /**
  * The "convert_subtitle" job: one subtitle to WebVTT in the cache. Payload: subtitle_id.

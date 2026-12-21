@@ -6,7 +6,7 @@ namespace Modules\Admin\Services;
 
 use FilesystemIterator;
 use Modules\Playback\Services\Hls\HlsCache;
-use Modules\Playback\Services\StreamMonitor;
+use Modules\Playback\Services\Sessions\StreamMonitor;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Throwable;

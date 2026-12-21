@@ -9,9 +9,9 @@ use Closure;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Playback\Config\Services;
-use Modules\Playback\Services\PlaybackAccess;
-use Modules\Playback\Services\PlaybackException;
-use Modules\Playback\Services\SubtitleMarkup;
+use Modules\Playback\Services\Sessions\PlaybackAccess;
+use Modules\Playback\Services\Sessions\PlaybackException;
+use Modules\Playback\Services\Captions\SubtitleMarkup;
 use Throwable;
 
 /**

@@ -7,7 +7,7 @@ namespace Modules\Playback\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
-use Modules\Playback\Services\PlaybackException;
+use Modules\Playback\Services\Sessions\PlaybackException;
 
 /**
  * The invitation link of a watch party: joins the signed-in account and opens the player. An

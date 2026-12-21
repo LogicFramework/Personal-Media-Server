@@ -8,7 +8,7 @@ use App\Support\Problem;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Identity\Controllers\Api\ApiController;
-use Modules\Playback\Services\PlaybackException;
+use Modules\Playback\Services\Sessions\PlaybackException;
 
 /**
  * /api/v1/remote (docs/API.md): a phone as the remote of a player of the same account. The routes

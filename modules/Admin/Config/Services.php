@@ -48,7 +48,7 @@ use Modules\Metadata\Config\Metadata;
 use Modules\Metadata\Services\BoundedCurlRequest;
 use Modules\Metadata\Services\Tmdb\TmdbClient;
 use Modules\Playback\Config\Services as PlaybackServices;
-use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\Decision\TranscodeSettings;
 use Psr\Log\NullLogger;
 
 class Services extends BaseService

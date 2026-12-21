@@ -8,7 +8,7 @@ use Modules\Admin\Config\Services;
 use Modules\Jobs\Services\JobContext;
 use Modules\Jobs\Services\JobHandler;
 use Modules\Playback\Config\Services as PlaybackServices;
-use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\Grants\MediaPathResolver;
 use Config\Pms;
 use RuntimeException;
 

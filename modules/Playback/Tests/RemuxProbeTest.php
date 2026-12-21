@@ -10,7 +10,7 @@ use Modules\Playback\Services\Hls\FfprobeInspector;
 use Modules\Playback\Services\Hls\HlsCache;
 use Modules\Playback\Services\Hls\RemuxProbe;
 use Modules\Playback\Services\Hls\SystemProcessRunner;
-use Modules\Playback\Services\MediaPathResolver;
+use Modules\Playback\Services\Grants\MediaPathResolver;
 
 /**
  * Real FFmpeg and FFprobe: the trial run says whether a file can be prepared for streaming.
@@ -110,7 +110,7 @@ final class RemuxProbeTest extends CIUnitTestCase
         );
     }
 
-    private function file(string $name): \Modules\Playback\Services\MediaFile
+    private function file(string $name): \Modules\Playback\Services\Grants\MediaFile
     {
         $file = (new MediaPathResolver('main:' . $this->base . '/media'))->locate($this->base . '/media/' . $name);
         $this->assertNotNull($file);

@@ -6,12 +6,12 @@ namespace Modules\Playback\Services\Hls;
 
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
-use Modules\Playback\Services\ImageSubtitles;
-use Modules\Playback\Services\MediaPathResolver;
-use Modules\Playback\Services\PlaybackLimits;
-use Modules\Playback\Services\TranscodeSettings;
+use Modules\Playback\Services\Captions\ImageSubtitles;
+use Modules\Playback\Services\Grants\MediaPathResolver;
+use Modules\Playback\Services\Sessions\PlaybackLimits;
+use Modules\Playback\Services\Decision\TranscodeSettings;
 use Config\Services;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Hls\VideoEncoder;
 use Throwable;
 
 /**

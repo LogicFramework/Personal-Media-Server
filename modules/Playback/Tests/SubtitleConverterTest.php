@@ -7,9 +7,9 @@ namespace Modules\Playback\Tests;
 use CodeIgniter\Test\CIUnitTestCase;
 use InvalidArgumentException;
 use LogicException;
-use Modules\Playback\Services\ProcessRunner;
-use Modules\Playback\Services\SubtitleConverter;
-use Modules\Playback\Services\SubtitleException;
+use Modules\Playback\Services\Captions\ProcessRunner;
+use Modules\Playback\Services\Captions\SubtitleConverter;
+use Modules\Playback\Services\Captions\SubtitleException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

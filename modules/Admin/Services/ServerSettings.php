@@ -8,11 +8,11 @@ use Config\Pms;
 use Modules\Identity\Services\AuditLog;
 use Modules\Library\Support\MediaRoots;
 use Modules\Playback\Config\Services as Playback;
-use Modules\Playback\Services\CastSupport;
+use Modules\Playback\Services\Cast\CastSupport;
 use Modules\Playback\Services\Decision\CastDevice;
-use Modules\Playback\Services\PlaybackLimits;
-use Modules\Playback\Services\TranscodeSettings;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Sessions\PlaybackLimits;
+use Modules\Playback\Services\Decision\TranscodeSettings;
+use Modules\Playback\Services\Hls\VideoEncoder;
 
 /**
  * The settings an administrator can change while the server runs (ADM-01).

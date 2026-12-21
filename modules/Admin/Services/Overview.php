@@ -8,7 +8,7 @@ use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\Status;
 use Modules\Identity\Services\AccountService;
 use Modules\Jobs\Services\JobMonitor;
-use Modules\Playback\Services\StreamMonitor;
+use Modules\Playback\Services\Sessions\StreamMonitor;
 
 /**
  * The server at a glance (ADM-01). Callers check that the one asking is an

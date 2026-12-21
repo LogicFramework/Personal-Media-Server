@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Playback\Tests;
 
 use Modules\Activity\Tests\Support\ActivityTestCase;
-use Modules\Playback\Services\RemotePlayers;
+use Modules\Playback\Services\Remote\RemotePlayers;
 
 /**
  * The phone as a remote: an open player of an account reports where it is and takes what a phone

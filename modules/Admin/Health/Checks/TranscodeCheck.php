@@ -11,8 +11,8 @@ use Modules\Admin\Health\Text;
 use Modules\Library\Process\ProcessException;
 use Modules\Library\Process\ProcessRunner;
 use Modules\Playback\Services\Hls\FfmpegCommand;
-use Modules\Playback\Services\TranscodeSettings;
-use Modules\Playback\Services\VideoEncoder;
+use Modules\Playback\Services\Decision\TranscodeSettings;
+use Modules\Playback\Services\Hls\VideoEncoder;
 
 /**
  * Whether video can be converted, when that is switched on: a moment of a
