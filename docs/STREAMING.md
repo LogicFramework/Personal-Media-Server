@@ -65,7 +65,7 @@ The server-side profiles follow this table, with these choices:
 ### Permission, checked at creation and on every request
 
 - The account exists and is not banned; the account is active (not suspended, its access end date not passed) and a grant still allows the file; the password is unchanged since the grant was made (a fingerprint of the hash is stored). A member's limits (simultaneous streams, highest quality, transcoding) are applied when the session is created; sessions of one account for the same file count once, so a retry or a seek costs no slot, and an abandoned session frees its slot after the idle window.
-- The file's library is visible to the account ([SECURITY, Libraries](SECURITY.md#libraries)) **and enabled**: owners and administrators still see a disabled library, but nothing plays from it.
+- The file's library is visible to the account ([SECURITY, Libraries](SECURITY.md#libraries)), or every movie and show the file plays is given by the account's grants of single movies, series and collections (PRO-04; an episode counts as its show, a collection grant covers its movies), exactly as `Catalog` decides what the account sees; the library is **enabled**: owners and administrators still see a disabled library, but nothing plays from it. `PlayableFiles` asks `Catalog` through `FileGate` only when the library itself is not visible: four indexed queries more (the account's grants of single titles, the movies and shows the file plays, the grants among those, the library).
 - A library of an account that is not an administrator: the owner still has the folder, both as stored and with links resolved. This applies to everyone who plays from it.
 - The file is not marked missing, still has the path the grant was made for, and resolves inside its media root.
 
@@ -74,6 +74,7 @@ The server-side profiles follow this table, with these choices:
 | Change | Effect on existing grants |
 |---|---|
 | Library unshared, or deleted by its owner | Next request: refused and revoked |
+| Grant of the movie, series or collection taken back or expired | Next request: refused and revoked |
 | Library disabled | Next request: refused and revoked |
 | Folder taken away from the owner (this also disables the library) | Next request: refused and revoked, also if the library is later enabled again without the folder |
 | Account banned or suspended; password changed; access ended | Next request: refused and revoked |

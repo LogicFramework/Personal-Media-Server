@@ -113,10 +113,11 @@ class TitleRepository
      * are enabled.
      *
      * @param list<array{scope: string, id: int}> $scopes
+     * @param list<int>|null                      $among  only these movies and shows
      *
      * @return array<int, int> library id by title id
      */
-    public function grantedTops(array $scopes): array
+    public function grantedTops(array $scopes, ?array $among = null): array
     {
         $by = ['movie' => [], 'series' => [], 'collection' => []];
 
@@ -124,15 +125,22 @@ class TitleRepository
             $by[$scope['scope']][] = $scope['id'];
         }
 
-        if ($by === ['movie' => [], 'series' => [], 'collection' => []]) {
+        if ($by === ['movie' => [], 'series' => [], 'collection' => []] || $among === []) {
             return [];
+        }
+
+        $binds = [$by['movie'] ?: [0], $by['series'] ?: [0], $by['collection'] ?: [0]];
+
+        if ($among !== null) {
+            $binds[] = $among;
         }
 
         $rows = $this->rows(
             'SELECT t.id, t.library_id FROM ' . $this->table('titles') . ' AS t
              JOIN ' . $this->table('libraries') . " AS l ON l.id = t.library_id AND l.enabled
-             WHERE (t.kind = 'movie' AND t.id IN ?) OR (t.kind = 'show' AND t.id IN ?) OR (t.kind = 'movie' AND t.collection_id IN ?)",
-            [$by['movie'] ?: [0], $by['series'] ?: [0], $by['collection'] ?: [0]],
+             WHERE ((t.kind = 'movie' AND t.id IN ?) OR (t.kind = 'show' AND t.id IN ?) OR (t.kind = 'movie' AND t.collection_id IN ?))"
+             . ($among === null ? '' : ' AND t.id IN ?'),
+            $binds,
         );
 
         $tops = [];
@@ -490,6 +498,20 @@ class TitleRepository
      */
     public function ageOfFiles(array $fileIds): array
     {
+        return array_map(array_values(...), $this->topsOfFiles($fileIds));
+    }
+
+    /**
+     * The movies and shows each file plays, with their minimum ages: an episode counts as its
+     * show, so a file of several episodes of one show plays one show.
+     *
+     * @param list<int> $fileIds
+     *
+     * @return array<int, array<int, int|null>> minimum age by movie or show id, by file id; files
+     *                                          linked to nothing are absent
+     */
+    public function topsOfFiles(array $fileIds): array
+    {
         $titles = $this->table('titles');
         $found  = [];
 
@@ -505,7 +527,7 @@ class TitleRepository
             );
 
             foreach ($rows as $row) {
-                $found[(int) $row['media_file_id']][] = $row['rating_age'] === null ? null : (int) $row['rating_age'];
+                $found[(int) $row['media_file_id']][(int) $row['id']] = $row['rating_age'] === null ? null : (int) $row['rating_age'];
             }
         }
 

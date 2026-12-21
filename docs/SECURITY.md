@@ -101,7 +101,7 @@ ACC-03, since 2026-12-21. Administrators may add an authenticator app; members c
 - The scanner follows links that stay inside the media root. A link placed *inside* a given folder that points elsewhere in the same root is therefore scanned with it: only people with write access to the media can create one.
 - The folder picker lists directory names only, so PHP-FPM needs read access to the media roots. A root PHP may not or cannot read is reported on the page, by cause and without its path.
 - Sharing, deleting a library, purging missing entries, removing a folder together with its entries, and giving or taking away folders need the password again. These and other changes of folders are audited.
-- Catalog lists and title pages hold only titles of libraries visible to the account; any other title, season or episode answers `404`. They show file names, never folders.
+- Catalog lists and title pages hold only titles of libraries visible to the account and the movies and shows its grants of single movies, series and collections give (PRO-04); any other title, season or episode answers `404`. They show file names, never folders. Such grants do not open the library itself: its page and file list answer `404`, since they name every file in it.
 - To share, an owner sees the names of the other accounts.
 - Folders may not overlap between libraries, so two accounts given the same folder cannot both build a library on it; share the library instead.
 
@@ -109,7 +109,7 @@ ACC-03, since 2026-12-21. Administrators may add an authenticator app; members c
 
 See [STREAMING §4](STREAMING.md#4-playback-authorization): who gets a grant, what is checked on every request, and what happens when sharing, a library or a folder changes. Additionally:
 
-- A session is created only by a signed-in account with a selected profile, for a file in a library it may see and that is enabled. Anything else answers `404`, and the session endpoints answer only to the profile that created the session.
+- A session is created only by a signed-in account with a selected profile, for a file in a library it may see and that is enabled, or one of which every movie and show it plays is given by the account's grants of single movies, series and collections (a series grant covers its seasons and episodes, a collection grant its movies; a file linked to no title or to one title outside the grants is not given). Anything else answers `404`, and the session endpoints answer only to the profile that created the session.
 - Grants are bearer tokens: whoever holds the URL plays that one file until the grant ends, without signing in.
 
 - Tokens are bearer secrets: HTTPS only, hashed at rest, redacted from Nginx and application logs, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` on playlists.

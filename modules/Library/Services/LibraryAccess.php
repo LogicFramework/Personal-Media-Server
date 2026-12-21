@@ -96,6 +96,28 @@ class LibraryAccess
         throw new LibraryException('unknownLibrary');
     }
 
+    /**
+     * The library of a file the account may play from: one it sees, or one it does not, when
+     * grants of single movies, series and collections give every title the file plays (PRO-04).
+     * The catalog decides which titles those are, as it does for lists and title pages.
+     *
+     * @throws LibraryException "unknownLibrary" for any other
+     */
+    public function viewForFile(Actor $actor, int $libraryId, int $fileId): Library
+    {
+        try {
+            return $this->view($actor, $libraryId);
+        } catch (LibraryException $e) {
+            $scopes = $this->titleScopes($actor);
+
+            if ($scopes === [] || $this->gate->granted($scopes, [$fileId]) === []) {
+                throw $e;
+            }
+
+            return $this->libraries->find($libraryId) ?? throw $e;
+        }
+    }
+
     public function canManage(Actor $actor, Library $library): bool
     {
         return $actor->isAdmin || $library->ownerUserId === $actor->userId;

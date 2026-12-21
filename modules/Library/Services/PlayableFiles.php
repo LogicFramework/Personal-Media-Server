@@ -20,14 +20,16 @@ class PlayableFiles
 
     /**
      * @throws LibraryException when the file does not exist or the account may not play it:
-     *                          the library is not visible to it or is disabled, its owner
-     *                          no longer has the folder, or what it shows is above the
-     *                          account's age limit.
+     *                          neither the library nor every title the file plays is
+     *                          given to it, the library is disabled, its owner no longer
+     *                          has the folder, or what it shows is above the account's
+     *                          age limit.
      */
     public function find(Actor $actor, int $mediaFileId): PlayableFile
     {
         $row     = $this->details->file($mediaFileId) ?? throw new LibraryException('unknownLibrary');
-        $library = $this->access->view($actor, (int) $row['library_id']);
+        // A library the account sees, or the titles this file plays given on their own.
+        $library = $this->access->viewForFile($actor, (int) $row['library_id'], $mediaFileId);
 
         // Owners and administrators still see a disabled library, but nothing plays from it.
         if (! $library->enabled) {
