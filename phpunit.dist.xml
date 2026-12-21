@@ -41,7 +41,8 @@
     <php>
         <server name="app.baseURL" value="http://example.com/"/>
         <server name="CODEIGNITER_SCREAM_DEPRECATIONS" value="0"/>
-        <!-- Tests never use a developer's TMDB token or reach TMDB. -->
+        <!-- Tests never use a developer's TMDB token or reach TMDB. A .env token would still replace these
+             empty values: app/Config/Boot/testing.php removes it after .env is read. -->
         <server name="pms.tmdbToken" value=""/>
         <!-- CI has no cache folder set; neither do the tests here, so a test that needs one says so itself. -->
         <env name="pms_cachePath" value="" force="true"/>

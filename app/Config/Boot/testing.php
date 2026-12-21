@@ -36,3 +36,18 @@ defined('SHOW_DEBUG_BACKTRACE') || define('SHOW_DEBUG_BACKTRACE', true);
  | release of the framework.
  */
 defined('CI_DEBUG') || define('CI_DEBUG', true);
+
+/*
+ |--------------------------------------------------------------------------
+ | NO TMDB TOKEN FROM .env
+ |--------------------------------------------------------------------------
+ | The tests never use a developer's TMDB token: with one, every scan in a
+ | test asks the real TMDB, and a test that sets a fake token leaves shared
+ | services that then fail with it. phpunit.dist.xml cannot blank it, because
+ | .env replaces empty values; this file runs after .env is read. A test
+ | that needs a token sets its own (Modules\Metadata\Tests\Support\FakeTmdb).
+ */
+foreach (['pms.tmdbToken', 'pms_tmdbToken', 'metadata.tmdbToken', 'metadata_tmdbToken'] as $name) {
+    unset($_ENV[$name], $_SERVER[$name]);
+    putenv($name);
+}
