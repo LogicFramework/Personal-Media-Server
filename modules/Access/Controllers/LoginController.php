@@ -7,6 +7,7 @@ namespace Modules\Access\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\HTTP\RedirectResponse;
 use Modules\Access\Services\AccessException;
+use Modules\Access\Services\DevSignIn;
 use Modules\Identity\Filters\RequireAccount;
 use Modules\Identity\Services\IdentityException;
 
@@ -32,7 +33,10 @@ class LoginController extends BaseController
             return redirect()->to('/setup');
         }
 
-        return $this->page('Modules\Access\Views\login', lang('Access.login.title'), ['email' => (string) session('email')]);
+        return $this->page('Modules\Access\Views\login', lang('Access.login.title'), [
+            'email'     => (string) session('email'),
+            'devSignIn' => DevSignIn::allowed(ENVIRONMENT, $this->request->getHeaderLine('Host'), $this->request->getIPAddress()),
+        ]);
     }
 
     /** POST /login: asks for the code. */

@@ -225,7 +225,7 @@ Setup:
 3. Run `docker compose up -d --build --wait`.
 4. Run `docker compose exec -u www-data php php spark migrate --all`.
 5. Create the first administrator: open the site (it sends you to `/setup`) and type the code that `docker compose exec -u www-data php php spark pms:setup:code` prints, or use the command line: `docker compose exec -u www-data php php spark pms:user:create <name> --admin` (add `--password-stdin` and `-T` to pipe the password; without `--admin` the account is a member). Reset a password with `spark shield:user password -n <name>`, which shows the typed text.
-6. Open `http://localhost:7890` and sign in.
+6. Open `http://localhost:7890` and sign in. Under the sign-in form, *Sign in as administrator* signs in as the first administrator and *Sign in as guest* as a member who sees everything shared (`guest@pms.test`, made on the first use). Both exist only in the development environment and on `localhost` ([Security](SECURITY.md)).
 
 Check the stack with `docker compose exec -u www-data php php spark pms:doctor` ([Health check](#health-check)).
 

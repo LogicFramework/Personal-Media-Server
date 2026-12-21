@@ -126,6 +126,12 @@ return [
         'captchaInvisible' => 'This page is protected by Google reCAPTCHA, which checks the visit without asking you anything.',
         'captchaNeedsScript' => 'The security check needs JavaScript.',
     ],
+    'dev' => [
+        'title' => 'Development',
+        'intro' => 'Only on this development machine: sign in at once, without a code or a password. The guest is a member who sees everything shared.',
+        'admin' => 'Sign in as administrator',
+        'guest' => 'Sign in as guest',
+    ],
     'native' => [
         'title'    => 'Connect an app',
         'question' => 'Connect {0} ({1}) to {2}?',

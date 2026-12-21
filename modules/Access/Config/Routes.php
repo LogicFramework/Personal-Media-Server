@@ -35,6 +35,11 @@ $routes->group('', ['namespace' => 'Modules\Access\Controllers'], static functio
     $routes->get('login/password', 'LoginController::password');
     $routes->post('login/password', 'LoginController::signInWithPassword');
 
+    // One-button sign-in, as the administrator or a guest: development only (DevSignIn).
+    if (ENVIRONMENT === 'development') {
+        $routes->post('login/dev/(:segment)', 'DevLoginController::signIn/$1');
+    }
+
     $routes->get('invite/(:segment)', 'InviteController::show/$1');
     $routes->post('invite/(:segment)', 'InviteController::start/$1');
 

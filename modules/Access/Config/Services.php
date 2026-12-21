@@ -11,6 +11,7 @@ use Modules\Access\Services\AfterResponse;
 use Modules\Access\Services\AppCredentials;
 use Modules\Access\Services\Captcha;
 use Modules\Access\Services\CaptchaSettings;
+use Modules\Access\Services\DevSignIn;
 use Modules\Access\Services\Grants;
 use Modules\Access\Services\InstanceInfo;
 use Modules\Access\Services\Invitations;
@@ -60,6 +61,11 @@ class Services extends BaseService
     public static function members(bool $getShared = true): Members
     {
         return $getShared ? static::getSharedInstance('members') : new Members(db_connect(), service('auditLog'), service('signIn'));
+    }
+
+    public static function devSignIn(bool $getShared = true): DevSignIn
+    {
+        return $getShared ? static::getSharedInstance('devSignIn') : new DevSignIn(db_connect(), static::members(), static::accessGrants());
     }
 
     public static function accessGrants(bool $getShared = true): Grants

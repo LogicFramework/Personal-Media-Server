@@ -126,6 +126,12 @@ return [
         'captchaInvisible' => 'Această pagină este protejată de Google reCAPTCHA, care verifică vizita fără să te întrebe nimic.',
         'captchaNeedsScript' => 'Verificarea de securitate are nevoie de JavaScript.',
     ],
+    'dev' => [
+        'title' => 'Dezvoltare',
+        'intro' => 'Doar pe acest calculator de dezvoltare: intri imediat, fără cod sau parolă. Invitatul este un membru care vede tot ce se partajează.',
+        'admin' => 'Intră ca administrator',
+        'guest' => 'Intră ca invitat',
+    ],
     'native' => [
         'title'    => 'Conectează o aplicație',
         'question' => 'Conectezi {0} ({1}) la {2}?',

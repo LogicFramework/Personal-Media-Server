@@ -18,4 +18,21 @@
     </form>
     <p class="mt-3 mb-0 small"><a href="/login/password"><?= esc(lang('Access.login.adminLink')) ?></a></p>
 </div>
+<?php if ($devSignIn ?? false): ?>
+    <?php /* Development only, on this machine only (Modules\Access\Services\DevSignIn). */ ?>
+    <div class="pms-narrow pms-panel mt-3 border border-warning-subtle">
+        <h2 class="h6 mb-1"><?= esc(lang('Access.dev.title')) ?></h2>
+        <p class="small text-body-secondary"><?= esc(lang('Access.dev.intro')) ?></p>
+        <div class="d-flex flex-wrap gap-2">
+            <form method="post" action="/login/dev/admin">
+                <?= csrf_field() ?>
+                <button class="btn btn-primary" type="submit"><?= esc(lang('Access.dev.admin')) ?></button>
+            </form>
+            <form method="post" action="/login/dev/guest">
+                <?= csrf_field() ?>
+                <button class="btn btn-quiet" type="submit"><?= esc(lang('Access.dev.guest')) ?></button>
+            </form>
+        </div>
+    </div>
+<?php endif ?>
 <?= $this->endSection() ?>
