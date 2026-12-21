@@ -101,6 +101,7 @@ class Services extends BaseService
             service('catalogBrowser'),
             service('titleCards'),
             service('profileLists'),
+            service('tasteMarks'),
         );
     }
 
@@ -119,7 +120,7 @@ class Services extends BaseService
             return static::getSharedInstance('personPages');
         }
 
-        return new PersonPages(service('titleFacts'), service('catalogBrowser'), service('titleCards'), service('personLookup'), service('candidatePosters'));
+        return new PersonPages(service('titleFacts'), service('catalogBrowser'), service('titleCards'), service('personLookup'), service('candidatePosters'), service('tasteMarks'));
     }
 
     public static function titleDocuments(bool $getShared = true): TitleDocuments

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Services;
 
+use Modules\Activity\Services\TasteMarks;
 use Modules\Catalog\Services\BrowseQuery;
 use Modules\Catalog\Services\CatalogBrowser;
 use Modules\Catalog\Services\TitleKind;
@@ -26,6 +27,7 @@ class PersonPages
         private readonly Cards $cards,
         private readonly PersonLookup $lookup,
         private readonly CandidatePosters $posters,
+        private readonly ?TasteMarks $taste = null,
     ) {
     }
 
@@ -37,7 +39,7 @@ class PersonPages
      *     person: array{id: int, name: string, photo: string|null, biography: string|null, birthday: string|null, deathday: string|null, placeOfBirth: string|null},
      *     cards: list<Card>, roles: array<int, string>, pending: bool,
      *     elsewhere: list<array{role: string, kind: string, entries: list<array{name: string, year: int|null, character: string|null, episodes: int|null, poster: string|null, url: string|null, titleId: int|null}>}>|null,
-     *     links: array{tmdb: string, imdb: string|null}
+     *     links: array{tmdb: string, imdb: string|null}, tmdbId: int, taste: \Modules\Activity\Services\TitleMark|null
      * }|null null for nobody, and for a person none of whose titles the account may see; `roles` by title id;
      *        `elsewhere` is null until TMDB was asked
      */
@@ -70,6 +72,7 @@ class PersonPages
         }
 
         $credits   = $person['credits'];
+        $tmdbId    = $person['tmdbId'];
         $queued    = $this->lookup->request($personId);
         $elsewhere = $person['filmography'] === null ? null : $this->elsewhere($actor, $profileId, $personId, $person['filmography'], $titles);
         $links     = [
@@ -89,6 +92,8 @@ class PersonPages
             'pending'   => $queued && ($person['biography'] === null || $elsewhere === null),
             'elsewhere' => $elsewhere,
             'links'     => $links,
+            'tmdbId'    => $tmdbId,
+            'taste'     => $this->taste?->personMark($profileId, $tmdbId),
         ];
     }
 

@@ -3,7 +3,7 @@
  * One credited person. Variables: $person (TitleFacts::person() without its credits), $cards,
  * $roles (the characters played, by title id), $jobs, $pending (the record was just asked for),
  * $elsewhere (the other movies and shows TMDB credits them in, grouped; null until TMDB was asked)
- * and $links (their pages on TMDB and IMDb).
+ * $links (their pages on TMDB and IMDb), $tmdbId and $taste (the profile's like or dislike, or null).
  */
 $lived = array_filter([
     $person['birthday'] === null ? '' : lang('Browse.person.born', [$person['birthday']]),
@@ -34,6 +34,9 @@ $lived = array_filter([
                         <a class="btn btn-sm btn-quiet" target="_blank" rel="noopener noreferrer" href="<?= esc($links['imdb']) ?>"><?= esc(lang('Browse.title.imdb')) ?></a>
                     <?php endif ?>
                 </p>
+                <div class="mt-2">
+                    <?= view('Modules\Browse\Views\taste-buttons', ['action' => '/people/' . $person['id'] . '/taste', 'mark' => $taste], ['saveData' => false]) ?>
+                </div>
             </div>
         </div>
     </div>

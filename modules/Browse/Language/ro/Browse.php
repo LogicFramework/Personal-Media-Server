@@ -204,6 +204,13 @@ return [
         'add' => 'Adăugați',
         'newWithThis' => 'Listă nouă cu acest titlu',
     ],
+    'taste' => [
+        'label'       => 'Ce părere ai',
+        'like'        => 'Îmi place',
+        'dislike'     => 'Nu-mi place',
+        'likeHint'    => 'Îți place: sugestiile țin cont de asta',
+        'dislikeHint' => 'Nu e pentru tine: sugestiile o ocolesc',
+    ],
     'person' => [
         'biography' => 'Biografie',
         'born' => 'Născut(ă) {0}',

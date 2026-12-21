@@ -204,6 +204,13 @@ return [
         'add' => 'Add',
         'newWithThis' => 'New list with this title',
     ],
+    'taste' => [
+        'label'       => 'What you think of it',
+        'like'        => 'Like',
+        'dislike'     => 'Dislike',
+        'likeHint'    => 'You like it: suggestions follow it',
+        'dislikeHint' => 'Not for you: suggestions steer away from it',
+    ],
     'person' => [
         'biography' => 'Biography',
         'born' => 'Born {0}',

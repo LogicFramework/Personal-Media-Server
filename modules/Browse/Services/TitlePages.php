@@ -7,6 +7,7 @@ namespace Modules\Browse\Services;
 use Modules\Activity\Services\ListService;
 use Modules\Activity\Services\NextUp;
 use Modules\Activity\Services\Rules\Progress;
+use Modules\Activity\Services\TasteMarks;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\BrowseQuery;
@@ -14,6 +15,7 @@ use Modules\Catalog\Services\Catalog;
 use Modules\Catalog\Services\CatalogBrowser;
 use Modules\Catalog\Services\CatalogCollections;
 use Modules\Catalog\Services\ExpectedEpisodes;
+use Modules\Catalog\Services\MetadataState;
 use Modules\Catalog\Services\Title;
 use Modules\Catalog\Services\TitleFile;
 use Modules\Catalog\Services\TitleKind;
@@ -44,6 +46,7 @@ class TitlePages
         private readonly ?CatalogBrowser $browser = null,
         private readonly ?Cards $cards = null,
         private readonly ?ListService $lists = null,
+        private readonly ?TasteMarks $taste = null,
     ) {
     }
 
@@ -228,7 +231,30 @@ class TitlePages
             'actors'    => array_slice($credits['actors'], 0, self::CAST),
             'directors' => array_values(array_unique($credits['directors'])),
             'isMovie'   => $title->kind === TitleKind::Movie,
+            'taste'     => $this->taste($profileId, $title),
         ];
+    }
+
+    /**
+     * Like and dislike are offered for a movie or show TMDB knows: the mark is kept by its id.
+     *
+     * @return array{offered: bool, mark: \Modules\Activity\Services\TitleMark|null}
+     */
+    private function taste(int $profileId, Title $title): array
+    {
+        if ($this->taste === null || ! self::markable($title)) {
+            return ['offered' => false, 'mark' => null];
+        }
+
+        return ['offered' => true, 'mark' => $this->taste->titleMark($profileId, $title->kind->value, (int) $title->tmdbId)];
+    }
+
+    /** Whether a title can be liked or disliked: a movie or show matched to a TMDB record. */
+    public static function markable(Title $title): bool
+    {
+        return in_array($title->kind, [TitleKind::Movie, TitleKind::Show], true)
+            && $title->metadataState === MetadataState::Matched
+            && $title->tmdbId !== null;
     }
 
     private function enabled(Actor $actor, int $titleId): bool

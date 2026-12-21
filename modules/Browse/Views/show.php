@@ -67,6 +67,9 @@ $absentRow = static function ($expected): string {
                     'label'   => lang('Browse.title.markShowUnwatched'), 'symbol' => 'close',
                 ], ['saveData' => false]) ?>
             <?php endif ?>
+            <?php if ($taste['offered']): ?>
+                <?= view('Modules\Browse\Views\taste-buttons', ['action' => '/titles/' . $item->id . '/taste', 'mark' => $taste['mark']], ['saveData' => false]) ?>
+            <?php endif ?>
         </div>
         <?php if ($next === null): ?>
             <p class="alert alert-secondary mt-2 mb-0"><?= esc(lang($enabled ? 'Browse.title.notPlayable' : 'Browse.title.disabled')) ?></p>

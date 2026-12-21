@@ -41,6 +41,9 @@ $routes->group('', ['namespace' => 'Modules\Browse\Controllers', 'filter' => 'pr
     $routes->get('requests', 'RequestController::index');
     $routes->post('requests', 'RequestController::create');
     $routes->post('titles/(:num)/watched', 'MarkController::watched/$1');
+    // Like and dislike; what may be marked is decided by Catalog and PersonPages.
+    $routes->post('titles/(:num)/taste', 'TasteController::title/$1');
+    $routes->post('people/(:num)/taste', 'TasteController::person/$1');
     $routes->post('titles/(:num)/continue/remove', 'MarkController::unwatched/$1');
     $routes->post('titles/(:num)/episodes/layout', 'TitleController::episodeLayout/$1');
     // Who may rescan is decided by LibraryAccess; both only queue a job.
