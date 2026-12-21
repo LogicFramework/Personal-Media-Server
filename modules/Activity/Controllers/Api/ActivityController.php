@@ -24,14 +24,14 @@ class ActivityController extends ApiController
     public function continueWatching(): ResponseInterface
     {
         return $this->page(
-            fn (int $page, int $perPage): array => Services::viewing()->continueWatching($this->actor(), $this->profile()->id, $page, $perPage),
+            fn (int $page, int $perPage): array => Services::continueList()->continueWatching($this->actor(), $this->profile()->id, $page, $perPage),
         );
     }
 
     public function history(): ResponseInterface
     {
         return $this->page(
-            fn (int $page, int $perPage): array => Services::viewing()->history($this->actor(), $this->profile()->id, $page, $perPage),
+            fn (int $page, int $perPage): array => Services::watchHistory()->history($this->actor(), $this->profile()->id, $page, $perPage),
         );
     }
 
@@ -87,7 +87,7 @@ class ActivityController extends ApiController
             $profile = $this->profile();
 
             return $this->response->setJSON([
-                'data'     => Services::viewing()->next($this->actor(), $profile->id, (int) $titleId, $fileId),
+                'data'     => Services::nextUp()->next($this->actor(), $profile->id, (int) $titleId, $fileId),
                 'autoplay' => $profile->autoplayNext,
             ]);
         });

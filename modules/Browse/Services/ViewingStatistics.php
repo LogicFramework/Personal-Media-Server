@@ -6,7 +6,7 @@ namespace Modules\Browse\Services;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Modules\Activity\Services\ViewingService;
+use Modules\Activity\Services\WatchHistory;
 use Modules\Catalog\Services\Catalog;
 use Modules\Library\Services\Actor;
 use Modules\Metadata\Services\TitleFacts;
@@ -14,7 +14,7 @@ use Modules\Metadata\Services\TitleFacts;
 /**
  * What a person, or the whole server, watched: hours by month, the year in numbers, the most
  * watched shows and movies, favourite genres and languages, and the browser against Cast. The
- * counting is the history's own (ViewingService); a title the reader cannot open any more still
+ * counting is the history's own (WatchHistory); a title the reader cannot open any more still
  * counts but is not linked.
  */
 class ViewingStatistics
@@ -26,7 +26,7 @@ class ViewingStatistics
     private const LANGUAGES = 6;
 
     public function __construct(
-        private readonly ViewingService $viewing,
+        private readonly WatchHistory $history,
         private readonly Catalog $catalog,
         private readonly TitleFacts $facts,
     ) {
@@ -45,7 +45,7 @@ class ViewingStatistics
         $from  = new DateTimeImmutable(sprintf('%04d-01-01 00:00:00', $year), $utc);
         $to    = $from->modify('+1 year');
         $start = $now->modify('first day of this month')->setTime(0, 0)->modify('-11 months');
-        $found = $this->viewing->watchedBetween($profileId, $from, $to, $start);
+        $found = $this->history->watchedBetween($profileId, $from, $to, $start);
 
         $titles  = $found['titles'];
         $visible = $this->catalog->contexts($actor, array_column($titles, 'title_id'));

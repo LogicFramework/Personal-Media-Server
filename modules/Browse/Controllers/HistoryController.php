@@ -16,7 +16,7 @@ class HistoryController extends BrowseController
     public function index(): string
     {
         $page  = max(1, min(1_000_000, (int) $this->query('page')));
-        $found = service('viewing')->history($this->actor(), $this->profile()->id, $page, self::HISTORY);
+        $found = service('watchHistory')->history($this->actor(), $this->profile()->id, $page, self::HISTORY);
         $rows  = [];
 
         foreach ($found['data'] as $row) {

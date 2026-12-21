@@ -68,11 +68,11 @@ final class ViewingApiTest extends ActivityTestCase
 
         $profile = $this->profiles[(int) $this->ana->id]->id;
         $actor   = $this->actorOf($this->ana);
-        $whole   = service('viewing')->continueWatching($actor, $profile, 1, 50)['data'];
+        $whole   = service('continueList')->continueWatching($actor, $profile, 1, 50)['data'];
         $this->assertCount(4, $whole);
 
         foreach ([1, 2, 3, 4, 20] as $limit) {
-            $this->assertSame(array_slice($whole, 0, $limit), service('viewing')->continueLatest($actor, $profile, $limit), "limit {$limit}");
+            $this->assertSame(array_slice($whole, 0, $limit), service('continueList')->continueLatest($actor, $profile, $limit), "limit {$limit}");
         }
     }
 

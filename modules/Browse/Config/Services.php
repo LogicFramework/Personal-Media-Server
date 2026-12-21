@@ -71,7 +71,7 @@ class Services extends BaseService
             return static::getSharedInstance('homeContent');
         }
 
-        return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'), service('stateOverview'), service('expectedEpisodes'));
+        return new HomeContent(service('catalogBrowser'), service('catalog'), service('titleArtwork'), service('viewing'), service('continueList'), service('nextUp'), service('titleCards'), service('titleFacts'), service('stateOverview'), service('expectedEpisodes'));
     }
 
     public static function calendar(bool $getShared = true): Calendar
@@ -94,6 +94,7 @@ class Services extends BaseService
             service('titleArtwork'),
             service('titleFacts'),
             service('viewing'),
+            service('nextUp'),
             service('fileMatching'),
             service('catalogCollections'),
             service('expectedEpisodes'),
@@ -109,7 +110,7 @@ class Services extends BaseService
             return static::getSharedInstance('viewingStatistics');
         }
 
-        return new ViewingStatistics(service('viewing'), service('catalog'), service('titleFacts'));
+        return new ViewingStatistics(service('watchHistory'), service('catalog'), service('titleFacts'));
     }
 
     public static function personPages(bool $getShared = true): PersonPages

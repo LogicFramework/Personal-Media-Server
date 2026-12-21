@@ -67,7 +67,7 @@ final class HomeSearchCollectionApiTest extends ApiTestCase
         // The library is gone by the second query.
         $gone = $this->createStub(Catalog::class);
         $gone->method('contexts')->willReturn([]);
-        $home = new HomeContent(service('catalogBrowser'), $gone, service('titleArtwork'), service('viewing'), service('titleCards'), service('titleFacts'), service('stateOverview'));
+        $home = new HomeContent(service('catalogBrowser'), $gone, service('titleArtwork'), service('viewing'), service('continueList'), service('nextUp'), service('titleCards'), service('titleFacts'), service('stateOverview'));
 
         $cards = $home->continueRow($this->actorOf($this->ana), $this->profiles[(int) $this->ana->id]->id);
 

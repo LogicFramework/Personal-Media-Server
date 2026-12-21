@@ -35,7 +35,7 @@ final class MovedFilesTest extends CatalogTestCase
 
         config(Activity::class)->recordAfterSeconds = 5;
 
-        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'profileLists', 'moveActivity', 'accounts', 'profiles', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing'] as $name) {
+        foreach (['catalog', 'catalogCorrection', 'watchProgress', 'viewing', 'continueList', 'watchHistory', 'nextUp', 'profileLists', 'moveActivity', 'accounts', 'profiles', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing'] as $name) {
             Services::resetSingle($name);
         }
 
@@ -115,7 +115,7 @@ final class MovedFilesTest extends CatalogTestCase
 
         $this->catalogue($library);
 
-        $entries = service('viewing')->continueWatching($this->actor, $this->profile, 1, 50)['data'];
+        $entries = service('continueList')->continueWatching($this->actor, $this->profile, 1, 50)['data'];
         $this->assertSame([$this->episodeOf('Ember', 2)], array_map(static fn (array $e): int => $e['title']['id'], $entries));
         $this->assertSame(30_000, $entries[0]['position_ms']);
         $this->assertSame('watched', service('viewing')->state($this->actor, $this->profile, $this->episodeOf('Ember', 1))['state']);
@@ -184,7 +184,7 @@ final class MovedFilesTest extends CatalogTestCase
 
         $this->file('movies/Northbound (2003).mkv', 'another copy');
         $this->catalogue($library);
-        $this->assertCount(2, service('viewing')->continueWatching($this->actor, $this->profile, 1, 50)['data']);
+        $this->assertCount(2, service('continueList')->continueWatching($this->actor, $this->profile, 1, 50)['data']);
     }
 
     public function testProgressFollowsWhenAPersonMergesTwoMovies(): void

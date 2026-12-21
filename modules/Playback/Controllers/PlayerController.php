@@ -42,7 +42,7 @@ class PlayerController extends BaseController
         // The route filter guarantees a selected profile.
         $profile = service('activeProfile')->current($account);
         $opening = service('viewing')->opening($profile->id, $file->id);
-        $around  = service('viewing')->neighbours(PlaybackAccess::actor($account), $profile->id, $file->id);
+        $around  = service('nextUp')->neighbours(PlaybackAccess::actor($account), $profile->id, $file->id);
         $page    = $this->titlePage($account, $opening['title_id']);
         $details = service('mediaDetails');
         $streams = $details->streams($file->id);

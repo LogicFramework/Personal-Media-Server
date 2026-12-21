@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Browse\Services;
 
 use Modules\Activity\Services\ActivityException;
+use Modules\Activity\Services\ContinueList;
+use Modules\Activity\Services\NextUp;
 use Modules\Activity\Services\Rules\WatchState;
 use Modules\Activity\Services\StateOverview;
 use Modules\Activity\Services\TitleState;
@@ -43,6 +45,8 @@ class HomeContent
         private readonly Catalog $catalog,
         private readonly Artwork $artwork,
         private readonly ViewingService $viewing,
+        private readonly ContinueList $continueList,
+        private readonly NextUp $nextUp,
         private readonly Cards $cards,
         private readonly TitleFacts $facts,
         private readonly StateOverview $states,
@@ -58,7 +62,7 @@ class HomeContent
      */
     public function continueRow(Actor $actor, int $profileId): array
     {
-        $entries = $this->viewing->continueLatest($actor, $profileId, self::ROW);
+        $entries = $this->continueList->continueLatest($actor, $profileId, self::ROW);
         $tops    = array_map(static fn (array $e): int => $e['title']['show']['id'] ?? $e['title']['id'], $entries);
         $posters = $this->artwork->urls($tops, Artwork::POSTER);
         // The year of a movie card is the one the lists show.
@@ -214,7 +218,7 @@ class HomeContent
             }
 
             try {
-                $next = $this->viewing->upNext($actor, $profileId, $show->id);
+                $next = $this->nextUp->upNext($actor, $profileId, $show->id);
             } catch (ActivityException) {
                 continue;
             }
@@ -345,6 +349,6 @@ class HomeContent
             return $this->viewing->state($actor, $profileId, $title->id)['media_file_id'];
         }
 
-        return $this->viewing->upNext($actor, $profileId, $title->id)['fileId'] ?? null;
+        return $this->nextUp->upNext($actor, $profileId, $title->id)['fileId'] ?? null;
     }
 }

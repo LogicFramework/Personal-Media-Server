@@ -24,7 +24,10 @@ use Modules\Activity\Services\Rules\StateAggregator;
 use Modules\Activity\Services\StateOverview;
 use Modules\Activity\Services\TitleRequests;
 use Modules\Activity\Services\TitleSets;
+use Modules\Activity\Services\ContinueList;
+use Modules\Activity\Services\NextUp;
 use Modules\Activity\Services\ViewingService;
+use Modules\Activity\Services\WatchHistory;
 
 class Services extends BaseService
 {
@@ -68,15 +71,38 @@ class Services extends BaseService
 
         $repository = new ProgressRepository(Database::connect());
 
-        return new ViewingService(
-            service('catalog'),
-            new TitleSets(service('catalog'), $repository),
-            $repository,
-            new HistoryRepository(Database::connect()),
-            new ContinueWatching(),
-            new NextEpisode(),
-            new StateAggregator(),
-        );
+        return new ViewingService(service('catalog'), new TitleSets(service('catalog'), $repository), $repository, new StateAggregator());
+    }
+
+    public static function continueList(bool $getShared = true): ContinueList
+    {
+        if ($getShared) {
+            return static::getSharedInstance('continueList');
+        }
+
+        $repository = new ProgressRepository(Database::connect());
+
+        return new ContinueList(service('catalog'), new TitleSets(service('catalog'), $repository), $repository, new ContinueWatching());
+    }
+
+    public static function watchHistory(bool $getShared = true): WatchHistory
+    {
+        if ($getShared) {
+            return static::getSharedInstance('watchHistory');
+        }
+
+        return new WatchHistory(service('catalog'), new HistoryRepository(Database::connect()));
+    }
+
+    public static function nextUp(bool $getShared = true): NextUp
+    {
+        if ($getShared) {
+            return static::getSharedInstance('nextUp');
+        }
+
+        $repository = new ProgressRepository(Database::connect());
+
+        return new NextUp(new TitleSets(service('catalog'), $repository), $repository, service('catalog'), new ContinueWatching(), new NextEpisode());
     }
 
     public static function profileLists(bool $getShared = true): ListService

@@ -34,7 +34,7 @@ abstract class ActivityTestCase extends SessionTestCase
     {
         parent::freshServices();
 
-        foreach (['catalog', 'fileMatching', 'watchProgress', 'viewing', 'moveActivity'] as $name) {
+        foreach (['catalog', 'fileMatching', 'watchProgress', 'viewing', 'continueList', 'watchHistory', 'nextUp', 'moveActivity'] as $name) {
             Services::resetSingle($name);
         }
     }

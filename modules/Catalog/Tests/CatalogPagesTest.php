@@ -80,7 +80,7 @@ final class CatalogPagesTest extends IdentityTestCase
 
         $services = [
             'libraries', 'libraryAccess', 'folderAccess', 'folderGrants', 'librarySharing', 'jobQueue', 'accounts', 'auditLog', 'catalog', 'catalogLinker', 'fileMatching', 'libraryScanner',
-            'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview', 'viewing', 'watchProgress',
+            'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview', 'viewing', 'continueList', 'watchHistory', 'nextUp', 'watchProgress',
             'titleCards', 'titleList', 'homeContent', 'titlePages', 'searchResults',
         ];
 

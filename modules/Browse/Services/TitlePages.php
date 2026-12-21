@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Browse\Services;
 
-use Modules\Activity\Services\Rules\Progress;
 use Modules\Activity\Services\ListService;
+use Modules\Activity\Services\NextUp;
+use Modules\Activity\Services\Rules\Progress;
 use Modules\Activity\Services\ViewingService;
 use Modules\Catalog\Services\Artwork;
 use Modules\Catalog\Services\BrowseQuery;
@@ -36,6 +37,7 @@ class TitlePages
         private readonly Artwork $artwork,
         private readonly TitleFacts $facts,
         private readonly ViewingService $viewing,
+        private readonly NextUp $nextUp,
         private readonly FileMatching $files,
         private readonly CatalogCollections $collections,
         private readonly ?ExpectedEpisodes $expected = null,
@@ -157,7 +159,7 @@ class TitlePages
             'enabled' => $this->enabled($actor, $show->id),
             'numbers' => $numbers,
             'state'   => $this->viewing->state($actor, $profileId, $show->id),
-            'next'    => $this->viewing->upNext($actor, $profileId, $show->id),
+            'next'    => $this->nextUp->upNext($actor, $profileId, $show->id),
         ];
     }
 
