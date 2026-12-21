@@ -36,7 +36,7 @@ $meta   = array_filter([
                     <?php foreach (['S', 'P', 'G', 'Q'] as $part): ?>
                         <?php $value = max(0.0, (float) ($item['parts'][$part] ?? 0)) ?>
                         <dt><?= esc(lang('Discovery.parts.' . $part)) ?></dt>
-                        <dd><span class="pms-suggestion-bar" aria-hidden="true"><span style="width: <?= round($value * 100) ?>%"></span></span> <?= round($value * 100) ?>%</dd>
+                        <dd><progress class="pms-progress pms-progress-line pms-suggestion-bar" max="100" value="<?= round($value * 100) ?>" aria-hidden="true"></progress> <?= round($value * 100) ?>%</dd>
                     <?php endforeach ?>
                 </dl>
             </details>

@@ -41,19 +41,8 @@
 }
 
 .pms-suggestion-bar {
-    display: inline-block;
     flex: 1 1 auto;
     max-width: 10rem;
-    height: .375rem;
-    border-radius: 1rem;
-    background: var(--bs-secondary-bg);
-    overflow: hidden;
-}
-
-.pms-suggestion-bar > span {
-    display: block;
-    height: 100%;
-    background: var(--bs-primary);
 }
 
 .min-w-0 {
