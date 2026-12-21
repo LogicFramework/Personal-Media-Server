@@ -105,6 +105,40 @@ class TitleFacts
     }
 
     /**
+     * What suggestions read of titles a profile watched or marked: TMDB's genre ids, who made
+     * them and what TMDB recommends beside them. Only titles with current metadata; whether the
+     * reader may see them is the caller's filter.
+     *
+     * @param list<int> $titleIds
+     *
+     * @return array<int, array{genres: list<int>, credits: list<array{tmdbId: int, role: string, order: int|null}>, recommends: list<int>}> by title id
+     */
+    public function tasteFactsOf(array $titleIds): array
+    {
+        $current = $this->catalog->matched($titleIds);
+        $found   = array_fill_keys($current, ['genres' => [], 'credits' => [], 'recommends' => []]);
+
+        foreach ($this->facts->genreRecordsOf($current) as $row) {
+            $found[(int) $row['title_id']]['genres'][] = (int) $row['tmdb_id'];
+        }
+
+        foreach ($this->facts->creditRecordsOf($current) as $row) {
+            $found[(int) $row['title_id']]['credits'][] = [
+                'tmdbId' => (int) $row['tmdb_id'],
+                'role'   => (string) $row['role'],
+                // The billing position only means something for an actor.
+                'order'  => $row['role'] === 'actor' && $row['position'] !== null ? (int) $row['position'] : null,
+            ];
+        }
+
+        foreach ($this->facts->recommendationsOfTitles($current) as $row) {
+            $found[(int) $row['title_id']]['recommends'][] = (int) $row['tmdb_id'];
+        }
+
+        return $found;
+    }
+
+    /**
      * Genres and original language of many movies and shows at once, for counting.
      *
      * @param list<int> $titleIds

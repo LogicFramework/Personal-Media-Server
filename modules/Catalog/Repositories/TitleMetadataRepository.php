@@ -313,6 +313,19 @@ class TitleMetadataRepository
     /**
      * @param list<int> $tmdbIds
      *
+     * @return list<int> every matched movie or show, in any library, that is one of these records
+     */
+    public function allOfRecords(TitleKind $kind, array $tmdbIds): array
+    {
+        return $tmdbIds === [] ? [] : array_map('intval', array_column($this->rows(
+            'SELECT id FROM ' . $this->table('titles') . " WHERE kind = ? AND metadata_status = 'matched' AND tmdb_id IN ? ORDER BY id",
+            [$kind->value, $tmdbIds],
+        ), 'id'));
+    }
+
+    /**
+     * @param list<int> $tmdbIds
+     *
      * @return array<int, int> the matched movie or show of each of these records that is one: title id by TMDB id
      */
     public function ofRecords(TitleKind $kind, array $tmdbIds): array

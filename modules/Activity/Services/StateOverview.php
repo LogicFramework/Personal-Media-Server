@@ -50,6 +50,16 @@ class StateOverview
     }
 
     /**
+     * How many times the profile watched each movie or episode it has progress on.
+     *
+     * @return array<int, int> by title id
+     */
+    public function playCounts(int $profileId): array
+    {
+        return array_map(static fn ($progress): int => $progress->playCount, $this->progress->all($profileId));
+    }
+
+    /**
      * The state of these movies and shows, unwatched ones included.
      *
      * @param list<int> $movieIds

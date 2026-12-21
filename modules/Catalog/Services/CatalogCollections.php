@@ -79,7 +79,7 @@ class CatalogCollections
     /**
      * The released movies TMDB lists in a collection that no library has a present file of.
      *
-     * @return list<array{name: string, release_date: string}> earliest first
+     * @return list<array{name: string, release_date: string, tmdb_id: int}> earliest first
      */
     public function missingParts(int $collectionId, ?\DateTimeImmutable $now = null): array
     {

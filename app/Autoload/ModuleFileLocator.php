@@ -26,7 +26,7 @@ final class ModuleFileLocator extends FileLocator
         'Filters'   => [],
         'Registrar' => ['Admin', 'Catalog', 'Library', 'Metadata', 'Playback', 'Subtitles'],
         'Routes'    => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Library', 'Metadata', 'Playback', 'Subtitles'],
-        'Services'  => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Jobs', 'Library', 'Metadata', 'Playback', 'Subtitles'],
+        'Services'  => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Discovery', 'Identity', 'Jobs', 'Library', 'Metadata', 'Playback', 'Subtitles'],
         'Streams'   => ['Playback'],
         'Subtitles' => ['Playback', 'Subtitles'],
     ];

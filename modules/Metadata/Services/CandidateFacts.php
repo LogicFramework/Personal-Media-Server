@@ -80,20 +80,66 @@ class CandidateFacts
         return $this->metadata->candidateIsFresh($kind, $tmdbId, $this->refreshAfterDays);
     }
 
-    /** @return array<int, int> how many candidate records have each genre, by TMDB genre id */
-    public function recordsWithGenre(): array
+    /**
+     * The stored filmographies of people, for their other titles.
+     *
+     * @param list<int> $personTmdbIds
+     *
+     * @return array<int, array{fresh: bool, entries: list<array{kind: string, id: int, role: string, order: int|null, episodes: int|null}>}>
+     *         by TMDB person id; a person without a stored row is absent. `fresh`: of the current shape and
+     *         fetched within the refresh age
+     */
+    public function filmographies(array $personTmdbIds): array
     {
-        $counts = [];
+        $found = [];
 
-        foreach ($this->metadata->candidateGenreLists($this->expireAfterDays) as $list) {
-            $genres = json_decode($list, true);
+        foreach ($this->metadata->filmographyRows(array_values(array_unique($personTmdbIds)), $this->refreshAfterDays) as $row) {
+            $entries = json_decode((string) ($row['filmography'] ?? ''), true);
+            $found[(int) $row['tmdb_id']] = [
+                'fresh'   => (int) $row['fresh'] === 1,
+                'entries' => is_array($entries) ? array_values(array_filter(array_map(self::entry(...), $entries))) : [],
+            ];
+        }
 
-            foreach (is_array($genres) ? array_unique(array_filter($genres, is_int(...))) : [] as $genre) {
-                $counts[$genre] = ($counts[$genre] ?? 0) + 1;
+        return $found;
+    }
+
+    /**
+     * Who the stored filmographies credit in these titles.
+     *
+     * @param list<array{string, int}> $keys kind and TMDB id
+     *
+     * @return array<string, list<array{tmdbId: int, role: string, order: int|null, episodes: int|null}>> keyed "movie:603"
+     */
+    public function creditsIn(array $keys): array
+    {
+        $found = [];
+
+        foreach ($this->metadata->filmographyEntriesFor($keys) as $row) {
+            $entry = self::entry(json_decode((string) $row['entry'], true));
+
+            if ($entry !== null) {
+                $found[$entry['kind'] . ':' . $entry['id']][] = ['tmdbId' => (int) $row['person'], 'role' => $entry['role'], 'order' => $entry['order'], 'episodes' => $entry['episodes']];
             }
         }
 
-        return $counts;
+        return $found;
+    }
+
+    /** @return array{kind: string, id: int, role: string, order: int|null, episodes: int|null}|null */
+    private static function entry(mixed $entry): ?array
+    {
+        if (! is_array($entry) || ! in_array($entry['kind'] ?? null, ['movie', 'show'], true) || ! is_int($entry['id'] ?? null) || ! is_string($entry['role'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'kind'     => $entry['kind'],
+            'id'       => $entry['id'],
+            'role'     => $entry['role'],
+            'order'    => is_int($entry['order'] ?? null) ? $entry['order'] : null,
+            'episodes' => is_int($entry['episodes'] ?? null) ? $entry['episodes'] : null,
+        ];
     }
 
     /**

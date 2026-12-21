@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Discovery\Config;
+
+use CodeIgniter\Config\BaseService;
+use Config\Database;
+use Modules\Discovery\Repositories\SuggestionRepository;
+use Modules\Discovery\Services\OnServer;
+use Modules\Discovery\Services\SuggestionBuilder;
+use Modules\Discovery\Services\Suggestions;
+
+class Services extends BaseService
+{
+    public static function suggestionBuilder(bool $getShared = true): SuggestionBuilder
+    {
+        if ($getShared) {
+            return static::getSharedInstance('suggestionBuilder');
+        }
+
+        return new SuggestionBuilder(
+            config(Discovery::class),
+            service('tasteMarks'),
+            service('stateOverview'),
+            service('catalog'),
+            service('catalogBrowser'),
+            service('catalogCollections'),
+            new OnServer(service('catalogMetadata'), service('catalogBrowser')),
+            service('titleFacts'),
+            service('candidateFacts'),
+            new SuggestionRepository(Database::connect()),
+        );
+    }
+
+    public static function suggestions(bool $getShared = true): Suggestions
+    {
+        if ($getShared) {
+            return static::getSharedInstance('suggestions');
+        }
+
+        return new Suggestions(
+            config(Discovery::class),
+            new SuggestionRepository(Database::connect()),
+            service('tasteMarks'),
+            new OnServer(service('catalogMetadata'), service('catalogBrowser')),
+            service('candidateFacts'),
+        );
+    }
+}

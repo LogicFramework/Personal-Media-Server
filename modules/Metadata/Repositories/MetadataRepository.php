@@ -373,6 +373,49 @@ class MetadataRepository
         return $found;
     }
 
+    /**
+     * @param list<int> $personTmdbIds
+     *
+     * @return list<array{tmdb_id: int|string, filmography: string|null, fresh: int|string}> `fresh` is 1 for a
+     *         filmography of the current shape fetched within the refresh age
+     */
+    public function filmographyRows(array $personTmdbIds, int $refreshAfterDays): array
+    {
+        return $personTmdbIds === [] ? [] : $this->rows(
+            'SELECT tmdb_id, filmography,
+                    CASE WHEN filmography IS NOT NULL AND filmography_version >= ' . self::FILMOGRAPHY_VERSION . ' AND details_fetched_at >= days_ago(?) THEN 1 ELSE 0 END AS fresh
+             FROM ' . $this->table('people') . ' WHERE tmdb_id IN ?',
+            [$refreshAfterDays, $personTmdbIds],
+        );
+    }
+
+    /**
+     * Who a stored filmography credits in these titles.
+     *
+     * @param list<array{string, int}> $keys kind and TMDB id
+     *
+     * @return list<array{person: int|string, entry: string}> the person's TMDB id and the entry as JSON
+     */
+    public function filmographyEntriesFor(array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+
+        $found = [];
+
+        foreach (array_chunk($keys, 200) as $chunk) {
+            $pairs = implode(', ', array_fill(0, count($chunk), '(?, ?)'));
+            $found = [...$found, ...$this->rows(
+                'SELECT p.tmdb_id AS person, j.value AS entry FROM ' . $this->table('people') . " AS p, json_each(p.filmography) AS j
+                 WHERE p.filmography IS NOT NULL AND (json_extract(j.value, '$.kind'), json_extract(j.value, '$.id')) IN (VALUES {$pairs})",
+                array_merge(...array_map(static fn (array $key): array => [$key[0], $key[1]], $chunk)),
+            )];
+        }
+
+        return $found;
+    }
+
     /** @return list<int> TMDB ids, the closest first */
     public function candidateRecommendations(string $kind, int $tmdbId): array
     {
@@ -388,15 +431,6 @@ class MetadataRepository
             'SELECT 1 AS fresh FROM ' . $this->table('tmdb_candidates') . ' WHERE kind = ? AND tmdb_id = ? AND full_fetched_at >= days_ago(?)',
             [$kind, $tmdbId, $refreshAfterDays],
         ) !== [];
-    }
-
-    /** @return list<string> the genre_ids column of every candidate record within the expiry age */
-    public function candidateGenreLists(int $expireAfterDays): array
-    {
-        return array_map(static fn (array $row): string => (string) $row['genre_ids'], $this->rows(
-            'SELECT genre_ids FROM ' . $this->table('tmdb_candidates') . ' WHERE fetched_at >= days_ago(?)',
-            [$expireAfterDays],
-        ));
     }
 
     /**

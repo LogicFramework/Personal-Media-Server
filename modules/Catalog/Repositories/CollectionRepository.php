@@ -119,14 +119,14 @@ class CollectionRepository
     /**
      * The released movies of a collection that no library holds a present file of.
      *
-     * @return list<array{name: string, release_date: string}> earliest first
+     * @return list<array{name: string, release_date: string, tmdb_id: int}> earliest first
      */
     public function missingParts(int $id, string $today): array
     {
         $titles = $this->table('titles');
 
-        return array_map(static fn (array $row): array => ['name' => (string) $row['name'], 'release_date' => (string) $row['release_date']], $this->rows(
-            'SELECT p.name, p.release_date FROM ' . $this->table('collection_parts') . " AS p
+        return array_map(static fn (array $row): array => ['name' => (string) $row['name'], 'release_date' => (string) $row['release_date'], 'tmdb_id' => (int) $row['tmdb_id']], $this->rows(
+            'SELECT p.name, p.release_date, p.tmdb_id FROM ' . $this->table('collection_parts') . " AS p
              WHERE p.collection_id = ? AND p.release_date IS NOT NULL AND p.release_date <= ?
                AND NOT EXISTS (SELECT 1 FROM {$titles} AS t
                    JOIN {$this->table('title_files')} AS f ON f.title_id = t.id

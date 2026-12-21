@@ -184,6 +184,46 @@ class FactsRepository
     }
 
     /**
+     * @param list<int> $titleIds
+     *
+     * @return list<array{title_id: int|string, tmdb_id: int|string}> TMDB genre ids of these titles
+     */
+    public function genreRecordsOf(array $titleIds): array
+    {
+        return $titleIds === [] ? [] : $this->rows(
+            'SELECT t.title_id, g.tmdb_id FROM ' . $this->table('title_genres') . ' AS t JOIN ' . $this->table('genres') . ' AS g ON g.id = t.genre_id WHERE t.title_id IN ?',
+            [$titleIds],
+        );
+    }
+
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return list<array{title_id: int|string, tmdb_id: int|string, role: string, position: int|string|null}> in credit order
+     */
+    public function creditRecordsOf(array $titleIds): array
+    {
+        return $titleIds === [] ? [] : $this->rows(
+            'SELECT c.title_id, p.tmdb_id, c.role, c.position FROM ' . $this->table('credits') . ' AS c
+             JOIN ' . $this->table('people') . ' AS p ON p.id = c.person_id WHERE c.title_id IN ? ORDER BY c.title_id, c.position, c.id',
+            [$titleIds],
+        );
+    }
+
+    /**
+     * @param list<int> $titleIds
+     *
+     * @return list<array{title_id: int|string, tmdb_id: int|string}> what TMDB recommends beside these titles, the closest first
+     */
+    public function recommendationsOfTitles(array $titleIds): array
+    {
+        return $titleIds === [] ? [] : $this->rows(
+            'SELECT title_id, tmdb_id FROM ' . $this->table('title_recommendations') . ' WHERE title_id IN ? ORDER BY title_id, position',
+            [$titleIds],
+        );
+    }
+
+    /**
      * @return list<int> TMDB ids of what TMDB recommends beside a title, the closest first
      */
     public function recommendedOf(int $titleId): array

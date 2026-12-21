@@ -292,6 +292,19 @@ class CatalogMetadata
     }
 
     /**
+     * Every matched movie or show, in any library, that is one of these records. Whether the
+     * reader may see them is the caller's filter.
+     *
+     * @param list<int> $tmdbIds
+     *
+     * @return list<int> title ids
+     */
+    public function titlesOfRecords(TitleKind $kind, array $tmdbIds): array
+    {
+        return $this->titles->allOfRecords($kind, array_values(array_unique($tmdbIds)));
+    }
+
+    /**
      * @param list<int> $tmdbIds
      *
      * @return array<int, int> title id by TMDB id, for the records a matched movie or show here is
