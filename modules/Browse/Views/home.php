@@ -26,7 +26,11 @@
                 <div class="carousel-item<?= $index === 0 ? ' active' : '' ?>" role="group" aria-roledescription="slide" aria-label="<?= esc(lang('Browse.slider.of', [$index + 1, count($slides)]), 'attr') ?>">
                     <div class="pms-hero pms-art pms-art-<?= $card->id % 8 + 1 ?><?= $slide['backdrop'] === null ? ' pms-hero-plain' : '' ?>">
                         <?php if ($slide['backdrop'] !== null): ?>
-                            <img src="<?= esc($slide['backdrop'], 'attr') ?>" alt=""<?= $index === 0 ? '' : ' loading="lazy"' ?>>
+                            <?php /* The whole picture, on a blurred copy of itself that fills what it leaves free. */ ?>
+                            <span class="pms-hero-media" aria-hidden="true">
+                                <img class="pms-hero-fill" src="<?= esc($slide['backdrop'], 'attr') ?>" alt=""<?= $index === 0 ? '' : ' loading="lazy"' ?>>
+                                <img class="pms-hero-picture" src="<?= esc($slide['backdrop'], 'attr') ?>" alt=""<?= $index === 0 ? '' : ' loading="lazy"' ?>>
+                            </span>
                             <span class="pms-scrim"></span>
                         <?php elseif ($card->poster !== null): ?>
                             <span class="pms-art pms-poster pms-hero-poster"><img src="<?= esc($card->poster, 'attr') ?>" alt=""></span>

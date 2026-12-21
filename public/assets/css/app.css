@@ -1784,6 +1784,58 @@ body {
     font-size: .75rem;
     font-weight: 600;
     letter-spacing: .04em;
+/*
+ * The backdrop is 16:9 and the slide is wider or taller than that, so filling the slide would cut
+ * the picture. It is shown whole at the far end of the slide, and a blurred copy of it fills the
+ * rest, so no part of the slide is left bare. Without container units the picture fills the slide.
+ */
+.pms-hero-media {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+}
+
+.pms-hero-media > img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+@supports (inline-size: 1cqi) {
+    .pms-hero-fill {
+        filter: blur(2rem) saturate(1.25) brightness(.8);
+        transform: scale(1.25);
+    }
+
+    /* The largest 16:9 box that fits the slide, at its top and far end. */
+    .pms-hero-media > .pms-hero-picture {
+        inset-inline-start: auto;
+        inset-block-end: auto;
+        inline-size: min(100cqi, 100cqb * 16 / 9);
+        block-size: auto;
+        aspect-ratio: 16 / 9;
+        /* A tall slide (phone): the picture spans the width and fades out downwards. */
+        -webkit-mask-image: linear-gradient(to top, transparent, #000 35%);
+        mask-image: linear-gradient(to top, transparent, #000 35%);
+    }
+
+    /* A wide slide: the picture spans the height and fades out towards the text. */
+    @container (min-aspect-ratio: 16 / 9) {
+        .pms-hero-media > .pms-hero-picture {
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 35%);
+            mask-image: linear-gradient(to right, transparent, #000 35%);
+        }
+
+        [dir="rtl"] .pms-hero-media > .pms-hero-picture {
+            -webkit-mask-image: linear-gradient(to left, transparent, #000 35%);
+            mask-image: linear-gradient(to left, transparent, #000 35%);
+        }
+    }
+}
+
     text-transform: uppercase;
     color: var(--bs-secondary-color);
 }

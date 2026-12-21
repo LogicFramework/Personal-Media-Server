@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 - 2026-12-21: The slider on *Home* moves on to the next title by itself every 8 seconds (owner's decision; it used to move only by arrows, dots or a swipe). It holds still under the mouse, while a key has put the focus in it, after its new stop button, in a hidden tab and when the system asks for less motion (`public/assets/js/slider.js`).
 - 2026-12-21: In TV mode the player's audio, subtitle and speed menus are rows of buttons instead of drop-down lists, which many television browsers cannot open (on a TCL television the subtitle list showed nothing to choose). The remote's arrows move between the buttons (`public/assets/js/player/choosers.js`). Not yet tried on the television **(validate)**.
 - 2026-12-21: The account menu no longer repeats the account page: the name at its top is a heading, and *Account* is the one link to it.
+- 2026-12-21: A slide on *Home* shows its whole backdrop instead of a cut of it: the 16:9 picture stands at the far end of the slide (across the top on a phone) and fades into a blurred copy of itself that fills the rest. Browsers without container query units keep the old filled picture. Checked on *Home* at three widths, and right-to-left on a stand-in page (`modules/Browse/Views/home.php`, `public/assets/css/app.css`).
 - 2026-12-19: A release opens with a short *Highlights* list (CONTRIBUTING, Releases); 0.3.0 and its GitHub release text gained one.
 
 ## [0.3.0] - 2026-12-19
