@@ -1,9 +1,8 @@
 /**
  * The slider of featured titles on Home: one title fades into the next every 8 seconds.
  *
- * Home loads this file itself, with the time it last changed in its address, so a browser never
- * runs an older copy against a newer page (app.js and the modules it imports have fixed
- * addresses; an older slider.js kept in a browser left the bar full and the slider still).
+ * Home loads this file itself (an older slider.js, kept by a browser and run against a newer page,
+ * once left the bar full and the slider still; every script now has the version in its address).
  *
  * The wait is the bar that fills under the stage (a CSS animation, `--pms-hs-time`); when it is
  * full the next title comes. It holds where it is while the mouse is over the slider, while a key

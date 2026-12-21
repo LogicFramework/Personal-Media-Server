@@ -25,6 +25,56 @@ if (! function_exists('icon')) {
     }
 }
 
+if (! function_exists('asset')) {
+    /**
+     * The address of a script or stylesheet under /assets/, with the version of the files in its
+     * path: /assets/js/app.js becomes /assets/v1766327400/js/app.js (Nginx serves the file without
+     * the version). A module's own imports are relative, so they carry the same version, and a
+     * browser that kept older copies never runs them against a newer page. Browsers and a CDN may
+     * keep files for hours whatever the server asks (Cloudflare's default is four), so the address
+     * must change. Other paths are returned as they are.
+     */
+    function asset(string $path): string
+    {
+        return str_starts_with($path, '/assets/') ? '/assets/v' . asset_version() . substr($path, 7) : $path;
+    }
+}
+
+if (! function_exists('asset_version')) {
+    /**
+     * The time the newest script or stylesheet changed: it changes whenever any of them does, and
+     * at every deployment that writes them anew. Read once per request.
+     *
+     * @param string|null $root the folder holding js/ and css/; public/assets/ when null
+     */
+    function asset_version(?string $root = null): int
+    {
+        static $known = [];
+
+        $root ??= FCPATH . 'assets';
+
+        if (isset($known[$root])) {
+            return $known[$root];
+        }
+
+        $newest = 0;
+
+        foreach (['js', 'css'] as $folder) {
+            if (! is_dir($root . DIRECTORY_SEPARATOR . $folder)) {
+                continue;
+            }
+
+            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . DIRECTORY_SEPARATOR . $folder, FilesystemIterator::SKIP_DOTS));
+
+            foreach ($files as $file) {
+                $newest = max($newest, (int) $file->getMTime());
+            }
+        }
+
+        return $known[$root] = $newest;
+    }
+}
+
 if (! function_exists('art_tone')) {
     /**
      * Which of the eight flat colors (.pms-art-1 to .pms-art-8) stands in for a missing picture.

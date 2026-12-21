@@ -43,9 +43,9 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
     <link rel="icon" href="/assets/app-icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-5.3.9/bootstrap<?= $direction === 'rtl' ? '.rtl' : '' ?>.min.css">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= esc(asset('/assets/css/app.css'), 'attr') ?>">
     <script src="/assets/vendor/bootstrap-5.3.9/bootstrap.bundle.min.js" defer></script>
-    <script type="module" src="/assets/js/app.js"></script>
+    <script type="module" src="<?= esc(asset('/assets/js/app.js'), 'attr') ?>"></script>
 </head>
 <body class="<?= $hasNav ? 'pms-has-dock' : '' ?>">
     <?php // Evening backdrop: a blurred picture of the title on show, else a soft glow. Decoration only. ?>

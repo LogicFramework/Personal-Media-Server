@@ -34,13 +34,34 @@ final class WebServerHeadersTest extends CIUnitTestCase
         $this->assertStringContainsString('add_header Content-Security-Policy $pms_fallback_csp always;', $include);
     }
 
-    /** A deployment must not leave browsers on old scripts and styles. */
+    /**
+     * A deployment must not leave browsers on old scripts and styles: a versioned address never
+     * changes, so it may be kept; every other static file is revalidated.
+     */
     public function testStaticAssetsAreRevalidated(): void
     {
-        $this->assertSame(1, preg_match('/map \$uri \$pms_asset_cache \{(.*?)\}/s', $this->config('pms-http.conf'), $map));
+        $this->assertSame(1, preg_match('/map \$request_uri \$pms_asset_cache \{(.*?)\}/s', $this->config('pms-http.conf'), $map));
+        $this->assertMatchesRegularExpression('#^\s*"~\^/assets/v\[0-9\]\+/"\s+"public, max-age=31536000, immutable";$#m', $map[1]);
         $this->assertMatchesRegularExpression('#^\s*"~\^/assets/"\s+"no-cache";$#m', $map[1]);
+        // The versioned line must come first: Nginx takes the first matching expression.
+        $this->assertLessThan(strpos($map[1], '"~^/assets/"'), strpos($map[1], '"~^/assets/v[0-9]+/"'));
         $this->assertMatchesRegularExpression('/^\s*default\s+"";$/m', $map[1]);
         $this->assertStringContainsString('add_header Cache-Control $pms_asset_cache;', $this->config('pms-headers.conf'));
+    }
+
+    /** The version in a script's or stylesheet's path is dropped, and only there. */
+    public function testAVersionedAddressServesTheFileItNames(): void
+    {
+        $this->assertSame(1, preg_match('#^location ~ (\S+) \{\n\s*try_files /assets/\$pms_asset =404;\n\}#m', $this->config('pms.conf'), $location));
+        $pattern = '#' . $location[1] . '#';
+
+        $this->assertSame(1, preg_match($pattern, '/assets/v1766327400/js/player/player.js', $found));
+        $this->assertSame('js/player/player.js', $found['pms_asset']);
+        $this->assertSame(1, preg_match($pattern, '/assets/v1/css/app.css'));
+
+        foreach (['/assets/vendor/bootstrap-5.3.9/bootstrap.min.css', '/assets/js/app.js', '/assets/v1/icons.svg', '/assets/v1/js/app.php', '/assets/vx/js/app.js'] as $path) {
+            $this->assertSame(0, preg_match($pattern, $path), $path);
+        }
     }
 
     public function testNoBlockLosesTheHeaders(): void
@@ -79,6 +100,7 @@ final class WebServerHeadersTest extends CIUnitTestCase
         yield 'static script' => ['/assets/js/app.js', false];
 
         yield 'imported module' => ['/assets/js/player/progress.js', false];
+        yield 'versioned module' => ['/assets/v1/js/player/progress.js', false];
         yield 'unknown path, handed to PHP' => ['/assets/missing.js', true];
         yield 'refused by Nginx' => ['/missing.php', false];
         yield 'internal location' => ['/_cache/anything', false];
@@ -116,7 +138,8 @@ final class WebServerHeadersTest extends CIUnitTestCase
         }
 
         if (str_starts_with($path, '/assets/') && ! $fromPhp) {
-            $this->assertSame(['no-cache'], $headers['cache-control'] ?? [], $path);
+            $cache = preg_match('#^/assets/v[0-9]+/#', $path) === 1 ? 'public, max-age=31536000, immutable' : 'no-cache';
+            $this->assertSame([$cache], $headers['cache-control'] ?? [], $path);
             $this->assertArrayHasKey('etag', $headers, $path);
         } else {
             $this->assertNotContains('no-cache', $headers['cache-control'] ?? [], $path);
