@@ -10,6 +10,7 @@ use Modules\Activity\Listeners\MoveActivity;
 use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Activity\Repositories\CustomListRepository;
 use Modules\Activity\Repositories\ListRepository;
+use Modules\Activity\Repositories\MarkRepository;
 use Modules\Activity\Repositories\NotificationRepository;
 use Modules\Activity\Repositories\ProgressRepository;
 use Modules\Activity\Services\ListService;
@@ -22,6 +23,7 @@ use Modules\Activity\Services\Rules\ProgressRecorder;
 use Modules\Activity\Services\Rules\ProgressRules;
 use Modules\Activity\Services\Rules\StateAggregator;
 use Modules\Activity\Services\StateOverview;
+use Modules\Activity\Services\TasteMarks;
 use Modules\Activity\Services\TitleRequests;
 use Modules\Activity\Services\TitleSets;
 use Modules\Activity\Services\ContinueList;
@@ -34,6 +36,11 @@ class Services extends BaseService
     public static function titleRequests(bool $getShared = true): TitleRequests
     {
         return $getShared ? static::getSharedInstance('titleRequests') : new TitleRequests(Database::connect());
+    }
+
+    public static function tasteMarks(bool $getShared = true): TasteMarks
+    {
+        return $getShared ? static::getSharedInstance('tasteMarks') : new TasteMarks(new MarkRepository(Database::connect()));
     }
 
     public static function notifications(bool $getShared = true): Notifications

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Services;
 
+use CodeIgniter\Events\Events;
 use CodeIgniter\I18n\Time;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Modules\Activity\Events\TasteChanged;
 use Modules\Activity\Repositories\HistoryRepository;
 use Modules\Activity\Repositories\ProgressRepository;
 use Modules\Activity\Services\Rules\ImportMerge;
@@ -58,7 +60,9 @@ class ProgressService
             return;
         }
 
-        $this->progress->transaction($profileId, function () use ($profileId, $mediaFileId, $positionMs, $ended, $target, $played): void {
+        $finished = false;
+
+        $this->progress->transaction($profileId, function () use ($profileId, $mediaFileId, $positionMs, $ended, $target, $played, &$finished): void {
             $at      = Time::now('UTC');
             $ids     = array_map(static fn (PlayedTitle $t): int => $t->titleId, $played);
             $current = $this->progress->of($profileId, $ids);
@@ -83,11 +87,16 @@ class ProgressService
 
                 $this->progress->save($profileId, $title->titleId, $after, $fileId);
                 $this->log($profileId, $title->titleId, $target, $at, $after->state === WatchState::Watched);
+                $finished = $finished || ($after->state === WatchState::Watched && $before?->state !== WatchState::Watched);
 
                 // Played again: back on "Continue watching" if it was taken off.
                 $this->progress->unhide($profileId, [$title->titleId]);
             }
         });
+
+        if ($finished) {
+            $this->tasteChanged($profileId);
+        }
     }
 
     /**
@@ -99,14 +108,29 @@ class ProgressService
     {
         $title = $this->sets->visible($actor, $titleId);
 
-        $this->progress->transaction($profileId, function () use ($profileId, $title): void {
+        $changed = false;
+
+        $this->progress->transaction($profileId, function () use ($profileId, $title, &$changed): void {
             $ids     = $this->sets->markable($title, $profileId);
             $changes = $this->marking->markWatched($ids, $this->progress->of($profileId, $ids), Time::now('UTC'));
 
             foreach ($changes as $id => $progress) {
                 $this->progress->save($profileId, $id, $progress);
             }
+
+            // Titles already watched are skipped, so any change is one that became watched.
+            $changed = $changes !== [];
         });
+
+        if ($changed) {
+            $this->tasteChanged($profileId);
+        }
+    }
+
+    /** What is suggested to the profile may change (Discovery listens). */
+    private function tasteChanged(int $profileId): void
+    {
+        Events::trigger(TasteChanged::EVENT, new TasteChanged($profileId));
     }
 
     /**
