@@ -9,6 +9,7 @@ use Config\Database;
 use Modules\Discovery\Repositories\SuggestionRepository;
 use Modules\Discovery\Services\OnServer;
 use Modules\Discovery\Services\SuggestionBuilder;
+use Modules\Discovery\Services\SuggestionRuns;
 use Modules\Discovery\Services\Suggestions;
 
 class Services extends BaseService
@@ -30,6 +31,25 @@ class Services extends BaseService
             service('titleFacts'),
             service('candidateFacts'),
             new SuggestionRepository(Database::connect()),
+        );
+    }
+
+    public static function suggestionRuns(bool $getShared = true): SuggestionRuns
+    {
+        if ($getShared) {
+            return static::getSharedInstance('suggestionRuns');
+        }
+
+        return new SuggestionRuns(
+            config(Discovery::class),
+            static::suggestionBuilder(),
+            new SuggestionRepository(Database::connect()),
+            service('tasteMarks'),
+            service('stateOverview'),
+            new OnServer(service('catalogMetadata'), service('catalogBrowser')),
+            service('personLookup'),
+            service('candidateLookup'),
+            service('jobQueue'),
         );
     }
 

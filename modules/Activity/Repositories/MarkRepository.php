@@ -116,6 +116,19 @@ class MarkRepository extends Repository
         ));
     }
 
+    /** @return list<int> profiles that marked a title or person, or wanted one, at or after this moment */
+    public function activeSince(DateTimeInterface $since): array
+    {
+        $at = $this->timestamp($since);
+
+        return array_map('intval', array_column($this->rows(
+            'SELECT profile_id FROM ' . $this->table('title_marks') . ' WHERE updated_at >= ?
+             UNION SELECT profile_id FROM ' . $this->table('person_marks') . ' WHERE updated_at >= ?
+             UNION SELECT profile_id FROM ' . $this->table('wanted_titles') . ' WHERE created_at >= ?',
+            [$at, $at, $at],
+        ), 'profile_id'));
+    }
+
     /** @return list<array{kind: string, tmdb_id: int, profiles: int}> the most wanted first */
     public function wantedByAll(): array
     {

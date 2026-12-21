@@ -36,7 +36,7 @@ abstract class BrowseTestCase extends ActivityTestCase
             [
             'catalogBrowser', 'titleArtwork', 'catalogMetadata', 'titleFacts', 'profileLists', 'stateOverview',
             'titleCards', 'titleList', 'homeContent', 'apiPresenter', 'titlePages', 'searchResults', 'catalogCollections', 'collectionCards',
-            'collectionPages', 'titleDocuments', 'mediaDetails', 'tasteMarks', 'candidateFacts', 'suggestions', 'suggestionBuilder',
+            'collectionPages', 'titleDocuments', 'mediaDetails', 'tasteMarks', 'candidateFacts', 'suggestions', 'suggestionBuilder', 'suggestionRuns', 'personLookup', 'candidateLookup',
             ] as $name
         ) {
             Services::resetSingle($name);

@@ -235,6 +235,14 @@ class MetadataRepository
         return $row === null ? null : ['id' => (int) $row['id'], 'tmdb_id' => (int) $row['tmdb_id']];
     }
 
+    /** The person row of a TMDB person id, or null. */
+    public function personOfRecord(int $tmdbId): ?int
+    {
+        $row = $this->rows('SELECT id FROM ' . $this->table('people') . ' WHERE tmdb_id = ?', [$tmdbId])[0] ?? null;
+
+        return $row === null ? null : (int) $row['id'];
+    }
+
     /** Notes that a person was asked about, whatever the answer. */
     public function personAttempted(int $personId): void
     {

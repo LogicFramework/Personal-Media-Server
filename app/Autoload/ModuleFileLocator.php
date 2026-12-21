@@ -22,9 +22,9 @@ final class ModuleFileLocator extends FileLocator
      * for, and configurations not named after their module.
      */
     public const CONFIG_FILES = [
-        'Events'    => ['Access', 'Activity', 'Admin', 'Catalog', 'Metadata', 'Playback'],
+        'Events'    => ['Access', 'Activity', 'Admin', 'Catalog', 'Discovery', 'Metadata', 'Playback'],
         'Filters'   => [],
-        'Registrar' => ['Admin', 'Catalog', 'Library', 'Metadata', 'Playback', 'Subtitles'],
+        'Registrar' => ['Admin', 'Catalog', 'Discovery', 'Library', 'Metadata', 'Playback', 'Subtitles'],
         'Routes'    => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Identity', 'Library', 'Metadata', 'Playback', 'Subtitles'],
         'Services'  => ['Access', 'Activity', 'Admin', 'Browse', 'Catalog', 'Discovery', 'Identity', 'Jobs', 'Library', 'Metadata', 'Playback', 'Subtitles'],
         'Streams'   => ['Playback'],

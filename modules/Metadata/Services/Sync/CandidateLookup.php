@@ -46,7 +46,7 @@ class CandidateLookup
      *
      * @param string|null $name for a title not known yet (a missing part of a collection)
      *
-     * @return bool whether a lookup is on its way
+     * @return bool whether a lookup was queued now; false when one is queued already or nothing is due
      */
     public function request(string $kind, int $tmdbId, ?string $name = null): bool
     {
@@ -68,13 +68,11 @@ class CandidateLookup
             return false;
         }
 
-        $this->queue->push(
+        return $this->queue->push(
             FetchCandidateJob::TYPE,
             ['kind' => $kind, 'tmdb_id' => $tmdbId],
             dedupeKey: FetchCandidateJob::TYPE . ':' . $kind . ':' . $tmdbId,
-        );
-
-        return true;
+        )->created;
     }
 
     /**

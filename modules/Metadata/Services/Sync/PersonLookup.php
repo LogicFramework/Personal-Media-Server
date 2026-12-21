@@ -51,6 +51,23 @@ class PersonLookup
     }
 
     /**
+     * Queues the lookup of a person whose filmography is missing or old, for suggestions: on the
+     * default queue, nobody waits for it.
+     *
+     * @return bool whether a lookup was queued now; false when one is queued already, nothing is due or the person is unknown
+     */
+    public function requestInBackground(int $personTmdbId): bool
+    {
+        $personId = $this->metadata->personOfRecord($personTmdbId);
+
+        if (! $this->configured || $personId === null || $this->metadata->personToFetch($personId, $this->refreshAfterDays) === null) {
+            return false;
+        }
+
+        return $this->queue->push(FetchPersonJob::TYPE, ['person_id' => $personId], dedupeKey: FetchPersonJob::TYPE . ':' . $personId)->created;
+    }
+
+    /**
      * @throws MetadataException when TMDB cannot be asked now
      */
     public function fetch(int $personId): void

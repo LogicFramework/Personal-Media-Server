@@ -138,6 +138,12 @@ class TasteMarks
         );
     }
 
+    /** @return list<int> profiles that marked or wanted something at or after this moment */
+    public function activeProfiles(\DateTimeInterface $since): array
+    {
+        return $this->marks->activeSince($since);
+    }
+
     private function check(string $kind, int $tmdbId): void
     {
         if (! in_array($kind, self::KINDS, true) || $tmdbId < 1) {

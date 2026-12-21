@@ -6,6 +6,7 @@ namespace Modules\Activity\Repositories;
 
 use Closure;
 use DateTimeImmutable;
+use DateTimeInterface;
 use Modules\Activity\Services\Rules\Progress;
 use Modules\Activity\Services\Rules\WatchState;
 use Throwable;
@@ -57,6 +58,15 @@ class ProgressRepository extends Repository
             'SELECT * FROM ' . $this->table('playback_progress') . ' WHERE profile_id = ?',
             [$profileId],
         ));
+    }
+
+    /** @return list<int> profiles that played anything at or after this moment */
+    public function activeSince(DateTimeInterface $since): array
+    {
+        return array_map('intval', array_column($this->rows(
+            'SELECT DISTINCT profile_id FROM ' . $this->table('playback_progress') . ' WHERE last_played_at >= ?',
+            [$this->timestamp($since)],
+        ), 'profile_id'));
     }
 
     /**

@@ -88,29 +88,21 @@ class SuggestionRepository
         return $this->rows('SELECT 1 AS found FROM ' . $this->table('discovery_builds') . ' WHERE profile_id = ?', [$profileId]) !== [];
     }
 
-    /**
-     * Takes up to $wanted of today's requests; counted and taken in one statement, so that two
-     * builds cannot both take the last ones.
-     *
-     * @return int how many were taken
-     */
-    public function take(int $profileId, string $day, int $wanted, int $perDay): int
+    /** How many TMDB requests the profile's builds asked for on this day. */
+    public function used(int $profileId, string $day): int
     {
-        if ($wanted < 1) {
-            return 0;
-        }
+        return (int) ($this->rows('SELECT used FROM ' . $this->table('discovery_budget') . ' WHERE profile_id = ? AND day = ?', [$profileId, $day])[0]['used'] ?? 0);
+    }
 
+    /** Counts requests asked for on this day; a new day starts from zero. */
+    public function addUsed(int $profileId, string $day, int $count): void
+    {
         $table = $this->table('discovery_budget');
         $this->execute(
-            "INSERT INTO {$table} (profile_id, day, used) VALUES (?, ?, 0)
-             ON CONFLICT (profile_id) DO UPDATE SET day = excluded.day, used = CASE WHEN {$table}.day = excluded.day THEN {$table}.used ELSE 0 END",
-            [$profileId, $day],
+            "INSERT INTO {$table} (profile_id, day, used) VALUES (?, ?, ?)
+             ON CONFLICT (profile_id) DO UPDATE SET used = CASE WHEN {$table}.day = excluded.day THEN {$table}.used + excluded.used ELSE excluded.used END, day = excluded.day",
+            [$profileId, $day, $count],
         );
-        $before = (int) ($this->rows("SELECT used FROM {$table} WHERE profile_id = ?", [$profileId])[0]['used'] ?? 0);
-        $this->execute("UPDATE {$table} SET used = MIN(?, used + ?) WHERE profile_id = ?", [$perDay, $wanted, $profileId]);
-        $after = (int) ($this->rows("SELECT used FROM {$table} WHERE profile_id = ?", [$profileId])[0]['used'] ?? 0);
-
-        return max(0, $after - $before);
     }
 
     private function table(string $name): string
