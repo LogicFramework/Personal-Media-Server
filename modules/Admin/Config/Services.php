@@ -27,6 +27,7 @@ use Modules\Admin\Health\FileAccess;
 use Modules\Admin\Health\PhpRuntime;
 use Modules\Admin\Services\AccountAdministration;
 use Modules\Admin\Services\AdminAlerts;
+use Modules\Admin\Services\Announcements;
 use Modules\Admin\Services\LibraryReport;
 use Modules\Admin\Services\StorageReport;
 use Modules\Admin\Services\ServerResources;
@@ -34,6 +35,8 @@ use Modules\Admin\Services\ViewingReport;
 use Modules\Admin\Services\Activity;
 use Modules\Admin\Services\HealthReports;
 use Modules\Admin\Services\IntegrationKey;
+use Modules\Admin\Services\NotificationSender;
+use Modules\Admin\Services\NotificationTargets;
 use Modules\Admin\Services\JobControl;
 use Modules\Admin\Services\Overview;
 use Modules\Admin\Services\ServerSettings;
@@ -326,6 +329,35 @@ class Services extends BaseService
         }
 
         return new ScanTrigger(service('libraries'), new MediaRoots(config(Pms::class)->mediaRoots));
+    }
+
+    /** Where news is sent: ntfy topics and webhooks (ADM-09). */
+    public static function notificationTargets(bool $getShared = true): NotificationTargets
+    {
+        if ($getShared) {
+            return static::getSharedInstance('notificationTargets');
+        }
+
+        return new NotificationTargets(Database::connect(), service('auditLog'));
+    }
+
+    /** Worker only: it sends over the network. */
+    public static function notificationSender(bool $getShared = true): NotificationSender
+    {
+        if ($getShared) {
+            return static::getSharedInstance('notificationSender');
+        }
+
+        return new NotificationSender();
+    }
+
+    public static function announcements(bool $getShared = true): Announcements
+    {
+        if ($getShared) {
+            return static::getSharedInstance('announcements');
+        }
+
+        return new Announcements(static::notificationTargets(), service('jobQueue'), service('notifications'));
     }
 
     public static function tmdbSetup(bool $getShared = true): TmdbSetup

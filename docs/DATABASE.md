@@ -351,6 +351,8 @@ Old rows are not pruned yet.
 
 A failed run is retried after 30 s, doubling up to 1 h, until `max_attempts`. A handler may postpone itself, which queues it for later without using up an attempt. A `running` job without a heartbeat for 300 s is re-queued, or failed when no attempt is left. `jobs:schedule` prunes `done` and `cancelled` jobs after 7 days and `failed` ones after 30, keeping the last job of each schedule entry.
 
+**notification_targets** (module `Admin`, ADM-09): `id`, `kind` (`ntfy`, `webhook`), `host` (shown on the page), `config` (the address, ntfy topic and token or webhook secret as JSON, encrypted with the installation key and base64-encoded), `events` (JSON list of `titles`, `requests`, `updates`), `last_status` (`sent`, `failed` or null), `last_error` (`HTTP <status>` or `unreachable`, at most 100 characters), `last_at`, `created_at`. At most 10 rows (checked by the service). The settings key `Integrations.announcedThrough` holds the id of the last notification handed to the targets; `Integrations.scanKeyHash` and `Integrations.scanKeyCreatedAt` the HMAC of the scan trigger's key and when it was made (ADM-08).
+
 **health_reports**: the last health check recorded by the worker for the admin Health page; at most one row: `results` jsonb (status, and name and detail as language key and values, secrets removed), `checked_at`.
 
 **settings** (from `codeigniter4/settings`) also holds what administrators change: `Config\Pms` playback limits saved on the Settings page, and per account (`context` `user:<id>`) the moment its sessions were revoked.

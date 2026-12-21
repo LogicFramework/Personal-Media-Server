@@ -309,6 +309,10 @@ The server can scan as soon as Sonarr or Radarr has imported a file, instead of 
 
 The server maps the path Sonarr or Radarr sends to its libraries: when both containers mount the media at the same path, only the library holding the file is scanned; otherwise every enabled show library (Sonarr) or movie library (Radarr), mixed libraries included. A script can do the same: `curl -X POST -H "X-Api-Key: $KEY" -H "Content-Type: application/json" -d '{"path":"/media/tv/Show"}' https://<server>/api/v1/integrations/scan`. Never put the key in the address; such calls are refused.
 
+### ntfy and webhooks
+
+*Administration → Integrations → Add a target* sends news without anyone opening the site: an ntfy topic (the ntfy app on a phone; `https://ntfy.sh` or your own server) or a webhook address (Home Assistant, a script). Choose the news (new movies and episodes, title requests, a newer version) and use *Send a test*. The worker sends the messages, so it has to run, and the server needs to reach the address. A webhook secret makes each request carry `X-PMS-Signature` ([API](API.md#outgoing-notifications)).
+
 ### Metadata
 
 With `pms.tmdbToken` set, a running worker looks up titles after each scan and downloads their artwork into `pms.cachePath/artwork`. Without it the catalog works as before.

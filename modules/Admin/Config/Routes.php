@@ -59,6 +59,9 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('integrations', 'IntegrationController::index');
     $routes->post('integrations/key', 'IntegrationController::createKey');
     $routes->post('integrations/key/revoke', 'IntegrationController::revokeKey');
+    $routes->post('integrations/targets', 'IntegrationController::addTarget');
+    $routes->post('integrations/targets/(:num)/test', 'IntegrationController::testTarget/$1');
+    $routes->post('integrations/targets/(:num)/delete', 'IntegrationController::removeTarget/$1');
 
     $routes->get('update', 'UpdateController::index');
     $routes->post('update/check', 'UpdateController::check');

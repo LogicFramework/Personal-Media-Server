@@ -70,6 +70,15 @@ Apps and televisions use a token per device ([API](API.md#devices-and-pairing));
 - It is accepted in `X-Api-Key` or as the Basic authentication password, never in the address: any query string is refused, so a key put there by mistake shows up as an error instead of working while it sits in access logs. Wrong keys are limited to 10 per address (IPv6 /64) in 10 minutes; then the address is refused (`429`) whatever it sends.
 - What the key allows is only to queue incremental scans of enabled libraries. It reads no catalog data and answers only library ids; the scan itself never writes under a media root.
 
+### Notification targets
+
+- *Admin → Integrations* adds at most 10 ntfy topics or webhooks (ADM-09); adding and removing ask for the password again and are audited (`integrations.target_added` with kind, host and events, `integrations.target_removed`). *Send a test* does not, since it changes nothing.
+- Addresses must be `http` or `https` with a host and without a user name, password, `@` or fragment, at most 500 bytes. Any host is allowed, local ones included (ntfy often runs at home): the administrator chooses where the server's own news goes. Redirects are not followed.
+- The address, topic, ntfy token and webhook secret are sealed together with the installation key (a webhook address of Discord or Slack is itself a secret); only the host stays readable, to name the target. None of them is shown again, put back into a refused form, logged or audited. Job errors say `HTTP <status>` or `unreachable`, never the address.
+- Messages are sent only by the worker (`deliver_notification`, 10 s timeout, 5 s to connect), never while a page is answered; a 4xx other than 408 or 429 fails the job at once, anything else is retried with the queue's delays (3 attempts).
+- A webhook with a secret carries `X-PMS-Signature: sha256=<hex HMAC-SHA256 of the raw body>`; the receiver should compare it in constant time. There is no timestamp in the signature, so a receiver that must refuse replays has to keep what it has seen.
+- What a message may carry: titles, years, kinds, season and episode numbers, the text of a title request, a version number, and links to this server, which still need a sign-in. Never an account, a watch or who made a request.
+
 ### Libraries
 
 - Every request about libraries from the web or the API goes through `LibraryAccess` (seeing and changing libraries), `LibrarySharing` (who else sees one), `FolderGrants` (folders an administrator gives an account) or `FolderAccess` (which folders an account may use, and the folder picker); `LibraryService` trusts its caller (command line, jobs).
@@ -149,7 +158,7 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 - `X-Robots-Tag: noindex, nofollow, noarchive` on every response, a `Disallow: /` `robots.txt`, and nothing public to index.
 - No telemetry, analytics, remote fonts or CDNs.
 - Artwork is downloaded by the worker, without the TMDB token, accepted only as JPEG or PNG up to 10 MB, and served to signed-in profiles, or to the holder of a [signed address](#signed-picture-addresses) of an account, that may see the title. Browsers never contact TMDB.
-- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled).
+- Outbound: TMDB API and image server (server side, reveals titles searched) and Google (Cast SDK in the browser and the Cast device itself, only if casting is enabled), and the ntfy servers and webhooks an administrator adds ([below](#notification-targets)).
 - Watch history can be cleared per profile.
 - What is stored, what leaves the server and a notice administrators can give their members: [PRIVACY](PRIVACY.md).
 

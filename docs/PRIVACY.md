@@ -17,6 +17,7 @@ Every server is independent. There is no central service operated by the project
 | What you watched: position, watched state, number of plays, when each viewing started and ended, whether it was played in the browser or cast | Resume, *Continue watching*, history | `playback_progress`, `watch_history` | Until the account is deleted; history can be cleared |
 | Favorites and watchlist | Personal lists | `favorites`, `watchlist_items` | Until removed |
 | Requests for titles you typed | Telling the administrator what you would like | `title_requests` | Until the administrator removes them |
+| Notification targets: kind, host, the address, ntfy topic, token and signing secret (encrypted), the news chosen and the last delivery's outcome | Sending news the administrator asked for | `notification_targets` | Until the administrator removes them |
 | Audit events: who did what (sign-ins and failures, administrator changes, revocations), with the **IP address** | Security and accountability | `audit_events` | Pruned after 90 days |
 | Playback sessions: what is being streamed to which account, from which device | Enforcing stream limits, protecting media | `playback_sessions` | Ended sessions are pruned after 3 days |
 | Web server access log: time, **IP address**, requested path (stream tokens and picture addresses are redacted), browser identification | Diagnosing problems | Container log | Docker keeps three files of 10 MB, then overwrites the oldest |
@@ -36,6 +37,7 @@ Backups hold the same data as the database, including e-mail addresses and watch
 | **TMDB** (`api.themoviedb.org`, `image.tmdb.org`) | Title names and years searched, and picture requests, sent by the server, never by the browser | When a library is scanned or metadata is refreshed, if a TMDB token is set | Posters, summaries, genres and cast. The member's data is not sent |
 | **GitHub** (`api.github.com`) | A request for the latest revision of the project's public repository, with no account data (the server's IP address is visible to GitHub) | Once a day | The notice of a new version. `PMS_UPDATE_REPO` points it at a fork |
 | **Subtitle provider** (SubDL and Subs.ro, when the administrator configured them) | Title and language searched, sent by the server | When a subtitle is searched | Finding subtitles |
+| **ntfy servers and webhook addresses the administrator added** (*Administration → Integrations*) | Titles and years of new movies and episodes with season and episode numbers, the text of a new title request, the number of a newer version, and links to this server's pages (which still ask for a sign-in). Never who watched, requested or owns anything, and no e-mail address | Only if the administrator added a target, for the kinds of news it chose | Hearing of new titles without opening the site |
 | **Google Cast** (`www.gstatic.com`, and the Cast device) | In the browser: the Cast script is loaded from Google; the device receives a signed stream address | Only if the administrator switched Cast on | Casting to a television |
 
 The server contacts nothing else on its own. In particular there is no advertising, no analytics and no sharing with other Personal Media Servers.
@@ -57,7 +59,7 @@ If you give people outside your own household an account on your server, you are
 1. **Tell the people you invite** what is kept and who receives it. The notice below can be copied.
 2. **Keep only what you need.** Delete accounts that are no longer used; do not keep old backups longer than necessary.
 3. **Protect the server:** HTTPS, a strong administrator password, current updates, access to the host limited to you.
-4. **Know the third parties** you switch on (mail server, reCAPTCHA, TMDB, Cast) and read their terms.
+4. **Know the third parties** you switch on (mail server, reCAPTCHA, TMDB, Cast, an ntfy server or webhook) and read their terms.
 5. **Be able to answer a request** to see or delete someone's data (see the list above).
 6. **Respect copyright.** Serving files to people outside your household can count as making them available to the public in some countries. The project does not host or provide any media and does not help to get it.
 

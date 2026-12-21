@@ -6,6 +6,7 @@ namespace Modules\Activity\Tests;
 
 use CodeIgniter\Events\Events;
 use Config\Services;
+use Modules\Activity\Services\Notifications;
 use Modules\Activity\Tests\Support\ActivityTestCase;
 use Modules\Catalog\Events\TitlesLinked;
 
@@ -134,6 +135,41 @@ final class NotificationsTest extends ActivityTestCase
         Events::trigger(TitlesLinked::EVENT, new TitlesLinked($this->films->id));
 
         $this->assertSame([$fresh['id']], array_map(intval(...), array_column($this->db->table('notifications')->get()->getResultArray(), 'title_id')));
+    }
+
+    public function testWhatIsNewIsReadForTheWholeServerAfterAMarkAndAnnouncedOnce(): void
+    {
+        $heard = 0;
+        $count = static function () use (&$heard): void {
+            $heard++;
+        };
+        Events::on(Notifications::RECORDED, $count);
+
+        try {
+            $start = service('notifications')->latestId();
+            $movie = $this->movie('Amber');
+            $show  = $this->show('Lighthouse', ['1x2', '1x1']);
+            $this->announce();
+            $this->announce();
+            service('notifications')->recordUpdate('v2.0.0');
+            service('notifications')->recordUpdate('v2.0.0');
+        } finally {
+            Events::removeListener(Notifications::RECORDED, $count);
+        }
+
+        // Repeats store nothing, so they announce nothing.
+        $this->assertSame(2, $heard);
+
+        // since() reads for the whole server, as an administrator sees it.
+        $read = service('notifications')->since($start);
+        $this->assertSame(service('notifications')->latestId(), $read['through']);
+        $this->assertSame(['movie', 'episodes', 'update'], array_column($read['entries'], 'kind'));
+        $this->assertSame($movie['id'], $read['entries'][0]['title']['id']);
+        $this->assertSame([1, 2], array_column($read['entries'][1]['episodes'], 'episode_number'));
+        $this->assertSame($show['id'], $read['entries'][1]['title']['id']);
+        $this->assertSame('v2.0.0', $read['entries'][2]['version']);
+
+        $this->assertSame(['through' => $read['through'], 'entries' => []], service('notifications')->since($read['through']));
     }
 
     public function testTheApiNeedsASignInACsrfTokenAndAValidBody(): void

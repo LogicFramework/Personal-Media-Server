@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Activity\Services;
 
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Events\Events;
 use InvalidArgumentException;
 
 /** What members would like to be added, and what the administrator answered. */
@@ -13,6 +14,9 @@ final class TitleRequests
     public const MAX_OPEN = 10;
     public const MAX_LENGTH = 200;
     public const STATUSES = ['open', 'done', 'declined'];
+
+    /** Triggered with the request's text (string) after a request was stored. */
+    public const ADDED = 'activity_title_requested';
 
     public function __construct(private readonly BaseConnection $db)
     {
@@ -38,6 +42,8 @@ final class TitleRequests
         if ($this->db->affectedRows() === 0) {
             throw new InvalidArgumentException('Browse.requests.errMany');
         }
+
+        Events::trigger(self::ADDED, $text);
     }
 
     /** @return list<array{id: int, text: string, status: string, createdAt: string}> */

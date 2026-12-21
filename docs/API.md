@@ -469,6 +469,8 @@ HTML pages with form posts; they need the `admin` role and a selected profile. *
 | GET, POST | `/admin/health` | Recorded health check; ask the worker for a new one |
 | GET | `/admin/integrations` | The scan trigger's key and address ([Integrations](#integrations)) |
 | POST | `/admin/integrations/key`, `/admin/integrations/key/revoke` | Make (or replace) the integration key, shown once in the answer; revoke it (*password*, audited) |
+| POST | `/admin/integrations/targets` | Add an ntfy topic or webhook: `kind`, `url`, `topic`, `token`, `secret`, `events[]` (*password*, audited) |
+| POST | `/admin/integrations/targets/{id}/test`, `/admin/integrations/targets/{id}/delete` | Queue a test message; remove the target (*password*, audited) |
 
 ## Administration API (`/api/v1/admin`, admin)
 
@@ -575,6 +577,15 @@ The body is a JSON object of at most 256 KiB (else `400 invalid_body` or `413 bo
 - the webhook of Sonarr (`eventType`, `series.path`, `episodeFile.path` or `episodeFile.relativePath`) or Radarr (`eventType`, `movie.folderPath`, `movieFile.path` or `movieFile.relativePath`). A relative file path is taken below the series or movie folder. Other members are ignored.
 
 `eventType` `Test` (the *Test* button of Sonarr and Radarr) answers `200 { "test": true, "libraries": [] }` and scans nothing. Otherwise each path is compared, as text, with the folders of the enabled libraries (`pms.mediaRoots` key path plus folder): a path at or below a folder scans that library. When no folder matches (paths inside the container of Sonarr or Radarr usually differ from the server's), every enabled library of the sender's kind is scanned: shows and mixed libraries for Sonarr, movies and mixed libraries for Radarr, all of them for a plain path. Relative paths and paths with `..` or control characters count as no path. The scans are incremental and not added twice while one waits or runs for the library: `202 { "test": false, "libraries": [ids] }`. Nothing is read from or written to a media folder by the request itself.
+
+### Outgoing notifications
+
+Not an endpoint of this server but what it sends (ADM-09), from the worker, to the targets on `/admin/integrations`:
+
+- **ntfy:** `POST <server>/` with ntfy's JSON publishing body `{ "topic", "title", "message", "tags", "click" }` and, with a token, `Authorization: Bearer <token>` (format from docs.ntfy.sh/publish, read 2026-12-21).
+- **Webhook:** `POST <address>` with `Content-Type: application/json`, `X-PMS-Event: <event>` and, with a secret, `X-PMS-Signature: sha256=<hex HMAC-SHA256 of the raw body under the secret>`. The body: `event` (`titles`, `requests`, `updates` or `test`), `title`, `text`, `url` (a page of this server), `items` and `server` (this server's address). `items` for `titles`: movies `{ "kind": "movie", "name", "year", "url" }` or one show `{ "kind": "show", "name", "year", "url", "episodes": [{ "season", "episode", "name" }] }`; for `updates`: `{ "kind": "update", "version" }`; empty for the others.
+
+New movies found in one run are one message; the new episodes of a show and day are one message each. Any 2xx counts as delivered; 408, 429, 5xx and network errors are tried again (3 attempts, 30 s then doubling); other 4xx fail at once. Redirects are not followed.
 
 ## Versioning
 

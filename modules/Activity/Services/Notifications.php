@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Activity\Services;
 
+use CodeIgniter\Events\Events;
 use CodeIgniter\I18n\Time;
 use Modules\Activity\Repositories\NotificationRepository;
 use Modules\Catalog\Services\Catalog;
@@ -18,6 +19,12 @@ use Modules\Library\Services\Actor;
  */
 final class Notifications
 {
+    /**
+     * Triggered, without arguments, after new rows were stored. Listeners must accept repeats and
+     * misses: what is new is what lies after the last row they handled (since()).
+     */
+    public const RECORDED = 'activity_notifications_recorded';
+
     /** Only what happened in this many days is listed and counted. */
     public const WINDOW_DAYS = 30;
 
@@ -42,8 +49,10 @@ final class Notifications
      */
     public function recordAdded(int $libraryId): void
     {
+        $before = $this->rows->latestId();
         $this->rows->addTitles($this->catalog->addedSince($libraryId, $this->ago(self::WINDOW_DAYS)));
         $this->rows->pruneBefore($this->ago(self::KEEP_DAYS));
+        $this->announceAfter($before);
     }
 
     /** Announces a newer version to the administrators, once per version. */
@@ -52,7 +61,9 @@ final class Notifications
         $version = trim($version);
 
         if ($version !== '' && mb_strlen($version) <= 60) {
+            $before = $this->rows->latestId();
             $this->rows->addUpdate($version, $this->ago(0));
+            $this->announceAfter($before);
         }
     }
 
@@ -143,6 +154,60 @@ final class Notifications
     public function markAllRead(Actor $actor): void
     {
         $this->rows->markAll($actor->userId);
+    }
+
+    /** The newest notification's id, where a reader of since() starts; 0 when there is none. */
+    public function latestId(): int
+    {
+        return $this->rows->latestId();
+    }
+
+    /**
+     * What was recorded after a notification, for the whole server, as an administrator sees it
+     * (no account's state): for messages that leave the server (ADM-09). The episodes of one show
+     * added on one day are one entry, as in feed(); titles deleted since are left out.
+     *
+     * @return array{through: int, entries: list<array{
+     *     kind: string, title: array<string, mixed>|null, episodes: list<array<string, mixed>>, version: string|null
+     * }>} through: the last row read, where the next call starts
+     */
+    public function since(int $afterId, int $limit = self::ROWS): array
+    {
+        $rows     = $this->rows->after($afterId, $limit);
+        $titleIds = array_values(array_filter(array_column($rows, 'title_id'), static fn (?int $id): bool => $id !== null));
+        $contexts = $titleIds === [] ? [] : $this->catalog->contexts(new Actor(0, true), $titleIds);
+        $entries  = [];
+
+        foreach ($rows as $row) {
+            $base    = ['title' => null, 'episodes' => [], 'version' => null];
+            $context = $row['title_id'] === null ? null : $contexts[$row['title_id']] ?? null;
+
+            if ($row['kind'] === 'update') {
+                $entries['u' . $row['id']] = ['kind' => 'update', 'version' => $row['version']] + $base;
+            } elseif ($context !== null && $row['kind'] === 'movie') {
+                $entries['m' . $row['id']] = ['kind' => 'movie', 'title' => $this->describe($context->title)] + $base;
+            } elseif ($context !== null) {
+                $key     = 's' . $context->top->id . ':' . substr($row['created_at'], 0, 10);
+                $episode = $context->title;
+                $entries[$key] ??= ['kind' => 'episodes', 'title' => $this->describe($context->top)] + $base;
+                $entries[$key]['episodes'][] = ['id' => $episode->id, 'name' => $episode->name, 'season_number' => $episode->seasonNumber, 'episode_number' => $episode->episodeNumber];
+            }
+        }
+
+        foreach ($entries as &$entry) {
+            usort($entry['episodes'], static fn (array $a, array $b): int => [$a['season_number'], $a['episode_number']] <=> [$b['season_number'], $b['episode_number']]);
+        }
+
+        unset($entry);
+
+        return ['through' => $rows === [] ? $afterId : $rows[count($rows) - 1]['id'], 'entries' => array_values($entries)];
+    }
+
+    private function announceAfter(int $before): void
+    {
+        if ($this->rows->latestId() > $before) {
+            Events::trigger(self::RECORDED);
+        }
     }
 
     /** @return array<string, mixed> */

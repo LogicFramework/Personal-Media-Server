@@ -127,6 +127,7 @@ State rules (configurable defaults): progress is recorded after 60 s; a title is
 | ADM-06 | S | *Missing episodes* page: per show in an enabled library, the episodes TMDB says have aired that have no present file, and the next one to air. TMDB is asked once a day for shows with something airing or undated, once a month for the others. Read-only: nothing is downloaded and nothing is written to a media root. |
 | ADM-07 | S | Library report and *Disk space* page: what takes the most room, unreadable and duplicate files; read-only (built 2026-12-17 and 2026-12-18). |
 | ADM-08 | S | Scan trigger for Sonarr, Radarr and scripts: one integration key (shown once, stored as a hash, password asked again to make or revoke it) lets `POST /api/v1/integrations/scan` queue an incremental scan of the library holding the imported file, or of every library of the sender's kind when the path is not one of the server's (built 2026-12-21). |
+| ADM-09 | S | Outgoing notifications: up to 10 ntfy topics or webhooks (JSON, optionally signed with HMAC-SHA256), each with the news it wants: new movies and episodes (the movies of a run in one message, the episodes of a show and day in one), new title requests, a newer version; *Send a test*. Sent only by the worker, with the queue's retries and short timeouts; addresses and secrets stored encrypted; messages name titles, never who watched or asked (built 2026-12-21). |
 
 ### 3.7 External media sources
 
@@ -141,7 +142,7 @@ The external sources module was built in Phase 9 and **removed on 2026-12-09 at 
 | NFR-03 | Remux and audio transcode are viable. | Sustained speed at least 5× real time for 1080p. |
 | NFR-04 | Fast browsing. | List and search pages under 300 ms server time with 20,000 files. |
 | NFR-05 | Fast incremental scan. | A no-change scan of 20,000 files under 5 minutes on local disk. |
-| NFR-06 | Privacy. | No telemetry or analytics. Outbound traffic limited to TMDB and, only when casting is enabled, Google's Cast SDK. |
+| NFR-06 | Privacy. | No telemetry or analytics. Outbound traffic limited to TMDB and, only when casting is enabled, Google's Cast SDK; and, only when an administrator adds one, to their ntfy servers and webhook addresses (titles and links, never who watched; ADM-09). |
 | NFR-07 | No search engine indexing, no anonymous content. | Sign-in required for everything except the sign-in page, first-run setup (closed once an account exists), static assets, the health ping, the bearer addresses (playback grants and [signed picture addresses](API.md#signed-picture-addresses)) and the anonymous API routes of [API](API.md): browser sign-in, server identification, device sign-in and pairing, the scan trigger (its own [integration key](SECURITY.md#integration-key), ADM-08), and CORS preflights. |
 | NFR-08 | Internationalization ready. | All UI strings in language files; layout works right-to-left. |
 | NFR-09 | Portability. | Same code and Nginx include in the development stack and the all-in-one image. |

@@ -128,6 +128,33 @@ final class NotificationRepository extends Repository
         $this->execute('DELETE FROM ' . $this->table('notification_reads') . ' WHERE user_id = ? AND notification_id <= ?', [$userId, $through]);
     }
 
+    /** The newest row's id; 0 when there is none. Ids only grow (AUTOINCREMENT). */
+    public function latestId(): int
+    {
+        return (int) ($this->rows('SELECT COALESCE(MAX(id), 0) AS id FROM ' . $this->table('notifications'), [])[0]['id'] ?? 0);
+    }
+
+    /**
+     * Rows after an id, oldest first, whoever may hear of them.
+     *
+     * @return list<array{id: int, kind: string, title_id: ?int, version: ?string, created_at: string}>
+     */
+    public function after(int $id, int $limit): array
+    {
+        $rows = $this->rows(
+            'SELECT id, kind, title_id, version, created_at FROM ' . $this->table('notifications') . ' WHERE id > ? ORDER BY id LIMIT ?',
+            [$id, $limit],
+        );
+
+        return array_map(static fn (array $r): array => [
+            'id'         => (int) $r['id'],
+            'kind'       => (string) $r['kind'],
+            'title_id'   => $r['title_id'] === null ? null : (int) $r['title_id'],
+            'version'    => $r['version'] === null ? null : (string) $r['version'],
+            'created_at' => (string) $r['created_at'],
+        ], $rows);
+    }
+
     /**
      * Which rows the account may hear of: updates for administrators, titles it may see.
      *
