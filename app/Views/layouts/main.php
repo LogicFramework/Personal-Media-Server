@@ -60,7 +60,8 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
                 <nav class="pms-topnav d-none d-md-flex gap-3" aria-label="<?= esc(lang('App.nav.main'), 'attr') ?>">
                     <?php foreach ($entries as $key => [$href]): ?>
                         <?php if ($key !== 'search'): ?>
-                            <a href="<?= $href ?>" <?= $nav === $key ? 'aria-current="page"' : '' ?>><?= esc(lang('App.nav.' . $key)) ?></a>
+                            <?php // Below 992 px the calendar is in the profile menu and the short labels stand, so the header keeps to one line. ?>
+                            <a href="<?= $href ?>" <?= $key === 'calendar' ? 'class="pms-topnav-wide" ' : '' ?><?= $nav === $key ? 'aria-current="page"' : '' ?>><?php if (! in_array($key, ['shows', 'collections'], true)): ?><?= esc(lang('App.nav.' . $key)) ?><?php else: ?><span class="pms-nav-long"><?= esc(lang('App.nav.' . $key)) ?></span><span class="pms-nav-short"><?= esc(lang('App.nav.short.' . $key)) ?></span><?php endif ?></a>
                         <?php endif ?>
                     <?php endforeach ?>
                 </nav>

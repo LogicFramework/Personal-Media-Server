@@ -4,7 +4,7 @@
             data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= esc(lang('Identity.menu.label'), 'attr') ?>">
         <?php if ($profile !== null): ?>
             <img class="pms-avatar-small" src="/assets/avatars/<?= esc($profile->avatar, 'attr') ?>.svg" alt="">
-            <span class="d-none d-sm-inline" dir="auto"><?= esc($profile->name) ?></span>
+            <span class="pms-account-name d-none d-sm-inline" dir="auto"><?= esc($profile->name) ?></span>
         <?php else: ?>
             <span><?= esc(lang('Identity.menu.noProfile')) ?></span>
         <?php endif ?>
@@ -13,7 +13,7 @@
         <li><span class="dropdown-header text-truncate" dir="auto"><?= esc($profile !== null ? $profile->name : (string) auth()->user()->username) ?></span></li>
         <li><a class="dropdown-item" href="/account"><?= esc(lang('Identity.menu.account')) ?></a></li>
         <?php if ($profile !== null): ?>
-            <li class="d-md-none"><a class="dropdown-item" href="/calendar"><?= esc(lang('App.nav.calendar')) ?></a></li>
+            <li class="d-lg-none"><a class="dropdown-item" href="/calendar"><?= esc(lang('App.nav.calendar')) ?></a></li>
             <li><a class="dropdown-item" href="/lists"><?= esc(lang('Browse.lists.title')) ?></a></li>
             <li><a class="dropdown-item" href="/statistics"><?= esc(lang('Browse.stats.title')) ?></a></li>
             <li><a class="dropdown-item" href="/remote"><?= esc(lang('Playback.remote.title')) ?></a></li>
