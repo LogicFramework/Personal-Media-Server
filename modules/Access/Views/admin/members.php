@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <h1 class="h3"><?= esc(lang('AccessAdmin.members.title')) ?></h1>
 <p class="text-body-secondary"><?= esc(lang('AccessAdmin.members.intro')) ?> <a href="/admin/invitations"><?= esc(lang('AccessAdmin.members.invite')) ?></a></p>
 <section class="pms-panel">

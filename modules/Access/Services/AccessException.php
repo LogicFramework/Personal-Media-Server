@@ -4,25 +4,20 @@ declare(strict_types=1);
 
 namespace Modules\Access\Services;
 
-use RuntimeException;
+use App\Support\Refusal;
 
 /**
  * A refused access operation (contract revision 2). The code is stable; the message is translated.
  */
-final class AccessException extends RuntimeException
+final class AccessException extends Refusal
 {
     /**
-     * @param array<string, mixed> $extra further members of the problem document
+     * @param array<string, mixed>  $extra  further members of the problem document
+     * @param array<string, string> $errors messages keyed by field name
      */
-    public function __construct(
-        public readonly string $errorCode,
-        public readonly int $status,
-        string $message,
-        public readonly array $extra = [],
-        public readonly int $retryAfter = 0,
-        public readonly array $errors = [],
-    ) {
-        parent::__construct($message);
+    public function __construct(string $errorCode, int $status, string $message, array $extra = [], int $retryAfter = 0, array $errors = [])
+    {
+        parent::__construct($errorCode, $status, $message, $errors, $retryAfter, $extra);
     }
 
     public static function make(string $code, int $status, array $extra = [], int $retryAfter = 0): self

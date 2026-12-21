@@ -4,24 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
-use RuntimeException;
+use App\Support\Refusal;
 
 /**
  * A refused identity operation. The code is stable; the message is translated.
  */
-final class IdentityException extends RuntimeException
+final class IdentityException extends Refusal
 {
     /**
      * @param array<string, string> $errors Messages keyed by field name
      */
-    private function __construct(
-        public readonly string $errorCode,
-        public readonly int $status,
-        string $message,
-        public readonly array $errors = [],
-        public readonly int $retryAfter = 0,
-    ) {
-        parent::__construct($message);
+    protected function __construct(string $errorCode, int $status, string $message, array $errors = [], int $retryAfter = 0)
+    {
+        parent::__construct($errorCode, $status, $message, $errors, $retryAfter);
     }
 
     /**

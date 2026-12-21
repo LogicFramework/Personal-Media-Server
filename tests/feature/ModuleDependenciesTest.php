@@ -26,11 +26,11 @@ final class ModuleDependenciesTest extends CIUnitTestCase
         'Access'    => ['Identity', 'Catalog'],
         'Jobs'      => [],
         'Library'   => ['Identity', 'Jobs'],
-        'Catalog'   => ['Library', 'Jobs'],
-        'Metadata'  => ['Catalog', 'Jobs'],
+        'Catalog'   => ['Identity', 'Library', 'Jobs'],
+        'Metadata'  => ['Identity', 'Library', 'Catalog', 'Jobs'],
         'Activity'  => ['Identity', 'Library', 'Catalog'],
         'Browse'    => ['Identity', 'Library', 'Catalog', 'Metadata', 'Activity'],
-        'Playback'  => ['Identity', 'Jobs', 'Library', 'Catalog', 'Activity'],
+        'Playback'  => ['Identity', 'Access', 'Jobs', 'Library', 'Catalog', 'Activity'],
         'Subtitles' => ['Identity', 'Jobs', 'Library', 'Catalog', 'Playback'],
         'Admin'     => ['Identity', 'Access', 'Jobs', 'Library', 'Catalog', 'Metadata', 'Activity', 'Browse', 'Playback', 'Subtitles'],
     ];
@@ -44,41 +44,6 @@ final class ModuleDependenciesTest extends CIUnitTestCase
         // Kept on purpose (ARCHITECTURE §3, Subtitles): the "Find subtitles" panel is included as a view.
         'Browse -> Subtitles: modules/Browse/Views/files.php',
         'Playback -> Subtitles: modules/Playback/Views/player.php',
-
-        // The administration's navigation and base controller live in Admin, above the modules that use them.
-        'Access -> Admin: modules/Access/Controllers/Admin/AccessAdminController.php',
-        'Access -> Admin: modules/Access/Views/admin/invitation_created.php',
-        'Access -> Admin: modules/Access/Views/admin/invitation_review.php',
-        'Access -> Admin: modules/Access/Views/admin/invitations.php',
-        'Access -> Admin: modules/Access/Views/admin/mail.php',
-        'Access -> Admin: modules/Access/Views/admin/member.php',
-        'Access -> Admin: modules/Access/Views/admin/members.php',
-        'Catalog -> Admin: modules/Catalog/Views/admin/file.php',
-        'Catalog -> Admin: modules/Catalog/Views/admin/files.php',
-        'Library -> Admin: modules/Library/Views/admin/folders.php',
-        'Metadata -> Admin: modules/Metadata/Views/review.php',
-        'Metadata -> Admin: modules/Metadata/Views/title.php',
-
-        // Library's password field, used as a shared component.
-        'Access -> Library: modules/Access/Views/admin/invitation_review.php',
-        'Access -> Library: modules/Access/Views/admin/invitations.php',
-        'Access -> Library: modules/Access/Views/admin/mail.php',
-        'Access -> Library: modules/Access/Views/admin/member.php',
-
-        // Classes of a module the table does not list.
-        'Catalog -> Identity: modules/Catalog/Controllers/CorrectionController.php',
-        'Catalog -> Identity: modules/Catalog/Services/FileCorrections.php',
-        'Identity -> Access: modules/Identity/Controllers/AccountController.php',
-        'Identity -> Access: modules/Identity/Controllers/Api/ApiController.php',
-        'Metadata -> Identity: modules/Metadata/Controllers/ImageController.php',
-        'Metadata -> Identity: modules/Metadata/Controllers/ReviewController.php',
-        'Metadata -> Identity: modules/Metadata/Services/Artwork/ArtworkAccess.php',
-        'Metadata -> Identity: modules/Metadata/Services/Review/TitleReview.php',
-        'Metadata -> Library: modules/Metadata/Controllers/ImageController.php',
-        'Metadata -> Library: modules/Metadata/Controllers/ReviewController.php',
-        'Metadata -> Library: modules/Metadata/Services/Artwork/ArtworkAccess.php',
-        'Metadata -> Library: modules/Metadata/Services/Review/TitleReview.php',
-        'Playback -> Access: modules/Playback/Services/PlaybackService.php',
     ];
 
     public function testEveryModuleIsInTheTable(): void

@@ -8,7 +8,6 @@ use App\Controllers\BaseController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
-use Modules\Identity\Services\AccountService;
 use Modules\Library\Services\Actor;
 
 /**
@@ -21,7 +20,7 @@ class ImageController extends BaseController
     {
         /** @var User $account The global filter guarantees a signed-in account. */
         $account = auth()->user();
-        $actor   = new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        $actor   = Actor::of($account);
         $file    = strlen($id) <= 18 ? service('artworkAccess')->find($actor, (int) $id) : null;
 
         if ($file === null) {

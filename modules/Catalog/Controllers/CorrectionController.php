@@ -9,7 +9,7 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Catalog\Services\CorrectionException;
-use Modules\Identity\Controllers\ReadsInput;
+use App\Controllers\ReadsInput;
 use Modules\Library\Services\MatchState;
 
 /**

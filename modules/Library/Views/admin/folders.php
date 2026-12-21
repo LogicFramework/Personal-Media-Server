@@ -1,10 +1,10 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => 'folders'], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => 'folders'], ['saveData' => false]) ?>
 <?php
 $password = static fn (string $prefix): string => $needsPassword
-    ? view('Modules\Library\Views\libraries\password', ['prefix' => $prefix], ['saveData' => false])
+    ? view('components/password-confirm', ['prefix' => $prefix], ['saveData' => false])
     : '';
 ?>
 <a class="pms-back" href="/libraries"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Library.web.title')) ?></a>

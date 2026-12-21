@@ -6,6 +6,7 @@ namespace Modules\Identity\Controllers\Api;
 
 use App\Controllers\BaseController;
 use App\Support\Problem;
+use App\Support\Refusal;
 use Closure;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -110,15 +111,7 @@ abstract class ApiController extends BaseController
     {
         try {
             return $action();
-        } catch (IdentityException $e) {
-            $response = Problem::response($e->status, $e->errorCode, $e->getMessage(), $e->errors);
-
-            if ($e->retryAfter > 0) {
-                $response->setHeader('Retry-After', (string) $e->retryAfter);
-            }
-
-            return $response;
-        } catch (\Modules\Access\Services\AccessException $e) {
+        } catch (Refusal $e) {
             $response = Problem::response($e->status, $e->errorCode, $e->getMessage(), $e->errors, $e->extra);
 
             if ($e->retryAfter > 0) {

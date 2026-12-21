@@ -83,7 +83,6 @@ return [
         'removeFolder'       => 'Scoate folderul',
         'deleteEntries'      => 'Șterge și intrările din catalog ale fișierelor',
         'passwordForEntries' => 'Parola ta (necesară pentru ștergerea intrărilor)',
-        'password'           => 'Parola ta',
         'settings'           => 'Setări',
         'enabled'            => 'Activă',
         'save'               => 'Salvează',

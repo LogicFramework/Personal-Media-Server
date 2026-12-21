@@ -1,10 +1,10 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
 $password = static fn (string $prefix): string => $needsPassword
-    ? view('Modules\Library\Views\libraries\password', ['prefix' => $prefix], ['saveData' => false])
+    ? view('components/password-confirm', ['prefix' => $prefix], ['saveData' => false])
     : '';
 $e = static fn (mixed $value): string => esc((string) $value, 'attr');
 ?>

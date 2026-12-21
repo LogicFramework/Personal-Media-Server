@@ -8,7 +8,7 @@ use Modules\Identity\Services\IdentityException;
 
 /**
  * The password asked again before destructive actions and changes of access
- * (docs/SECURITY.md). For controllers that also use ReadsInput.
+ * (docs/SECURITY.md). For controllers that also use App\Controllers\ReadsInput.
  */
 trait ConfirmsPassword
 {

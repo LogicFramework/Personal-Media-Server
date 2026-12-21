@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <div class="pms-page-head">
     <div>
         <h1 class="h3 mb-0"><?= esc(lang('Admin.web.title')) ?></h1>

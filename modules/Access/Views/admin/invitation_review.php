@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
 $v      = $form->values;
 $isLink = $v['kind'] === 'link';
@@ -64,7 +64,7 @@ $limits[] = lang($v['allow_download'] ? 'AccessAdmin.review.downloadOn' : 'Acces
         <?= csrf_field() ?>
         <?= view('Modules\Access\Views\admin\_invitation_hidden', ['form' => $form], ['saveData' => false]) ?>
         <?php if ($needsPassword): ?>
-            <?= view('Modules\Library\Views\libraries\password', ['prefix' => 'invite'], ['saveData' => false]) ?>
+            <?= view('components/password-confirm', ['prefix' => 'invite'], ['saveData' => false]) ?>
         <?php endif ?>
         <button class="btn btn-primary" type="submit"><?= esc(lang($isLink ? 'AccessAdmin.review.createLink' : 'AccessAdmin.review.createEmail')) ?></button>
         <button class="btn btn-quiet" type="submit" formaction="/admin/invitations/edit" formnovalidate><?= esc(lang('AccessAdmin.review.back')) ?></button>

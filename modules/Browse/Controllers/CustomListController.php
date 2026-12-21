@@ -9,7 +9,7 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use Modules\Activity\Services\ActivityException;
 use Modules\Catalog\Services\TitleContext;
-use Modules\Identity\Controllers\ReadsInput;
+use App\Controllers\ReadsInput;
 
 /**
  * /lists: the lists a person names themselves, and those shared with them. Who may read or change

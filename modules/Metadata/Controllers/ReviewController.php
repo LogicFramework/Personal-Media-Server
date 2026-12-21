@@ -11,8 +11,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Catalog\Services\CorrectionException;
 use Modules\Catalog\Services\Title;
-use Modules\Identity\Controllers\ReadsInput;
-use Modules\Identity\Services\AccountService;
+use App\Controllers\ReadsInput;
 use Modules\Library\Services\Actor;
 use Modules\Metadata\Exceptions\MetadataException;
 use Modules\Metadata\Services\Artwork\CandidatePosters;
@@ -183,7 +182,7 @@ class ReviewController extends BaseController
         /** @var User $account The global filter guarantees a signed-in account. */
         $account = auth()->user();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     private function query(string $name): string

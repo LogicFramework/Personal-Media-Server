@@ -6,7 +6,6 @@ namespace Modules\Playback\Services;
 
 use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Config\Identity;
-use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Identity\Services\Profile;
 use Modules\Identity\Services\ProfileService;
@@ -29,7 +28,7 @@ class PlaybackAccess
 
     public static function actor(User $account): Actor
     {
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     /**

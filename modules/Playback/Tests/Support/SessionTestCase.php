@@ -94,7 +94,7 @@ abstract class SessionTestCase extends IdentityTestCase
 
     protected function actorOf(User $account): Actor
     {
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     protected function libraryOf(User $owner, string $granted, string $folder): Library

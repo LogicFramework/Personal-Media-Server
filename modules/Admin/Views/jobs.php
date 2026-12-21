@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
 $when   = static fn (int $time): string => gmdate('Y-m-d H:i', $time) . ' UTC';
 $filter = $status === null ? '' : 'status=' . $status->value . '&';

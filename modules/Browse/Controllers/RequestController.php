@@ -6,7 +6,7 @@ namespace Modules\Browse\Controllers;
 
 use CodeIgniter\HTTP\RedirectResponse;
 use InvalidArgumentException;
-use Modules\Identity\Controllers\ReadsInput;
+use App\Controllers\ReadsInput;
 
 /** A member asks for a title to be added and sees the answers. */
 class RequestController extends BrowseController

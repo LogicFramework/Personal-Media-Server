@@ -41,6 +41,9 @@ $routes->group('', ['namespace' => 'Modules\Access\Controllers'], static functio
     $routes->get('recover/(:segment)', 'RecoverController::show/$1');
     $routes->post('recover/(:segment)', 'RecoverController::redeem/$1');
 
+    // The administrator's sign-in address, a form on the account page (Identity).
+    $routes->post('account/email', 'AccountEmailController::update');
+
     $routes->get('app-signin', 'AppSigninController::show');
     $routes->post('app-signin', 'AppSigninController::decide');
 });

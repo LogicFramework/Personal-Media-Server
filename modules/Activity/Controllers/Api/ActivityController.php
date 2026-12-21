@@ -13,7 +13,6 @@ use Modules\Activity\Config\Services;
 use Modules\Activity\Services\ActivityException;
 use Modules\Activity\Services\ProfileList;
 use Modules\Identity\Controllers\Api\ApiController;
-use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Profile;
 use Modules\Library\Services\Actor;
 
@@ -158,7 +157,7 @@ class ActivityController extends ApiController
     {
         $account = $this->account();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     private function profile(): Profile

@@ -12,7 +12,6 @@ $routes->group('', ['namespace' => 'Modules\Identity\Controllers'], static funct
 
     $routes->get('account', 'AccountController::show');
     $routes->post('account/password', 'AccountController::password');
-    $routes->post('account/email', 'AccountController::email');
     $routes->post('account/identity', 'AccountController::identity');
     $routes->post('account/sessions/revoke-others', 'AccountController::revokeOtherSessions');
     $routes->post('account/sessions/(:segment)/revoke', 'AccountController::revokeSession/$1');

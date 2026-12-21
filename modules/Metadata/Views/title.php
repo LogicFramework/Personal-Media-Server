@@ -19,7 +19,7 @@ $list = static fn (array $rows): string => view('Modules\Metadata\Views\candidat
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => 'review'], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => 'review'], ['saveData' => false]) ?>
 <a class="pms-back" href="/admin/review"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Catalog.correction.review')) ?></a>
 <h1 class="h3 text-break" dir="auto"><?= esc($item->name) ?><?= $item->year === null ? '' : ' (' . $item->year . ')' ?></h1>
 <p class="text-body-secondary">

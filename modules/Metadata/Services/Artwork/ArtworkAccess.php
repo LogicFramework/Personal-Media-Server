@@ -6,7 +6,6 @@ namespace Modules\Metadata\Services\Artwork;
 
 use Config\Database;
 use Modules\Catalog\Services\ArtworkFile;
-use Modules\Identity\Services\AccountService;
 use Modules\Library\Services\Actor;
 use Modules\Metadata\Repositories\ImageRepository;
 
@@ -41,7 +40,7 @@ final class ArtworkAccess
         // Library visibility does not stop a suspended administrator, so that is asked here.
         return $account === null || $account->isBanned() || service('members')->state($accountId) === 'suspended'
             ? null
-            : $this->find(new Actor($accountId, $account->inGroup(AccountService::ROLE_ADMIN)), $imageId);
+            : $this->find(Actor::of($account), $imageId);
     }
 
     /**

@@ -8,7 +8,6 @@ use App\Support\Problem;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Identity\Controllers\Api\ApiController;
-use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\LibraryException;
@@ -40,7 +39,7 @@ abstract class ManagementController extends ApiController
     {
         $account = $this->account();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     /**

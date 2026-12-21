@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\\Admin\\Views\\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
 $gib = static fn (int $bytes): string => number_format($bytes / 1_073_741_824, 1, '.', '') . ' GB';
 $mib = static fn (int $bytes): string => $bytes >= 1_073_741_824 ? $gib($bytes) : number_format($bytes / 1_048_576, 1, '.', '') . ' MB';

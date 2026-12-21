@@ -49,6 +49,9 @@ return [
         'metadata'   => 'Metadate și imagini',
         'components' => 'Construit cu',
     ],
+    'form' => [
+        'password' => 'Parola ta',
+    ],
     'error' => [
         'title' => 'Cererea a eșuat',
         'csrf'  => 'Codul de securitate lipsește sau a expirat. Reîncarcă pagina și încearcă din nou.',

@@ -7,7 +7,7 @@ namespace Modules\Access\Controllers\Admin;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use DateTimeImmutable;
 use DateTimeZone;
-use Modules\Admin\Controllers\AdminController;
+use App\Controllers\AdminController;
 
 /**
  * What the invitation, member and mail pages share: the administration shell, the password
@@ -22,11 +22,8 @@ abstract class AccessAdminController extends AdminController
      */
     protected function render(string $name, string $section, string $title, array $data = []): string
     {
-        return view('Modules\Access\Views\admin\\' . $name, $data + [
-            'title'         => $title,
-            'section'       => $section,
-            'needsPassword' => ! service('signIn')->isPasswordRecentlyConfirmed(),
-            'when'          => static fn (?int $time): string => $time === null ? '' : gmdate('Y-m-d H:i', $time) . ' UTC',
+        return $this->adminPage('Modules\Access\Views\admin\\' . $name, $section, $title, $data + [
+            'when' => static fn (?int $time): string => $time === null ? '' : gmdate('Y-m-d H:i', $time) . ' UTC',
         ]);
     }
 

@@ -83,7 +83,6 @@ return [
         'removeFolder'       => 'Remove folder',
         'deleteEntries'      => 'Also delete the catalog entries of its files',
         'passwordForEntries' => 'Your password (needed to delete entries)',
-        'password'           => 'Your password',
         'settings'           => 'Settings',
         'enabled'            => 'Enabled',
         'save'               => 'Save',

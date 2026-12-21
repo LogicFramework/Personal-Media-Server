@@ -6,7 +6,6 @@ namespace Modules\Browse\Controllers;
 
 use App\Controllers\BaseController;
 use CodeIgniter\Shield\Entities\User;
-use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Profile;
 use Modules\Library\Services\Actor;
 
@@ -19,7 +18,7 @@ abstract class BrowseController extends BaseController
     {
         $account = $this->account();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     protected function profile(): Profile

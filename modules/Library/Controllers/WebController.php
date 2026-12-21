@@ -10,8 +10,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Controllers\ConfirmsPassword;
-use Modules\Identity\Controllers\ReadsInput;
-use Modules\Identity\Services\AccountService;
+use App\Controllers\ReadsInput;
 use Modules\Library\Services\Actor;
 use Modules\Library\Services\LibraryException;
 
@@ -31,7 +30,7 @@ abstract class WebController extends BaseController
         /** @var User $account The global filter guarantees a signed-in account. */
         $account = auth()->user();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     /**

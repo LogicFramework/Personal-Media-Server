@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <h1 class="h3"><?= esc(lang('Admin.setup.title')) ?></h1>
 <p class="text-body-secondary"><?= esc(lang('Admin.setup.help')) ?></p>
 <?php

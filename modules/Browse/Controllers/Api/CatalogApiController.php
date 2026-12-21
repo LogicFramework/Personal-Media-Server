@@ -8,7 +8,6 @@ use App\Support\Problem;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Catalog\Services\TitleKind;
 use Modules\Identity\Controllers\Api\ApiController;
-use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\Profile;
 use Modules\Library\Services\Actor;
 
@@ -21,7 +20,7 @@ abstract class CatalogApiController extends ApiController
     {
         $account = $this->account();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 
     protected function profile(): Profile

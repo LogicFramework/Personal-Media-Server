@@ -49,18 +49,19 @@ CodeIgniter modules under `modules/`, namespace `Modules\<Name>`, each with its 
 | `Access` | Invitations, email login codes, grants and member limits, per-instance SMTP and reCAPTCHA, app credentials (refresh), native sign-in (PKCE), host recovery, the mobile contract v2 | Identity, Catalog |
 | `Jobs` | Queue, scheduler, worker, job status | — |
 | `Library` | Libraries, ownership and sharing, folder access, scanning, media files, FFprobe, subtitle discovery | Identity, Jobs |
-| `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Library, Jobs |
-| `Metadata` | TMDB client, images, people, refresh and expiry | Catalog, Jobs |
+| `Catalog` | Movies, shows, seasons, episodes, recognition mapping, manual correction, queries of lists and title search | Identity (audit log), Library, Jobs |
+| `Metadata` | TMDB client, images, people, refresh and expiry | Identity, Library (who may see a picture or title), Catalog, Jobs |
 | `Activity` | Progress, history, watched state, next episode, notifications of the header bell (favorites and watchlist API unused) | Identity, Library, Catalog |
 | `Browse` | The pages a viewer browses: home, movie and show lists with filters and *Surprise me*, collections, title pages, search, viewing history, and their buttons. No tables of its own | Identity, Library, Catalog, Metadata, Activity |
-| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, seek-bar pictures (it writes the stream caches; Library writes nothing), Cast | Identity, Jobs, Library, Catalog, Activity |
+| `Playback` | Capability profiles, decision engine, grants, stream supervisor, subtitles, seek-bar pictures (it writes the stream caches; Library writes nothing), Cast | Identity, Access (a member's limits), Jobs, Library, Catalog, Activity |
 | `Subtitles` | Subtitle search and download from the internet: provider adapters (`SubtitleProvider`), the `search_subtitles` and `download_subtitle` jobs, cached results, storage of downloaded files, the "Find subtitles" panel. The player and the title pages include its view `finder`; no PHP class of it is used outside the module | Identity, Jobs, Library, Catalog, Playback |
 | `Admin` | Administration pages, runtime settings and the health check (`pms:doctor`, `health_check` job); calls other modules' services | all |
 
 Rules:
 
 - Dependencies point only in the direction listed; no cycles. `Library` announces changes through CodeIgniter Events, which `Catalog` consumes.
-- `tests/feature/ModuleDependenciesTest.php` holds the same table and reads every module file (classes and views, not tests or comments) for the names of other modules. A use the table does not allow fails it. The places that go against the table today are listed there as `KNOWN` (the administration's navigation and base controller used from below, Library's password field used by `Access`, and classes of `Identity`, `Library` and `Access` used by modules that do not list them); nothing may be added to the list, and an entry must be removed once its file is fixed.
+- `tests/feature/ModuleDependenciesTest.php` holds the same table and reads every module file (classes and views, not tests or comments) for the names of other modules. A use the table does not allow fails it. The places that go against the table today are listed there as `KNOWN` (the *Find subtitles* panel included by `Browse` and `Playback`); nothing may be added to the list, and an entry must be removed once its file is fixed.
+- What the administration pages of every module share is part of the shell: the menu (`app/Views/components/admin-nav.php`, which lists the pages of all modules and asks `Admin`'s services for its numbers and warnings) and the base controller `App\Controllers\AdminController` (the account, the password confirmation, the page's common data). A module's administration page uses these, never `Admin`. So is the password field asked for before a change that needs it (`app/Views/components/password-confirm.php`), the reading of posted form fields (`App\Controllers\ReadsInput`), which controllers of every module use, and `App\Support\Refusal`, the base of every module's refusal (`IdentityException`, `AccessException`), which a controller turns into a message or a problem document without knowing the module.
 - Controllers are thin. Business rules live in services. Database access lives in models/repositories.
 - A module reads another module's data through its services, not its tables.
 - Exception: Catalog's list query reads Library's file, stream and subtitle tables, read-only, for the BRW-05 filters.

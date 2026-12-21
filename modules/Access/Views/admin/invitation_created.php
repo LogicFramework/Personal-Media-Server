@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <div class="pms-panel">
     <h1 class="h3"><?= esc(lang($resent ? 'AccessAdmin.created.resentTitle' : 'AccessAdmin.created.title')) ?></h1>
 

@@ -49,6 +49,9 @@ return [
         'metadata'   => 'Metadata and artwork',
         'components' => 'Built with',
     ],
+    'form' => [
+        'password' => 'Your password',
+    ],
     'error' => [
         'title' => 'Request failed',
         'csrf'  => 'The security token is missing or has expired. Reload the page and try again.',

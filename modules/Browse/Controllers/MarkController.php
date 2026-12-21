@@ -10,7 +10,7 @@ use CodeIgniter\HTTP\RedirectResponse;
 use Modules\Activity\Services\ActivityException;
 use Modules\Browse\Services\ListFilters;
 use Modules\Catalog\Services\TitleKind;
-use Modules\Identity\Controllers\ReadsInput;
+use App\Controllers\ReadsInput;
 
 /**
  * The buttons of the pages: watched state by hand (ACT-06), also from a "Continue and next up" card.

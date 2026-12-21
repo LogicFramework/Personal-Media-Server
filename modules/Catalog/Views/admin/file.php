@@ -14,7 +14,7 @@ $typed  = static fn (string $field, int|string|null $value): string => esc((stri
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => 'review'], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => 'review'], ['saveData' => false]) ?>
 <a class="pms-back" href="/admin/files"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Catalog.correction.files')) ?></a>
 <h1 class="h3 text-break" dir="ltr"><?= esc($file->relativePath) ?></h1>
 <p class="text-body-secondary">

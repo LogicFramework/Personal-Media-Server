@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Identity\Controllers;
+namespace App\Controllers;
 
+/**
+ * Reading posted form fields, for the controllers of every module.
+ */
 trait ReadsInput
 {
     /**

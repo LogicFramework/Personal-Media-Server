@@ -8,7 +8,6 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Activity\Config\Services;
 use Modules\Activity\Services\Notifications;
 use Modules\Identity\Controllers\Api\ApiController;
-use Modules\Identity\Services\AccountService;
 use Modules\Identity\Services\IdentityException;
 use Modules\Library\Services\Actor;
 
@@ -62,6 +61,6 @@ final class NotificationController extends ApiController
     {
         $account = $this->account();
 
-        return new Actor((int) $account->id, $account->inGroup(AccountService::ROLE_ADMIN));
+        return Actor::of($account);
     }
 }

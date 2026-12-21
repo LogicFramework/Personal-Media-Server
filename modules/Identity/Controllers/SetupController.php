@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Controllers;
 
 use App\Controllers\BaseController;
+use App\Controllers\ReadsInput;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use Modules\Identity\Services\IdentityException;

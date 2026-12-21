@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
-<?= view('Modules\Admin\Views\nav', ['section' => $section], ['saveData' => false]) ?>
+<?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
 $v        = $form->values;
 $invalid  = static fn (string $f): string => isset($errors[$f]) ? ' is-invalid' : '';
@@ -217,7 +217,7 @@ $pickers  = ['movie' => 'movies', 'series' => 'series', 'collection' => 'collect
                                                 <?= csrf_field() ?>
                                                 <p class="small"><?= esc(lang('AccessAdmin.list.resendWarning')) ?></p>
                                                 <?php if ($needsPassword): ?>
-                                                    <?= view('Modules\Library\Views\libraries\password', ['prefix' => 'resend-' . (int) $i['id']], ['saveData' => false]) ?>
+                                                    <?= view('components/password-confirm', ['prefix' => 'resend-' . (int) $i['id']], ['saveData' => false]) ?>
                                                 <?php endif ?>
                                                 <button class="btn btn-sm btn-outline-primary" type="submit"><?= esc(lang('AccessAdmin.list.resend')) ?></button>
                                             </form>

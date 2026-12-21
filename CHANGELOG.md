@@ -7,7 +7,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 ### Added
 
 - 2026-12-21: Notifications. A bell beside the theme button in the header counts what is new and opens the list: new movies, new episodes (one entry per show and day) and, for administrators, a newer version of the server. Each person sees only titles they may watch, decided when the list is read, and keeps their own read state (*Mark as read*, *Mark all as read*); the last 30 days are listed. Also as `/notifications` without JavaScript and for apps as `GET /api/v1/notifications` and `POST /api/v1/notifications/read`. New tables `notifications`, `notification_marks` and `notification_reads` (migration `2026-12-21-000001_CreateNotifications`).
-- 2026-12-21: A test keeps the modules to the dependency table of ARCHITECTURE §3 (`tests/feature/ModuleDependenciesTest.php`): a module that names one it may not depend on fails it. The 31 places that go against the table today are listed in the test and may only become fewer.
+- 2026-12-21: A test keeps the modules to the dependency table of ARCHITECTURE §3 (`tests/feature/ModuleDependenciesTest.php`): a module that names one it may not depend on fails it. The 31 places that went against the table are listed in the test and may only become fewer.
+- 2026-12-21: The administration menu and the base of the administration controllers moved from the `Admin` module into the shell (`app/Views/components/admin-nav.php`, `App\Controllers\AdminController`), so `Access`, `Catalog`, `Library` and `Metadata` no longer depend on `Admin` for their administration pages. Nothing changes on the pages.
+- 2026-12-21: The password field asked for before a change moved from `Library` into the shell (`app/Views/components/password-confirm.php`, label `App.form.password`), so `Access` no longer depends on `Library` for it.
+- 2026-12-21: Reading posted form fields (`ReadsInput`) moved from `Identity` into the shell (`App\Controllers\ReadsInput`); `Catalog` may depend on `Identity` (ARCHITECTURE §3), for the audit log of corrections.
+- 2026-12-21: `Metadata` may depend on `Identity` and `Library` (ARCHITECTURE §3): its picture and review pages ask `Library` whether the account may see a title.
+- 2026-12-21: Refusals of every module extend `App\Support\Refusal`, so Identity's API controllers no longer name `Access`; the administrator's sign-in address on the account page is saved by `Access` (`POST /account/email`, same address and form); `Playback` may depend on `Access` for a member's limits (ARCHITECTURE §3). Only the *Find subtitles* panel, included as a view by `Browse` and `Playback`, still goes against the table.
+- 2026-12-21: `Actor::of($account)` (Library) builds the account on whose behalf something is done, instead of the same line copied into ten controllers and services.
 
 ### Changed
 

@@ -66,7 +66,7 @@ $busy   = $pending || ($status['state'] ?? '') === 'running';
                 <?= csrf_field() ?>
                 <input type="hidden" name="back" value="<?= esc($back, 'attr') ?>">
                 <?php if ($needsPassword): ?>
-                    <?= view('Modules\Library\Views\libraries\password', ['prefix' => 'update'], ['saveData' => false]) ?>
+                    <?= view('components/password-confirm', ['prefix' => 'update'], ['saveData' => false]) ?>
                 <?php endif ?>
                 <button class="btn btn-primary" type="submit"><?= esc(lang('Admin.update.now')) ?></button>
             </form>
