@@ -1,7 +1,7 @@
 <?php
 /**
  * Variables: $state ("noTmdb", "preparing", "checking", "ready"), $sections, $page, $pages, $total, $kind
- * (null, "movie" or "show"), $wantedCount, $undo (what the last button did and how to take it back, or null).
+ * (null, "movie" or "show"), $wanted (the text of the link to that list), $undo (what the last button did and how to take it back, or null).
  */
 $query = static fn (array $extra): string => '/suggestions' . (($q = http_build_query(array_filter(['kind' => $kind] + $extra))) === '' ? '' : '?' . $q);
 $from  = $query(['page' => $page > 1 ? $page : null]);
@@ -14,7 +14,7 @@ $from  = $query(['page' => $page > 1 ? $page : null]);
 <h1 class="h3 mb-1"><?= esc(lang('Discovery.title')) ?></h1>
 <p class="text-body-secondary"><?= esc(lang('Discovery.lede')) ?></p>
 <p class="d-flex flex-wrap gap-3 small">
-    <a href="/suggestions/wanted"><?= esc(lang('Discovery.links.wanted', [$wantedCount])) ?></a>
+    <a href="/suggestions/wanted" data-discover-wanted><?= esc($wanted) ?></a>
     <a href="/suggestions/hidden"><?= esc(lang('Discovery.links.hidden')) ?></a>
 </p>
 
@@ -48,7 +48,7 @@ $from  = $query(['page' => $page > 1 ? $page : null]);
     <p class="pms-panel"><?= esc(lang('Discovery.empty')) ?></p>
 <?php else: ?>
     <?php foreach ($sections as $index => $section): ?>
-        <section class="mb-4" aria-labelledby="discover-section-<?= $index ?>">
+        <section class="mb-4" data-suggestions aria-labelledby="discover-section-<?= $index ?>">
             <h2 class="pms-section-title" id="discover-section-<?= $index ?>" dir="auto"><?= esc($section['heading']) ?></h2>
             <div class="pms-suggestions">
                 <?php foreach ($section['items'] as $item): ?>

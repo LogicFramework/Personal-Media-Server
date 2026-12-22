@@ -7,8 +7,15 @@
 
 .pms-suggestion-art {
     flex: 0 0 auto;
+    /* Not stretched to the height of the text beside it, which would cut the cover's sides. */
+    align-self: flex-start;
     width: 6.5rem;
     aspect-ratio: 2 / 3;
+}
+
+/* The line in the place of a title just marked: not as tall as the title beside it. */
+.pms-suggestion-done {
+    align-self: start;
 }
 
 .pms-listed-art {
@@ -27,7 +34,9 @@
 
 .pms-suggestion-parts {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    /* The names wrap on a phone, so that the bars stay inside the card. */
+    grid-template-columns: fit-content(60%) minmax(0, 1fr);
+    align-items: center;
     column-gap: .75rem;
     row-gap: .25rem;
     margin-top: .5rem;
@@ -42,6 +51,7 @@
 
 .pms-suggestion-bar {
     flex: 1 1 auto;
+    min-width: 0;
     max-width: 10rem;
 }
 

@@ -102,6 +102,21 @@ final class DiscoverPagesTest extends BrowseTestCase
         $this->assertStringContainsString('The Matrix Revolutions', $this->page('suggestions/hidden'));
     }
 
+    /** What public/assets/js/discover.js reads to take the title off the page without reloading. */
+    public function testAScriptGetsTheMessageTheWayBackAndTheWantedCount(): void
+    {
+        $this->suggested();
+        $this->headers = ['Accept' => 'application/json'];
+
+        $answer = json_decode((string) $this->mark(604, 'want')->response()->getBody(), true);
+
+        $this->assertSame([
+            'message' => lang('Discovery.done.want', ['The Matrix Reloaded']),
+            'undo'    => ['kind' => 'movie', 'tmdbId' => 604, 'action' => 'unwant', 'message' => lang('Discovery.done.want', ['The Matrix Reloaded'])],
+            'wanted'  => lang('Discovery.links.wanted', [1]),
+        ], $answer);
+    }
+
     public function testHideAndDislikeAreKept(): void
     {
         $this->suggested();

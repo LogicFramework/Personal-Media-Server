@@ -34,7 +34,7 @@ class DiscoverController extends BaseController
             'nav'   => 'home',
             'kind'  => $kind,
             'undo'  => session('discoveryUndo'),
-            'wantedCount' => count(service('suggestionPages')->wanted($this->actor(), $this->profile()->id)),
+            'wanted' => $this->wantedLink(),
         ]);
     }
 
@@ -77,7 +77,7 @@ class DiscoverController extends BaseController
         $undo    = $done['undo'] === null ? null : ['kind' => $kind, 'tmdbId' => (int) $id, 'action' => $done['undo'], 'message' => $message];
 
         if (str_contains($this->request->getHeaderLine('Accept'), 'application/json')) {
-            return $this->response->setJSON(['message' => $message, 'undo' => $undo]);
+            return $this->response->setJSON(['message' => $message, 'undo' => $undo, 'wanted' => $this->wantedLink()]);
         }
 
         // Back to one of these pages; never an address the request names elsewhere.
@@ -106,6 +106,12 @@ class DiscoverController extends BaseController
             ->setHeader('Cache-Control', 'private, max-age=86400')
             ->setHeader('Content-Type', CandidatePosters::contentType($file))
             ->setBody($body);
+    }
+
+    /** The text of the link to the wanted list, with how many titles are on it. */
+    private function wantedLink(): string
+    {
+        return lang('Discovery.links.wanted', [count(service('suggestionPages')->wanted($this->actor(), $this->profile()->id))]);
     }
 
     private function kind(): ?string

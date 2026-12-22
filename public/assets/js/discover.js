@@ -1,37 +1,54 @@
-// The buttons of Discover, Wanted and Hidden without reloading: the title leaves the page and the
-// message with its "Undo" button takes the place of the status line. Without this script the forms
-// post and the page comes back the same way.
+// The buttons of Discover, Wanted and Hidden without reloading: a line with the message and its
+// "Undo" button takes the place of the title, until the next one. Without this script the forms
+// post and the page comes back with that line at its top.
 const status = document.querySelector('[data-discover-status]');
+
+/** The line of the last title, still on the page. */
+let last = null;
 
 function undoForm(source, undo) {
     const form = source.cloneNode(true);
     form.querySelector('[name="kind"]').value = undo.kind;
     form.querySelector('[name="tmdb_id"]').value = String(undo.tmdbId);
     form.querySelector('[name="action"]').value = undo.action;
-    form.querySelector('button').textContent = status?.dataset.undoLabel ?? form.querySelector('button').textContent;
-    form.querySelector('button').className = 'btn btn-sm btn-quiet';
+    const button = form.querySelector('button');
+    button.textContent = status?.dataset.undoLabel ?? button.textContent;
+    button.className = 'btn btn-sm btn-quiet';
+    // The button it was copied from is disabled since it was pressed.
+    button.disabled = false;
+    form.addEventListener('submit', submit);
     return form;
 }
 
-function say(message, undo, source) {
-    if (status === null) {
-        return;
-    }
+/** The line of the title before goes, and its section when nothing else is in it. */
+function clearLast() {
+    const section = last?.closest('[data-suggestions]');
+    last?.remove();
+    last = null;
 
+    if (section?.querySelector('[data-suggestion]') === null) {
+        section.remove();
+    }
+}
+
+function say(item, answer, source) {
     const box = document.createElement('div');
-    box.className = 'alert alert-info d-flex flex-wrap align-items-center gap-2';
+    box.className = 'alert alert-info pms-suggestion-done d-flex flex-wrap align-items-center gap-2 mb-0';
     const text = document.createElement('span');
-    text.className = 'me-auto';
-    text.textContent = message;
-    box.append(text);
+    text.className = 'me-auto min-w-0 text-break';
+    text.textContent = answer.message;
+    const form = undoForm(source, answer.undo);
+    box.append(text, form);
+    item.replaceWith(box);
+    clearLast();
+    last = box;
+    form.querySelector('button').focus({ preventScroll: true });
 
-    if (undo !== null) {
-        const form = undoForm(source, undo);
-        form.addEventListener('submit', submit);
-        box.append(form);
-    }
-
-    status.replaceChildren(box);
+    // Read out by screen readers; the line itself is what is seen.
+    const spoken = document.createElement('span');
+    spoken.className = 'visually-hidden';
+    spoken.textContent = answer.message;
+    status?.replaceChildren(spoken);
 }
 
 async function submit(event) {
@@ -41,7 +58,8 @@ async function submit(event) {
     button.disabled = true;
 
     try {
-        const response = await fetch(form.action, {
+        // Not form.action: the field named "action" hides it.
+        const response = await fetch(form.getAttribute('action'), {
             method: 'POST',
             body: new FormData(form),
             headers: { Accept: 'application/json' },
@@ -53,19 +71,21 @@ async function submit(event) {
         }
 
         const answer = await response.json();
-        const action = form.querySelector('[name="action"]').value;
+        const item = form.closest('[data-suggestion]');
 
-        if (action === 'restore' || action === 'unwant') {
+        if (item === null || answer.undo === null) {
             // Taking something back shows the list as it is now.
             window.location.reload();
             return;
         }
 
-        const item = form.closest('[data-suggestion], .list-group-item');
-        const next = item?.nextElementSibling?.querySelector('button, a');
-        item?.remove();
-        say(answer.message, answer.undo, form);
-        next?.focus();
+        const wanted = document.querySelector('[data-discover-wanted]');
+
+        if (wanted !== null) {
+            wanted.textContent = answer.wanted;
+        }
+
+        say(item, answer, form);
     } catch {
         // The page itself does it.
         form.removeEventListener('submit', submit);
