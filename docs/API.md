@@ -92,7 +92,7 @@ The token appears only here (`Cache-Control: no-store`). `scope` is `view` for `
 | `410 expired` | Older than 10 minutes, already used, or unknown; start again |
 | `429 too_many_attempts` | Slow down (`Retry-After`) |
 
-Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 100 codes waiting on the whole server; 120 polls per address per minute. On `/pair`, an account that typed 10 wrong codes in 5 minutes is refused every code for a while.
+Limits (each `429` with `Retry-After`): 10 new codes per address in 10 minutes; 1000 codes waiting on the whole server; 120 polls per address per minute. On `/pair`, an account that typed 10 wrong codes in 5 minutes is refused every code for a while.
 
 **List.** `{ "data": [{ "id", "name", "platform", "scope", "created_at", "last_used_at", "current" }], "meta" }`; `current` marks the device that asks. Removing a device ends its token and its playback sessions. The same list, with removal, is on the web page `/account` and, for administrators, on the page of an account.
 
