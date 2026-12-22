@@ -1,1 +1,8 @@
+# GuessIt and everything it installs, each at one version, so that every image reads names the same
+# way. An unpinned dependency (rebulk, say) is whatever is newest when an image is built.
+# Change these together and check recognition (GuessIt tests) before a release.
 guessit==4.5.5
+rebulk==6.0.4
+babelfish==0.6.1
+python-dateutil==4.0.0
+tzdata==2026.6

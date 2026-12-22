@@ -4,6 +4,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+- 2026-12-22: `tools/requirements.txt` pins everything GuessIt installs (rebulk 6.0.4, babelfish 0.6.1, python-dateutil 4.0.0, tzdata 2026.6), not only GuessIt, so that every image reads file names the same way (owner's request). These are the versions installed until now and the newest on PyPI today, so nothing changes in recognition; licenses in ARCHITECTURE §5.
 - 2026-12-22: A 45-second demo video (YouTube) on the project page, in a new *See it in 45 seconds* section, and at the top of the README, both as a picture that opens it (`docs/images/demo.jpg`). Recorded on the published 0.4.0 image with films by Blender Studio (CC BY). Checked on the project page at desktop width and at 375 px.
 - 2026-12-22: Screenshots of 0.4.0 in the README and on the project page, with the web player among them (*Sintel*, played from its original MKV); link previews of the project page use the wide `social-preview.jpg`. Films by Blender Studio (CC BY).
 
