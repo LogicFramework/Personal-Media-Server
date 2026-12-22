@@ -1,4 +1,4 @@
-# Lemmy — week of 2027-01-18 (one community a day)
+# Lemmy — Wednesday 2026-12-23, 15:24 !selfhosted and 15:32 !opensource (Romania)
 
 Rule for every text here: say what this project does and why it suits its users. Never say why not another
 platform, not even when asked.
@@ -16,7 +16,7 @@ Rules read on 2026-12-22 from the communities themselves (sidebar and the pinned
   them, they are your declaration.**
 - Do not paste the README; give context in the post. No mass-posting: one community a day.
 
-**!opensource@lemmy.ml** (optional, another day)
+**!opensource@lemmy.ml** (optional)
 - Rules: posts relevant to open source, no NSFW, no hate. Nothing about self-promotion or AI, but disclose it anyway:
   Lemmy readers care.
 
@@ -61,7 +61,7 @@ This post was written with the help of AI too.
 
 ---
 
-## !opensource@lemmy.ml (another day)
+## !opensource@lemmy.ml
 
 **Title:** `Personal Media Server: an MIT-licensed, self-hosted movie and TV server for a household`
 

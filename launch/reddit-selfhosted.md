@@ -1,6 +1,6 @@
-# r/selfhosted — Friday 2027-01-08
+# r/selfhosted — Friday 2026-12-25, 15:00 (Romania)
 
-The project started on 2026-12-04, so on 2027-01-08 it is about five weeks old. As reported in 2026 (not checked
+The project started on 2026-12-04, so on 2026-12-25 it is three weeks old. As reported in 2026 (not checked
 against the live rules: Reddit is blocked for Claude), r/selfhosted takes projects younger than three months only on
 Fridays, as a comment in that week's **New Project Megathread**, and a bot asks the poster how AI was involved.
 Before posting, read the sidebar and the pinned megathread, and follow its template if it differs from the one below.

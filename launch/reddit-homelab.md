@@ -1,4 +1,4 @@
-# r/homelab — week of 2027-01-18 (one community a day, after r/selfhosted and Show HN)
+# r/homelab — Wednesday 2026-12-23, 15:08 (Romania)
 
 Rule for every text here: say what this project does and why it suits a home lab. Never say why not another
 platform, not even when asked.

@@ -1,4 +1,4 @@
-# Show HN — Tuesday 2027-01-12
+# Show HN — Wednesday 2026-12-23, 15:00 (Romania)
 
 Rule for every text here: say what this project does and why it suits its users. Never say why not another
 platform, not even when asked (see "Ready answers").

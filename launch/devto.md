@@ -1,5 +1,5 @@
 <!--
-dev.to — date not fixed yet (the plan has Reddit 01-08, Show HN 01-12, r/homelab and Lemmy the week of 01-18).
+dev.to — Wednesday 2026-12-23, 15:16 (Romania).
 
 Notes for posting (rules read on 2026-12-22 from dev.to's AI guidelines, terms and editor guide):
 - DEV removes posts made "primarily for the purposes of promotion". So this is an article about how the server was
