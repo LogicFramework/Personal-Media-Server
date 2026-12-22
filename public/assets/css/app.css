@@ -2294,6 +2294,7 @@ main:has(> .pms-adminnav) .table th {
 .pms-party .pms-icon { vertical-align: -.125em; margin-inline-end: .25rem; }
 
 /* The phone as a remote: large targets for one hand. */
+/* A phone page: on a wide screen it stays phone-sized, at the start like every page. */
 .pms-remote {
     max-inline-size: 32rem;
 }
@@ -2340,7 +2341,6 @@ main:has(> .pms-adminnav) .table th {
 .pms-remote-quiet .form-range {
     opacity: .45;
 }
-/* A phone page: on a wide screen it stays phone-sized, at the start like every page. */
 
 /* The lists a person names themselves. */
 .pms-list-name {
