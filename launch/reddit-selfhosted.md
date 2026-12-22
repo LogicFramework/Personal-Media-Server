@@ -5,7 +5,7 @@ against the live rules: Reddit is blocked for Claude), r/selfhosted takes projec
 Fridays, as a comment in that week's **New Project Megathread**, and a bot asks the poster how AI was involved.
 Before posting, read the sidebar and the pinned megathread, and follow its template if it differs from the one below.
 
-Check the version number on the day (0.4.0 today).
+Check the version number on the day (0.4.1 today).
 
 ---
 
@@ -28,17 +28,17 @@ A self-hosted movie and TV server I built for my own family. The idea is a small
 - **Library.** Scans on a schedule, matches against TMDB, reads NFO files from Kodi/Jellyfin/tinyMediaManager (never writes them), and Sonarr/Radarr can trigger a scan.
 - **Playing.** Web player with audio and subtitle tracks (styled ASS/SSA too), resume, Google Cast. Watch history can be imported from Jellyfin, Emby or Plex.
 
-It is early (v0.4.0). Playback and Cast are in daily use at my home, but other TVs and Cast devices are still being tried, and the Jellyfin/Plex import and the Sonarr/Radarr hooks were tested against simulated servers only. Bug reports from real setups are the most useful thing I could get. There is also an Android app, but it has no release yet (build from source).
+It is early (v0.4.1). Playback and Cast are in daily use at my home, but other TVs and Cast devices are still being tried, and the Jellyfin/Plex import and the Sonarr/Radarr hooks were tested against simulated servers only. Bug reports from real setups are the most useful thing I could get. There is also an Android app, but it has no release yet (build from source).
 
 Stack: PHP 8.4, CodeIgniter 4, SQLite, vanilla JS. MIT license.
 
-**AI Involvement:** Much of the code was written with an AI coding assistant (Claude). I designed it, reviewed and tested every change, and the repo has tests for authorization, sign-in codes, scanning safety and playback decisions. A full security scan was run and its findings fixed. This post I wrote myself.
+**AI Involvement:** Much of the code was written with an AI coding assistant (Claude). I designed it, reviewed and tested every change, and the repo has tests for authorization, sign-in codes, scanning safety and playback decisions. A full security scan was run and its findings fixed. This post was written with the help of AI too.
 
 ---
 
 ## 2. Reply to the bot (if it asks how AI is involved)
 
-> AI-assisted: most of the code was written with Claude and reviewed and tested by me; the design, the decisions and this post are mine. The repo has tests for the security-relevant parts (authorization, sign-in codes, scanning never touching media files) and a security scan was run.
+> AI-assisted: most of the code was written with Claude and reviewed and tested by me; the design and the decisions are mine. The post was written with the help of AI too. The repo has tests for the security-relevant parts (authorization, sign-in codes, scanning never touching media files) and a security scan was run.
 
 If the bot asks for a number on a scale, read its scale on the day and pick the honest one: AI wrote much of the code, a person directed, reviewed and tested it.
 

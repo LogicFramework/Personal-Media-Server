@@ -20,7 +20,7 @@ Rules read on 2026-12-22 from the communities themselves (sidebar and the pinned
 - Rules: posts relevant to open source, no NSFW, no hate. Nothing about self-promotion or AI, but disclose it anyway:
   Lemmy readers care.
 
-Check the version number on the day (0.4.0 today).
+Check the version number on the day (0.4.1 today).
 
 ---
 
@@ -44,7 +44,7 @@ What it is built around:
 
 It also reads NFO files (never writes them), plays audio and subtitle tracks including styled ASS/SSA, casts with Google Cast, has a TV mode for remotes, takes scan triggers from Sonarr and Radarr, and can import watch history from Jellyfin, Emby or Plex.
 
-It is early (v0.4.0). Playback and Cast are in daily use here; other TVs, the arm64 image and hardware transcoding have not been tried on real devices yet. Bug reports from real setups would help the most.
+It is early (v0.4.1). Playback and Cast are in daily use here; other TVs, the arm64 image and hardware transcoding have not been tried on real devices yet. Bug reports from real setups would help the most.
 
 Demo (45 s): https://youtu.be/0VCh7bGQiHs
 
@@ -57,7 +57,7 @@ Demo (45 s): https://youtu.be/0VCh7bGQiHs
 - Review: Pair
 - Deployment: Assisted
 
-This post I wrote myself.
+This post was written with the help of AI too.
 
 ---
 

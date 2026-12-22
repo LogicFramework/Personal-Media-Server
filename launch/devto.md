@@ -10,7 +10,7 @@ Notes for posting (rules read on 2026-12-22 from dev.to's AI guidelines, terms a
 - Never say why not another platform. Naming Jellyfin, Emby or Plex as import sources is a fact, not a comparison.
 - Cover: upload launch/devto-cover.jpg in the editor (2000x840, the 1000x420 shape DEV recommends), or put its URL in
   cover_image.
-- Paste from the line "---" below into DEV's markdown editor. Check the version number on the day (0.4.0 today).
+- Paste from the line "---" below into DEV's markdown editor. Check the version number on the day (0.4.1 today).
 - Draft only: read it aloud and change whatever does not sound like you.
 -->
 ---
@@ -86,7 +86,7 @@ An assistant forgets the last conversation, but it reads that file every time. T
 
 ## Where it stands
 
-It is early (v0.4.0): one Docker image with the web server, worker, scheduler and FFmpeg, one SQLite file and a daily backup, MIT licensed. Playback and Google Cast are in daily use at home; other TVs and Cast devices are still being tried. It also reads NFO files, plays styled subtitles, and can import watch history from Jellyfin, Emby or Plex.
+It is early (v0.4.1): one Docker image with the web server, worker, scheduler and FFmpeg, one SQLite file and a daily backup, MIT licensed. Playback and Google Cast are in daily use at home; other TVs and Cast devices are still being tried. It also reads NFO files, plays styled subtitles, and can import watch history from Jellyfin, Emby or Plex.
 
 There is a [45-second demo](https://youtu.be/0VCh7bGQiHs), and the code is on [GitHub](https://github.com/LogicFramework/Personal-Media-Server). If you run media at home, I would be glad to hear which of these rules you would add to, or what you would do differently.
 

@@ -4,7 +4,7 @@ Rule for every text here: say what this project does and why it suits its users.
 platform, not even when asked (see "Ready answers").
 
 Draft only: HN readers notice text that is not the author's own. Read it aloud and change whatever does not sound
-like you. Check the version number on the day (0.4.0 today).
+like you. Check the version number on the day (0.4.1 today).
 
 ---
 
@@ -36,7 +36,7 @@ A few decisions shaped it:
 
 Around that: posters and details from TMDB, NFO files read (never written), audio and subtitle tracks including styled ASS/SSA, resume, Google Cast, a TV mode for remotes, and watch history import from Jellyfin, Emby or Plex. There is a 45-second demo: https://youtu.be/0VCh7bGQiHs
 
-It is early (v0.4.0). Playback and Cast are in daily use at home, but other TVs and Cast devices are still being tried, and the import and the Sonarr/Radarr hooks were tested only against simulated servers. Reports from real setups are what I would value most.
+It is early (v0.4.1). Playback and Cast are in daily use at home, but other TVs and Cast devices are still being tried, and the import and the Sonarr/Radarr hooks were tested only against simulated servers. Reports from real setups are what I would value most.
 
 On how it was made: much of the code was written with an AI coding assistant (Claude). I designed it and reviewed and tested every change; the parts that matter for safety (authorization, the sign-in codes, scanning that never touches media files, playback decisions) have tests, and a full security scan was run and its findings fixed.
 

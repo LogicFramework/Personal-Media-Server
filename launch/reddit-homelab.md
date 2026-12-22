@@ -6,7 +6,7 @@ platform, not even when asked.
 As reported in 2026 (not checked against the live rules: Reddit is blocked for Claude), r/homelab wants software
 posts under the **Project: Software** flair, with a line saying whether AI or an LLM was used. Read the sidebar on the
 day. r/homelab cares about hardware, so the post leads with the box it runs on: fill in the **[brackets]** with your
-real setup, or drop those lines. Check the version number on the day (0.4.0 today).
+real setup, or drop those lines. Check the version number on the day (0.4.1 today).
 
 ---
 
@@ -42,9 +42,9 @@ I built a movie and TV server for my family and it has been running at home for 
 Repo: https://github.com/LogicFramework/Personal-Media-Server
 Demo (45 s): https://youtu.be/0VCh7bGQiHs
 
-It is early (v0.4.0). Playback and Cast are in daily use here, but other TVs and Cast devices are still being tried. The arm64 image is built in CI but has not run on a real device yet, hardware transcoding (VAAPI, NVENC) has not been run on a real card, and the Sonarr/Radarr hooks were tested against simulated servers. If you have any of that in your lab, a report would help a lot.
+It is early (v0.4.1). Playback and Cast are in daily use here, but other TVs and Cast devices are still being tried. The arm64 image is built in CI but has not run on a real device yet, hardware transcoding (VAAPI, NVENC) has not been run on a real card, and the Sonarr/Radarr hooks were tested against simulated servers. If you have any of that in your lab, a report would help a lot.
 
-**AI use:** much of the code was written with an AI coding assistant (Claude); I designed it and reviewed and tested every change, and the safety rules (never write to media, every route needs sign-in) are covered by tests. This post is mine.
+**AI use:** much of the code was written with an AI coding assistant (Claude); I designed it and reviewed and tested every change, and the safety rules (never write to media, every route needs sign-in) are covered by tests. This post was written with the help of AI too.
 
 ---
 
