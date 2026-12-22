@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Highlights
 
 - **Likes and Discover**: like or dislike a movie, a show or an actor, and *Discover* suggests titles you do not have yet, says why, and keeps a list of the ones you want. The administrator sees what is wanted, without names.
