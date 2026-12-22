@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+- 2026-12-22: Screenshots of 0.4.0 in the README and on the project page, with the web player among them (*Sintel*, played from its original MKV); link previews of the project page use the wide `social-preview.jpg`. Films by Blender Studio (CC BY).
+
 ## [0.4.0] - 2026-12-22
 
 ### Highlights
