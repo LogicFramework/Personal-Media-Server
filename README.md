@@ -12,13 +12,15 @@ Made by [MURAVIAN](https://muravian.com).
 
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and Google Cast are in daily use on the maintainer's home setup; other browsers, televisions and Cast devices are still being tried.
 
+[![Watch the 45-second demo on YouTube](docs/images/demo.jpg)](https://youtu.be/0VCh7bGQiHs)
+
 ![Home: the featured titles and the movies not watched yet](docs/images/home.jpg)
 
 | The player | A title page | Inviting a person |
 |---|---|---|
 | ![The web player with a film, its subtitle on screen, and the choice of sound, subtitles and speed](docs/images/player.jpg) | ![The page of a movie with its poster, backdrop, details, and the like and dislike buttons](docs/images/title.jpg) | ![The invitation form: by email or a shareable link, with the libraries the person may watch](docs/images/invitations.jpg) |
 
-<sub>The screenshots show films by [Blender Studio](https://studio.blender.org/films/) (CC BY), with details and artwork from TMDB.</sub>
+<sub>The video and the screenshots show films by [Blender Studio](https://studio.blender.org/films/) (CC BY), with details and artwork from TMDB.</sub>
 
 ## Why this one
 
