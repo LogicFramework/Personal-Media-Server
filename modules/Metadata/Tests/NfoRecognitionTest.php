@@ -140,6 +140,44 @@ final class NfoRecognitionTest extends CatalogTestCase
         $this->assertSame(['matched', 'matched', 'matched'], array_values($this->states()));
     }
 
+    /**
+     * A media manager that could not identify a season folder writes its release name into
+     * tvshow.nfo, without any record number. That is no title: the file name's stands.
+     */
+    public function testAReleaseNameInAnNfoWithoutIdsDoesNotNameTheShow(): void
+    {
+        FakeTmdb::reset();
+        $s01 = 'tv/Dirilish.Ertugrul/Dirilis.Ertugrul.S01.720p.NF.WEB-DL.DDP2.0.H.264-MZABI';
+        $s03 = 'tv/Dirilish.Ertugrul/Dirilis.Ertugrul.S03.720p.NF.WEB-DL.DDP2.0.x264-MZABI';
+        $this->file($s01 . '/tvshow.nfo', '<tvshow><title>Dirilis Ertugrul S01 720p NF WEB-DL DDP2 0.H</title><plot>Release notes.</plot></tvshow>');
+        $this->file($s01 . '/Dirilis.Ertugrul.S01E01.720p.NF.WEB-DL.DDP2.0.H.264-MZABI.mkv');
+        // A movie NFO named after the episode's release, as the same managers leave them, is no title either.
+        $this->file($s01 . '/Dirilis.Ertugrul.S01E01.720p.NF.WEB-DL.DDP2.0.H.264-MZABI.nfo', '<movie><title>Dirilis.Ertugrul.S01E01</title><year>2018</year></movie>');
+        // The same manager's identified season keeps its title.
+        $this->file($s03 . '/tvshow.nfo', '<tvshow><title>Putere și glorie</title><year>2014</year><uniqueid type="tmdb" default="true">66017</uniqueid></tvshow>');
+        $this->file($s03 . '/Dirilis.Ertugrul.S03E01.720p.NF.WEB-DL.DDP2.0.x264-MZABI.mkv');
+
+        $this->catalogue($this->shows());
+
+        $this->assertSame([
+            'Dirilis Ertugrul (-) S1E1' => ['Dirilish.Ertugrul/Dirilis.Ertugrul.S01.720p.NF.WEB-DL.DDP2.0.H.264-MZABI/Dirilis.Ertugrul.S01E01.720p.NF.WEB-DL.DDP2.0.H.264-MZABI.mkv #1 [720p]'],
+            'Putere și glorie (2014) S3E1' => ['Dirilish.Ertugrul/Dirilis.Ertugrul.S03.720p.NF.WEB-DL.DDP2.0.x264-MZABI/Dirilis.Ertugrul.S03E01.720p.NF.WEB-DL.DDP2.0.x264-MZABI.mkv #1 [720p]'],
+        ], $this->titles());
+        $this->assertNull($this->db->table('titles')->where(['kind' => 'show', 'name' => 'Dirilis Ertugrul'])->get()->getRowArray()['recognized_overview']);
+    }
+
+    /** With a record number, whoever wrote the NFO identified the title, whatever its name says. */
+    public function testAnNfoWithARecordNumberNamesTheShowEvenWithAReleaseName(): void
+    {
+        FakeTmdb::reset();
+        $this->file('tv/Some.Show.S01.1080p.WEB-DL/tvshow.nfo', '<tvshow><title>Some Show S01 1080p WEB-DL</title><uniqueid type="tvdb">121361</uniqueid></tvshow>');
+        $this->file('tv/Some.Show.S01.1080p.WEB-DL/Some.Show.S01E01.1080p.WEB-DL.mkv');
+
+        $this->catalogue($this->shows());
+
+        $this->assertSame(['Some Show S01 1080p WEB-DL (-) S1E1'], array_keys($this->titles()));
+    }
+
     public function testWithoutTmdbTheNfoDescribesTheTitle(): void
     {
         FakeTmdb::reset();

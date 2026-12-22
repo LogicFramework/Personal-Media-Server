@@ -17,9 +17,19 @@ use Modules\Library\Services\RecognizedFile;
  * has said what the file is, so its title and year replace the guess from the file
  * name, and an episode NFO's season and episode numbers replace those read from it.
  * Pure. Files a person decided about never get here: they are not pending.
+ *
+ * A movie or show NFO without any record number whose title reads like a release name
+ * ("Show S01 720p NF WEB-DL") is not used: media managers write such a file for a folder
+ * they could not identify, and the file name says more than it.
  */
 final class NfoRecognition
 {
+    /** An episode code ("S01E07"): a release name on its own. */
+    private const EPISODE_CODE = '/(?<![\p{L}\p{N}])s\d{1,2}[ ._-]*e\d{1,3}(?![\p{L}\p{N}])/iu';
+
+    /** Tags of a release; two of them make a title a release name. */
+    private const RELEASE_TAG = '/(?<![\p{L}\p{N}])(?:s\d{1,2}|\d{3,4}p|web[ ._-]?(?:dl|rip)|blu[ ._-]?ray|b[dr][ ._-]?rip|hdtv|dvd[ ._-]?rip|remux|[xh][ ._-]?26[45]|hevc|ddp?\d?|aac\d?|ac3|dts|nf|amzn|dsnp|hmax)(?![\p{L}\p{N}])/iu';
+
     /** The name as linking is to use it. */
     public function parsed(RecognizedFile $file): ParsedName
     {
@@ -93,7 +103,7 @@ final class NfoRecognition
     {
         $info = $file->nfo?->info;
 
-        return $info !== null && in_array($info->kind, [NfoKind::Movie, NfoKind::Link], true) ? $info : null;
+        return $info !== null && in_array($info->kind, [NfoKind::Movie, NfoKind::Link], true) && $this->describes($info) ? $info : null;
     }
 
     private function episodeNfo(RecognizedFile $file): ?NfoInfo
@@ -107,7 +117,18 @@ final class NfoRecognition
     {
         $info = $file->showNfo?->info;
 
-        return $info !== null && in_array($info->kind, [NfoKind::Show, NfoKind::Link], true) ? $info : null;
+        return $info !== null && in_array($info->kind, [NfoKind::Show, NfoKind::Link], true) && $this->describes($info) ? $info : null;
+    }
+
+    /** Whether an NFO identifies its title: by a record number, or by a title that is not a release name. */
+    private function describes(NfoInfo $info): bool
+    {
+        if ($info->hasIds() || $info->title === null) {
+            return true;
+        }
+
+        return preg_match(self::EPISODE_CODE, $info->title) !== 1
+            && preg_match_all(self::RELEASE_TAG, $info->title) < 2;
     }
 
     /**
