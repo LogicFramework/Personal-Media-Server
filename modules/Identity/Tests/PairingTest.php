@@ -289,6 +289,8 @@ final class PairingTest extends DeviceTestCase
 
     public function testPollingIsRateLimited(): void
     {
+        // The clock stands still: every second gives two polls back.
+        $this->travel(0);
         $pairing = $this->start();
 
         for ($i = 0; $i < 120; $i++) {
