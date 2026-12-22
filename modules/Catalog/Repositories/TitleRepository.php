@@ -200,15 +200,16 @@ class TitleRepository
     public function rate(int $id, ?string $label, ?int $age): void
     {
         $shown = "NOT jsonb_exists(locked_fields, 'content_rating')
-            AND ((content_rating IS recognized_rating AND rating_age IS recognized_rating_age)
+            AND (rating_recognized = 1
                 OR (rating_age IS NULL AND (content_rating IS NULL OR CAST(? AS INTEGER) IS NOT NULL)))";
         $this->execute(
             'UPDATE ' . $this->table('titles') . " SET recognized_rating = ?, recognized_rating_age = ?,
                  content_rating = CASE WHEN {$shown} THEN ? ELSE content_rating END,
                  rating_age = CASE WHEN {$shown} THEN ? ELSE rating_age END,
+                 rating_recognized = CASE WHEN {$shown} THEN 1 ELSE rating_recognized END,
                  updated_at = now()
              WHERE id = ?",
-            [$label, $age, $age, $label, $age, $age, $id],
+            [$label, $age, $age, $label, $age, $age, $age, $id],
         );
     }
 

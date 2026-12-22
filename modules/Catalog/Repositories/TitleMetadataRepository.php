@@ -395,8 +395,9 @@ class TitleMetadataRepository
         $label = AgeRatings::label($details->contentRating);
         $age   = AgeRatings::age($details->contentRating, $details->ratingCountry);
         $nfo   = $this->recognizedRating($id);
+        $byNfo = $label === null || ($age === null && $nfo['rating_age'] !== null);
 
-        if ($label === null || ($age === null && $nfo['rating_age'] !== null)) {
+        if ($byNfo) {
             ['content_rating' => $label, 'rating_age' => $age] = $nfo;
         }
 
@@ -428,6 +429,7 @@ class TitleMetadataRepository
         $values['metadata_status']         = MetadataState::Matched->value;
         $values['metadata_fetched_at']     = $details->fetchedAt->format('Y-m-d H:i:sP');
         $values['recommendations_checked'] = 1;
+        $values['rating_recognized']       = $byNfo ? 1 : 0;
         $this->update($id, $values);
     }
 
@@ -483,6 +485,7 @@ class TitleMetadataRepository
             $values['metadata_status']       = MetadataState::Pending->value;
             $values['metadata_attempted_at'] = null;
             $values['metadata_fetched_at']   = null;
+            $values['rating_recognized']     = 1;
             $this->update((int) $row['id'], $values);
 
             // What TMDB said a show has goes with the rest of its data; a new lookup says it again.

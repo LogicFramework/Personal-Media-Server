@@ -193,6 +193,7 @@ Scan rules (`modules/Library`):
 | recognized_name | text | the name from the file, restored when metadata is discarded |
 | recognized_overview | text null | movies and shows: the plot of an NFO file (REC-08), shown while no source gives one and restored when metadata is discarded |
 | recognized_rating, recognized_rating_age | text null, smallint null | movies and shows: the content rating of an NFO file and its minimum age (REC-08, PRO-05; migration `2026-12-22-000002_AddRecognizedRating`), shown as `content_rating` and `rating_age` while no source gives one of a known age, and restored when metadata is discarded |
+| rating_recognized | integer 0/1, default 0 | movies and shows: whether `content_rating` and `rating_age` are the NFO file's, so that a changed file replaces only its own rating (migration `2026-12-22-120000_AddRatingRecognized`) |
 | season_number, episode_number | int null | |
 | year | smallint null | |
 | release_date | date null | |

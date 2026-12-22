@@ -243,6 +243,32 @@ final class NfoRecognitionTest extends CatalogTestCase
         $this->assertSame(['R', 17], $this->rating());
     }
 
+    public function testAChangedNfoDoesNotReplaceTmdbsRatingThatWasTheSame(): void
+    {
+        $library = $this->library();
+        $this->file('movies/Matrix.mkv');
+        $this->file('movies/Matrix.nfo', '<movie><title>The Matrix</title><mpaa>R</mpaa><tmdbid>603</tmdbid></movie>');
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        $this->tmdb->api->routes['movie/603']['release_dates'] = ['results' => [['iso_3166_1' => 'US', 'release_dates' => [['certification' => 'R', 'type' => 3]]]]];
+        $this->catalogue($library);
+        $this->assertSame('matched', $this->movie()['metadata_status']);
+        $this->assertSame(['R', 17], $this->rating());
+
+        // Without a new answer of TMDB, which would hide a wrong rating again.
+        FakeTmdb::reset();
+        $this->file('movies/Matrix.nfo', '<movie><title>The Matrix</title><mpaa>G</mpaa><tmdbid>603</tmdbid></movie>', 10);
+        $this->catalogue($library);
+        $this->assertSame('G', $this->movie()['recognized_rating']);
+        $this->assertSame(['R', 17], $this->rating());
+
+        // Once TMDB's is discarded the file's is the one shown, and follows the file.
+        service('catalogCorrection')->automatic((int) $this->movie()['id']);
+        $this->assertSame(['G', 0], $this->rating());
+        $this->file('movies/Matrix.nfo', '<movie><title>The Matrix</title><mpaa>PG</mpaa><tmdbid>603</tmdbid></movie>', 20);
+        $this->catalogue($library);
+        $this->assertSame(['PG', 10], $this->rating());
+    }
+
     public function testARatingLeavesWithTheMovieItWasFor(): void
     {
         FakeTmdb::reset();
