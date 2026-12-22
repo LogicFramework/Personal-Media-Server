@@ -53,7 +53,10 @@ return [
         'password' => 'Your password',
     ],
     'error' => [
-        'title' => 'Request failed',
-        'csrf'  => 'The security token is missing or has expired. Reload the page and try again.',
+        'title'      => 'Request failed',
+        'csrf'       => 'The security token is missing or has expired. Reload the page and try again.',
+        'notFound'   => 'There is nothing at this address.',
+        'badRequest' => 'The server could not read this request.',
+        'server'     => 'Something went wrong on the server. Try again in a moment.',
     ],
 ];

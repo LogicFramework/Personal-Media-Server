@@ -53,7 +53,10 @@ return [
         'password' => 'Parola ta',
     ],
     'error' => [
-        'title' => 'Cererea a eșuat',
-        'csrf'  => 'Codul de securitate lipsește sau a expirat. Reîncarcă pagina și încearcă din nou.',
+        'title'      => 'Cererea a eșuat',
+        'csrf'       => 'Codul de securitate lipsește sau a expirat. Reîncarcă pagina și încearcă din nou.',
+        'notFound'   => 'La această adresă nu există nimic.',
+        'badRequest' => 'Serverul nu a putut citi această cerere.',
+        'server'     => 'Ceva nu a mers pe server. Încearcă din nou peste câteva momente.',
     ],
 ];

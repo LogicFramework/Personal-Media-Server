@@ -25,7 +25,18 @@ final class Problem
      */
     public static function response(int $status, string $code, string $detail, array $errors = [], array $extra = []): ResponseInterface
     {
-        return service('response', null, false)
+        return self::write(service('response', null, false), $status, $code, $detail, $errors, $extra);
+    }
+
+    /**
+     * The same problem written into a given response, as the exception handler receives one.
+     *
+     * @param array<string, string> $errors
+     * @param array<string, mixed>  $extra
+     */
+    public static function write(ResponseInterface $response, int $status, string $code, string $detail, array $errors = [], array $extra = []): ResponseInterface
+    {
+        return $response
             ->setStatusCode($status)
             ->setBody((string) json_encode([
                 'type'   => 'about:blank',

@@ -25,7 +25,7 @@ The full contract, with schemas and sanitized examples, is [mobile-contract-v2.m
 |---|---|---|---|
 | GET | `/api/v1/server` | anon | Capability marker (`capabilities`, `contract_revision`, `api_revisions`), `instance_id`, `server_name`, login methods, CAPTCHA site key |
 | GET | `/api/v1/invitations/{token}` | anon | What an invitation shares; never uses it up |
-| POST | `/api/v1/auth/code/start` | anon | Ask for a code (`email`, optional `invitation`, `client`); always the same `202` for a well-formed address |
+| POST | `/api/v1/auth/code/start` | anon | Ask for a code (`email`, `purpose` = `login` or `invitation`, with an invitation `invitation_token`; optional `captcha_token`, `client`); always the same `202` for a well-formed address |
 | POST | `/api/v1/auth/code/resend` | anon | New code after 60 s; the old one stops working |
 | POST | `/api/v1/auth/code/verify` | anon | Check the code; the first success accepts the invitation and signs in |
 | POST | `/api/v1/auth/password` | anon | Administrator password sign-in (members get `403 password_not_allowed`) |
@@ -48,7 +48,7 @@ The full contract, with schemas and sanitized examples, is [mobile-contract-v2.m
 - Members may be limited: `max_streams`, `max_devices`, `max_height`, `allow_transcoding`, `allow_download`. Refusals: `stream_limit_reached` (409), `device_limit_reached` (409), `quality_not_allowed` and `transcoding_not_allowed` (403).
 - **Age limit** (PRO-05): `limits.max_age` (0 to 18, or null) and `limits.unrated` in `/api/v1/me/permissions`. A movie or show rated above it, or unrated when `unrated` is false, is outside the account's access like one of a library it was never given: lists, search, home, collections (which keep only the allowed movies), people, history, continue watching, lists shared by others and notifications leave it out, and its own addresses answer `404 not_found`: the title and its seasons and episodes, `/images/{id}`, `/artwork/{value}`, `POST /api/v1/playback` for its files and every `/stream/{token}/…` request of a session started before the limit.
 - **Two-factor sign-in** (ACC-03, administrators): an account that turned on an authenticator app gets `401 two_factor_required` with `challenge_token`, `expires_in` (300) and `methods` from `auth/password`, `auth/code/verify`, `auth/login` and `POST /devices`, instead of a session or token; `POST /api/v1/auth/two-factor` finishes it (`two_factor_invalid` 422 with `attempts_left`, `two_factor_expired` 410 after 5 wrong codes or 5 minutes, `too_many_attempts` 429). Details: [contract §3.5](mobile-contract-v2.md#35-two-factor-sign-in-added-2026-12-21-additive), [SECURITY](SECURITY.md#two-factor-sign-in).
-- Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `invalid_password` (403), `not_found` (404), `validation_failed` (422), `too_many_attempts` (429 with `Retry-After`), plus those in the contract.
+- Codes: `unauthenticated` (401), `invalid_credentials` (401), `csrf_invalid`, `forbidden`, `password_confirmation_required`, `invalid_password` (403), `not_found` (404, also an unknown `/api/` address or a method it does not take), `validation_failed` (422), `too_many_attempts` (429 with `Retry-After`), `bad_request` (another `4xx` the framework raises before a controller), `server_error` (500, an uncaught error; the details stay in the log), plus those in the contract.
 - Web pages use their own form routes: `/login`, `/login/code`, `/login/password`, `/login/two-factor`, `/invite/{token}`, `/app-signin`, `/recover/{token}`, `/logout`, `/setup` while no account exists, `/account` (with `/account/two-factor`, `…/setup`, `…/enable`, `…/recovery-codes`, `…/disable`), `/servers`.
 
 ## Devices and pairing
@@ -57,8 +57,8 @@ Apps and televisions sign in once and keep a token of their own. Platforms: `and
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/v1/server` | anon | `{ "product": "pms", "api": 1 }`: lets an app check the address the user typed. No software version |
-| POST | `/api/v1/devices` | anon | Username and password for a token; `201`. With two-factor sign-in on, `401 two_factor_required` first |
+| GET | `/api/v1/server` | anon | Lets an app check the address the user typed ([above](#sessions-and-identity-contract-revision-2)); `product` and `api` are kept for revision 1 apps. No software version |
+| POST | `/api/v1/devices` | anon | An administrator's username and password for a token; `201`. Members get `403 password_not_allowed` and sign in with a code. With two-factor sign-in on, `401 two_factor_required` first |
 | POST | `/api/v1/devices/pair` | anon | A code for a television to show; `201` |
 | POST | `/api/v1/devices/pair/token` | anon | The television asks for its token |
 | GET | `/api/v1/devices` | account | The account's devices that can still sign in |
@@ -66,7 +66,7 @@ Apps and televisions sign in once and keep a token of their own. Platforms: `and
 
 The anonymous routes need no CSRF token, open no session and ignore an `Authorization` header, so an app may sign in again while still sending its old token. A browser (a request with `Origin` or `Sec-Fetch-Site`) that posts to `auth/code/verify`, `auth/password` or `auth/two-factor` must send JSON.
 
-**With a password.** Body `{ "username", "password", "name", "platform" }`. `name` is 1 to 60 characters without control or invisible formatting characters. Answer:
+**With a password** (administrators only). Body `{ "username", "password", "name", "platform", "captcha_token"? }`; `captcha_token` is required when the server has CAPTCHA keys. `name` is 1 to 60 characters without control or invisible formatting characters. Answer:
 
 ```json
 {
@@ -76,7 +76,7 @@ The anonymous routes need no CSRF token, open no session and ignore an `Authoriz
 }
 ```
 
-The token appears only here (`Cache-Control: no-store`). `scope` is `view` for `google_tv`, `webos` and `tizen`, otherwise `full`. Errors: `401 invalid_credentials` (also for a disabled account), `422 validation_failed`, `429 too_many_attempts` (the sign-in limits).
+The token appears only here (`Cache-Control: no-store`). `scope` is `view` for `google_tv`, `webos` and `tizen`, otherwise `full`. Errors: `401 invalid_credentials` (also for a disabled account), `403 password_not_allowed` (a member), `403 account_suspended`, `422 validation_failed`, `429 too_many_attempts` (the sign-in limits), and with CAPTCHA keys `400 captcha_required`, `403 captcha_failed`, `503 captcha_unavailable`.
 
 **With a code.**
 
@@ -110,7 +110,7 @@ Everything else is `403 forbidden`.
 
 A `full` device finds the [catalog](#catalog-api) for viewing, the [libraries](#library-api) of its account and, for an administrator, the [administration API](#administration-api-apiv1admin-admin). Pictures have [signed addresses](#signed-picture-addresses). First-run setup, the TMDB token, approving a pairing code and changing one's own password stay on the web.
 
-**CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). Two exceptions carry no CORS headers, so a cross-origin app sees only a network error: an unknown API address and an uncaught server error (`500`).
+**CORS.** Answers of `/api/…` and `/artwork/…` routes, refusals included, carry `Access-Control-Allow-Origin: *` without credentials, so web apps of another origin work with a token and not with cookies. A preflight (`OPTIONS`, anonymous, `204`) allows the headers `Authorization`, `Content-Type`, `Accept-Language` and the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`. Cross-origin scripts may read `Retry-After` (`Access-Control-Expose-Headers`). An unknown API address, a method the address does not take and an uncaught server error carry them too, as problems: `404 not_found`, or `500 server_error` that never shows the error itself.
 
 ## Catalog
 

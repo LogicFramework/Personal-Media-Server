@@ -511,6 +511,10 @@
                   "password": {
                     "type": "string"
                   },
+                  "captcha_token": {
+                    "type": "string",
+                    "description": "Required when the server has CAPTCHA keys (`GET /api/v1/server` gives the site key)"
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -590,7 +594,27 @@
             }
           },
           "403": {
-            "description": "`code`: `password_not_allowed`, `captcha_failed`",
+            "description": "`code`: `password_not_allowed` (a member), `account_suspended`, `captcha_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`code`: `captcha_required` (the server has CAPTCHA keys and `captcha_token` is missing)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`code`: `captcha_unavailable` (Google could not be reached; the sign-in fails closed)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11585,7 +11609,7 @@
           },
           "code": {
             "type": "string",
-            "description": "Stable and translatable"
+            "description": "Stable and translatable. Besides the codes of each operation, any `/api/` address may answer `500` `server_error` (an uncaught error, never described), and an unknown address or a method it does not take `404` `not_found`"
           },
           "detail": {
             "type": "string",

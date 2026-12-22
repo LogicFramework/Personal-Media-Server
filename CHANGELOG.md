@@ -4,6 +4,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-22: An unknown `/api/` address, a method an address does not take and an uncaught server error answer as `application/problem+json` with the CORS headers, like every other API refusal: `404 not_found`, `500 server_error`, or `400 bad_request` for another error the framework raises before a controller. Until now the framework's own handler answered with an empty JSON body in production and no CORS headers, so a client could not read a `code` and an app of another origin saw only a network error. The error itself is never shown; it stays in the log (`App\Debug\ApiExceptionHandler`; tests in `tests/feature/ApiExceptionHandlerTest.php`). Pages keep the framework's handler.
+- 2026-12-22: API documentation found by the API review: `POST /api/v1/auth/code/start` takes `purpose` and `invitation_token` (API.md said `invitation`, so an app built from it sent the invitee no code); `POST /api/v1/devices` takes only an administrator's password, with its CAPTCHA and suspension errors (API.md and openapi); the two descriptions of `GET /api/v1/server` agree. `ContractV2Test` now sends the real fields and checks that the invitee receives the code.
+
 ## [0.4.1] - 2026-12-22
 
 ### Highlights

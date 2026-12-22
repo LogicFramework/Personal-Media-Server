@@ -33,9 +33,7 @@ class ApiCors implements FilterInterface
             return null;
         }
 
-        $response->setHeader('Access-Control-Allow-Origin', '*');
-        // Without it a script of another origin cannot read how long to wait after a 429.
-        $response->setHeader('Access-Control-Expose-Headers', 'Retry-After');
+        self::allow($response);
 
         if (strtoupper($request->getMethod()) === 'OPTIONS') {
             $response
@@ -44,5 +42,14 @@ class ApiCors implements FilterInterface
         }
 
         return null;
+    }
+
+    /** The headers of every answer; also used by App\Debug\ApiExceptionHandler, which runs after no filter. */
+    public static function allow(ResponseInterface $response): ResponseInterface
+    {
+        // Without it a script of another origin cannot read how long to wait after a 429.
+        return $response
+            ->setHeader('Access-Control-Allow-Origin', '*')
+            ->setHeader('Access-Control-Expose-Headers', 'Retry-After');
     }
 }

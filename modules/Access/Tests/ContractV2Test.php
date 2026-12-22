@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Access\Tests;
 
+use Config\Services;
 use Modules\Access\Tests\Support\AccessTestCase;
 use Modules\Access\Tests\Support\MiniSchema;
 
@@ -72,11 +73,23 @@ final class ContractV2Test extends AccessTestCase
         $preview->assertStatus(200);
         $this->assertSame([], $this->schema->check('invitation-preview.json', $this->json($preview)));
 
-        $start = $this->api('POST', '/api/v1/auth/code/start', ['email' => 'new@example.test', 'invitation' => $invite['token'], 'client' => ['kind' => 'app']]);
-        $this->assertContains($start->response()->getStatusCode(), [200, 202]);
+        $start = $this->api('POST', '/api/v1/auth/code/start', ['email' => 'new@example.test', 'purpose' => 'invitation', 'invitation_token' => $invite['token'], 'client' => ['kind' => 'app']]);
+        $start->assertStatus(202);
         $this->assertSame([], $this->schema->check('code-challenge.json', $this->json($start)));
+        // The answer is the same whether or not a message went out: only the mail shows the fields were read.
+        $this->assertNotNull($this->mail->lastCode('new@example.test'));
 
         $unknown = $this->api('GET', '/api/v1/invitations/not-a-real-token');
         $this->assertSame([], $this->schema->check('problem.json', $this->json($unknown)));
+    }
+
+    /** The mail of a request in this test goes to the fake too, so its codes can be read. */
+    protected function freshServices(): void
+    {
+        parent::freshServices();
+
+        if (isset($this->mail)) {
+            Services::injectMock('mailTransport', $this->mail);
+        }
     }
 }
