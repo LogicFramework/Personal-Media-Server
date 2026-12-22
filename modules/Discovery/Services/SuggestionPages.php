@@ -30,20 +30,16 @@ class SuggestionPages
         private readonly OnServer $onServer,
         private readonly CandidateFacts $candidates,
         private readonly CandidatePosters $posters,
+        private readonly AgeGate $ages,
     ) {
-    }
-
-    /** Whether the account has Discover at all: not with an age limit (SuggestionRuns::isOpenTo()). */
-    public function isOpenTo(Actor $actor): bool
-    {
-        return $this->runs->isOpenTo($actor);
     }
 
     /**
      * @param string|null $kind "movie", "show" or null for both
      *
      * @return array{state: string, sections: list<array{reason: string, heading: string, items: list<array<string, mixed>>}>, page: int, pages: int, total: int}
-     *         `state`: "noTmdb", "preparing" (a build was just queued) or "ready"
+     *         `state`: "noTmdb", "preparing" (a build was just queued), "checking" (nothing yet whose
+     *         age rating is known and allowed) or "ready"
      */
     public function discover(Actor $actor, int $profileId, ?string $kind, int $page): array
     {
@@ -53,7 +49,7 @@ class SuggestionPages
             return ['state' => 'noTmdb'] + $empty;
         }
 
-        if (! $this->suggestions->hasList($profileId)) {
+        if (! $this->suggestions->hasList($actor, $profileId)) {
             $this->runs->requestBuild($profileId);
 
             return ['state' => 'preparing'] + $empty;
@@ -77,7 +73,7 @@ class SuggestionPages
         }
 
         return [
-            'state'    => 'ready',
+            'state'    => $found['total'] === 0 && $this->ages->limitOf($actor) !== null ? 'checking' : 'ready',
             'sections' => array_values($sections),
             'page'     => max(1, $page),
             'pages'    => max(1, (int) ceil($found['total'] / Suggestions::PER_PAGE)),
@@ -92,12 +88,12 @@ class SuggestionPages
      */
     public function row(Actor $actor, int $profileId): array
     {
-        if (config(Metadata::class)->token() === '' || ! $this->isOpenTo($actor)) {
+        if (config(Metadata::class)->token() === '') {
             return [];
         }
 
         // Home, like Discover, asks for a profile's first list.
-        if (! $this->suggestions->hasList($profileId)) {
+        if (! $this->suggestions->hasList($actor, $profileId)) {
             $this->runs->requestBuild($profileId);
 
             return [];
@@ -109,9 +105,9 @@ class SuggestionPages
     /**
      * @return list<array{kind: string, tmdbId: int, name: string, year: int|null, poster: string|null, tmdb: string, imdb: string|null}> newest first
      */
-    public function wanted(int $profileId): array
+    public function wanted(Actor $actor, int $profileId): array
     {
-        return $this->listed(array_map(static fn (array $w): array => [$w['kind'], $w['tmdbId']], $this->marks->wanted($profileId)));
+        return $this->listed($this->allowed($actor, array_map(static fn (array $w): string => $w['kind'] . ':' . $w['tmdbId'], $this->marks->wanted($profileId))));
     }
 
     /**
@@ -143,7 +139,7 @@ class SuggestionPages
         $here  = $this->onServer->titles($actor, array_keys($marks));
         $found = [];
 
-        foreach ($this->listed(array_map(SuggestionBuilder::split(...), array_keys(array_diff_key($marks, $here)))) as $item) {
+        foreach ($this->listed($this->allowed($actor, array_keys(array_diff_key($marks, $here)))) as $item) {
             $found[] = $item + ['mark' => $marks[$item['kind'] . ':' . $item['tmdbId']]['mark']->value];
         }
 
@@ -157,9 +153,9 @@ class SuggestionPages
      *
      * @throws InvalidArgumentException for an unknown action, kind or a title the profile was not shown
      */
-    public function mark(int $profileId, string $kind, int $tmdbId, string $action): array
+    public function mark(Actor $actor, int $profileId, string $kind, int $tmdbId, string $action): array
     {
-        if (! in_array($action, self::ACTIONS, true) || ! in_array($kind, ['movie', 'show'], true) || ! $this->suggestions->isShown($profileId, $kind, $tmdbId)) {
+        if (! in_array($action, self::ACTIONS, true) || ! in_array($kind, ['movie', 'show'], true) || ! $this->suggestions->isShown($actor, $profileId, $kind, $tmdbId)) {
             throw new InvalidArgumentException('Not a suggestion of this profile.');
         }
 
@@ -187,9 +183,9 @@ class SuggestionPages
      *
      * @return string|null the picture's bytes
      */
-    public function cover(int $profileId, string $kind, int $tmdbId, string $file): ?string
+    public function cover(Actor $actor, int $profileId, string $kind, int $tmdbId, string $file): ?string
     {
-        if (! CandidatePosters::isFile($file) || ! in_array($kind, ['movie', 'show'], true) || ! $this->suggestions->isShown($profileId, $kind, $tmdbId)) {
+        if (! CandidatePosters::isFile($file) || ! in_array($kind, ['movie', 'show'], true) || ! $this->suggestions->isShown($actor, $profileId, $kind, $tmdbId)) {
             return null;
         }
 
@@ -260,6 +256,16 @@ class SuggestionPages
         }
 
         return $found;
+    }
+
+    /**
+     * @param list<string> $keys "movie:603"
+     *
+     * @return list<array{string, int}> kind and TMDB id of those the account's age limit allows
+     */
+    private function allowed(Actor $actor, array $keys): array
+    {
+        return array_map(SuggestionBuilder::split(...), $this->ages->allowed($actor, $keys));
     }
 
     /**

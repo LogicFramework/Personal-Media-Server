@@ -326,6 +326,19 @@ class TitleMetadataRepository
     /**
      * @param list<int> $tmdbIds
      *
+     * @return list<array<string, mixed>> tmdb_id and rating_age of every matched movie or show, in any library, that is one of these records
+     */
+    public function ratingAgesOfRecords(TitleKind $kind, array $tmdbIds): array
+    {
+        return $tmdbIds === [] ? [] : $this->rows(
+            'SELECT tmdb_id, rating_age FROM ' . $this->table('titles') . " WHERE kind = ? AND metadata_status = 'matched' AND tmdb_id IN ?",
+            [$kind->value, $tmdbIds],
+        );
+    }
+
+    /**
+     * @param list<int> $tmdbIds
+     *
      * @return array<int, int> the matched movie or show of each of these records that is one: title id by TMDB id
      */
     public function ofRecords(TitleKind $kind, array $tmdbIds): array

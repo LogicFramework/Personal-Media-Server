@@ -183,6 +183,8 @@ A new module, **`Discovery`** (may depend on Identity, Library, Catalog, Metadat
 
 What leaves the server: the public TMDB ids of titles and people it asks about, as today. SECURITY's outbound line gains "titles liked or wanted that the server does not have, and the people an account watches most".
 
+**Age limits (added on 2026-12-22, PRO-05).** For a member with a highest age rating the build keeps only scored titles whose rating is known and allowed, and queues `fetch_candidate` for the best of those not known, each holding a place of the list until it is; a title TMDB was not asked about is never shown. The limit is checked again when a page is read, and a list built with another limit is not used.
+
 ## 10. What the owner sees
 
 - **Movie and show page:** *Like* and *Dislike* beside the existing actions, each a toggle; pressing the active one clears it. Only on matched titles.

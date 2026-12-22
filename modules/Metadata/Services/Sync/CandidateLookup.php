@@ -19,9 +19,10 @@ use Modules\Metadata\Services\MetadataProvider;
 use Psr\Log\LoggerInterface;
 
 /**
- * The own record of a movie or show the server does not have: its IMDb id and what TMDB
- * recommends beside it. Asked for a title a profile liked or wants, or a missing part of a
- * collection, never for every candidate: one request each.
+ * The own record of a movie or show the server does not have: its IMDb id, its content rating and
+ * what TMDB recommends beside it. Asked for a title a profile liked or wants, a missing part of a
+ * collection, or one that may be suggested to a member with an age limit (PRO-05), never for
+ * every candidate: one request each.
  */
 class CandidateLookup
 {
@@ -110,7 +111,7 @@ class CandidateLookup
         );
 
         $this->metadata->transaction(function () use ($record, $extras, $details): void {
-            $this->metadata->saveFullCandidate($record, $extras->imdbId, $extras->recommendations, $details->fetchedAt);
+            $this->metadata->saveFullCandidate($record, $extras->imdbId, $extras->recommendations, $details->fetchedAt, $details->contentRating, $details->ratingCountry);
             $this->metadata->saveCandidates($extras->candidates, $details->fetchedAt);
         });
     }

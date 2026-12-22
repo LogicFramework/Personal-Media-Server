@@ -237,31 +237,4 @@ final class DiscoverPagesTest extends BrowseTestCase
 
         $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="(?:/|&\#x2F;)suggestions">' . lang('Discovery.title') . '</a>#', $this->page('history'));
     }
-
-    /** Suggestions are titles the server does not have, of any rating: a member with an age limit gets none (PRO-05). */
-    public function testAMemberWithAnAgeLimitHasNoDiscover(): void
-    {
-        $this->suggested();
-        $this->mark(604, 'want');
-        $this->db->table('account_access')->where('user_id', (int) $this->ana->id)->update(['max_age' => 16, 'allow_unrated' => 1]);
-
-        $this->assertNotFound('suggestions');
-        $this->assertNotFound('suggestions/wanted');
-        $this->assertNotFound('suggestions/hidden');
-        $this->assertNotFound('suggestions/cover/movie/605/p605.jpg');
-        $this->assertSame(404, $this->statusOf(fn () => $this->mark(605, 'hide')));
-
-        $home = $this->page('/');
-        $this->assertStringNotContainsString('id="row-discover"', $home);
-        $this->assertStringNotContainsString('suggestions', $this->page('history'));
-    }
-
-    private function statusOf(callable $request): int
-    {
-        try {
-            return $request()->response()->getStatusCode();
-        } catch (\CodeIgniter\Exceptions\PageNotFoundException) {
-            return 404;
-        }
-    }
 }

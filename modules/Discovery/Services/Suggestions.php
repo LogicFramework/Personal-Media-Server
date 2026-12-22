@@ -14,7 +14,7 @@ use Modules\Metadata\Services\CandidateFacts;
 /**
  * A profile's suggestions as the last build left them, with what changed since applied when they
  * are read: a title marked, wanted or now on the server is gone at once, and one whose record
- * expired is not shown.
+ * expired or that the account's age limit does not allow is not shown.
  */
 class Suggestions
 {
@@ -31,6 +31,7 @@ class Suggestions
         private readonly TasteMarks $marks,
         private readonly OnServer $onServer,
         private readonly CandidateFacts $candidates,
+        private readonly AgeGate $ages,
     ) {
     }
 
@@ -74,18 +75,20 @@ class Suggestions
         return $row;
     }
 
-    /** Whether the profile was shown this title: in its suggestions, its wanted list or its marks. */
-    public function isShown(int $profileId, string $kind, int $tmdbId): bool
+    /** Whether the profile is shown this title: in its suggestions, its wanted list or its marks, and within the age limit. */
+    public function isShown(Actor $actor, int $profileId, string $kind, int $tmdbId): bool
     {
-        return $this->store->has($profileId, $kind, $tmdbId)
+        $known = $this->store->has($profileId, $kind, $tmdbId)
             || $this->marks->titleMark($profileId, $kind, $tmdbId) !== null
             || in_array(['kind' => $kind, 'tmdbId' => $tmdbId], array_map(static fn (array $w): array => ['kind' => $w['kind'], 'tmdbId' => $w['tmdbId']], $this->marks->wanted($profileId)), true);
+
+        return $known && $this->ages->allowed($actor, [$kind . ':' . $tmdbId]) !== [];
     }
 
-    /** Whether a list was ever built for the profile, even an empty one. */
-    public function hasList(int $profileId): bool
+    /** Whether a list, even an empty one, was built for the profile with the age limit the account has now. */
+    public function hasList(Actor $actor, int $profileId): bool
     {
-        return $this->store->built($profileId);
+        return $this->store->built($profileId, AgeGate::key($this->ages->limitOf($actor)));
     }
 
     /**
@@ -100,7 +103,7 @@ class Suggestions
             ...array_map(static fn (array $w): string => $w['kind'] . ':' . $w['tmdbId'], $this->marks->wanted($profileId)),
             ...array_keys($this->onServer->titles($actor, $keys)),
         ]);
-        $records = $this->candidates->records(array_map(SuggestionBuilder::split(...), $keys));
+        $records = $this->candidates->records(array_map(SuggestionBuilder::split(...), $this->ages->allowed($actor, $keys)));
         $items   = [];
 
         foreach ($rows as $index => $row) {

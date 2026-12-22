@@ -1,6 +1,6 @@
 <?php
 /**
- * Variables: $state ("noTmdb", "preparing", "ready"), $sections, $page, $pages, $total, $kind
+ * Variables: $state ("noTmdb", "preparing", "checking", "ready"), $sections, $page, $pages, $total, $kind
  * (null, "movie" or "show"), $wantedCount, $undo (what the last button did and how to take it back, or null).
  */
 $query = static fn (array $extra): string => '/suggestions' . (($q = http_build_query(array_filter(['kind' => $kind] + $extra))) === '' ? '' : '?' . $q);
@@ -42,6 +42,8 @@ $from  = $query(['page' => $page > 1 ? $page : null]);
     <p class="pms-panel"><?= esc(lang('Discovery.noTmdb')) ?></p>
 <?php elseif ($state === 'preparing'): ?>
     <p class="pms-panel"><?= esc(lang('Discovery.preparing')) ?></p>
+<?php elseif ($state === 'checking'): ?>
+    <p class="pms-panel"><?= esc(lang('Discovery.checking')) ?></p>
 <?php elseif ($sections === []): ?>
     <p class="pms-panel"><?= esc(lang('Discovery.empty')) ?></p>
 <?php else: ?>

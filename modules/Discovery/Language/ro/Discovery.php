@@ -6,6 +6,7 @@ return [
     'title'        => 'Descoperă',
     'lede'         => 'Filme și seriale care nu sunt pe server, alese după ce ai văzut și ți-a plăcut.',
     'preparing'    => 'Sugestiile tale se pregătesc. Revino în câteva minute.',
+    'checking'     => 'Încă nu e nimic de sugerat. Titlurile noi sunt verificate pe rând; revino mai târziu.',
     'noTmdb'       => 'Sugestiile au nevoie de TMDB, care nu e configurat pe acest server.',
     'empty'        => 'Încă nu e nimic de sugerat. Vezi sau apreciază câteva filme și seriale și revino mai târziu.',
     'all'          => 'Toate',

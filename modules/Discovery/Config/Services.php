@@ -7,6 +7,7 @@ namespace Modules\Discovery\Config;
 use CodeIgniter\Config\BaseService;
 use Config\Database;
 use Modules\Discovery\Repositories\SuggestionRepository;
+use Modules\Discovery\Services\AgeGate;
 use Modules\Discovery\Services\OnServer;
 use Modules\Discovery\Services\SuggestionBuilder;
 use Modules\Discovery\Services\SuggestionPages;
@@ -32,6 +33,7 @@ class Services extends BaseService
             service('titleFacts'),
             service('candidateFacts'),
             new SuggestionRepository(Database::connect()),
+            self::ageGate(),
         );
     }
 
@@ -51,7 +53,6 @@ class Services extends BaseService
             service('personLookup'),
             service('candidateLookup'),
             service('jobQueue'),
-            service('libraryAccess'),
         );
     }
 
@@ -68,6 +69,7 @@ class Services extends BaseService
             new OnServer(service('catalogMetadata'), service('catalogBrowser')),
             service('candidateFacts'),
             service('candidatePosters'),
+            self::ageGate(),
         );
     }
 
@@ -82,6 +84,12 @@ class Services extends BaseService
             service('tasteMarks'),
             new OnServer(service('catalogMetadata'), service('catalogBrowser')),
             service('candidateFacts'),
+            self::ageGate(),
         );
+    }
+
+    private static function ageGate(): AgeGate
+    {
+        return new AgeGate(service('libraryAccess'), service('candidateFacts'), service('catalogMetadata'));
     }
 }

@@ -12,6 +12,7 @@ final readonly class BuildResult
     /**
      * @param list<array{string, string, int, string|null}> $lookups ["person", "", TMDB id, null] for a
      *        filmography, ["candidate", kind, TMDB id, name or null] for the own record of a title
+     *        (its recommendations, or its rating under an age limit)
      */
     public function __construct(
         public int $stored,

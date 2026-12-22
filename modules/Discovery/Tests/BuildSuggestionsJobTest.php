@@ -94,19 +94,7 @@ final class BuildSuggestionsJobTest extends BrowseTestCase
 
         $this->assertNull(service('suggestionRuns')->run($this->profile()));
 
-        $this->assertFalse(service('suggestions')->hasList($this->profile()));
-        $this->assertSame([], $this->jobs(FetchCandidateJob::TYPE));
-    }
-
-    public function testNothingIsBuiltOrLookedUpForAMemberWithAnAgeLimit(): void
-    {
-        $this->known(1000);
-        service('tasteMarks')->want($this->profile(), 'movie', 1000);
-        $this->db->table('account_access')->where('user_id', (int) $this->ana->id)->update(['max_age' => 12, 'allow_unrated' => 0]);
-
-        $this->assertNull(service('suggestionRuns')->run($this->profile()));
-
-        $this->assertFalse(service('suggestions')->hasList($this->profile()));
+        $this->assertFalse(service('suggestions')->hasList($this->actorOf($this->ana), $this->profile()));
         $this->assertSame([], $this->jobs(FetchCandidateJob::TYPE));
     }
 

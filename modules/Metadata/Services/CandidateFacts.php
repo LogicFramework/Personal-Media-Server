@@ -68,6 +68,25 @@ class CandidateFacts
         return $found;
     }
 
+    /**
+     * The content ratings of titles whose own record was fetched.
+     *
+     * @param list<array{string, int}> $keys
+     *
+     * @return array<string, array{label: string|null, country: string|null}> keyed "movie:603"; no label when TMDB
+     *         has none. A title TMDB was not asked about, or too long ago, is absent
+     */
+    public function contentRatings(array $keys): array
+    {
+        $found = [];
+
+        foreach ($this->metadata->candidateRatings($keys, $this->expireAfterDays) as $row) {
+            $found[$row['kind'] . ':' . $row['tmdb_id']] = ['label' => $row['content_rating'] ?? null, 'country' => $row['rating_country'] ?? null];
+        }
+
+        return $found;
+    }
+
     /** @return list<int> what TMDB recommends beside a title the server does not have, the closest first */
     public function recommendationsOf(string $kind, int $tmdbId): array
     {

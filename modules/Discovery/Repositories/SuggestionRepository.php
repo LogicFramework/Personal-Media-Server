@@ -22,8 +22,9 @@ class SuggestionRepository
      * Replaces the profile's suggestions with those of a new build.
      *
      * @param list<Suggestion> $suggestions
+     * @param string           $ageLimit    the age limit it was built with (AgeGate::key())
      */
-    public function replace(int $profileId, array $suggestions, DateTimeInterface $builtAt): void
+    public function replace(int $profileId, array $suggestions, DateTimeInterface $builtAt, string $ageLimit): void
     {
         $at = $builtAt->format('Y-m-d H:i:sP');
         $this->db->transException(true)->transBegin();
@@ -39,8 +40,9 @@ class SuggestionRepository
             }
 
             $this->execute(
-                'INSERT INTO ' . $this->table('discovery_builds') . ' (profile_id, built_at) VALUES (?, ?) ON CONFLICT (profile_id) DO UPDATE SET built_at = excluded.built_at',
-                [$profileId, $at],
+                'INSERT INTO ' . $this->table('discovery_builds') . ' (profile_id, built_at, age_limit) VALUES (?, ?, ?)
+                 ON CONFLICT (profile_id) DO UPDATE SET built_at = excluded.built_at, age_limit = excluded.age_limit',
+                [$profileId, $at, $ageLimit],
             );
             $this->db->transCommit();
         } catch (\Throwable $e) {
@@ -83,9 +85,10 @@ class SuggestionRepository
         return $this->rows('SELECT 1 AS found FROM ' . $this->table('suggestions') . ' WHERE profile_id = ? AND kind = ? AND tmdb_id = ?', [$profileId, $kind, $tmdbId]) !== [];
     }
 
-    public function built(int $profileId): bool
+    /** Whether the profile has a list built with this age limit. */
+    public function built(int $profileId, string $ageLimit): bool
     {
-        return $this->rows('SELECT 1 AS found FROM ' . $this->table('discovery_builds') . ' WHERE profile_id = ?', [$profileId]) !== [];
+        return $this->rows('SELECT 1 AS found FROM ' . $this->table('discovery_builds') . ' WHERE profile_id = ? AND age_limit = ?', [$profileId, $ageLimit]) !== [];
     }
 
     /** How many TMDB requests the profile's builds asked for on this day. */

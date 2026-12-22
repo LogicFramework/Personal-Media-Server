@@ -305,6 +305,25 @@ class CatalogMetadata
     }
 
     /**
+     * The minimum ages (PRO-05) of the matched movies or shows, in any library, that are these
+     * records: one for each title, null for an unrated one.
+     *
+     * @param list<int> $tmdbIds
+     *
+     * @return array<int, list<int|null>> by TMDB id; a record no title is one of is absent
+     */
+    public function ratingAgesOfRecords(TitleKind $kind, array $tmdbIds): array
+    {
+        $found = [];
+
+        foreach ($this->titles->ratingAgesOfRecords($kind, array_values(array_unique($tmdbIds))) as $row) {
+            $found[(int) $row['tmdb_id']][] = $row['rating_age'] === null ? null : (int) $row['rating_age'];
+        }
+
+        return $found;
+    }
+
+    /**
      * @param list<int> $tmdbIds
      *
      * @return array<int, int> title id by TMDB id, for the records a matched movie or show here is

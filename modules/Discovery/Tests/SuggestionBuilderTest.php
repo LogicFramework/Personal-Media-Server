@@ -223,10 +223,10 @@ final class SuggestionBuilderTest extends BrowseTestCase
     public function testHasListOnceBuilt(): void
     {
         $suggestions = service('suggestions');
-        $this->assertFalse($suggestions->hasList($this->profile()));
+        $this->assertFalse($suggestions->hasList($this->actorOf($this->ana), $this->profile()));
 
         $this->build();
 
-        $this->assertTrue($suggestions->hasList($this->profile()));
+        $this->assertTrue($suggestions->hasList($this->actorOf($this->ana), $this->profile()));
     }
 }

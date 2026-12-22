@@ -51,12 +51,14 @@ class SuggestionBuilder
         private readonly TitleFacts $facts,
         private readonly CandidateFacts $candidates,
         private readonly SuggestionRepository $store,
+        private readonly AgeGate $ages,
     ) {
     }
 
     public function build(Actor $actor, int $profileId): BuildResult
     {
         $now     = Time::now('UTC');
+        $limit   = $this->ages->limitOf($actor);
         $taste   = new TasteBuilder($this->config);
         $marks   = $this->marks->titleMarks($profileId);
         $wanted  = array_map(static fn (array $w): string => $w['kind'] . ':' . $w['tmdbId'], $this->marks->wanted($profileId));
@@ -75,6 +77,15 @@ class SuggestionBuilder
 
         foreach ($this->onServer->titles($actor, array_keys(array_filter($weights, static fn (array $w): bool => $w['title'] === null))) as $key => $title) {
             $weights[$key]['title'] = $title;
+        }
+
+        // A title marked before the account had its age limit still counts, but is never named.
+        $elsewhere = array_keys(array_filter($weights, static fn (array $w): bool => $w['title'] === null));
+
+        foreach ($this->ages->verdicts($limit, $elsewhere) as $key => $allowed) {
+            if ($allowed !== true) {
+                $weights[$key]['explains'] = false;
+            }
         }
 
         if (count(array_filter($weights, static fn (array $w): bool => $w['weight'] > 0)) < $this->config->coldStartSignals) {
@@ -126,17 +137,28 @@ class SuggestionBuilder
         }
 
         $scored = (new Scorer($this->config))->score($taste->build($signals, $personMarks, count($inputs), $genres), $signals, $inputs, $begun);
+        $ages   = $this->ages->verdicts($limit, array_map(static fn (Suggestion $s): string => $s->kind . ':' . $s->tmdbId, $scored));
         $kept   = [];
         $counts = [];
 
         foreach ($scored as $suggestion) {
-            if (($counts[$suggestion->kind] ?? 0) < $this->config->perKind) {
-                $kept[]                     = $suggestion;
-                $counts[$suggestion->kind] = ($counts[$suggestion->kind] ?? 0) + 1;
+            $allowed = $ages[$suggestion->kind . ':' . $suggestion->tmdbId];
+
+            if ($allowed === false || ($counts[$suggestion->kind] ?? 0) >= $this->config->perKind) {
+                continue;
+            }
+
+            // One whose rating is not known takes a place until it is: no more are asked about than the list holds.
+            $counts[$suggestion->kind] = ($counts[$suggestion->kind] ?? 0) + 1;
+
+            if ($allowed === null) {
+                $lookups[] = ['candidate', $suggestion->kind, $suggestion->tmdbId, null];
+            } else {
+                $kept[] = $suggestion;
             }
         }
 
-        $this->store->replace($profileId, $kept, $now);
+        $this->store->replace($profileId, $kept, $now, AgeGate::key($limit));
 
         return new BuildResult(count($kept), $lookups);
     }

@@ -13,7 +13,6 @@ use Modules\Discovery\Repositories\SuggestionRepository;
 use Modules\Identity\Models\ProfileModel;
 use Modules\Jobs\Services\JobQueue;
 use Modules\Library\Services\Actor;
-use Modules\Library\Services\LibraryAccess;
 use Modules\Metadata\Config\Metadata;
 use Modules\Metadata\Services\Sync\CandidateLookup;
 use Modules\Metadata\Services\Sync\PersonLookup;
@@ -34,18 +33,7 @@ class SuggestionRuns
         private readonly PersonLookup $people,
         private readonly CandidateLookup $records,
         private readonly JobQueue $queue,
-        private readonly LibraryAccess $access,
     ) {
-    }
-
-    /**
-     * Whether the account has Discover. Suggestions are titles the server does not have, of
-     * any age rating, so an account with an age limit (PRO-05) has none; administrators are
-     * never limited.
-     */
-    public function isOpenTo(Actor $actor): bool
-    {
-        return $this->access->ageLimit($actor) === null;
     }
 
     /**
@@ -90,7 +78,7 @@ class SuggestionRuns
 
         $actor = $this->actorOf($profileId);
 
-        if ($actor === null || ! $this->isOpenTo($actor)) {
+        if ($actor === null) {
             return null;
         }
 
@@ -112,7 +100,7 @@ class SuggestionRuns
                 break;
             }
 
-            // A title the build names was marked, wanted or is a part of a collection: it may get a row again.
+            // A title the build names was marked, wanted, is a part of a collection or needs its rating: it may get a row again.
             if ($type === 'person' ? $this->people->requestInBackground($id) : $this->records->request($kind, $id, $name, create: true)) {
                 $queued++;
             }

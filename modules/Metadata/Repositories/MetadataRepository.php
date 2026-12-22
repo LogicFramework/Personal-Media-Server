@@ -346,18 +346,25 @@ class MetadataRepository
     }
 
     /**
-     * The own record of a title the server does not have, with its IMDb id and the titles TMDB
-     * recommends beside it, which replace those of the record before.
+     * The own record of a title the server does not have, with its IMDb id, its content rating and
+     * the titles TMDB recommends beside it, which replace those of the record before.
      *
-     * @param list<int> $recommendations TMDB ids, the closest first
+     * @param list<int>   $recommendations TMDB ids, the closest first
+     * @param string|null $contentRating   null when TMDB has none for the countries asked for
      */
-    public function saveFullCandidate(CandidateRecord $record, ?string $imdbId, array $recommendations, DateTimeInterface $fetchedAt): void
-    {
+    public function saveFullCandidate(
+        CandidateRecord $record,
+        ?string $imdbId,
+        array $recommendations,
+        DateTimeInterface $fetchedAt,
+        ?string $contentRating = null,
+        ?string $ratingCountry = null,
+    ): void {
         $kind = $record->kind->value;
         $this->saveCandidates([$record], $fetchedAt);
         $this->execute(
-            'UPDATE ' . $this->table('tmdb_candidates') . ' SET imdb_id = ?, full_fetched_at = ?, attempted_at = now() WHERE kind = ? AND tmdb_id = ?',
-            [$imdbId, $this->time($fetchedAt), $kind, $record->tmdbId],
+            'UPDATE ' . $this->table('tmdb_candidates') . ' SET imdb_id = ?, content_rating = ?, rating_country = ?, full_fetched_at = ?, attempted_at = now() WHERE kind = ? AND tmdb_id = ?',
+            [$imdbId, $contentRating, $ratingCountry, $this->time($fetchedAt), $kind, $record->tmdbId],
         );
         $this->execute('DELETE FROM ' . $this->table('candidate_recommendations') . ' WHERE kind = ? AND source_tmdb_id = ?', [$kind, $record->tmdbId]);
 
@@ -369,11 +376,38 @@ class MetadataRepository
         }
     }
 
-    /** Deletes candidate records, with their recommendations, kept longer than TMDB allows (MET-04). */
+    /**
+     * Deletes candidate records, with their recommendations, kept longer than TMDB allows (MET-04).
+     * One a list named again since keeps what the list said, without what its own record said.
+     */
     public function removeCandidatesFetchedBefore(int $days): void
     {
-        $this->execute('DELETE FROM ' . $this->table('candidate_recommendations') . ' WHERE (kind, source_tmdb_id) IN (SELECT kind, tmdb_id FROM ' . $this->table('tmdb_candidates') . ' WHERE fetched_at < days_ago(?))', [$days]);
-        $this->execute('DELETE FROM ' . $this->table('tmdb_candidates') . ' WHERE fetched_at < days_ago(?)', [$days]);
+        $candidates = $this->table('tmdb_candidates');
+        $this->execute('DELETE FROM ' . $this->table('candidate_recommendations') . " WHERE (kind, source_tmdb_id) IN (SELECT kind, tmdb_id FROM {$candidates} WHERE fetched_at < days_ago(?) OR full_fetched_at < days_ago(?))", [$days, $days]);
+        $this->execute("DELETE FROM {$candidates} WHERE fetched_at < days_ago(?)", [$days]);
+        $this->execute("UPDATE {$candidates} SET imdb_id = NULL, content_rating = NULL, rating_country = NULL, full_fetched_at = NULL WHERE full_fetched_at < days_ago(?)", [$days]);
+    }
+
+    /**
+     * @param list<array{string, int}> $keys kind and TMDB id
+     *
+     * @return list<array<string, mixed>> kind, tmdb_id, content_rating and rating_country of those whose
+     *                                    own record was fetched within the expiry age
+     */
+    public function candidateRatings(array $keys, int $expireAfterDays): array
+    {
+        $found = [];
+
+        foreach (array_chunk($keys, 400) as $chunk) {
+            $pairs = implode(', ', array_fill(0, count($chunk), '(?, ?)'));
+            $binds = array_merge(...array_map(static fn (array $key): array => [$key[0], $key[1]], $chunk));
+            $found = [...$found, ...$this->rows(
+                'SELECT kind, tmdb_id, content_rating, rating_country FROM ' . $this->table('tmdb_candidates') . " WHERE full_fetched_at >= days_ago(?) AND (kind, tmdb_id) IN (VALUES {$pairs})",
+                [$expireAfterDays, ...$binds],
+            )];
+        }
+
+        return $found;
     }
 
     /**

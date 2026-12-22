@@ -6,6 +6,7 @@ return [
     'title'        => 'Discover',
     'lede'         => 'Movies and shows that are not on the server, picked from what you watched and liked.',
     'preparing'    => 'Your suggestions are being prepared. Come back in a few minutes.',
+    'checking'     => 'Nothing to suggest yet. New titles are checked a few at a time; come back later.',
     'noTmdb'       => 'Suggestions need TMDB, which is not set up on this server.',
     'empty'        => 'Nothing to suggest yet. Watch or like a few movies and shows, and come back later.',
     'all'          => 'All',

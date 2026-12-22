@@ -77,6 +77,44 @@ final class CandidateLookupTest extends CatalogTestCase
         $this->assertTrue(service('candidateFacts')->isFresh('movie', 604));
     }
 
+    /** For members with an age limit (PRO-05): a title not asked about yet is not the same as an unrated one. */
+    public function testFetchKeepsTheContentRatingAndItsCountry(): void
+    {
+        $this->known(604, 'Reloaded');
+        $this->known(605, 'Revolutions');
+        $this->known(606, 'Unrated');
+        $this->reloaded();
+        $this->tmdb->api->routes['movie/604']['release_dates'] = ['results' => [
+            ['iso_3166_1' => 'US', 'release_dates' => [['certification' => 'R', 'type' => 3]]],
+        ]];
+        $this->tmdb->api->routes['movie/606'] = ['id' => 606, 'title' => 'Unrated', 'release_dates' => ['results' => []]] + Fixtures::movie();
+
+        service('candidateLookup')->fetch('movie', 604);
+        service('candidateLookup')->fetch('movie', 606);
+
+        $this->assertEquals(
+            ['movie:604' => ['label' => 'R', 'country' => 'US'], 'movie:606' => ['label' => null, 'country' => null]],
+            service('candidateFacts')->contentRatings([['movie', 604], ['movie', 605], ['movie', 606]]),
+        );
+    }
+
+    /** A list may name a title again and again; what its own record said still expires (MET-04). */
+    public function testTheOwnRecordExpiresWhileListsKeepTheTitle(): void
+    {
+        $this->known(604, 'Reloaded');
+        $this->reloaded();
+        service('candidateLookup')->fetch('movie', 604);
+        $this->db->query('UPDATE ' . $this->db->prefixTable('tmdb_candidates') . " SET full_fetched_at = datetime('now', '-176 days') WHERE tmdb_id = 604");
+
+        $this->assertSame([], service('candidateFacts')->contentRatings([['movie', 604]]));
+        service('metadataRetention')->purge();
+
+        $row = $this->row(604);
+        $this->assertSame('The Matrix Reloaded', $row['name']);
+        $this->assertSame([null, null, null, null], [$row['imdb_id'], $row['content_rating'], $row['rating_country'], $row['full_fetched_at']]);
+        $this->assertSame([], service('candidateFacts')->recommendationsOf('movie', 604));
+    }
+
     public function testRequestQueuesOneLookupAndNoneForAFreshRecord(): void
     {
         $this->known(604, 'Reloaded');
