@@ -4,6 +4,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **Likes and Discover**: like or dislike a movie, a show or an actor, and *Discover* suggests titles you do not have yet, says why, and keeps a list of the ones you want. The administrator sees what is wanted, without names.
+- **Age ratings**: movies and shows carry their rating from TMDB, and a member can be given a highest age. What is above it does not exist for them, in the player and in *Discover* too.
+- **Moving from Jellyfin, Emby or Plex**: import what each person watched and where they stopped.
+- **NFO files are read** (never written): ids, titles, plots and ratings left by Kodi, Jellyfin, Emby, tinyMediaManager, Radarr or Sonarr.
+- **Sonarr and Radarr** can start a scan, and news goes out by **ntfy or webhook**; a bell in the header shows each person what is new.
+- **Two-factor sign-in** for administrators, with an authenticator app and recovery codes.
+- **Styled subtitles**: ASS and SSA keep their colours, positions and effects in the web player.
+- **A new Home**: the featured titles show their whole picture, and the player fits the first screen.
+- **Fixed**: a member given single movies, series or collections can now play them; after an update the browser no longer runs old scripts.
+
+Good to know: **the database is migrated at the first start**, after a backup made by itself. The Android app does not ask for the two-factor code yet, so an administrator who turns it on signs in with the browser. The import, Sonarr, Radarr and ntfy were tested with simulated servers, not yet with the real programs: reports are welcome.
+
+Install or update: see the [Quick start](https://github.com/LogicFramework/Personal-Media-Server#quick-start) (`docker compose pull && docker compose up -d`).
+
 ### Added
 
 - 2026-12-22: The content rating of NFO files is read (REC-08, PRO-05): `<mpaa>`, otherwise `<certification>`, of a movie or show, in the forms Kodi, Jellyfin and tinyMediaManager write (`PG-13`, `Rated R`, `DE-16`, `US:PG-13 / DE:FSK 12`). It is used, for the badge and for members' age limits, where TMDB has no rating of a known age; TMDB's and one set by hand come first. A label without a country is read with the first table that knows it, the United States' first. NFO files already read are read once more at the next scan.
