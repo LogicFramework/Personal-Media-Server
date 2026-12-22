@@ -1,4 +1,4 @@
-# Lemmy — Wednesday 2026-12-23, 15:24 !selfhosted and 15:32 !opensource (Romania)
+# Lemmy — Wednesday 2026-12-23, 15:24 !selfhosted; Thursday 2026-12-24, 15:00 !opensource (Romania)
 
 Rule for every text here: say what this project does and why it suits its users. Never say why not another
 platform, not even when asked.
