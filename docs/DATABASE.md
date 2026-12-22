@@ -148,7 +148,7 @@ Tables of `modules/Access` (migrations `2026-12-18-*`; the first refuses to run,
 
 **media_streams**: `media_file_id` (cascade), `stream_index`, `kind` (`video`, `audio`, `subtitle`), `codec`, `profile`, `level`, `width`, `height`, `bit_depth`, `frame_rate`, `hdr_format`, `channels`, `language`, `label`, `is_default`, `is_forced`. Unique (`media_file_id`, `stream_index`).
 
-**media_nfo** (REC-08): one row per NFO file a present video uses. `library_folder_id` (cascade), `relative_path` (unique with folder), `size_bytes` and `modified_epoch` (integer seconds) of the file when read, `kind` (`movie`, `tvshow`, `episode`, `link` for a bare IMDb address) or null with `problem` (`too_large`, `dtd`, `not_nfo`), `tmdb_id`, `imdb_id`, `tvdb_id`, `title`, `original_title`, `year`, `plot` (null when absent), `episodes` (JSON `[[season, episode, title], …]` of an episode NFO), `read_at`. Read again only when size or modification time change; a row nobody uses any more is deleted. **media_file_nfo**: `media_file_id` (primary key, cascade), `nfo_id` (the file's own NFO) and `show_nfo_id` (its `tvshow.nfo`), each null or a `media_nfo` row (set null). Both written only by scans; see [ARCHITECTURE](ARCHITECTURE.md#4-key-flows) for which NFO a video uses and what recognition makes of it.
+**media_nfo** (REC-08): one row per NFO file a present video uses. `library_folder_id` (cascade), `relative_path` (unique with folder), `size_bytes` and `modified_epoch` (integer seconds) of the file when read, `kind` (`movie`, `tvshow`, `episode`, `link` for a bare IMDb address) or null with `problem` (`too_large`, `dtd`, `not_nfo`), `tmdb_id`, `imdb_id`, `tvdb_id`, `title`, `original_title`, `year`, `plot` (null when absent), `content_rating` (as written in `<mpaa>`, otherwise `<certification>`; movies and shows only; migration `2026-12-22-000001_AddNfoContentRating`, which has the next scan read earlier files once more), `episodes` (JSON `[[season, episode, title], …]` of an episode NFO), `read_at`. Read again only when size or modification time change; a row nobody uses any more is deleted. **media_file_nfo**: `media_file_id` (primary key, cascade), `nfo_id` (the file's own NFO) and `show_nfo_id` (its `tvshow.nfo`), each null or a `media_nfo` row (set null). Both written only by scans; see [ARCHITECTURE](ARCHITECTURE.md#4-key-flows) for which NFO a video uses and what recognition makes of it.
 
 **media_file_checks**: `media_file_id` (PK, cascade), `size_bytes` and `modified_at` of the file when checked, `status` (`ok`, `problem`), `problems` (comma separated: `unreachable`, `no_video`, `no_audio`, `no_duration`, `decode_errors`, `timeout`), `detail` null (up to 1000 characters of FFmpeg errors), `checked_at`. The worker job `file_check`, every 15 minutes, decodes 8 seconds at the start, middle and end of the next 6 present files that were never checked or whose size or modification time changed (`ffmpeg -v error … -f null -`, one thread); more than 3 error lines at one point, a non-zero exit or a 90-second timeout is a problem. FFmpeg only reads the file. Shown in the admin *Library report*.
 
@@ -192,6 +192,7 @@ Scan rules (`modules/Library`):
 | name, sort_name, search_name, original_name | text | `search_name` is unaccented and lowercased; `name` is empty for seasons and for unnamed episodes |
 | recognized_name | text | the name from the file, restored when metadata is discarded |
 | recognized_overview | text null | movies and shows: the plot of an NFO file (REC-08), shown while no source gives one and restored when metadata is discarded |
+| recognized_rating, recognized_rating_age | text null, smallint null | movies and shows: the content rating of an NFO file and its minimum age (REC-08, PRO-05; migration `2026-12-22-000002_AddRecognizedRating`), shown as `content_rating` and `rating_age` while no source gives one of a known age, and restored when metadata is discarded |
 | season_number, episode_number | int null | |
 | year | smallint null | |
 | release_date | date null | |
@@ -231,7 +232,7 @@ Constraints: `CHECK` for parent and numbering per kind; unique (`parent_id`, `se
 
 #### Metadata rules
 
-- Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name`, `recognized_overview` or file links, and never a field listed in `locked_fields`.
+- Metadata changes `name`, `sort_name`, `search_name` and the descriptive columns, never `match_key`, `year`, `recognized_name`, `recognized_overview`, `recognized_rating` or file links, and never a field listed in `locked_fields`.
 - A title with `match_locked` is not searched for; if it has a `tmdb_id`, that record is fetched.
 - When the linker renames a movie, or gives a show its first year, an unlocked title forgets its metadata, its seasons and episodes included, and is `pending` again. Pictures are shown only for `matched` titles.
 - A season or episode TMDB does not know is marked as looked up and not asked about again until a refresh.

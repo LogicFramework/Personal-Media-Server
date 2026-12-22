@@ -79,6 +79,16 @@ final class NfoRecognition
         return $kind === ParsedKind::Movie ? $this->movieNfo($file)?->plot : $this->showNfo($file)?->plot;
     }
 
+    /**
+     * The content rating of the movie or show a file belongs to, from its NFO, and its minimum age.
+     *
+     * @return array{label: string, age: int|null}|null
+     */
+    public function rating(RecognizedFile $file, ParsedKind $kind): ?array
+    {
+        return AgeRatings::written($kind === ParsedKind::Movie ? $this->movieNfo($file)?->rating : $this->showNfo($file)?->rating);
+    }
+
     private function movieNfo(RecognizedFile $file): ?NfoInfo
     {
         $info = $file->nfo?->info;

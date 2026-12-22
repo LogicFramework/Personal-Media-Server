@@ -391,14 +391,23 @@ class TitleMetadataRepository
             return;
         }
 
+        // The rating of an NFO file stands in where the source has none of a known age.
+        $label = AgeRatings::label($details->contentRating);
+        $age   = AgeRatings::age($details->contentRating, $details->ratingCountry);
+        $nfo   = $this->recognizedRating($id);
+
+        if ($label === null || ($age === null && $nfo['rating_age'] !== null)) {
+            ['content_rating' => $label, 'rating_age' => $age] = $nfo;
+        }
+
         $values = [
             'original_name'  => $details->originalName,
             'release_date'   => $details->releaseDate,
             'runtime_ms'     => $details->runtimeMs,
             'overview'       => $details->overview ?? $this->recognizedOverview($id),
             'rating'         => $details->rating,
-            'content_rating' => AgeRatings::label($details->contentRating),
-            'rating_age'     => AgeRatings::age($details->contentRating, $details->ratingCountry),
+            'content_rating' => $label,
+            'rating_age'     => $age,
         ];
 
         if ($details->tmdbId !== null) {
@@ -459,6 +468,10 @@ class TitleMetadataRepository
             // The plot of an NFO file returns, as the name from the file does.
             if (array_key_exists('overview', $values)) {
                 $values['overview'] = $this->recognizedOverview((int) $row['id']);
+            }
+
+            if (array_key_exists('content_rating', $values)) {
+                $values = array_replace($values, $this->recognizedRating((int) $row['id']));
             }
 
             if (! $keepChoice || ! $this->bool($row['match_locked'])) {
@@ -620,6 +633,17 @@ class TitleMetadataRepository
         $row = $this->rows('SELECT recognized_overview FROM ' . $this->table('titles') . ' WHERE id = ?', [$id])[0] ?? null;
 
         return $row['recognized_overview'] ?? null;
+    }
+
+    /**
+     * @return array{content_rating: string|null, rating_age: int|null} what an NFO file says
+     */
+    private function recognizedRating(int $id): array
+    {
+        $row = $this->rows('SELECT recognized_rating, recognized_rating_age FROM ' . $this->table('titles') . ' WHERE id = ?', [$id])[0] ?? [];
+        $age = $row['recognized_rating_age'] ?? null;
+
+        return ['content_rating' => $row['recognized_rating'] ?? null, 'rating_age' => $age === null ? null : (int) $age];
     }
 
     private function recognizedName(int $id): string

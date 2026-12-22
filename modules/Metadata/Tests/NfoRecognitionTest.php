@@ -162,6 +162,78 @@ final class NfoRecognitionTest extends CatalogTestCase
         $this->assertSame('A hacker learns the truth.', $this->movie()['overview']);
     }
 
+    public function testTheRatingOfAnNfoStandsInWhereTmdbHasNone(): void
+    {
+        FakeTmdb::reset();
+        $library = $this->library();
+        $this->file('movies/mtrx.mkv');
+        $this->file('movies/mtrx.nfo', '<movie><title>The Matrix</title><year>1999</year><mpaa>Rated R</mpaa><tmdbid>603</tmdbid></movie>');
+        $this->catalogue($library);
+        $this->assertSame(['R', 17], $this->rating());
+
+        // TMDB knows the movie but not its rating; then forgetting TMDB, too, leaves the NFO's.
+        $this->tmdb = new FakeTmdb($this->media->path . '/cache');
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        $this->tmdb->api->routes['movie/603']['release_dates'] = ['results' => []];
+        $this->lookUp();
+        $this->assertSame('matched', $this->movie()['metadata_status']);
+        $this->assertSame(['R', 17], $this->rating());
+
+        service('catalogCorrection')->automatic((int) $this->movie()['id']);
+        $this->assertSame(['R', 17], $this->rating());
+
+        // A changed NFO is read again; a rating set by hand stays.
+        $this->file('movies/mtrx.nfo', '<movie><title>The Matrix</title><year>1999</year><mpaa>DE:FSK 16</mpaa></movie>', 10);
+        $this->catalogue($library);
+        $this->assertSame(['FSK 16', 16], $this->rating());
+
+        service('catalogCorrection')->rate((int) $this->movie()['id'], 'PG', null);
+        $this->file('movies/mtrx.nfo', '<movie><title>The Matrix</title><year>1999</year><mpaa>R</mpaa></movie>', 20);
+        $this->catalogue($library);
+        $this->assertSame(['PG', 10], $this->rating());
+    }
+
+    public function testTheRatingOfTmdbWinsOverTheNfo(): void
+    {
+        $this->file('movies/Matrix.mkv');
+        $this->file('movies/Matrix.nfo', '<movie><title>The Matrix</title><mpaa>G</mpaa><tmdbid>603</tmdbid></movie>');
+        $this->tmdb->movie(603, 'The Matrix', '1999-03-31');
+        $this->tmdb->api->routes['movie/603']['release_dates'] = ['results' => [['iso_3166_1' => 'US', 'release_dates' => [['certification' => 'R', 'type' => 3]]]]];
+
+        $this->catalogue($this->library());
+
+        $this->assertSame(['R', 17], $this->rating());
+    }
+
+    public function testARatingLeavesWithTheMovieItWasFor(): void
+    {
+        FakeTmdb::reset();
+        $library = $this->library();
+        $this->file('movies/a.mkv');
+        $this->file('movies/a.nfo', '<movie><title>Quiet Film</title><year>2001</year><mpaa>G</mpaa></movie>');
+        $this->catalogue($library);
+        $this->assertSame(['G', 0], $this->rating());
+
+        $this->file('movies/a.nfo', '<movie><title>Loud Film</title><year>2002</year></movie>', 10);
+        $this->catalogue($library);
+        $this->assertSame('Loud Film', $this->movie()['name']);
+        $this->assertSame([null, null], $this->rating());
+    }
+
+    public function testAShowIsRatedByItsNfoAndNotByAnEpisodes(): void
+    {
+        FakeTmdb::reset();
+        $this->file('tv/Lost/tvshow.nfo', '<tvshow><title>Lost</title><mpaa>TV-14</mpaa></tvshow>');
+        $this->file('tv/Lost/Lost.S01E01.mkv');
+        $this->file('tv/Lost/Lost.S01E01.nfo', '<episodedetails><season>1</season><episode>1</episode><mpaa>TV-MA</mpaa></episodedetails>');
+
+        $this->catalogue($this->shows());
+
+        $show = $this->db->table('titles')->where('kind', 'show')->get()->getRowArray();
+        $this->assertSame(['TV-14', 14], [$show['content_rating'], (int) $show['rating_age']]);
+        $this->assertSame(0, $this->db->table('titles')->where('kind', 'episode')->where('content_rating IS NOT NULL')->countAllResults());
+    }
+
     public function testAPersonsChoiceWinsOverTheNfo(): void
     {
         $library = $this->library();
@@ -207,6 +279,18 @@ final class NfoRecognitionTest extends CatalogTestCase
         $this->assertStringContainsString('Lost/tvshow.nfo', $html);
         $this->assertStringContainsString('IMDb tt0411008 · TVDB 73739', $html);
         $this->assertStringContainsString(esc(lang('Catalog.correction.nfo.problems.dtd')), $html);
+    }
+
+    /**
+     * @phpstan-impure
+     *
+     * @return array{string|null, int|null} label and age of the movie
+     */
+    private function rating(): array
+    {
+        $movie = $this->movie();
+
+        return [$movie['content_rating'], $movie['rating_age'] === null ? null : (int) $movie['rating_age']];
     }
 
     private function lookUp(): void

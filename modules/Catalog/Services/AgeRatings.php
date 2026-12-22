@@ -83,6 +83,45 @@ final class AgeRatings
         return null;
     }
 
+    /**
+     * The rating written in an NFO file (REC-08): "PG-13", "Rated R for violence", a country before
+     * the label ("US:PG-13", "DE-16") or several of them separated by "/". The first whose age is
+     * known is taken, otherwise the first; a label without a country is read as guess() does.
+     *
+     * @return array{label: string, age: int|null}|null
+     */
+    public static function written(?string $text): ?array
+    {
+        $first = null;
+
+        foreach (explode('/', (string) preg_replace('~\bN/A\b~i', '', (string) $text)) as $part) {
+            $country = null;
+            $label   = trim($part);
+
+            // "PG-13" and "AP-12" are labels: only a country with a table goes before a hyphen.
+            if (preg_match('/\A(?:([a-z]{2})\s*:|(' . implode('|', self::COUNTRIES) . ')-)\s*(.*)\z/isu', $label, $found) === 1) {
+                $country = strtoupper($found[1] . $found[2]);
+                $label   = $found[3];
+            }
+
+            $label = self::label((string) preg_replace(['/\Arated\s+(?=\S)/iu', '/\s+for\s.*\z/isu'], '', $label));
+
+            if ($label === null) {
+                continue;
+            }
+
+            $rating = ['label' => $label, 'age' => $country === null ? self::guess($label) : self::age($label, $country)];
+
+            if ($rating['age'] !== null) {
+                return $rating;
+            }
+
+            $first ??= $rating;
+        }
+
+        return $first;
+    }
+
     /** A label as it is stored and shown: trimmed and short; null for none. */
     public static function label(?string $label): ?string
     {

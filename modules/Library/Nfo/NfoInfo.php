@@ -12,6 +12,7 @@ final readonly class NfoInfo
     /**
      * @param string|null      $imdbId   "tt0133093"
      * @param list<NfoEpisode> $episodes Episode NFOs only.
+     * @param string|null      $rating   the content rating as written: "PG-13", "Rated R", "US:PG-13 / DE:FSK 12"
      */
     public function __construct(
         public NfoKind $kind,
@@ -23,6 +24,7 @@ final readonly class NfoInfo
         public ?int $year = null,
         public ?string $plot = null,
         public array $episodes = [],
+        public ?string $rating = null,
     ) {
     }
 

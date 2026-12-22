@@ -71,6 +71,32 @@ final class AgeRatingsTest extends CIUnitTestCase
         $this->assertNull(AgeRatings::guess('Unrated'));
     }
 
+    /** @return iterable<string, array{string|null, array{label: string, age: int|null}|null}> */
+    public static function written(): iterable
+    {
+        yield 'a plain label' => ['PG-13', ['label' => 'PG-13', 'age' => 13]];
+        yield 'as Kodi writes it' => ['Rated PG-13', ['label' => 'PG-13', 'age' => 13]];
+        yield 'with the reason' => ['Rated R for violence and language', ['label' => 'R', 'age' => 17]];
+        yield 'a country and a colon' => ['GB:PG', ['label' => 'PG', 'age' => 8]];
+        yield 'a country and a hyphen' => ['DE-16', ['label' => '16', 'age' => 16]];
+        yield 'a hyphen of the label' => ['AP-12', ['label' => 'AP-12', 'age' => 12]];
+        yield 'television' => ['TV-MA', ['label' => 'TV-MA', 'age' => 17]];
+        yield 'a list' => ['US:Rated PG-13 / DE:FSK 12', ['label' => 'PG-13', 'age' => 13]];
+        yield 'the first of a known age' => ['AU:M / US:R', ['label' => 'R', 'age' => 17]];
+        yield 'a label of a country without a table' => ['AU:M', ['label' => 'M', 'age' => null]];
+        yield 'not rated' => ['Not Rated', ['label' => 'Not Rated', 'age' => null]];
+        yield 'not applicable' => ['N/A', null];
+        yield 'nothing' => [' / ', null];
+        yield 'none' => [null, null];
+    }
+
+    /** @param array{label: string, age: int|null}|null $rating */
+    #[DataProvider('written')]
+    public function testARatingIsReadAsNfoFilesWriteIt(?string $text, ?array $rating): void
+    {
+        $this->assertSame($rating, AgeRatings::written($text));
+    }
+
     public function testALabelIsStoredTrimmedAndShort(): void
     {
         $this->assertSame('PG-13', AgeRatings::label("  PG-13\n"));

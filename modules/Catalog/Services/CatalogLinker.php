@@ -108,6 +108,12 @@ class CatalogLinker
                     $this->titles->describe($owner, $plot);
                 }
 
+                $rating = $this->nfo->rating($file, $file->parsed->kind);
+
+                if ($rating !== null) {
+                    $this->titles->rate($owner, $rating['label'], $rating['age']);
+                }
+
                 $this->titles->linkFile($file->id, $targets, $part, $this->versionLabel($file->parsed));
                 Replacements::announce($this->titles, $earlier, $targets);
             }
@@ -149,6 +155,8 @@ class CatalogLinker
 
             if ($movie?->kind === TitleKind::Movie && ! $movie->matchLocked && $this->titles->countFiles($movie->id) === 1) {
                 // Another name or year: what was looked up for the old one no longer applies.
+                // The rating of another movie's NFO must not decide who sees this one.
+                $this->titles->rate($movie->id, null, null);
                 $this->metadata->forget($movie->id);
                 $this->titles->rename($movie->id, $key, $name, $year);
 

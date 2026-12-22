@@ -22,6 +22,9 @@ final class NfoParser
 
     private const MAX_PLOT = 4000;
 
+    /** A certification list of many countries fits. */
+    private const MAX_RATING = 1000;
+
     /** Larger numbers are mistakes, as in CatalogLinker. */
     private const MAX_NUMBER = 100_000;
 
@@ -79,6 +82,8 @@ final class NfoParser
             $this->year($root),
             $this->text($root->plot, self::MAX_PLOT, true) ?? $this->text($root->outline, self::MAX_PLOT, true),
             $episodes,
+            // An episode counts with its show.
+            $kind === NfoKind::Episode ? null : $this->text($root->mpaa, self::MAX_RATING) ?? $this->text($root->certification, self::MAX_RATING),
         );
     }
 

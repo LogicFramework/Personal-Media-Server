@@ -62,6 +62,7 @@ class NfoRepository extends Repository
             'original_title' => $info?->originalTitle,
             'year'           => $info?->year,
             'plot'           => $info?->plot,
+            'content_rating' => $info?->rating,
             'episodes'       => $info === null || $info->episodes === [] ? null : json_encode(array_map(
                 static fn (NfoEpisode $e): array => [$e->season, $e->episode, $e->title],
                 $info->episodes,
@@ -212,6 +213,7 @@ class NfoRepository extends Repository
                 static fn (array $e): NfoEpisode => new NfoEpisode($int($e[0] ?? null), $int($e[1] ?? null), isset($e[2]) ? (string) $e[2] : null),
                 array_values(array_filter(is_array($episodes) ? $episodes : [], is_array(...))),
             ),
+            $row['content_rating'],
         ));
     }
 }

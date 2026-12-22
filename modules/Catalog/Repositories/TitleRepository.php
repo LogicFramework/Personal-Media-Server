@@ -192,6 +192,26 @@ class TitleRepository
         );
     }
 
+    /**
+     * The content rating an NFO file gives a movie or show (REC-08, PRO-05), or none. It is shown
+     * while no source gives one of a known age, and again when what a source said is forgotten; a
+     * rating a person set stays (REC-07).
+     */
+    public function rate(int $id, ?string $label, ?int $age): void
+    {
+        $shown = "NOT jsonb_exists(locked_fields, 'content_rating')
+            AND ((content_rating IS recognized_rating AND rating_age IS recognized_rating_age)
+                OR (rating_age IS NULL AND (content_rating IS NULL OR CAST(? AS INTEGER) IS NOT NULL)))";
+        $this->execute(
+            'UPDATE ' . $this->table('titles') . " SET recognized_rating = ?, recognized_rating_age = ?,
+                 content_rating = CASE WHEN {$shown} THEN ? ELSE content_rating END,
+                 rating_age = CASE WHEN {$shown} THEN ? ELSE rating_age END,
+                 updated_at = now()
+             WHERE id = ?",
+            [$label, $age, $age, $label, $age, $age, $id],
+        );
+    }
+
     /** A new identity. A name a person wrote stays the one shown (REC-07). */
     public function rename(int $id, string $key, string $name, ?int $year): void
     {
