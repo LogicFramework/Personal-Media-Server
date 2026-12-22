@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-22
+
 ### Highlights
 
 - **Fixed**: a thin bright line at the edge of the featured picture on Home, seen when the screen or the browser is scaled (110 %, 125 %, 150 %).
