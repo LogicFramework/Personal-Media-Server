@@ -110,12 +110,19 @@
 .pms-hs-img {
     object-fit: contain;
     object-position: center center;
+    /* The last row is under the full fade anyway; on a scaled screen it would show below the slide. */
+    clip-path: inset(0 0 1px);
 }
 
-/* Where the text stands under the picture, only the lower edge of the picture fades. */
+/* Where the text stands under the picture, only the lower edge of the picture fades. The fade
+   reaches one pixel past the picture on every side: when the screen is scaled (110 %, 150 %) the
+   edges of the two are rounded apart, and a bright line of the picture would show. */
 .pms-hs-fade {
     position: relative;
     z-index: 1;
+    box-sizing: content-box;
+    margin: -1px;
+    padding: 1px;
     background: linear-gradient(to top, rgb(var(--pms-hs-ground)) 0%, rgb(var(--pms-hs-ground) / 50%) 20%, transparent 45%);
     pointer-events: none;
 }
