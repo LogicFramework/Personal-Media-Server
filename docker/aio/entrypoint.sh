@@ -123,6 +123,11 @@ ENVFILE=/run/pms/env
     # Where the backup loop leaves word of its last run, for the health check.
     printf 'export pms_backupStatusPath=%q\n' "$DATA/status/backup"
     [ -n "${PMS_TMDB_TOKEN:-}" ] && printf 'export pms_tmdbToken=%q\n' "$PMS_TMDB_TOKEN"
+    # The public read-only demo; the web interface cannot switch it.
+    case "${PMS_DEMO:-}" in
+        true | 1 | yes) printf 'export pms_demo=true\n' ;;
+    esac
+    [ -n "${PMS_DEMO_PASSWORD:-}" ] && printf 'export pms_demoPassword=%q\n' "$PMS_DEMO_PASSWORD"
     true
 } > "$ENVFILE"
 chown root:www-data "$ENVFILE"

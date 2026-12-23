@@ -9,6 +9,15 @@ use CodeIgniter\Config\BaseConfig;
 class Pms extends BaseConfig
 {
     /**
+     * Public read-only demo (PMS_DEMO=1): visitors sign in as `demo` and change
+     * nothing. Off by default and never changeable from the web.
+     */
+    public bool $demo = false;
+
+    /** Password of the demo account (PMS_DEMO_PASSWORD); the sign-in form shows it. */
+    public string $demoPassword = '';
+
+    /**
      * Allow-listed media roots as "key:/absolute/path" pairs, comma separated.
      * Each key needs a matching internal Nginx location /_media/<key>/.
      */

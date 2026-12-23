@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\unit;
+
+use App\Support\DemoRules;
+use CodeIgniter\Test\CIUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/**
+ * Which requests the public demo refuses.
+ *
+ * @internal
+ */
+final class DemoRulesTest extends CIUnitTestCase
+{
+    #[DataProvider('allowed')]
+    public function testAllows(string $method, string $path, array $query = []): void
+    {
+        $this->assertFalse(DemoRules::refuses($method, $path, $query));
+    }
+
+    #[DataProvider('refused')]
+    public function testRefuses(string $method, string $path, array $query = []): void
+    {
+        $this->assertTrue(DemoRules::refuses($method, $path, $query));
+    }
+
+    public static function allowed(): iterable
+    {
+        yield from self::named([
+            ['GET', 'movies'], ['HEAD', 'stream/abc/file'], ['OPTIONS', 'api/v1/devices'],
+            ['POST', 'login/password'], ['POST', 'logout'], ['POST', 'api/v1/playback'],
+            ['POST', 'api/v1/playback/abc/seek'], ['DELETE', 'api/v1/playback/abc'], ['POST', 'stream/abc/progress'],
+            ['GET', 'admin/titles/5/match'],
+            ['GET', 'admin/titles/5/match', ['q' => '']],
+            ['post', '/index.php/Login/Password/'],
+        ]);
+    }
+
+    public static function refused(): iterable
+    {
+        yield from self::named([
+            ['POST', 'login'], ['POST', 'login/two-factor'], ['POST', 'libraries/scan-all'], ['PATCH', 'api/v1/me'],
+            ['POST', 'api/v1/devices'], ['POST', 'api/v1/auth/password'], ['POST', 'setup'], ['PUT', 'api/v1/parties/x'],
+            ['DELETE', 'api/v1/sessions/1'], ['POST', 'LOGOUT/x'], ['DELETE', 'logout'], ['PROPFIND', 'movies'],
+            ['GET', 'admin/titles/5/match', ['q' => 'x']], ['GET', 'api/v1/admin/titles/5/search'],
+            ['GET', 'libraries/new'], ['GET', 'libraries/3/folders/new'], ['GET', 'api/v1/libraries/browse'],
+            ['GET', 'admin/server'], ['GET', 'admin/health'], ['GET', 'admin/storage'], ['GET', 'admin/streams'],
+            ['GET', 'admin/jobs'], ['GET', 'admin/jobs/status'], ['GET', 'admin/import/1/not-found'],
+            ['GET', 'admin/playback-check/1'], ['GET', 'api/v1/sessions'], ['GET', 'api/v1/devices'],
+            ['GET', 'api/v1/admin/jobs'], ['GET', 'api/v1/admin/scans'], ['GET', 'api/v1/admin/activity'],
+            ['GET', 'api/v1/admin/health'], ['GET', 'api/v1/admin/playback-sessions'], ['GET', 'api/v1/admin/overview'],
+            ['get', '/Admin/Server/'], ['GET', 'index.php/admin/server'],
+            ['HEAD', 'admin/server'],
+            // The router decodes the path and trims spaces before it looks for a route.
+            ['GET', 'admin/%73erver'], ['GET', 'admin/server%20'], ['GET', 'admin/server%2F'],
+        ]);
+    }
+
+    /** @param list<array{0: string, 1: string, 2?: array<string, string>}> $cases */
+    private static function named(array $cases): iterable
+    {
+        foreach ($cases as $case) {
+            yield $case[0] . ' ' . $case[1] . (isset($case[2]) ? ' ?' . http_build_query($case[2]) : '') => $case;
+        }
+    }
+}
