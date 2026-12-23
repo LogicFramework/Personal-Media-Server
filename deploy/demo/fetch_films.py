@@ -109,7 +109,7 @@ def ffmpeg_args(source, target, silent):
         '-map_metadata', '-1', '-map_chapters', '-1',
         '-vf', r'scale=trunc(oh*dar/2)*2:trunc(min(720\,ih)/2)*2,setsar=1',
         '-filter_threads', '1',
-        '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
         '-maxrate', '1500k', '-bufsize', '3000k',
         '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
     ]
