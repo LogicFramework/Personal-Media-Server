@@ -60,8 +60,8 @@
     "title": "Cosmos Laundromat",
     "year": 2015,
     "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm/Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm.1080p.vp9.webm",
-    "license": "CC BY-SA 3.0",
-    "license_url": "https://commons.wikimedia.org/wiki/File:Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm",
+    "license": "CC BY 3.0",
+    "license_url": "https://gooseberry.blender.org/about/",
     "authors_died": null,
     "subtitles_url": "https://archive.org/download/CosmosLaundromatFirstCycle/CosmosLaundromat-FirstCycle1080p.en.srt"
   },
@@ -70,8 +70,8 @@
     "title": "Glass Half",
     "year": 2015,
     "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/02/Glass_Half_-_Blender_Open_Movie-full_movie.webm/Glass_Half_-_Blender_Open_Movie-full_movie.webm.1080p.vp9.webm",
-    "license": "CC BY 4.0",
-    "license_url": "https://commons.wikimedia.org/wiki/File:Glass_Half_-_Blender_Open_Movie-full_movie.webm",
+    "license": "CC BY 3.0",
+    "license_url": "https://studio.blender.org/projects/glass-half/pages/licensing/",
     "authors_died": null
   },
   {
@@ -107,7 +107,7 @@
     "year": 2020,
     "url": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Coffee_Run_-_Blender_Open_Movie-full_movie.webm",
     "license": "CC BY 4.0",
-    "license_url": "https://commons.wikimedia.org/wiki/File:Coffee_Run_-_Blender_Open_Movie-full_movie.webm",
+    "license_url": "https://studio.blender.org/projects/coffee-run/pages/licensing/",
     "authors_died": null
   },
   {
@@ -192,18 +192,6 @@
     "mute": true
   },
   {
-    "tmdb_id": 49279,
-    "title": "The Man with the Rubber Head",
-    "year": 1901,
-    "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8e/L%27Homme_%C3%A0_la_t%C3%AAte_en_caoutchouc_%281901%29_par_Georges_M%C3%A9li%C3%A8s.webm/L%27Homme_%C3%A0_la_t%C3%AAte_en_caoutchouc_%281901%29_par_Georges_M%C3%A9li%C3%A8s.webm.480p.vp9.webm",
-    "license": "Public domain",
-    "license_url": "https://commons.wikimedia.org/wiki/File:L%27Homme_%C3%A0_la_t%C3%AAte_en_caoutchouc_(1901)_par_Georges_M%C3%A9li%C3%A8s.webm",
-    "authors_died": [
-      1938
-    ],
-    "mute": true
-  },
-  {
     "tmdb_id": 775,
     "title": "A Trip to the Moon",
     "year": 1902,
@@ -211,7 +199,9 @@
     "license": "Public domain",
     "license_url": "https://commons.wikimedia.org/wiki/File:Le_Voyage_dans_la_Lune_(1902).webm",
     "authors_died": [
-      1938
+      1938,
+      1905,
+      1946
     ],
     "mute": true
   },
@@ -274,7 +264,9 @@
     "license": "Public domain",
     "license_url": "https://commons.wikimedia.org/wiki/File:Le_Royaume_des_f%C3%A9es_(Georges_M%C3%A9li%C3%A8s,_1903).webm",
     "authors_died": [
-      1938
+      1938,
+      1872,
+      1882
     ],
     "mute": true
   },
@@ -298,7 +290,9 @@
     "license": "Public domain",
     "license_url": "https://commons.wikimedia.org/wiki/File:Le_Voyage_%C3%A0_travers_l%27impossible_(Georges_M%C3%A9li%C3%A8s,_1904).webm",
     "authors_died": [
-      1938
+      1938,
+      1905,
+      1899
     ],
     "mute": true
   },
@@ -354,18 +348,6 @@
     "mute": true
   },
   {
-    "tmdb_id": 137757,
-    "title": "The Merry Frolics of Satan",
-    "year": 1906,
-    "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7e/Les_Quat%27Cents_Farces_du_diable_%28Georges_M%C3%A9li%C3%A8s%2C_1906%29.webm/Les_Quat%27Cents_Farces_du_diable_%28Georges_M%C3%A9li%C3%A8s%2C_1906%29.webm.480p.vp9.webm",
-    "license": "Public domain",
-    "license_url": "https://commons.wikimedia.org/wiki/File:Les_Quat%27Cents_Farces_du_diable_(Georges_M%C3%A9li%C3%A8s,_1906).webm",
-    "authors_died": [
-      1938
-    ],
-    "mute": true
-  },
-  {
     "tmdb_id": 114136,
     "title": "20,000 Leagues Under the Sea",
     "year": 1907,
@@ -398,7 +380,8 @@
     "license": "Public domain",
     "license_url": "https://commons.wikimedia.org/wiki/File:Le_Spectre_rouge_(1907).webm",
     "authors_died": [
-      1929
+      1929,
+      1947
     ],
     "mute": true
   },
@@ -422,7 +405,10 @@
     "license": "Public domain",
     "license_url": "https://commons.wikimedia.org/wiki/File:Excursion_dans_la_lune_(1908).ogv",
     "authors_died": [
-      1929
+      1929,
+      1938,
+      1905,
+      1946
     ],
     "mute": true
   },
@@ -484,31 +470,6 @@
     "license_url": "https://commons.wikimedia.org/wiki/File:Princess_Nicotine.ogv",
     "authors_died": [
       1941
-    ],
-    "mute": true
-  },
-  {
-    "tmdb_id": 132395,
-    "title": "The Airship Destroyer",
-    "year": 1909,
-    "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/The_Airship_Destroyer_%281909%29.webm",
-    "license": "Public domain",
-    "license_url": "https://commons.wikimedia.org/wiki/File:The_Airship_Destroyer_(1909).webm",
-    "authors_died": [
-      1938
-    ],
-    "mute": true
-  },
-  {
-    "tmdb_id": 2929,
-    "title": "Frankenstein",
-    "year": 1910,
-    "url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Frankenstein_1910.ogv",
-    "license": "Public domain",
-    "license_url": "https://commons.wikimedia.org/wiki/File:Frankenstein_1910.ogv",
-    "authors_died": [
-      1949,
-      1851
     ],
     "mute": true
   },

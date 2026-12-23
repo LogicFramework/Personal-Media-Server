@@ -1,10 +1,13 @@
 """Tests of the demo content script. No network and no FFmpeg: python3 -m unittest."""
 
+import io
 import json
+import tempfile
 import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 import fetch_films
 
@@ -66,7 +69,15 @@ class ValidationTest(unittest.TestCase):
         self.rejected(PD, authors_died=[1938, 1956])
 
     def test_other_licenses_are_refused(self):
-        self.rejected(CC, license='All rights reserved')
+        for name in (
+            'All rights reserved', 'CC BY-NC 3.0', 'CC BY-ND 4.0', 'CC BY-NC-SA 3.0',
+            'CC BY-NC-ND 4.0', 'CC BY', 'CC BY 3.0 NC', 'CC0-NC',
+        ):
+            self.rejected(CC, license=name)
+
+    def test_free_licenses_pass(self):
+        for name in ('CC0', 'CC0 1.0', 'CC BY 2.5', 'CC BY 4.0', 'CC BY-SA 3.0'):
+            fetch_films.validate({**CC, 'license': name})
 
     def test_numbers_are_numbers(self):
         self.rejected(CC, tmdb_id='133701')
@@ -125,6 +136,26 @@ class OutputTest(unittest.TestCase):
 
         self.assertEqual(600, fetch_films.wait_before_retry(busy, 1))
         self.assertEqual(60, fetch_films.wait_before_retry(OSError(), 2))
+
+
+class DownloadTest(unittest.TestCase):
+    def rejected(self, headers):
+        response = io.BytesIO(b'x' * 20)
+        response.headers = headers
+        opener = mock.Mock(open=mock.Mock(return_value=response))
+
+        with (tempfile.TemporaryDirectory() as folder, mock.patch.object(fetch_films, 'MAX_BYTES', 10),
+              mock.patch('urllib.request.build_opener', return_value=opener),
+              self.assertRaisesRegex(ValueError, 'Larger than')):
+            fetch_films.download(CC['url'], Path(folder) / 'source.part')
+
+        self.assertEqual(1, opener.open.call_count)
+
+    def test_a_declared_size_over_the_cap_is_refused(self):
+        self.rejected({'Content-Length': '20'})
+
+    def test_an_undeclared_size_over_the_cap_is_stopped(self):
+        self.rejected({})
 
 
 class ManifestTest(unittest.TestCase):

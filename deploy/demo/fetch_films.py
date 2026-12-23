@@ -13,6 +13,7 @@ is skipped, so an interrupted run can be repeated. Nothing is written outside
 import http.client
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -30,6 +31,10 @@ LONGEST_WAIT = 900
 # Wikimedia limits how fast one address may take files.
 PAUSE = 5
 CHUNK = 1 << 20
+# Far above any film in the manifest: only stops a wrong or hostile file from filling the disk.
+MAX_BYTES = 1 << 30
+# Matched in full: non-commercial and no-derivatives licenses must not slip through.
+FREE_LICENSE = re.compile(r'CC0(?: 1\.0)?|CC BY(?:-SA)? [1-4]\.[05]')
 
 
 def check_url(url, field):
@@ -66,7 +71,7 @@ def validate(film):
 
         if not died or any(not isinstance(year, int) or year > LAST_FREE_DEATH_YEAR for year in died):
             raise ValueError(f'{title}: every author must have died in {LAST_FREE_DEATH_YEAR} or earlier')
-    elif not license_name.startswith(('CC BY', 'CC0')):
+    elif not FREE_LICENSE.fullmatch(license_name):
         raise ValueError(f'{title}: not a free license: {license_name!r}')
 
 
@@ -144,9 +149,16 @@ def download(url, target):
         try:
             with opener.open(request, timeout=120) as response, open(target, 'wb') as out:
                 expected = response.headers.get('Content-Length')
+                too_large = ValueError(f'Larger than {MAX_BYTES} bytes: {url}')
+
+                if expected is not None and int(expected) > MAX_BYTES:
+                    raise too_large
 
                 while chunk := response.read(CHUNK):
                     out.write(chunk)
+
+                    if out.tell() > MAX_BYTES:
+                        raise too_large
 
                 if expected is not None and out.tell() != int(expected):
                     raise OSError(f'Incomplete download of {url}')
