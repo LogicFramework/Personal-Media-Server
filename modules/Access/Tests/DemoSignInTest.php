@@ -51,6 +51,17 @@ final class DemoSignInTest extends DemoTestCase
         parent::tearDown();
     }
 
+    /**
+     * The session as the last request left it: read through a method, because static analysis
+     * cannot see that a request changes the property.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function kept(): array
+    {
+        return (array) $this->session;
+    }
+
     public function testOpeningTheSiteSignsTheVisitorIn(): void
     {
         $this->withSessionCookie();
@@ -60,7 +71,7 @@ final class DemoSignInTest extends DemoTestCase
 
             $this->visit($path)->assertRedirectTo(site_url('/'));
 
-            $this->assertNotNull($this->session['user']['id'] ?? null);
+            $this->assertNotNull($this->kept()['user']['id'] ?? null);
             $this->visit('account')->assertStatus(200);
         }
     }
@@ -198,7 +209,7 @@ final class DemoSignInTest extends DemoTestCase
         $this->visit('login');
 
         // "new" again: the next request still has it.
-        $this->assertSame('new', $this->session['__ci_vars']['error'] ?? null);
+        $this->assertSame('new', $this->kept()['__ci_vars']['error'] ?? null);
     }
 
     public function testTheFormArrivesFilled(): void
@@ -240,7 +251,7 @@ final class DemoSignInTest extends DemoTestCase
         ]);
 
         $response->assertRedirectTo(site_url('/'));
-        $this->assertNotNull($this->session['user']['id'] ?? null);
+        $this->assertNotNull($this->kept()['user']['id'] ?? null);
     }
 
     public function testStrangersGuessingDoNotLockTheNextVisitorOut(): void
