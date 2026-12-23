@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
+use App\Support\Demo;
 use CodeIgniter\Throttle\ThrottlerInterface;
 use Modules\Identity\Config\Identity;
 
@@ -13,9 +14,15 @@ use Modules\Identity\Config\Identity;
  * cannot lock its owner out from one address. Also limits connecting a device
  * with a code. An IPv6 address counts as its /64 network, which one host has
  * all of.
+ *
+ * Every visitor of the public demo signs in as the same account, so strangers
+ * would use up its username counters: for that name only the address counts.
  */
 class AttemptThrottle
 {
+    /** Attempts one address may make at the demo account per window: visitors can share an address. */
+    private const DEMO_ATTEMPTS_PER_ADDRESS = 60;
+
     public function __construct(
         private readonly ThrottlerInterface $throttler,
         private readonly Identity $config,
@@ -140,6 +147,13 @@ class AttemptThrottle
     private function count(string $username, string $address, ?string $shared): void
     {
         $address = $this->network($address);
+
+        if (Demo::on() && mb_strtolower($username) === Demo::USERNAME) {
+            // A counter of its own: its larger allowance does not carry over to other names.
+            $this->consume($this->key('demo', $address), self::DEMO_ATTEMPTS_PER_ADDRESS);
+
+            return;
+        }
 
         // In this order: an address that is refused uses up nothing of the others.
         $this->consume($this->key('address', $address), $this->config->attemptsPerAddress);

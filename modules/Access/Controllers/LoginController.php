@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Access\Controllers;
 
 use App\Controllers\BaseController;
+use App\Support\Demo;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Entities\User;
+use Config\Pms;
 use Modules\Access\Services\AccessException;
 use Modules\Access\Services\DevSignIn;
 use Modules\Identity\Filters\RequireAccount;
@@ -36,6 +38,15 @@ class LoginController extends BaseController
         // A new installation has nobody to sign in: send the visitor to the setup.
         if (service('firstSetup')->isOpen()) {
             return redirect()->to('/setup');
+        }
+
+        // The public demo has one account, with a password: no code to ask for.
+        if (Demo::on()) {
+            // What brought the visitor here is still to be said on the next page.
+            session()->keepFlashdata('error');
+            session()->keepFlashdata('message');
+
+            return redirect()->to('/login/password');
         }
 
         return $this->page('Modules\Access\Views\login', lang('Access.login.title'), [
@@ -110,9 +121,17 @@ class LoginController extends BaseController
 
     public function password(): RedirectResponse|string
     {
-        return service('signIn')->currentUser() !== null
-            ? redirect()->to('/')
-            : $this->page('Modules\Access\Views\password', lang('Access.login.passwordTitle'), ['username' => (string) session('username')]);
+        if (service('signIn')->currentUser() !== null) {
+            return redirect()->to('/');
+        }
+
+        // In the public demo the form arrives filled: the password is public there.
+        $demoPassword = Demo::on() ? config(Pms::class)->demoPassword : null;
+
+        return $this->page('Modules\Access\Views\password', lang('Access.login.passwordTitle'), [
+            'username'     => $demoPassword === null ? (string) session('username') : Demo::USERNAME,
+            'demoPassword' => $demoPassword,
+        ]);
     }
 
     public function signInWithPassword(): RedirectResponse

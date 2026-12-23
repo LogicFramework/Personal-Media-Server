@@ -13,11 +13,13 @@
         </div>
         <div class="mb-3">
             <label class="form-label" for="password"><?= esc(lang('Identity.login.password')) ?></label>
-            <input class="form-control" id="password" name="password" type="password" maxlength="255" required autocomplete="current-password">
+            <input class="form-control" id="password" name="password" type="password" maxlength="255" required autocomplete="current-password"<?php if ($demoPassword !== null): ?> value="<?= esc($demoPassword, 'attr') ?>"<?php endif ?>>
         </div>
         <?= view('Modules\Access\Views\_captcha', ['captcha' => $captcha], ['saveData' => false]) ?>
         <button class="btn btn-primary w-100" type="submit"><?= esc(lang('Identity.login.submit')) ?></button>
     </form>
-    <p class="mt-3 mb-0 small"><a href="/login"><?= esc(lang('Access.login.useEmail')) ?></a></p>
+    <?php if ($demoPassword === null): ?>
+        <p class="mt-3 mb-0 small"><a href="/login"><?= esc(lang('Access.login.useEmail')) ?></a></p>
+    <?php endif ?>
 </div>
 <?= $this->endSection() ?>
