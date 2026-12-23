@@ -52,6 +52,10 @@ return [
     'form' => [
         'password' => 'Your password',
     ],
+    'demo' => [
+        'refused' => 'This is a public demo, so changes are turned off. It works once you install it on your own server.',
+        'hidden'  => 'This page is hidden in the public demo. It works once you install it on your own server.',
+    ],
     'error' => [
         'title'      => 'Request failed',
         'csrf'       => 'The security token is missing or has expired. Reload the page and try again.',

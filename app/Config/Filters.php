@@ -4,6 +4,7 @@ namespace Config;
 
 use App\Filters\ApiCors;
 use App\Filters\Csrf;
+use App\Filters\DemoGuard;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\DebugToolbar;
@@ -38,6 +39,7 @@ class Filters extends BaseFilters
         'locale'        => ApplyLocale::class,
         'profile'       => RequireProfile::class,
         'csrf'          => Csrf::class,
+        'demo'          => DemoGuard::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
@@ -90,6 +92,8 @@ class Filters extends BaseFilters
             'device' => ['except' => ['ping', 'stream/*']],
             // Then, so that every later message is in the visitor's language.
             'locale' => ['except' => ['ping', 'stream/*', 'artwork/*']],
+            // The public demo (PMS_DEMO=1) refuses changes. No exceptions: it is deny by default.
+            'demo',
             // Deny by default: every route needs a signed-in account unless listed here
             // or in DeviceRoutes (a method and path, as for POST api/v1/devices;
             // GET api/v1/server and the CORS preflight are there too).

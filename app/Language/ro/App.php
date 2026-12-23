@@ -52,6 +52,10 @@ return [
     'form' => [
         'password' => 'Parola ta',
     ],
+    'demo' => [
+        'refused' => 'Acesta este un demo public, așa că modificările sunt oprite. Funcționează după ce instalezi aplicația pe serverul tău.',
+        'hidden'  => 'Această pagină este ascunsă în demo-ul public. Funcționează după ce instalezi aplicația pe serverul tău.',
+    ],
     'error' => [
         'title'      => 'Cererea a eșuat',
         'csrf'       => 'Codul de securitate lipsește sau a expirat. Reîncarcă pagina și încearcă din nou.',

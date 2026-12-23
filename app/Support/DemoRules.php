@@ -46,6 +46,11 @@ final class DemoRules
         $method = strtoupper($method);
         $path   = self::normalize($path);
 
+        // No address has one, and a line break would slip past patterns that end at the end.
+        if (preg_match('/[\x00-\x1F\x7F]/', $path) === 1) {
+            return true;
+        }
+
         if (! in_array($method, self::SAFE_METHODS, true)) {
             return ! self::matches(self::ALLOWED, $method . ' ' . $path);
         }

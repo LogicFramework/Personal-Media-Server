@@ -56,6 +56,8 @@ final class DemoRulesTest extends CIUnitTestCase
             ['HEAD', 'admin/server'],
             // The router decodes the path and trims spaces before it looks for a route.
             ['GET', 'admin/%73erver'], ['GET', 'admin/server%20'], ['GET', 'admin/server%2F'],
+            // A control character in the decoded path is never a real address.
+            ['GET', 'admin/server%0A'], ['GET', 'movies%00'], ['POST', 'logout%7F'],
         ]);
     }
 
