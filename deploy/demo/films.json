@@ -220,19 +220,6 @@
     "mute": true
   },
   {
-    "tmdb_id": 5698,
-    "title": "The Great Train Robbery",
-    "year": 1903,
-    "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1d/The_Great_Train_Robbery_1903.webm/The_Great_Train_Robbery_1903.webm.480p.vp9.webm",
-    "license": "Public domain",
-    "license_url": "https://commons.wikimedia.org/wiki/File:The_Great_Train_Robbery_1903.webm",
-    "authors_died": [
-      1941,
-      1919
-    ],
-    "mute": true
-  },
-  {
     "tmdb_id": 96701,
     "title": "The Infernal Cake-Walk",
     "year": 1903,
