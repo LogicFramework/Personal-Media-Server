@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Controllers;
 
+use App\Support\Demo;
 use App\Support\Problem;
 use Closure;
 use CodeIgniter\Controller;
@@ -40,7 +41,8 @@ class StreamController extends Controller
     public function hls(string $token, string $name): ResponseInterface
     {
         return $this->guarded(function () use ($token, $name): ResponseInterface {
-            $grant = preg_match(self::HLS_FILE, $name) === 1 ? Services::grants()->authorize($token) : null;
+            // The demo has no streams: one left from before must not be woken or served.
+            $grant = ! Demo::on() && preg_match(self::HLS_FILE, $name) === 1 ? Services::grants()->authorize($token) : null;
 
             if ($grant === null || $grant->mode === 'direct' || in_array($grant->status, ['failed', 'stopped'], true)) {
                 return $this->response->setStatusCode(404);
@@ -224,7 +226,10 @@ class StreamController extends Controller
                     ->setHeader('Access-Control-Allow-Origin', '*');
             }
 
-            service('watchProgress')->report($grant->profileId, $grant->mediaFileId, $position, $state === 'ended', $grant->target);
+            // Visitors of the demo share one account: what one watched is not kept for the next.
+            if (! Demo::on()) {
+                service('watchProgress')->report($grant->profileId, $grant->mediaFileId, $position, $state === 'ended', $grant->target);
+            }
 
             // One request for both: a separate stop could overtake the last report.
             if ($release) {

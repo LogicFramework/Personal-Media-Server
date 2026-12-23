@@ -15,6 +15,7 @@ return [
         'cast_disabled'        => 'Redarea pe televizor (Cast) este oprită pe acest server.',
         'cast_unreachable'     => 'Acest server nu are o adresă pe care un dispozitiv Cast să o poată accesa. Cereți administratorului să configureze HTTPS cu un nume de gazdă public.',
         'not_streaming'        => 'Playerul poate derula singur în acest fișier.',
+        'demo_mode'            => 'Acesta este un demo public, așa că modificările sunt oprite. Funcționează după ce instalezi aplicația pe serverul tău.',
 
         'video_transcode_disabled'       => 'Imaginea ar trebui convertită, iar conversia nu este activată.',
         'image_subtitle_unsupported'     => 'Această subtitrare este de tip imagine și nu poate fi afișată. Alegeți alta.',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Playback\Services\Sessions;
 
+use App\Support\Demo;
 use CodeIgniter\Shield\Entities\User;
 use InvalidArgumentException;
 use Modules\Access\Services\Members;
@@ -131,6 +132,8 @@ class PlaybackService
             throw new PlaybackException(($decision->error ?? ReasonCode::VideoStreamMissing)->value);
         }
 
+        $this->assertDirectInDemo($decision->mode->value);
+
         if ($decision->mode !== PlaybackMode::Direct) {
             $this->assertStreamSlot((int) $account->id, video: $decision->mode === PlaybackMode::VideoTranscode);
         }
@@ -152,11 +155,13 @@ class PlaybackService
             throw new PlaybackException('file_missing');
         }
 
-        if ($chosen !== null) {
+        // In the demo a conversion that failed stays failed: visitors could repeat it without end.
+        if ($chosen !== null && ! (Demo::on() && $chosen['cache_status'] === 'failed')) {
             $this->subtitles->request($chosen);
         }
 
-        $burnable = $this->burnable($media, $client, $decision, $rows, $policy);
+        // Drawing a subtitle into the video converts it, which the demo refuses.
+        $burnable = Demo::on() ? [] : $this->burnable($media, $client, $decision, $rows, $policy);
         $session  = $this->describe($grant, $file, $decision, $startMs, $streams, $rows, $subtitleId, $burnable);
 
         if ($target === 'cast') {
@@ -207,6 +212,9 @@ class PlaybackService
         if ($row->mode === 'direct') {
             throw new PlaybackException('not_streaming');
         }
+
+        // A stream left from before the demo was switched on.
+        $this->assertDirectInDemo($row->mode);
 
         $duration = $this->details->file((int) $row->media_file_id)['duration_ms'] ?? null;
 
@@ -301,6 +309,19 @@ class PlaybackService
 
         if ($limits['max_height'] !== null && $height !== null && $height > $limits['max_height'] && $decision->mode !== PlaybackMode::VideoTranscode) {
             throw new PlaybackException('quality_not_allowed', 403);
+        }
+    }
+
+    /**
+     * The public demo plays files as they are: a stream would need FFmpeg and
+     * room in the HLS cache, and a visitor must not be able to ask for either.
+     *
+     * @throws PlaybackException
+     */
+    private function assertDirectInDemo(string $mode): void
+    {
+        if (Demo::on() && $mode !== PlaybackMode::Direct->value) {
+            throw new PlaybackException('demo_mode', 403);
         }
     }
 

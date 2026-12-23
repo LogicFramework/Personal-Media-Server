@@ -15,6 +15,7 @@ return [
         'cast_disabled'        => 'Casting is switched off on this server.',
         'cast_unreachable'     => 'This server has no address a Cast device can reach. Ask the administrator to set up HTTPS with a public host name.',
         'not_streaming'        => 'The player can seek in this file by itself.',
+        'demo_mode'            => 'This is a public demo, so changes are turned off. It works once you install it on your own server.',
 
         'video_transcode_disabled'       => 'The video would have to be converted, which is not enabled.',
         'image_subtitle_unsupported'     => 'This subtitle is an image and cannot be shown. Choose another one.',
