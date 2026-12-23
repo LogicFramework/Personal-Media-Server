@@ -167,7 +167,7 @@ Method and path are compared case-insensitively, with slashes trimmed and a lead
 
 - [ ] **Step 1: Write the failing test** (`unittest`, no network): a manifest entry is rejected when it has no license URL, a host outside `download.blender.org`, `archive.org`, `upload.wikimedia.org`, a non-HTTPS URL, a title with `/`, `\` or `..`, or a public-domain license whose `authors_died` is empty or holds a year after 1955; a valid entry yields the folder name, the `ffmpeg` argument list and the NFO text.
 - [ ] **Step 2: Implement** the script: argument arrays only; download to `*.part`; convert to H.264 yuv420p, height at most 720, AAC, `-maxrate 1500k -bufsize 3000k -movflags +faststart -threads 1`; silent films get a silent AAC track; skip what already exists; write nowhere but `<destination>`.
-- [ ] **Step 3: Research the titles.** For each: confirm the TMDB page exists, the source file downloads, and the license (CC page, or death years of director, writer and composer of the added score — an archive's own modern soundtrack is usually not free, so drop the audio in that case). Fill `films.json` and `CREDITS.md`. Up to 50; report the real count.
+- [ ] **Step 3: Research the titles.** Prefer several with free English subtitles (saved as `<Title> (<year>).en.srt`, checked to load in demo mode), and include one short series if one can be licensed. For each: confirm the TMDB page exists, the source file downloads, and the license (CC page, or death years of director, writer and composer of the added score — an archive's own modern soundtrack is usually not free, so drop the audio in that case). Fill `films.json` and `CREDITS.md`. Up to 50; report the real count.
 - [ ] **Step 4: Run** the unit test (`python3 -m unittest` in the image), then the script for three entries in a scratch folder; check with `ffprobe` that codecs and height match.
 - [ ] **Step 5: Commit** `Demo: film manifest and fetch script`.
 
@@ -178,9 +178,9 @@ Method and path are compared case-insensitively, with slashes trimmed and a lead
 - Modify: `docs/DEPLOYMENT.md`, `docs/SECURITY.md`, `docs/ARCHITECTURE.md` (one ADR line), `CHANGELOG.md`, `README.md` (link to the demo), `TASKS.md`
 
 - [ ] **Step 1: `compose.yaml`:** project `pms-demo`; image `ghcr.io/logicframework/personal-media-server:${PMS_VERSION}`; port `127.0.0.1:7895:80`; `${DEMO_MEDIA}:/media/main:ro`; named volumes `data`, `backups`; network `demo` with subnet `172.31.240.0/24`, IPv6 off; `dns: [127.0.0.1]`; `cpus: 1`, `mem_limit: 1g`, `pids_limit: 300`, `security_opt: [no-new-privileges:true]`; json-file logs 10m × 3; environment `PMS_DEMO`, `PMS_DEMO_PASSWORD`, `PMS_BASE_URL`, `PMS_TRUSTED_PROXIES`, `PMS_TMDB_TOKEN` from `.env`.
-- [ ] **Step 2: `nginx.conf`** (server snippet for the reverse proxy): `limit_req` 20 r/s burst 60 per address, `limit_conn` 6 per address and 40 per server, `limit_rate 512k` after 2 MB, `client_max_body_size 64k`, `X-Forwarded-For $remote_addr` (replaced, not appended), `proxy_buffering off`, and an `allow <owner>; deny all;` block marked for the seeding stage.
+- [ ] **Step 2: `nginx.conf`** (server snippet for the reverse proxy): `limit_req` 20 r/s burst 60 per address, `limit_conn` on `/stream/` only, 6 per address and 40 per server (under HTTP/2 every request counts as a connection), `limit_rate 512k` after 2 MB, `client_max_body_size 64k`, `X-Forwarded-For $remote_addr` (replaced, not appended), `proxy_buffering off`, and an `allow <owner>; deny all;` block marked for the seeding stage.
 - [ ] **Step 3: `firewall.sh`:** idempotent `apply` / `remove`; for source `172.31.240.0/24`: in `DOCKER-USER` accept `ESTABLISHED,RELATED`, drop the rest; in `INPUT` the same. Includes a systemd unit text so it survives reboot and Docker restarts.
-- [ ] **Step 4: `README.md`:** the order of the spec's Deployment section as commands: files, `.env`, fetch films, `up -d`, `pms:user:create demo --admin --password-stdin`, `library:create`, `library:add-folder`, `library:scan`, `metadata:fetch`, review matches, mark some titles watched, remove the token, `PMS_DEMO=1`, firewall, open nginx; plus the DNS-only record and the checks: from inside the container `getent hosts example.com` and a TCP connect to the gateway and to a LAN address all fail; from outside, sign in, play, try a change.
+- [ ] **Step 4: `README.md`:** the order of the spec's Deployment section as commands: files, `.env`, fetch films, `up -d`, `pms:user:create demo --admin --password-stdin`, `library:create`, `library:add-folder`, `library:scan`, `metadata:fetch`, review matches, mark some titles watched and several half-watched (demo mode saves no progress), remove the token, `PMS_DEMO=1`, firewall, open nginx; plus the DNS-only record and the checks: from inside the container `getent hosts example.com` and a TCP connect to the gateway and to a LAN address all fail; from outside, sign in, play, try a change.
 - [ ] **Step 5: Verify** with `docker compose -f deploy/demo/compose.yaml config` and `bash -n deploy/demo/firewall.sh`.
 - [ ] **Step 6: Commit** `Demo: deployment files and docs`.
 
@@ -193,3 +193,22 @@ Needs the owner at several points; do not run unattended.
 - [ ] **Step 3:** Check Cloudflare's current service terms about video through the proxy; record the result in `deploy/demo/README.md`.
 - [ ] **Step 4:** On the server, follow `deploy/demo/README.md`. The owner enters the TMDB token, runs the root commands (firewall) and confirms the DNS change.
 - [ ] **Step 5:** Run the spec's server checks and watch CPU and memory with several players; report before the promotion posts go out.
+
+### Task 10: Televisions (runs after Task 3, before Task 4)
+
+**Files:**
+- Modify: `app/Support/DemoRules.php`, `app/Filters/DemoGuard.php` or `modules/Identity/Controllers/Api/DeviceController.php`, `tests/unit/DemoRulesTest.php`, `modules/Access/Tests/DemoGuardTest.php`
+- Test: `modules/Access/Tests/DemoTvTest.php`
+
+**Interfaces — Consumes:** `DemoTestCase`, `DemoRules::refuses()`. Read `modules/Identity/Config/Routes.php`, `Filters/DeviceRoutes.php` and `Filters/ViewScope.php` first and confirm the route names below.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `testPairingFromStartToSignOut`: in demo mode, anonymous `POST api/v1/devices/pair` -> user code; `GET pair?code=...` signed out -> the sign-in page; `POST login/password` as `demo` -> back on the approval; `POST pair` approves; `POST api/v1/devices/pair/token` -> token; with it `GET api/v1/me` 200, `POST api/v1/playback` starts Direct Play, `POST api/v1/auth/logout` succeeds and the token stops working.
+  - `testATelevisionRemovesOnlyItself`: two paired devices; A's `DELETE api/v1/devices/{B}` -> 403 `demo_mode`, B still works; `DELETE api/v1/devices/{A}` succeeds. The same DELETE from a browser session -> 403.
+  - `testPasswordTokensStayRefused`: `POST api/v1/devices` and `POST api/v1/auth/password` -> 403.
+  - `testAPairedTelevisionCannotChangeAnything`: a watched or favorite call with the token -> 403.
+- [ ] **Step 2: Run**; expect failures.
+- [ ] **Step 3: Implement** the five entries in `DemoRules` (anchored, one path segment for `{id}`), and the own-device check where the token is known. Whether the approval returns to `/pair` after sign-in is existing behavior: if it does not, make it so in demo mode.
+- [ ] **Step 4: Run** the new test, `tests/unit/DemoRulesTest.php` and `--testsuite Fast`; expect pass.
+- [ ] **Step 5: Commit** `Demo mode: televisions connect by code`.
+

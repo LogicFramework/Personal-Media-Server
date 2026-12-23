@@ -16,7 +16,7 @@ A public installation at `demo.personal-media.com` where anyone signs in with on
 
 ## Non-goals and anti-goals
 
-- No mobile or TV app sign-in to the demo (browser only). No registration, no per-visitor data, no nightly reset.
+- No mobile app sign-in to the demo. Televisions connect by pairing code (added 2026-12-23 at the owner's request, for store testers). No registration, no per-visitor data, no nightly reset.
 - No separate fork or branch of the application, and no change in behavior when demo mode is off.
 - A failure even if it works: a visitor changes what others see, sees something real about the owner or the host, or slows the owner's other services.
 
@@ -46,7 +46,8 @@ A global filter refuses **every method other than GET, HEAD and OPTIONS**, on we
 
 - `POST login/password`, `POST logout`;
 - `POST api/v1/playback`, `POST api/v1/playback/{id}/seek`, `DELETE api/v1/playback/{id}`;
-- `POST stream/{token}/progress` — accepted and releases the stream, but saves no progress.
+- `POST stream/{token}/progress` — accepted and releases the stream, but saves no progress;
+- for the TV app: `POST api/v1/devices/pair`, `POST api/v1/devices/pair/token`, `POST pair` (approval in the browser), `POST api/v1/auth/logout`, and `DELETE api/v1/devices/{id}` for the calling token's own device only. A paired television may only watch. `POST api/v1/devices` (name and password) stays refused.
 
 Playback in demo mode is **Direct Play only**: a session that would remux or transcode is refused, whatever capabilities the client declares, so no visitor can start FFmpeg or fill the HLS cache.
 
