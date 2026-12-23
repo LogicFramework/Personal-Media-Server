@@ -36,6 +36,8 @@ final class DemoRulesTest extends CIUnitTestCase
             ['GET', 'admin/titles/5/match'],
             ['GET', 'admin/titles/5/match', ['q' => '']],
             ['post', '/index.php/Login/Password/'],
+            ['POST', 'api/v1/devices/pair'], ['POST', 'api/v1/devices/pair/token'], ['POST', 'pair'],
+            ['POST', 'api/v1/auth/logout'], ['DELETE', 'api/v1/devices/7'],
         ]);
     }
 
@@ -45,6 +47,10 @@ final class DemoRulesTest extends CIUnitTestCase
             ['POST', 'login'], ['POST', 'login/two-factor'], ['POST', 'libraries/scan-all'], ['PATCH', 'api/v1/me'],
             ['POST', 'api/v1/devices'], ['POST', 'api/v1/auth/password'], ['POST', 'setup'], ['PUT', 'api/v1/parties/x'],
             ['DELETE', 'api/v1/sessions/1'], ['POST', 'LOGOUT/x'], ['DELETE', 'logout'], ['PROPFIND', 'movies'],
+            // Only the television routes as they are, and one segment for the device.
+            ['DELETE', 'api/v1/devices'], ['DELETE', 'api/v1/devices/7/x'], ['POST', 'api/v1/devices/7'],
+            ['PATCH', 'api/v1/devices/7'], ['POST', 'api/v1/devices/pair/token/x'], ['DELETE', 'pair'],
+            ['POST', 'api/v1/auth/logout/x'], ['POST', 'account/devices/7/delete'],
             ['GET', 'admin/titles/5/match', ['q' => 'x']], ['GET', 'api/v1/admin/titles/5/search'],
             ['GET', 'libraries/new'], ['GET', 'libraries/3/folders/new'], ['GET', 'api/v1/libraries/browse'],
             ['GET', 'admin/server'], ['GET', 'admin/health'], ['GET', 'admin/storage'], ['GET', 'admin/streams'],

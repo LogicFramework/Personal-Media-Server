@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Controllers\Api;
 
+use App\Support\Demo;
+use App\Support\Problem;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\Device;
@@ -92,6 +94,11 @@ class DeviceController extends ApiController
     {
         return $this->handle(function () use ($id): ResponseInterface {
             $current = service('clientContext')->device();
+
+            // The demo's one account is everybody's: nobody there removes another one's device.
+            if (Demo::on() && $current?->id !== $id) {
+                return Problem::response(403, 'demo_mode', lang('App.demo.refused'));
+            }
 
             // A view device may sign itself out, nothing more.
             if ($current !== null && $current->isView() && $current->id !== $id) {

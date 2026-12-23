@@ -22,11 +22,16 @@ final class DemoGuardTest extends DemoTestCase
 {
     /** The only unsafe routes a demo visitor may use, with "1" for every placeholder. */
     private const ALLOWED_ROUTES = [
+        'DELETE api/v1/devices/1',
         'DELETE api/v1/playback/1',
+        'POST api/v1/auth/logout',
+        'POST api/v1/devices/pair',
+        'POST api/v1/devices/pair/token',
         'POST api/v1/playback',
         'POST api/v1/playback/1/seek',
         'POST login/password',
         'POST logout',
+        'POST pair',
         'POST stream/1/progress',
     ];
 

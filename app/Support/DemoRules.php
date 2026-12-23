@@ -6,9 +6,9 @@ namespace App\Support;
 
 /**
  * What the public demo refuses: every method that may change something, except
- * signing in and out and playing, and the few GETs that list the disk, call an
- * outside service or describe the host and other visitors. A new route is
- * therefore refused until it is listed here.
+ * signing in and out, playing and connecting a television, and the few GETs
+ * that list the disk, call an outside service or describe the host and other
+ * visitors. A new route is therefore refused until it is listed here.
  */
 final class DemoRules
 {
@@ -22,6 +22,13 @@ final class DemoRules
         '#^POST api/v1/playback/[^/]+/seek\z#',
         '#^DELETE api/v1/playback/[^/]+\z#',
         '#^POST stream/[^/]+/progress\z#',
+        // A television asks for a code, a visitor approves it, the television collects its token.
+        '#^POST api/v1/devices/pair\z#',
+        '#^POST api/v1/devices/pair/token\z#',
+        '#^POST pair\z#',
+        // Signing out, and removing a device: DeviceController lets a device remove only itself.
+        '#^POST api/v1/auth/logout\z#',
+        '#^DELETE api/v1/devices/[^/]+\z#',
     ];
 
     /** Paths that are refused even to read. */
