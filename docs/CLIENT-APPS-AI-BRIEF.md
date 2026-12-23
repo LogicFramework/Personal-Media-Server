@@ -27,7 +27,7 @@ You are building a client for **Personal Media Server (PMS)**: a self-hosted mov
 - **Language.** The UI of the web is English and Romanian. Server texts (error `detail`, TMDB texts) follow the identity's language.
 - **Existing clients.**
   - The web UI, served by the server.
-  - An Android app in progress: [Personal-Media-Android](https://github.com/LogicFramework/Personal-Media-Android).
+  - An Android app in progress, in its own private repository.
   - LG and Samsung apps do not exist yet.
 - **License.** The server is MIT. Choose a compatible license for the app, check the license of every library you add, and list them in the app.
 

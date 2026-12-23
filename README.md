@@ -8,7 +8,7 @@
 
 Made by [MURAVIAN](https://muravian.com).
 
-**Project page:** <https://logicframework.github.io/Personal-Media-Server/> · **Android app:** [Personal-Media-Android](https://github.com/LogicFramework/Personal-Media-Android)
+**Project page:** <https://logicframework.github.io/Personal-Media-Server/>
 
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and Google Cast are in daily use on the maintainer's home setup; other browsers, televisions and Cast devices are still being tried.
 
@@ -99,7 +99,7 @@ To roll back, check out the previous revision (`git checkout <revision>`), run t
 
 ## Apps
 
-The **[Android app](https://github.com/LogicFramework/Personal-Media-Android)** (phone, tablet, Google TV and Android head units) talks to this server through `/api/v1`; its contract is in [docs/mobile-contract-v2.md](docs/mobile-contract-v2.md). It is early too: there is no published release yet, so you build it from source with the steps in its README.
+An **Android app** (phone, tablet, Google TV and Android head units) is being prepared for Google Play; it has no release yet. Apps talk to this server through `/api/v1`; the contract is in [docs/mobile-contract-v2.md](docs/mobile-contract-v2.md).
 
 ## Feedback
 

@@ -8,6 +8,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 - 2026-12-22: `docs/CLIENT-APPS-AI-BRIEF.md`, a brief of the project and its API for an AI that builds the Android, LG webOS or Samsung Tizen app: concepts, sign-in per platform (browser-assisted and email code on Android, pairing on televisions), tokens, catalog, activity, the whole playback flow with capabilities, HLS offsets and progress, what a television may call, the known differences found by the API review and a definition of done. API.md now gives the real cap of television pairing codes waiting at once (1000, not 100).
 
+### Changed
+
+- 2026-12-23: The README, the project page, the client apps brief and the launch drafts no longer link to the Android app's repository, which is private now: the app is being prepared for Google Play and has no release yet.
+
 ### Fixed
 
 - 2026-12-22: An unknown `/api/` address, a method an address does not take and an uncaught server error answer as `application/problem+json` with the CORS headers, like every other API refusal: `404 not_found`, `500 server_error`, or `400 bad_request` for another error the framework raises before a controller. Until now the framework's own handler answered with an empty JSON body in production and no CORS headers, so a client could not read a `code` and an app of another origin saw only a network error. The error itself is never shown; it stays in the log (`App\Debug\ApiExceptionHandler`; tests in `tests/feature/ApiExceptionHandlerTest.php`). Pages keep the framework's handler.

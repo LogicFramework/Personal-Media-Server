@@ -63,7 +63,7 @@ Answer with this project's own choices, never with what is wrong elsewhere:
 > A lot of the typing was AI; the decisions, the review and the testing were mine. The rules that matter are written down (docs/SECURITY.md) and covered by tests, and the code is open, so please point at anything that looks wrong.
 
 **Apps?**
-> The web player works in phone and TV browsers, with a TV mode for remotes, and Google Cast is built in. There is an Android app (phones, tablets, Google TV) but no release yet; it builds from source.
+> The web player works in phone and TV browsers, with a TV mode for remotes, and Google Cast is built in. An Android app (phones, tablets, Google TV) is being prepared for Google Play; it has no release yet.
 
 **Hardware transcoding?**
 > Video transcoding is off by default because the aim is to play files as they are. When it is on, it runs in software, or on Intel/AMD graphics through VAAPI or on NVIDIA through NVENC. Honest caveat: the hardware paths have not been run on a real card yet, and if one fails before its first segment the stream falls back to software. Reports are very welcome.

@@ -28,7 +28,7 @@ A self-hosted movie and TV server I built for my own family. The idea is a small
 - **Library.** Scans on a schedule, matches against TMDB, reads NFO files from Kodi/Jellyfin/tinyMediaManager (never writes them), and Sonarr/Radarr can trigger a scan.
 - **Playing.** Web player with audio and subtitle tracks (styled ASS/SSA too), resume, Google Cast. Watch history can be imported from Jellyfin, Emby or Plex.
 
-It is early (v0.4.1). Playback and Cast are in daily use at my home, but other TVs and Cast devices are still being tried, and the Jellyfin/Plex import and the Sonarr/Radarr hooks were tested against simulated servers only. Bug reports from real setups are the most useful thing I could get. There is also an Android app, but it has no release yet (build from source).
+It is early (v0.4.1). Playback and Cast are in daily use at my home, but other TVs and Cast devices are still being tried, and the Jellyfin/Plex import and the Sonarr/Radarr hooks were tested against simulated servers only. Bug reports from real setups are the most useful thing I could get. An Android app is being prepared for Google Play; it has no release yet.
 
 Stack: PHP 8.4, CodeIgniter 4, SQLite, vanilla JS. MIT license.
 
@@ -65,7 +65,7 @@ Video transcoding is there (FFmpeg is in the image) but off by default. Direct P
 Sign-in needs HTTPS (or localhost). There is no public sign-up, administrators can use two-factor sign-in, and media is only served through playback grants that expire and can be revoked. It is still young, so a VPN or a reverse proxy you trust is the careful choice.
 
 **Mobile/TV apps?**
-The web player works in phone and TV browsers, with a TV mode for remotes. Google Cast is built in. The Android app is early and not released yet.
+The web player works in phone and TV browsers, with a TV mode for remotes. Google Cast is built in. An Android app is being prepared for Google Play and is not released yet.
 
 **"Vibe-coded?"**
 AI wrote a lot of the code, yes. I review and test every change, the rules that matter (never write to media, every route needs authentication, no secrets in logs) are covered by tests, and the issues are open if you find something.
