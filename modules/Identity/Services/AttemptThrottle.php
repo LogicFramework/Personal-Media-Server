@@ -24,6 +24,9 @@ class AttemptThrottle
     /** Attempts one address may make at the demo account per window: visitors can share an address. */
     private const DEMO_ATTEMPTS_PER_ADDRESS = 60;
 
+    /** Visits one address may have signed in by itself per window in the demo, where every one is a new session. */
+    private const DEMO_ENTRIES_PER_ADDRESS = 30;
+
     /** New pairings of one IPv6 /48 per window in the demo: one host can have all its /64 networks. */
     private const DEMO_PAIRING_STARTS_PER_SITE = 30;
 
@@ -67,6 +70,16 @@ class AttemptThrottle
     public function hitSetup(string $address): void
     {
         $this->consume('setup_address_' . hash('sha256', $this->network($address)), $this->config->attemptsPerAddress);
+    }
+
+    /**
+     * Counts one visitor of the public demo who is signed in without a form, or refuses it.
+     *
+     * @throws IdentityException
+     */
+    public function hitDemoEntry(string $address): void
+    {
+        $this->consume('demo_entry_' . hash('sha256', $this->network($address)), self::DEMO_ENTRIES_PER_ADDRESS);
     }
 
     /**

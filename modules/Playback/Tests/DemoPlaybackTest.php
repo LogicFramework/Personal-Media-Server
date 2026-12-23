@@ -130,6 +130,32 @@ final class DemoPlaybackTest extends ActivityTestCase
         $this->assertNothingWatched();
     }
 
+    public function testEndingPlaybackLeavesNoAuditRow(): void
+    {
+        $movie = $this->movie('Aspen');
+        $this->watchAs($this->ana);
+        $session  = $this->started($movie['file']);
+        $released = $this->started($movie['file']);
+
+        $this->api('DELETE', 'api/v1/playback/' . $session['id'])->assertStatus(204);
+        $this->playerRequest(explode('/', $released['url'])[2], '{"position_ms":1000,"state":"paused","release":true}')->assertStatus(204);
+
+        $this->assertNotNull($this->sessionRow($session['id'])['revoked_at']);
+        $this->assertNotNull($this->sessionRow($released['id'])['revoked_at']);
+        $this->dontSeeInDatabase('audit_events', ['event' => 'playback.revoked']);
+    }
+
+    public function testAConvertedSubtitleQueuesNothing(): void
+    {
+        $file  = $this->mediaFile('a.mp4');
+        $ready = $this->subtitle($file, ['relative_path' => 'a.en.srt', 'cache_status' => 'ready', 'cache_name' => 'subtitles/ab/' . str_repeat('ab', 32) . '.vtt']);
+        $this->watchAs($this->ana);
+
+        $this->started($file, ['subtitle_id' => $ready]);
+
+        $this->assertSame(0, $this->db->table('jobs')->countAllResults());
+    }
+
     public function testAFailedSubtitleConversionIsNotTriedAgain(): void
     {
         $file   = $this->mediaFile('a.mp4');

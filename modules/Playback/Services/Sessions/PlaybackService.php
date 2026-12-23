@@ -155,8 +155,9 @@ class PlaybackService
             throw new PlaybackException('file_missing');
         }
 
-        // In the demo a conversion that failed stays failed: visitors could repeat it without end.
-        if ($chosen !== null && ! (Demo::on() && $chosen['cache_status'] === 'failed')) {
+        // In the demo a conversion that is done or has failed is left at that: every start would queue
+        // a job. One whose file is gone is queued when the player asks for it.
+        if ($chosen !== null && ! (Demo::on() && in_array($chosen['cache_status'], ['ready', 'failed'], true))) {
             $this->subtitles->request($chosen);
         }
 

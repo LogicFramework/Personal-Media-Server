@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
+use App\Support\Demo;
 use CodeIgniter\Database\BaseConnection;
 
 /**
@@ -26,6 +27,11 @@ class AuditLog
         ?string $address = null,
         array $context = [],
     ): void {
+        // Visitors of the public demo start and stop videos all day: a row for each would only fill the disk.
+        if ($event === 'playback.revoked' && Demo::on()) {
+            return;
+        }
+
         $this->db->table('audit_events')->insert([
             'event'      => $event,
             'user_id'    => $userId,

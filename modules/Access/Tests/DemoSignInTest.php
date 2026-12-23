@@ -108,7 +108,15 @@ final class DemoSignInTest extends DemoTestCase
         $web  = new WebSessions(db_connect());
         $keep = LoginController::DEMO_SESSIONS;
 
-        for ($i = 0; $i < $keep + 3; $i++) {
+        // As many as fit, written in one statement, and then three more.
+        db_connect()->query(
+            'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+             INSERT INTO web_sessions (user_id, token_hash, name, ip, created_at, last_used_at, expires_at)
+             SELECT ?, \'hash-\' || i, \'Browser\', \'10.1.0.1\', 1, 1, ? FROM n',
+            [$keep, $id, time() + 86_400],
+        );
+
+        for ($i = 0; $i < 3; $i++) {
             $web->start($id, '10.1.0.1');
         }
 
@@ -118,17 +126,68 @@ final class DemoSignInTest extends DemoTestCase
         $this->assertSame($keep, db_connect()->table('web_sessions')->countAllResults());
     }
 
-    public function testASignedInSessionIsKeptForADayOnly(): void
+    public function testOneAddressCannotPushOutTheSessionOfAnother(): void
     {
-        $handler = new SqliteHandler(config(Session::class), '10.1.0.1');
-        $handler->open('', 'ci_session');
-        $handler->read(str_repeat('a', 32));
-        $handler->write(str_repeat('a', 32), 'user|a:1:{s:2:"id";i:1;}');
-        $handler->close();
+        Time::setTestNow('2026-12-24 12:00:00');
+        $this->withSessionCookie();
 
-        $age = db_connect()->query("SELECT strftime('%s', 'now') - strftime('%s', timestamp) AS age FROM ci_sessions")->getRow()->age;
+        try {
+            $this->from('10.1.0.1');
+            $this->visit('login')->assertRedirectTo(site_url('/'));
+            $visitor = $this->session;
 
-        $this->assertGreaterThan(config(Session::class)->expiration - 2 * 86_400, (int) $age);
+            // Twenty minutes of one address asking for a session without end, from all of its /64 network.
+            for ($minute = 0; $minute < 20; $minute += 5) {
+                Time::setTestNow(sprintf('2026-12-24 12:%02d:30', $minute));
+
+                for ($i = 0; $i < 35; $i++) {
+                    $this->from('2001:db8:1:2::' . dechex($i + 1));
+                    $this->session = [];
+                    $last = $this->visit($i % 2 === 0 ? 'login' : 'login/password');
+                }
+
+                // Over the limit: the filled form, and nobody signed in.
+                $last->assertStatus(200);
+                $this->assertSame(self::PASSWORD, $this->valueOf((string) $last->response()->getBody(), 'password'));
+                $this->assertArrayNotHasKey('user', $this->session);
+            }
+
+            // 30 at once and what refills in 15 minutes, beside the first visitor's own.
+            $rows = db_connect()->table('web_sessions')->countAllResults();
+            $this->assertLessThanOrEqual(1 + 30 * 4, $rows);
+            // Twelve hours of it are fewer than the sessions kept, and one in use is never among the oldest.
+            $this->assertGreaterThan(12 * 30 * 12, LoginController::DEMO_SESSIONS);
+
+            $this->from('10.1.0.1');
+            $this->session = $visitor;
+            $this->visit('account')->assertStatus(200);
+
+            // Another network still comes in.
+            $this->from('2001:db8:1:3::1');
+            $this->session = [];
+            $this->visit('login')->assertRedirectTo(site_url('/'));
+        } finally {
+            service('superglobals')->unsetServer('REMOTE_ADDR');
+        }
+    }
+
+    public function testASignedInSessionIsKeptForADayAndAnotherForAnHour(): void
+    {
+        foreach (['a' => 'user|a:1:{s:2:"id";i:1;}', 'b' => '__ci_last_regenerate|i:1;'] as $id => $data) {
+            $handler = new SqliteHandler(config(Session::class), '10.1.0.1');
+            $handler->open('', 'ci_session');
+            $handler->read(str_repeat($id, 32));
+            $handler->write(str_repeat($id, 32), $data);
+            $handler->close();
+        }
+
+        $left = fn (string $id): int => config(Session::class)->expiration - (int) db_connect()->query(
+            "SELECT strftime('%s', 'now') - strftime('%s', timestamp) AS age FROM ci_sessions WHERE id = ?",
+            ['ci_session:' . str_repeat($id, 32)],
+        )->getRow()->age;
+
+        $this->assertEqualsWithDelta(86_400, $left('a'), 60);
+        $this->assertEqualsWithDelta(3_600, $left('b'), 60);
     }
 
     public function testAMessageSurvivesTheWayToThePasswordForm(): void
@@ -257,6 +316,11 @@ final class DemoSignInTest extends DemoTestCase
     private function form(): string
     {
         return (string) $this->send('GET', 'login', ['enter' => '1'])->response()->getBody();
+    }
+
+    private function from(string $address): void
+    {
+        service('superglobals')->setServer('REMOTE_ADDR', $address);
     }
 
     private function withSessionCookie(): void

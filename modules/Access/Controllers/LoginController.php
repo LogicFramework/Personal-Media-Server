@@ -32,7 +32,7 @@ class LoginController extends BaseController
     private const FOR   = 'pms_login_for';
 
     /** How many sign-ins of the public demo's shared account are kept; the longest unused go first. */
-    public const DEMO_SESSIONS = 500;
+    public const DEMO_SESSIONS = 5000;
 
     public function show(): RedirectResponse|string
     {
@@ -192,9 +192,18 @@ class LoginController extends BaseController
         return $this->request->getCookie(config(Session::class)->cookieName) !== null;
     }
 
-    /** Signs a visitor of the public demo in: no password travels to the browser. */
-    private function enterDemo(User $user): RedirectResponse
+    /**
+     * Signs a visitor of the public demo in: no password travels to the browser. An address that asks
+     * too often gets the filled form instead, so that it cannot push the other visitors' sessions out.
+     */
+    private function enterDemo(User $user): RedirectResponse|string
     {
+        try {
+            service('attemptThrottle')->hitDemoEntry($this->request->getIPAddress());
+        } catch (IdentityException) {
+            return $this->passwordPage();
+        }
+
         // Anonymous traffic opens these, bots too: their number stays bounded.
         (new WebSessions(db_connect()))->keepNewest((int) $user->id, self::DEMO_SESSIONS - 1);
         session()->keepFlashdata('error');

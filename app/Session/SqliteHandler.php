@@ -19,7 +19,8 @@ use Config\Session;
  *   machine, as PHP's file handler does (SQLite never has a second machine);
  * - a session nobody signed in to is kept for a day, not for the six months of a sign-in: every
  *   request without a cookie makes one, so they must not pile up in the database file;
- * - in the public demo every session is kept for a day: anonymous traffic signs in there by itself.
+ * - in the public demo a signed-in session is kept for a day, because anonymous traffic signs in there
+ *   by itself, and any other for an hour.
  */
 final class SqliteHandler extends DatabaseHandler
 {
@@ -28,6 +29,9 @@ final class SqliteHandler extends DatabaseHandler
 
     /** How long a session without a signed-in account is kept after its last request. */
     private const ANONYMOUS_LIFETIME = 86_400;
+
+    /** The same in the public demo, where anyone can make them without end. */
+    private const DEMO_ANONYMOUS_LIFETIME = 3_600;
 
     /** @var resource|null */
     private $lockHandle;
@@ -57,10 +61,12 @@ final class SqliteHandler extends DatabaseHandler
             return false;
         }
 
-        $back  = config(Session::class)->expiration - self::ANONYMOUS_LIFETIME;
-        $field = preg_quote(config(Auth::class)->sessionConfig['field'], '/');
+        $field    = preg_quote(config(Auth::class)->sessionConfig['field'], '/');
+        $signedIn = preg_match('/(?:\A|[;}])' . $field . '\|/', $data) === 1;
+        $lifetime = Demo::on() && ! $signedIn ? self::DEMO_ANONYMOUS_LIFETIME : self::ANONYMOUS_LIFETIME;
+        $back     = config(Session::class)->expiration - $lifetime;
 
-        if ($back <= 0 || (! Demo::on() && preg_match('/(?:\A|[;}])' . $field . '\|/', $data) === 1)) {
+        if ($back <= 0 || ($signedIn && ! Demo::on())) {
             return true;
         }
 
