@@ -1,0 +1,40 @@
+# Personal Media Server
+
+> Free, open-source (MIT), self-hosted server for your own movie and TV collection. One Docker container, SQLite, direct play first, web player, Google Cast, invitation-only accounts. Early software (version 0.4.1).
+
+## Questions and answers
+
+### What is Personal Media Server?
+
+A free, open-source server for your own movie and TV collection. It runs on your hardware, builds a library with posters and details, and plays it in the browser or casts it to a television.
+
+### Is it free?
+
+Yes. The server is free software under the MIT License.
+
+### What do I need to run it?
+
+A computer, NAS or home server with Docker, and a folder with your movies and shows. Docker is the only supported way to install it.
+
+### Does it change or delete my files?
+
+No. The media folder is mounted read-only, and no code path writes there, renames or deletes.
+
+### Does it transcode video?
+
+Video conversion exists but is off until you switch it on. Direct play comes first: the file goes to the player as it is.
+
+### Can my family use it?
+
+Yes. The administrator invites people by email and chooses what each one may see. Members sign in with a code sent to their email.
+
+### Which devices can watch?
+
+Any device with the web player, and Google Cast televisions once an administrator turns casting on. Other devices are still being tried. Apps for televisions do not exist yet.
+
+## Links
+
+- [Project page](https://personal-media.com/)
+- [Source code](https://github.com/LogicFramework/Personal-Media-Server)
+- [Deployment guide](https://github.com/LogicFramework/Personal-Media-Server/blob/main/docs/DEPLOYMENT.md)
+- [Changelog](https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md)

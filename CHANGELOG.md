@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ### Changed
 
+- 2026-12-23: The project page is at <https://personal-media.com/>. It has new titles and descriptions, schema.org data, questions and answers, share buttons, `robots.txt`, `sitemap.xml` and `llms.txt`.
 - 2026-12-23: The README, the project page, the client apps brief and the launch drafts no longer link to the Android app's repository, which is private now: the app is being prepared for Google Play and has no release yet.
 
 ### Fixed

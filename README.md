@@ -8,7 +8,7 @@
 
 Made by [MURAVIAN](https://muravian.com).
 
-**Project page:** <https://logicframework.github.io/Personal-Media-Server/>
+**Project page:** <https://personal-media.com/>
 
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and Google Cast are in daily use on the maintainer's home setup; other browsers, televisions and Cast devices are still being tried.
 

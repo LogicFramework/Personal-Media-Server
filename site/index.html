@@ -3,23 +3,160 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Personal Media Server: your movies and shows, on your own hardware</title>
-    <meta name="description" content="A lightweight, self-hosted server for your own movie and TV collection. Direct play, posters and details from TMDB, a web player, Google Cast. One Docker install, no account with anyone.">
+    <title>Personal Media Server: free self-hosted movie &amp; TV server</title>
+    <meta name="description" content="Free, open-source media server for your own movies and TV shows. Direct play, posters from TMDB, web player and Google Cast, in one Docker container.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="author" content="MURAVIAN">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#111214">
-    <link rel="canonical" href="https://logicframework.github.io/Personal-Media-Server/">
+    <link rel="canonical" href="https://personal-media.com/">
     <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Personal Media Server">
-    <meta property="og:title" content="Personal Media Server: your movies and shows, on your own hardware">
+    <meta property="og:title" content="Personal Media Server: free self-hosted movie &amp; TV server">
     <meta property="og:description" content="A lightweight, self-hosted server for your own movie and TV collection, made for a family. Direct play, a web player, Google Cast. One Docker container, no account with anyone. Free and open source (MIT).">
-    <meta property="og:url" content="https://logicframework.github.io/Personal-Media-Server/">
-    <meta property="og:image" content="https://logicframework.github.io/Personal-Media-Server/images/social-preview.jpg">
+    <meta property="og:url" content="https://personal-media.com/">
+    <meta property="og:image" content="https://personal-media.com/images/social-preview.jpg">
     <meta property="og:image:width" content="1280">
     <meta property="og:image:height" content="640">
     <meta property="og:image:alt" content="The home screen of Personal Media Server with a featured film">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Personal Media Server: free self-hosted movie &amp; TV server">
+    <meta name="twitter:description" content="Free, open-source media server for your own movies and TV shows. Direct play, posters from TMDB, web player and Google Cast, in one Docker container.">
+    <meta name="twitter:image" content="https://personal-media.com/images/social-preview.jpg">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://personal-media.com/#organization",
+      "name": "MURAVIAN",
+      "url": "https://muravian.com"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://personal-media.com/#website",
+      "url": "https://personal-media.com/",
+      "name": "Personal Media Server",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://personal-media.com/#organization"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://personal-media.com/#software",
+      "name": "Personal Media Server",
+      "url": "https://personal-media.com/",
+      "description": "Free, open-source media server for your own movies and TV shows. Direct play, posters from TMDB, web player and Google Cast, in one Docker container.",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Linux, Windows, macOS (Docker)",
+      "softwareVersion": "0.4.1",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://github.com/LogicFramework/Personal-Media-Server/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/LogicFramework/Personal-Media-Server",
+      "releaseNotes": "https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md",
+      "screenshot": "https://personal-media.com/images/home.jpg",
+      "image": "https://personal-media.com/images/social-preview.jpg",
+      "sameAs": [
+        "https://github.com/LogicFramework/Personal-Media-Server"
+      ],
+      "featureList": [
+        "Direct play",
+        "Posters and details from TMDB",
+        "Web player",
+        "Google Cast",
+        "Subtitle and audio track selection",
+        "Invitation-only accounts",
+        "Read-only media folders"
+      ],
+      "author": {
+        "@id": "https://personal-media.com/#organization"
+      }
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Personal Media Server, self-hosted movie and TV server (demo)",
+      "description": "A 45-second tour: the library, a title page, the web player and an invitation.",
+      "thumbnailUrl": "https://personal-media.com/images/demo.jpg",
+      "uploadDate": "2026-12-22T05:09:26-08:00",
+      "duration": "PT45S",
+      "embedUrl": "https://www.youtube.com/embed/0VCh7bGQiHs",
+      "url": "https://youtu.be/0VCh7bGQiHs"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://personal-media.com/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Personal Media Server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A free, open-source server for your own movie and TV collection. It runs on your hardware, builds a library with posters and details, and plays it in the browser or casts it to a television."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The server is free software under the MIT License."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do I need to run it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A computer, NAS or home server with Docker, and a folder with your movies and shows. Docker is the only supported way to install it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it change or delete my files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The media folder is mounted read-only, and no code path writes there, renames or deletes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it transcode video?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Video conversion exists but is off until you switch it on. Direct play comes first: the file goes to the player as it is."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can my family use it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The administrator invites people by email and chooses what each one may see. Members sign in with a code sent to their email."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which devices can watch?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Any device with the web player, and Google Cast televisions once an administrator turns casting on. Other devices are still being tried. Apps for televisions do not exist yet."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,6 +166,7 @@
     <nav aria-label="Main">
         <a href="#features">Features</a>
         <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
         <a href="#status">Status</a>
         <a class="btn btn-small" href="https://github.com/LogicFramework/Personal-Media-Server">GitHub</a>
     </nav>
@@ -37,7 +175,7 @@
 <main id="main">
     <section class="hero">
         <div class="hero-text">
-            <p class="eyebrow">Self-hosted · open source · MIT</p>
+            <p class="eyebrow">Free self-hosted media server · open source · MIT</p>
             <h1>Your movies and shows, on your own hardware.</h1>
             <p class="lead">Point it at a folder, get a library with posters and details, and watch in the browser or cast to a television. Nothing leaves your network unless you decide it should, and your files are never touched.</p>
             <p class="actions">
@@ -142,10 +280,60 @@ cd Personal-Media-Server</code></pre>
         <p>Updating is <code>git pull</code> and the installer again. A backup is made every day and before an upgrade changes the database. Everything else is in the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/docs/DEPLOYMENT.md">deployment guide</a>.</p>
     </section>
 
+    <section id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions and answers</h2>
+        <div class="faq">
+            <details>
+                <summary>What is Personal Media Server?</summary>
+                <p>A free, open-source server for your own movie and TV collection. It runs on your hardware, builds a library with posters and details, and plays it in the browser or casts it to a television.</p>
+            </details>
+            <details>
+                <summary>Is it free?</summary>
+                <p>Yes. The server is free software under the MIT License.</p>
+            </details>
+            <details>
+                <summary>What do I need to run it?</summary>
+                <p>A computer, NAS or home server with Docker, and a folder with your movies and shows. Docker is the only supported way to install it.</p>
+            </details>
+            <details>
+                <summary>Does it change or delete my files?</summary>
+                <p>No. The media folder is mounted read-only, and no code path writes there, renames or deletes.</p>
+            </details>
+            <details>
+                <summary>Does it transcode video?</summary>
+                <p>Video conversion exists but is off until you switch it on. Direct play comes first: the file goes to the player as it is.</p>
+            </details>
+            <details>
+                <summary>Can my family use it?</summary>
+                <p>Yes. The administrator invites people by email and chooses what each one may see. Members sign in with a code sent to their email.</p>
+            </details>
+            <details>
+                <summary>Which devices can watch?</summary>
+                <p>Any device with the web player, and Google Cast televisions once an administrator turns casting on. Other devices are still being tried. Apps for televisions do not exist yet.</p>
+            </details>
+        </div>
+    </section>
+
     <section id="status" aria-labelledby="status-title">
         <h2 id="status-title">Where it stands</h2>
         <p>The server is early. Libraries are scanned, matched against TMDB and browsed with posters, and there is a web player. Playback and Google Cast are in daily use at the maintainer's home, but other devices are still being tried, so expect rough edges and read the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md">changelog</a> before you update.</p>
         <p>Found a problem or have an idea? <a href="https://github.com/LogicFramework/Personal-Media-Server/issues">Open an issue</a>.</p>
+    </section>
+
+    <section id="share" aria-labelledby="share-title">
+        <h2 id="share-title">Share it</h2>
+        <p>Know someone with a folder full of films? Send them this page.</p>
+        <ul class="share">
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fpersonal-media.com%2F&amp;text=Personal%20Media%20Server">X</a></li>
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fpersonal-media.com%2F">Facebook</a></li>
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fpersonal-media.com%2F">LinkedIn</a></li>
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://www.reddit.com/submit?url=https%3A%2F%2Fpersonal-media.com%2F&amp;title=Personal%20Media%20Server">Reddit</a></li>
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fpersonal-media.com%2F&amp;t=Personal%20Media%20Server">Hacker News</a></li>
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://wa.me/?text=Personal%20Media%20Server%20https%3A%2F%2Fpersonal-media.com%2F">WhatsApp</a></li>
+            <li><a class="btn btn-small btn-quiet" rel="noopener" target="_blank" href="https://t.me/share/url?url=https%3A%2F%2Fpersonal-media.com%2F&amp;text=Personal%20Media%20Server">Telegram</a></li>
+            <li><a class="btn btn-small btn-quiet" href="mailto:?subject=Personal%20Media%20Server&amp;body=https%3A%2F%2Fpersonal-media.com%2F">Email</a></li>
+            <li><button type="button" class="btn btn-small btn-quiet" id="copy-link" hidden>Copy link</button></li>
+        </ul>
     </section>
 </main>
 
@@ -154,5 +342,6 @@ cd Personal-Media-Server</code></pre>
     <p>This product uses the TMDB API but is not endorsed or certified by TMDB. It does not host or provide any media.</p>
     <p><a href="https://github.com/LogicFramework/Personal-Media-Server">Source</a> · <a href="https://github.com/LogicFramework/Personal-Media-Server/tree/main/docs">Documentation</a> · <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md">Changelog</a></p>
 </footer>
+<script src="page.js" defer></script>
 </body>
 </html>
