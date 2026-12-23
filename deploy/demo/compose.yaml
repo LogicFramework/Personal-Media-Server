@@ -1,0 +1,70 @@
+# The public read-only demo (demo.personal-media.com): a second, separate installation of the
+# published image. Order of work, the .env values and the checks: README.md in this folder.
+# Its own project name, volumes and network keep it apart from any real installation.
+name: pms-demo
+
+services:
+  pms:
+    # No default: the release has to be one that has demo mode.
+    image: ghcr.io/logicframework/personal-media-server:${PMS_VERSION:?Set PMS_VERSION in .env}
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 90s
+    ports:
+      # This computer only: the reverse proxy in front (nginx.conf) is the one way in.
+      - "127.0.0.1:7895:80"
+    environment:
+      CI_ENVIRONMENT: production
+      # true or 1, in lower case; anything else leaves demo mode off.
+      PMS_DEMO: ${PMS_DEMO:-}
+      PMS_DEMO_PASSWORD: ${PMS_DEMO_PASSWORD:?Set PMS_DEMO_PASSWORD in .env}
+      PMS_BASE_URL: ${PMS_BASE_URL:-https://demo.personal-media.com/}
+      # The reverse proxy reaches the container from the gateway of its network.
+      PMS_TRUSTED_PROXIES: ${PMS_TRUSTED_PROXIES:-172.31.240.1}
+      # Only while seeding; emptied before the demo is public.
+      PMS_TMDB_TOKEN: ${PMS_TMDB_TOKEN:-}
+    volumes:
+      - data:/data
+      - backups:/backup
+      # The only folder of the host the container sees, read-only. It must exist.
+      - type: bind
+        source: ${DEMO_MEDIA:?Set DEMO_MEDIA in .env}
+        target: /media/main
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - demo
+    # A dead address, so that no name can be looked up (and nothing can leave inside a name).
+    # Seeding needs TMDB: DEMO_DNS names a public resolver for that time only.
+    dns:
+      - "${DEMO_DNS:-127.0.0.1}"
+    # No IPv6 in the container, not even a link-local address towards the host.
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+    cpus: 1
+    mem_limit: 1g
+    pids_limit: 300
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  demo:
+    # firewall.sh knows the subnet and the bridge name: change them in both places.
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.name: pms-demo0
+    ipam:
+      config:
+        - subnet: 172.31.240.0/24
+          gateway: 172.31.240.1
+
+volumes:
+  data:
+  backups:

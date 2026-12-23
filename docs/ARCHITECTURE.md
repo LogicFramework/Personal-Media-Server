@@ -174,6 +174,7 @@ New dependencies require: a stated need, a license check, maintenance check, and
 | ADR-18 | SQLite replaces PostgreSQL as the only database (decided 2026-12-08) | See [ADR-18](#adr-18-sqlite-as-the-only-database) | Keeping PostgreSQL; both side by side | accepted (owner) |
 | ADR-19 | Docker is the only installation target; aaPanel and native installs are dropped (decided 2026-12-09) | The owner runs production in Docker; templates nobody ran were a maintenance cost | Keeping the aaPanel templates "validate" | accepted (owner) |
 | ADR-20 | Apps and televisions use the same `/api/v1` with a token per device (decided 2026-12-10) | See [ADR-20](#adr-20-device-tokens-for-apps-and-televisions) | Cookie sessions in apps; a separate client API | accepted (owner) |
+| ADR-21 | The public demo is a read-only mode of the same application (`PMS_DEMO`, deny by default), run as an isolated second installation (decided 2026-12-23) | Refusals are explained and a new route is refused by default; no fork ([design](superpowers/specs/2026-12-23-public-demo-design.md)) | A proxy that allows only some requests; a demo reset every hour | accepted (owner) |
 
 ### ADR-17: subtitle providers
 

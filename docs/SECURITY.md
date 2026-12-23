@@ -152,6 +152,18 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 - Query builder or bound parameters only.
 - Avatar uploads: size and type limits, re-encoded, random names, served from outside the web root.
 
+## Public demo
+
+An installation that anyone may sign in to, switched on only by `PMS_DEMO` in the environment (off by default; with it off nothing here applies). Design: [public demo](superpowers/specs/2026-12-23-public-demo-design.md).
+
+- The account is an administrator `demo` with a published password, without two-factor sign-in. The per-username sign-in limit does not apply to it; the per-address limit does (60 per 5 minutes).
+- A global filter refuses every method except `GET`, `HEAD` and `OPTIONS`, so a new route is refused by default. The exceptions: sign-in and sign-out, starting, seeking and ending playback, the progress report (accepted, nothing saved), and connecting a television by pairing code, which may then only watch and remove itself. A few `GET`s that list the disk or call TMDB are refused too.
+- Direct Play only: no visitor can start FFmpeg or fill the HLS cache.
+- Viewing a page queues no job, calls no outside service and writes nothing for it. Server resources, sizes, health details, error texts, sessions, devices, streams and visitor addresses are not shown.
+- Isolation ([`deploy/demo/`](../deploy/demo/README.md)): its own Compose project, volumes and network; the only host folder is the demo media, read only; CPU, memory and process limits, `no-new-privileges`; no IPv6; DNS pointing nowhere; a firewall under which the container answers requests and opens no connection to the internet, the local network or the host; a reverse proxy with request, connection and speed limits that replaces `X-Forwarded-For`.
+- Seeding happens with demo mode off and the site open to the owner's address only; the TMDB token is removed before the demo is public.
+- Remaining risk: a flaw that escapes the container, or heavy traffic, affects the host server.
+
 ## Subtitles from the internet
 
 - Only the CLI worker makes the requests (`search_subtitles`, `download_subtitle`); PHP-FPM only queues jobs. The keys (`pms.subdlApiKey`, `pms.subsroApiKey`) are server secrets like the TMDB token: never in the repository, a log, an exception message, an API answer or a page.

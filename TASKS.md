@@ -198,3 +198,9 @@ Design: [2026-12-21-ratings-and-discovery-design.md](docs/superpowers/specs/2026
 - [x] **T15.4** The `Discovery` module: lists per profile, `build_suggestions`, the daily schedule, 200 TMDB requests a day per profile. **AC:** a title in a library the account may not see counts as absent; a marked title never returns (`SuggestionBuilderTest`, `BuildSuggestionsJobTest`).
 - [x] **T15.5** *Discover*, *Wanted*, *Hidden and seen*, the cover route, the Home row, the administrator's wanted list. **AC:** a title never shown cannot be marked; a cover only for the account's own suggestions (`DiscoverPagesTest`, `WantedTitlesTest`). Checked in a browser on 2026-12-22; *the weights are untuned* **(validate)**.
 - [x] **T15.6** *Discover* within a member's highest age rating (PRO-05, asked on 2026-12-22). **AC:** a title above the limit, or whose rating was not asked for, appears on no page, button, cover or reason; a changed limit hides the old list at once; lookups stay within the daily cap (`Discovery/Tests/AgeLimitTest`, `CandidateLookupTest`). Checked in a browser on 2026-12-22.
+
+## Phase 16 — Public demo (asked by the owner on 2026-12-23)
+
+Design: [2026-12-23-public-demo-design.md](docs/superpowers/specs/2026-12-23-public-demo-design.md); plan: [2026-12-23-public-demo.md](docs/superpowers/plans/2026-12-23-public-demo.md).
+
+- [ ] **T16.1** Demo at `demo.personal-media.com`. **AC:** demo mode refuses every change and is off by default; free films with a recorded source and license; an isolated installation whose container cannot open connections, checked from inside after a reboot; sign-in, playback and a refused change checked from outside. *Deployment files and documents are written (`deploy/demo/`); the release, the content and the server steps are still to do.*

@@ -217,6 +217,17 @@ Set `PMS_MEDIA_PATH_2` (and `_3`, `_4`) in `.env` to further folders and run `do
 
 For more than four, add an untracked file such as `compose.media.yaml` that mounts them with `:ro` below `/media/`, set `pms_mediaRoots` in `.env` to **all** roots (it replaces the automatic list), for example `main:/media/main,disk5:/media/disk5`, and add `-f compose.media.yaml` to every `up` command (the install script does not). A root key has lower case letters, digits, `_` and `-`.
 
+## Public demo
+
+A second, separate installation of the published image in demo mode, such as `demo.personal-media.com`: visitors sign in with a filled-in form, see every page and change nothing ([SECURITY](SECURITY.md#public-demo)). Its Compose file, Nginx configuration, firewall script and the order of work are in [`deploy/demo/`](../deploy/demo/README.md).
+
+| Setting | Meaning |
+|---|---|
+| `PMS_DEMO` | `1`, `true` or `yes` (lower case) switches demo mode on; anything else, and empty, leaves it off. Only from the environment, never from the web. |
+| `PMS_DEMO_PASSWORD` | Password of the `demo` administrator. The sign-in form shows it. |
+
+To see that demo mode is on: `docker compose exec -T pms grep -x 'export pms_demo=true' /run/pms/env` prints the line. Never switch it on for an installation that holds real accounts or history.
+
 ## Docker Compose (development)
 
 Setup:
