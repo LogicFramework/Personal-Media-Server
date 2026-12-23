@@ -7,17 +7,22 @@
 #   firewall.sh unit     print a systemd unit that applies them at boot and after Docker restarts
 #
 # IPv4: traffic from the demo network (by subnet and by bridge, so a forged source address does
-# not help) may only be a reply. IPv6: the network has none; whatever comes over its bridge is
-# dropped. The subnet and the bridge name are those of compose.yaml.
+# not help) may only be a reply, so a connection it opened before the rules were there dies too.
+# IPv6: the network has none; whatever comes over its bridge is dropped (skipped on a host without
+# IPv6). The subnet, the bridge name and the container name follow compose.yaml.
 set -euo pipefail
 
 SUBNET=172.31.240.0/24
 BRIDGE=pms-demo0
 CHAIN=PMS-DEMO
 INSTALLED=/usr/local/sbin/pms-demo-firewall
+CONTAINER=pms-demo-pms-1
 
 ipt() { iptables -w "$@"; }
 ipt6() { ip6tables -w "$@"; }
+has_ipv6() { [ -e /proc/net/if_inet6 ]; }
+# Only answers to connections made to the container; never what the container started itself.
+REPLIES=(-m conntrack --ctstate "RELATED,ESTABLISHED" --ctdir REPLY -j ACCEPT)
 
 # Puts "-A <hook> <match...> -j <target>" first in the hook and removes older copies of it. The
 # new one is added before the old ones go, so there is no moment without the rule.
@@ -52,10 +57,10 @@ apply() {
 
     ipt -S "$CHAIN" > /dev/null 2>&1 || ipt -N "$CHAIN"
     # Refilled only when it is not already right, so that re-applying leaves no gap.
-    if ! { ipt -C "$CHAIN" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2> /dev/null &&
+    if ! { ipt -C "$CHAIN" "${REPLIES[@]}" 2> /dev/null &&
         ipt -C "$CHAIN" -j DROP 2> /dev/null && [ "$(ipt -S "$CHAIN" | grep -c '^-A ')" = 2 ]; }; then
         ipt -F "$CHAIN"
-        ipt -A "$CHAIN" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        ipt -A "$CHAIN" "${REPLIES[@]}"
         ipt -A "$CHAIN" -j DROP
     fi
 
@@ -64,9 +69,11 @@ apply() {
         first ipt "$hook" "$CHAIN" -s "$SUBNET"
         first ipt "$hook" "$CHAIN" -i "$BRIDGE"
     done
-    for hook in FORWARD INPUT; do
-        first ipt6 "$hook" DROP -i "$BRIDGE"
-    done
+    if has_ipv6; then
+        for hook in FORWARD INPUT; do
+            first ipt6 "$hook" DROP -i "$BRIDGE"
+        done
+    fi
 
     echo "Demo firewall applied."
 }
@@ -76,9 +83,11 @@ remove() {
         drop_all ipt "$hook" "$CHAIN" -s "$SUBNET"
         drop_all ipt "$hook" "$CHAIN" -i "$BRIDGE"
     done
-    for hook in FORWARD INPUT; do
-        drop_all ipt6 "$hook" DROP -i "$BRIDGE"
-    done
+    if has_ipv6; then
+        for hook in FORWARD INPUT; do
+            drop_all ipt6 "$hook" DROP -i "$BRIDGE"
+        done
+    fi
     if ipt -S "$CHAIN" > /dev/null 2>&1; then
         ipt -F "$CHAIN"
         ipt -X "$CHAIN"
@@ -87,8 +96,12 @@ remove() {
     echo "Demo firewall removed."
 }
 
-# No ExecStop: the rules stay while Docker stops and starts.
+# The unit also starts the container, and only after the rules are in place: compose.yaml has
+# "restart: on-failure", so Docker does not start it by itself at boot. No ExecStop: the rules stay
+# while Docker stops and starts.
 unit() {
+    local docker
+    docker=$(command -v docker) || { echo "docker not found" >&2; exit 1; }
     cat << UNIT
 [Unit]
 Description=Firewall of the PMS public demo container
@@ -100,6 +113,7 @@ PartOf=docker.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=$INSTALLED apply
+ExecStartPost=$docker start $CONTAINER
 
 [Install]
 WantedBy=multi-user.target docker.service

@@ -32,7 +32,7 @@ Create `.env` next to `compose.yaml` and `chmod 600 .env`:
 # The first release that has demo mode, or a later one.
 PMS_VERSION=X.Y.Z
 DEMO_MEDIA=/srv/pms-demo/media
-# Shown on the sign-in page, so choose one used nowhere else. At least 10 characters, no quotes, spaces or $.
+# Shown on the sign-in page, so choose one used nowhere else. At least 10 characters, without the word "demo" (the account refuses it), no quotes, spaces or $.
 PMS_DEMO_PASSWORD=
 # Empty while seeding; 1 later.
 PMS_DEMO=
@@ -61,6 +61,8 @@ The container runs as `www-data`, which must be able to read the files: `sudo ch
 ```bash
 docker compose up -d --wait
 ```
+
+Until step 7 nothing starts the container after a reboot: run that command again.
 
 Install `nginx.conf` with **your own address** in the `SEEDING ONLY` block, then `sudo nginx -t` and reload Nginx. From another connection (a phone off Wi-Fi) the site must answer `403`. Do this before creating the account.
 
@@ -113,10 +115,9 @@ sudo install -m 755 firewall.sh /usr/local/sbin/pms-demo-firewall
 /usr/local/sbin/pms-demo-firewall unit | sudo tee /etc/systemd/system/pms-demo-firewall.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now pms-demo-firewall
-docker compose restart                  # ends connections opened before the rules
 ```
 
-The container may now answer requests and open nothing. **Check from inside it**, replacing `192.168.1.1` with an address of your local network and `203.0.113.20` with the server's public address:
+The container may now answer requests and open nothing; connections it had opened before die with the rules. The unit also starts the container: at boot Docker leaves it stopped (`restart: on-failure`), and it comes up only once the rules are in place. **Check from inside it**, replacing `192.168.1.1` with an address of your local network and `203.0.113.20` with the server's public address:
 
 ```bash
 docker compose exec -T pms getent hosts example.com || echo "no name lookup: good"
@@ -129,7 +130,13 @@ docker compose exec -T pms cat /proc/net/if_inet6
 
 `getent` must print no address. Every target must end with `124` (no answer within 5 seconds) or `1` with `Network is unreachable`. `0` means it connected. A quick `1` usually means "refused": the packet arrived, so the rules do not hold (run the `bash -c` line without `2> /dev/null` to see which). The last command prints nothing.
 
-Reboot the server and run the step 6 check and these again. A panel or another tool that rewrites the firewall can remove the rules: after such a change, `sudo systemctl restart pms-demo-firewall` and check again. At boot, Docker starts the container a moment before the rules are in place.
+Reboot the server. This must print `active`; if it does not, the demo stays down, and `journalctl -u pms-demo-firewall` says why:
+
+```bash
+systemctl is-active pms-demo-firewall
+```
+
+Then run the step 6 check and these again. A panel or another tool that rewrites the firewall can remove the rules while the container keeps running: after such a change, `sudo systemctl restart pms-demo-firewall` and check again.
 
 ### 8. Open it to everyone
 
@@ -137,8 +144,14 @@ Delete the `SEEDING ONLY` lines from the Nginx configuration, `sudo nginx -t`, r
 
 From outside: the sign-in form is filled in and one click enters; a banner says it is a demo; several films play and seek; a change (mark watched, edit a title, create an invitation) answers that changes are turned off. While a few players run, watch `docker stats` and the server's other services.
 
+Then with a cold cache (a private window, or developer tools with *Disable cache*) open the home page, the film list and several titles, with the developer tools' *Network* panel open: no request may answer `429`. A `429` there means the limits in `nginx.conf` are too tight for one visitor; this prints the refusals Nginx logged:
+
+```bash
+sudo grep -E "limiting (requests|connections)" /var/log/nginx/error.log | tail
+```
+
 ## Later
 
 - **Update:** set the new `PMS_VERSION` in `.env`, `docker compose pull && docker compose up -d --wait`, then repeat the check of step 6.
-- **Change the library:** close the site again (the `SEEDING ONLY` block first), `sudo systemctl stop pms-demo-firewall && sudo /usr/local/sbin/pms-demo-firewall remove`, set `PMS_DEMO=`, the token and `DEMO_DNS`, and go on from step 3, without creating the account and the library again.
+- **Change the library:** close the site again (the `SEEDING ONLY` block first), `sudo systemctl disable --now pms-demo-firewall && sudo /usr/local/sbin/pms-demo-firewall remove`, set `PMS_DEMO=`, the token and `DEMO_DNS`, and go on from step 3, without creating the account and the library again.
 - **Remove:** remove the Nginx configuration, `docker compose down -v`, `sudo systemctl disable pms-demo-firewall`, `sudo /usr/local/sbin/pms-demo-firewall remove`, delete the unit, the installed script and the media folder.

@@ -8,7 +8,9 @@ services:
     # No default: the release has to be one that has demo mode.
     image: ghcr.io/logicframework/personal-media-server:${PMS_VERSION:?Set PMS_VERSION in .env}
     init: true
-    restart: unless-stopped
+    # Not started by Docker at boot: the firewall's unit starts it once the rules are in place
+    # (firewall.sh), so without them the demo stays down.
+    restart: on-failure
     stop_grace_period: 90s
     ports:
       # This computer only: the reverse proxy in front (nginx.conf) is the one way in.
