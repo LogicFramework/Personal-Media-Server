@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Highlights
 
 - **New**: a public, read-only demo mode (`PMS_DEMO`, off by default). Visitors enter with no sign-in form, see everything and change nothing; `deploy/demo` has what is needed to run one.
