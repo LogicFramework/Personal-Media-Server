@@ -19,12 +19,15 @@ services:
       CI_ENVIRONMENT: production
       # true or 1, in lower case; anything else leaves demo mode off.
       PMS_DEMO: ${PMS_DEMO:-}
+      # Only for the filled form that a browser without cookies gets; everyone else comes in without it.
       PMS_DEMO_PASSWORD: ${PMS_DEMO_PASSWORD:?Set PMS_DEMO_PASSWORD in .env}
       PMS_BASE_URL: ${PMS_BASE_URL:-https://demo.personal-media.com/}
       # The reverse proxy reaches the container from the gateway of its network.
       PMS_TRUSTED_PROXIES: ${PMS_TRUSTED_PROXIES:-172.31.240.1}
       # Only while seeding; emptied before the demo is public.
       PMS_TMDB_TOKEN: ${PMS_TMDB_TOKEN:-}
+      # Daily backups kept (14 by default): the demo's data does not change.
+      PMS_BACKUP_KEEP: "2"
     volumes:
       - data:/data
       - backups:/backup
@@ -47,6 +50,8 @@ services:
       net.ipv6.conf.default.disable_ipv6: "1"
     cpus: 1
     mem_limit: 1g
+    # The same as the memory: no swap on top of it.
+    memswap_limit: 1g
     pids_limit: 300
     security_opt:
       - no-new-privileges:true

@@ -224,7 +224,7 @@ A second, separate installation of the published image in demo mode, such as `de
 | Setting | Meaning |
 |---|---|
 | `PMS_DEMO` | `1`, `true` or `yes` (lower case) switches demo mode on; anything else, and empty, leaves it off. Only from the environment, never from the web. |
-| `PMS_DEMO_PASSWORD` | Password of the `demo` administrator. The sign-in form shows it. |
+| `PMS_DEMO_PASSWORD` | Password of the `demo` administrator. Visitors come in without it; only a browser that sends no cookies, or an address that opens too many sessions, gets the sign-in form, with this password filled in. It is public: use it nowhere else. |
 
 To see that demo mode is on: `docker compose exec -T pms grep -x 'export pms_demo=true' /run/pms/env` prints the line. Never switch it on for an installation that holds real accounts or history.
 

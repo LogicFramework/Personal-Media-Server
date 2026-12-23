@@ -38,7 +38,7 @@ Switch: `PMS_DEMO=1` in the environment, off by default, passed through the Comp
 
 - The demo account is an administrator named `demo` with a published password (from `PMS_DEMO_PASSWORD`), no email worth protecting, no two-factor.
 - No form (owner, 2026-12-23): whoever opens the site without a session is signed in as `demo` by the server, on `GET /login` and `/login/password`; no password travels to the browser. A browser that sends no session cookie back is redirected once to `/login?enter=1`, which signs in if the cookie has arrived and otherwise shows the filled form. A missing, disabled or two-factor `demo` account shows the ordinary page. The API and television pairing are unchanged; signing out leads straight back in.
-- Sessions of anonymous traffic stay bounded: the account keeps the 500 used last, and session data is kept for a day.
+- Sessions of anonymous traffic stay bounded: the account keeps the 5000 used last, one address opens at most 30 per 5 minutes (then the filled form), and session data is kept for a day (an hour without a sign-in).
 - The per-username sign-in throttle does not apply to `demo` (strangers' wrong guesses must not lock visitors out). The per-address limit stays, raised to 60 per 5 minutes.
 
 ### What is refused
@@ -86,9 +86,9 @@ Order:
 2. On the server: a second Compose project, separate from any real installation — own name, volumes, network with a fixed subnet and local port. Its only media mount is the demo folder, read only. No host paths besides that, no Docker socket.
 3. **Seeding**, with demo mode off and with the domain open to the owner's address only (sign-in needs HTTPS): create accounts, the library, scan, fetch metadata with the owner's TMDB token (entered by the owner), correct wrong matches, mark some titles watched or half-watched so the home page is alive.
 4. Remove the TMDB token, turn demo mode on.
-5. Publish: reverse proxy for the domain; request, connection and speed limits (about 4 Mbit/s per connection, a few connections per address, a ceiling for the whole site); real visitor addresses passed through (`PMS_TRUSTED_PROXIES`).
+5. Publish: reverse proxy for the domain; request, connection and speed limits (about 3 Mbit/s per connection, a few connections per visitor, a ceiling for the whole site set from the real upload speed); real visitor addresses passed through (`PMS_TRUSTED_PROXIES`).
 
-DNS: the record is **DNS only**, not proxied by Cloudflare. Cloudflare's service terms do not allow serving video from an own origin through its ordinary proxy and it may cut off the zone's CDN for it (validate against the current terms before publishing). The server's address is then visible, as it already is for other names pointing at it.
+DNS: the record stays **proxied by Cloudflare** (owner's decision after the final review, 2026-12-24). Serving video through the proxy is restricted outside Cloudflare's paid services, and Cloudflare may limit it; *DNS only* avoids that but shows the server's address. The Nginx configuration works with both and takes the visitor's address from `CF-Connecting-IP` only when the connection comes from Cloudflare.
 
 Isolation:
 

@@ -6,7 +6,10 @@
 #
 # It moves the source folder to the release's tag, sets PMS_VERSION in .env, pulls the image,
 # puts the firewall of that release in place (once it was installed, README step 7) and restarts.
-# If demo mode was on and the new container does not have it, the demo is stopped.
+# If demo mode was on and the new container does not have it, the demo is stopped. A PMS_DEMO that
+# would silently leave demo mode off is refused before anything changes.
+#
+# It runs what the source folder holds as root, so that folder must belong to root (README, step 1).
 set -euo pipefail
 
 FIREWALL=/usr/local/sbin/pms-demo-firewall
@@ -19,7 +22,7 @@ die() {
 
 # Everything is in functions and the last line exits: the update replaces this very file.
 main() {
-    local restart=0 here repo current latest tag old
+    local restart=0 here repo current latest tag old demo
     case "${1:-}" in
         "") ;;
         --restart) restart=1 ;;
@@ -31,6 +34,13 @@ main() {
     repo=$(cd "$here/../.." && pwd)
     cd "$here"
     [ -f .env ] || die "no .env in $here (README, step 2)"
+
+    # Anything else (TRUE, on, "1" in quotes, a space or a comment after it) is not read as "on".
+    demo=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}PMS_DEMO[[:space:]]*[=:]//p' .env)
+    case "$demo" in
+        "" | 1 | true | yes) ;;
+        *) die "PMS_DEMO in .env is '$demo': write PMS_DEMO=1, true or yes, or leave it empty; nothing changed" ;;
+    esac
 
     # One run at a time.
     exec 9< "$here"
@@ -71,14 +81,14 @@ main() {
         die "the new version did not start: docker compose logs pms. Before: ${current:-none}, source $old"
     if [ -f "$UNIT" ]; then systemctl restart pms-demo-firewall; fi
 
-    if grep -qxE 'PMS_DEMO=(1|true|yes)' .env &&
+    if [ -n "$demo" ] &&
         ! docker compose exec -T pms grep -qx 'export pms_demo=true' /run/pms/env; then
         docker compose stop pms
         die "demo mode is NOT on in this version, so the demo was stopped"
     fi
 
-    if ! git -C "$repo" diff --quiet "$old" "$tag" -- deploy/demo/nginx.conf; then
-        echo "Note: deploy/demo/nginx.conf changed in this release; compare it with the Nginx configuration."
+    if ! git -C "$repo" diff --quiet "$old" "$tag" -- deploy/demo/nginx.conf deploy/demo/nginx-http.conf; then
+        echo "Note: the Nginx files in deploy/demo changed in this release; compare them with the server's configuration."
     fi
     echo "Done: the demo runs $latest."
 }
