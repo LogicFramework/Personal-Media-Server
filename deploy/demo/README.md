@@ -157,6 +157,6 @@ sudo grep -E "limiting (requests|connections)" /var/log/nginx/error.log | tail
 
 ## Later
 
-- **Update:** set the new `PMS_VERSION` in `.env`, `docker compose pull && docker compose up -d --wait`, then repeat the check of step 6.
+- **Update:** `sudo ./update.sh` moves to the newest release, pulls its image, puts its firewall in place and restarts; `--restart` only restarts. It stops the demo if demo mode was on and the new version does not have it. It runs what the release holds as root.
 - **Change the library:** close the site again (the `SEEDING ONLY` block first), `sudo systemctl disable --now pms-demo-firewall && sudo /usr/local/sbin/pms-demo-firewall remove`, set `PMS_DEMO=`, the token and `DEMO_DNS`, and go on from step 3, without creating the account and the library again.
 - **Remove:** remove the Nginx configuration, `docker compose down -v`, `sudo systemctl disable pms-demo-firewall`, `sudo /usr/local/sbin/pms-demo-firewall remove`, delete the unit, the installed script and the media folder.
