@@ -50,6 +50,21 @@ final class WebSessions
     }
 
     /**
+     * Deletes the account's sessions beyond the `$keep` used last, ended ones first. For an account
+     * that anonymous visitors sign in to (the public demo).
+     */
+    public function keepNewest(int $userId, int $keep): void
+    {
+        $this->db->query(
+            'DELETE FROM web_sessions WHERE user_id = ? AND id NOT IN (
+                SELECT id FROM web_sessions WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?
+                ORDER BY last_used_at DESC, id DESC LIMIT ?
+            )',
+            [$userId, $userId, Time::now()->getTimestamp(), max(0, $keep)],
+        );
+    }
+
+    /**
      * Whether the token is a live session of this account, and counts the use.
      */
     public function touch(string $token, int $userId): bool

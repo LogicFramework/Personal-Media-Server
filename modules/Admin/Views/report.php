@@ -20,7 +20,7 @@
         <?php foreach ($unreadable as $u): ?>
             <li class="text-break py-1">
                 <span class="d-block fw-semibold" dir="ltr"><?= esc($u['file']) ?></span>
-                <?php if ($u['error'] !== ''): ?><span class="d-block text-body-secondary" dir="auto"><?= esc($u['error']) ?></span><?php endif ?>
+                <?php if ($u['error'] !== '' && ! \App\Support\Demo::on()): ?><span class="d-block text-body-secondary" dir="auto"><?= esc($u['error']) ?></span><?php endif ?>
             </li>
         <?php endforeach ?>
     </ul>

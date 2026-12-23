@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Session;
 
+use App\Support\Demo;
 use CodeIgniter\Session\Handlers\DatabaseHandler;
 use Config\Auth;
 use Config\Session;
@@ -17,7 +18,8 @@ use Config\Session;
  * - there is no database lock to hold, so a lock file serializes the requests of one session on this
  *   machine, as PHP's file handler does (SQLite never has a second machine);
  * - a session nobody signed in to is kept for a day, not for the six months of a sign-in: every
- *   request without a cookie makes one, so they must not pile up in the database file.
+ *   request without a cookie makes one, so they must not pile up in the database file;
+ * - in the public demo every session is kept for a day: anonymous traffic signs in there by itself.
  */
 final class SqliteHandler extends DatabaseHandler
 {
@@ -58,7 +60,7 @@ final class SqliteHandler extends DatabaseHandler
         $back  = config(Session::class)->expiration - self::ANONYMOUS_LIFETIME;
         $field = preg_quote(config(Auth::class)->sessionConfig['field'], '/');
 
-        if ($back <= 0 || preg_match('/(?:\A|[;}])' . $field . '\|/', $data) === 1) {
+        if ($back <= 0 || (! Demo::on() && preg_match('/(?:\A|[;}])' . $field . '\|/', $data) === 1)) {
             return true;
         }
 

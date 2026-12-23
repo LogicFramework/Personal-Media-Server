@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Health\Checks;
 
 use App\Database\Dialect;
+use App\Support\Demo;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
 use Modules\Admin\Health\CheckResult;
@@ -81,6 +82,11 @@ final class ProcessesCheck implements HealthCheck
     private function scheduler(Text $name): CheckResult
     {
         $entries = $this->jobs->schedule;
+
+        // The public demo enqueues only some of them: an entry it holds back proves nothing.
+        if (Demo::on()) {
+            $entries = array_filter($entries, fn (array $entry): bool => in_array($entry['type'], $this->jobs->demoTypes, true));
+        }
 
         if ($entries === []) {
             return CheckResult::skipped($name, Text::of('Admin.doctor.processes.nothingScheduled'));

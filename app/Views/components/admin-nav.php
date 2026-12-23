@@ -8,8 +8,10 @@ $groups = [
 ];
 
 // What needs a look, shown as a number beside the section that deals with it.
-$counts = service('overview')->counts();
-$badges = [
+// The public demo shows none of the host's state: no badges and no banners.
+$demo   = \App\Support\Demo::on();
+$counts = $demo ? [] : service('overview')->counts();
+$badges = $demo ? [] : [
     'jobs'   => (int) $counts['failed'],
     'health' => (int) ($counts['problems'] ?? 0),
     'setup'  => $counts['setup_open'] ? 1 : 0,
@@ -25,12 +27,12 @@ $icons = [
 
 $label = static fn (string $key): string => lang(in_array($key, ['members', 'invitations', 'mail'], true) ? 'AccessAdmin.nav.' . $key : 'Admin.web.sections.' . $key);
 ?>
-<?php if (service('updateChecker')->isAvailable() && $section !== 'update'): ?>
+<?php if (! $demo && service('updateChecker')->isAvailable() && $section !== 'update'): ?>
     <p class="alert alert-warning py-2" role="status">
         <?= esc(lang('Admin.update.banner')) ?> <a href="/admin/update"><?= esc(lang('Admin.update.bannerLink')) ?></a>
     </p>
 <?php endif ?>
-<?php if ($section !== 'server' && service('serverResources')->hasLowDisk()): ?>
+<?php if (! $demo && $section !== 'server' && service('serverResources')->hasLowDisk()): ?>
     <p class="alert alert-danger py-2" role="alert">
         <?= esc(lang('Admin.server.banner')) ?> <a href="/admin/server"><?= esc(lang('Admin.server.bannerLink')) ?></a>
     </p>

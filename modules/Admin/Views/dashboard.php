@@ -22,7 +22,12 @@ $attention = array_values(array_filter([
     $problems !== null && $problems > 0 ? [lang('Admin.overview.failedChecks', [(int) $problems]), '/admin/health'] : null,
     $problems === null ? [lang('Admin.overview.noCheck'), '/admin/health'] : null,
 ]));
+// The figures describe the server and what other visitors do: the public demo shows none.
+$demo = \App\Support\Demo::on();
 ?>
+<?php if ($demo): ?>
+    <p class="pms-panel"><?= esc(lang('App.demo.notShown')) ?></p>
+<?php else: ?>
 <div class="pms-admin-cards">
     <?php foreach ($cards as [$href, $symbol, $value, $label, $alert]): ?>
         <a class="pms-admin-card<?= $alert ? ' is-attention' : '' ?>" href="<?= esc($href, 'attr') ?>">
@@ -32,7 +37,9 @@ $attention = array_values(array_filter([
         </a>
     <?php endforeach ?>
 </div>
+<?php endif ?>
 <div class="row g-3 align-items-start">
+    <?php if (! $demo): ?>
     <div class="col-lg-7">
         <section class="pms-panel h-100">
             <h2 class="h5"><?= esc(lang('Admin.overview.attention')) ?></h2>
@@ -50,6 +57,7 @@ $attention = array_values(array_filter([
             <?php endif ?>
         </section>
     </div>
+    <?php endif ?>
     <div class="col-lg-5">
         <section class="pms-panel h-100">
             <h2 class="h5"><?= esc(lang('Admin.overview.actions')) ?></h2>

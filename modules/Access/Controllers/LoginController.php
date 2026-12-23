@@ -9,10 +9,12 @@ use App\Support\Demo;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Entities\User;
 use Config\Pms;
+use Config\Session;
 use Modules\Access\Services\AccessException;
 use Modules\Access\Services\DevSignIn;
 use Modules\Identity\Filters\RequireAccount;
 use Modules\Identity\Services\IdentityException;
+use Modules\Identity\Services\WebSessions;
 
 /**
  * The browser sign-in pages: email, code, and the administrator's password. No page here says
@@ -29,6 +31,9 @@ class LoginController extends BaseController
     private const EMAIL = 'pms_login_email';
     private const FOR   = 'pms_login_for';
 
+    /** How many sign-ins of the public demo's shared account are kept; the longest unused go first. */
+    public const DEMO_SESSIONS = 500;
+
     public function show(): RedirectResponse|string
     {
         if (service('signIn')->currentUser() !== null) {
@@ -38,6 +43,23 @@ class LoginController extends BaseController
         // A new installation has nobody to sign in: send the visitor to the setup.
         if (service('firstSetup')->isOpen()) {
             return redirect()->to('/setup');
+        }
+
+        // The public demo lets everyone straight in. A browser that sends no cookie back yet is
+        // asked once to come again, and then gets the filled form: never a loop of redirects.
+        if (Demo::on() && ($visitors = $this->demoAccount()) !== null) {
+            if ($this->sendsSessionCookie()) {
+                return $this->enterDemo($visitors);
+            }
+
+            if ($this->request->getGet('enter') !== null) {
+                return $this->passwordPage();
+            }
+
+            session()->keepFlashdata('error');
+            session()->keepFlashdata('message');
+
+            return redirect()->to('/login?enter=1');
         }
 
         // The public demo has one account, with a password: no code to ask for.
@@ -125,6 +147,22 @@ class LoginController extends BaseController
             return redirect()->to('/');
         }
 
+        if (Demo::on() && ($visitors = $this->demoAccount()) !== null) {
+            if ($this->sendsSessionCookie()) {
+                return $this->enterDemo($visitors);
+            }
+
+            session()->keepFlashdata('error');
+            session()->keepFlashdata('message');
+
+            return redirect()->to('/login?enter=1');
+        }
+
+        return $this->passwordPage();
+    }
+
+    private function passwordPage(): string
+    {
         // In the public demo the form arrives filled: the password is public there.
         $demoPassword = Demo::on() ? config(Pms::class)->demoPassword : null;
 
@@ -132,6 +170,37 @@ class LoginController extends BaseController
             'username'     => $demoPassword === null ? (string) session('username') : Demo::USERNAME,
             'demoPassword' => $demoPassword,
         ]);
+    }
+
+    /** The demo's account, while it may sign in without a second step; null shows the ordinary page. */
+    private function demoAccount(): ?User
+    {
+        $user = auth()->getProvider()->findByCredentials(['username' => Demo::USERNAME]);
+
+        if (
+            $user === null || $user->isBanned() || service('twoFactor')->isEnabled((int) $user->id)
+            || service('members')->state((int) $user->id) === 'suspended' || ! service('signIn')->mayStillUse((int) $user->id)
+        ) {
+            return null;
+        }
+
+        return $user;
+    }
+
+    private function sendsSessionCookie(): bool
+    {
+        return $this->request->getCookie(config(Session::class)->cookieName) !== null;
+    }
+
+    /** Signs a visitor of the public demo in: no password travels to the browser. */
+    private function enterDemo(User $user): RedirectResponse
+    {
+        // Anonymous traffic opens these, bots too: their number stays bounded.
+        (new WebSessions(db_connect()))->keepNewest((int) $user->id, self::DEMO_SESSIONS - 1);
+        session()->keepFlashdata('error');
+        session()->keepFlashdata('message');
+
+        return $this->signInOrAsk($user, $this->request->getIPAddress(), '/login/password');
     }
 
     public function signInWithPassword(): RedirectResponse

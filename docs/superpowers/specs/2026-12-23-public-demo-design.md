@@ -8,7 +8,7 @@ A public installation at `demo.personal-media.com` where anyone signs in with on
 
 ## Goals
 
-- Sign-in form already filled in with the demo username and password.
+- Visitors come straight in, with no form.
 - Every page visible, including administration, read only.
 - A refused action says it is off because this is a demo, and that it works after installing.
 - About 50 short videos with posters and information from TMDB, so it looks like a real library.
@@ -37,7 +37,8 @@ Switch: `PMS_DEMO=1` in the environment, off by default, passed through the Comp
 ### Sign-in
 
 - The demo account is an administrator named `demo` with a published password (from `PMS_DEMO_PASSWORD`), no email worth protecting, no two-factor.
-- `/login` sends visitors to the password form, which shows both fields filled in. One click enters.
+- No form (owner, 2026-12-23): whoever opens the site without a session is signed in as `demo` by the server, on `GET /login` and `/login/password`; no password travels to the browser. A browser that sends no session cookie back is redirected once to `/login?enter=1`, which signs in if the cookie has arrived and otherwise shows the filled form. A missing, disabled or two-factor `demo` account shows the ordinary page. The API and television pairing are unchanged; signing out leads straight back in.
+- Sessions of anonymous traffic stay bounded: the account keeps the 500 used last, and session data is kept for a day.
 - The per-username sign-in throttle does not apply to `demo` (strangers' wrong guesses must not lock visitors out). The per-address limit stays, raised to 60 per 5 minutes.
 
 ### What is refused

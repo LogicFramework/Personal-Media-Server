@@ -8,6 +8,7 @@ $password = static fn (string $prefix): string => $needsPassword
     : '';
 ?>
 <?php $base = '/admin/users/' . (int) $user->id ?>
+<?php $demo = \App\Support\Demo::on() ?>
 <a class="pms-back" href="/admin/users"><span class="pms-flip d-inline-flex"><?= icon('arrow-start') ?></span><?= esc(lang('Admin.users.title')) ?></a>
 <div class="pms-page-head">
     <span class="pms-symbol"><?= icon('users') ?></span>
@@ -23,16 +24,20 @@ $password = static fn (string $prefix): string => $needsPassword
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Admin.users.identity')) ?></h2>
         <p class="mb-1 text-break" dir="auto"><strong><?= esc($identity->name) ?></strong></p>
-        <p class="small text-body-secondary mb-0"><?= esc((string) ($access['email'] ?? '')) ?></p>
+        <p class="small text-body-secondary mb-0"><?= esc($demo ? '' : (string) ($access['email'] ?? '')) ?></p>
     </section>
 
     <section class="pms-panel mb-3">
         <h2 class="h5"><?= esc(lang('Identity.devices.title')) ?></h2>
-        <?= view('Modules\Identity\Views\devices', [
-            'devices'  => $devices,
-            'base'     => $base,
-            'password' => static fn (int $id): string => $password('device-' . $id),
-        ], ['saveData' => false]) ?>
+        <?php if ($demo): ?>
+            <p class="text-body-secondary mb-0"><?= esc(lang('App.demo.notShown')) ?></p>
+        <?php else: ?>
+            <?= view('Modules\Identity\Views\devices', [
+                'devices'  => $devices,
+                'base'     => $base,
+                'password' => static fn (int $id): string => $password('device-' . $id),
+            ], ['saveData' => false]) ?>
+        <?php endif ?>
     </section>
 
     <section class="pms-panel mb-3">

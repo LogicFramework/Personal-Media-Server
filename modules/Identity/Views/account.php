@@ -5,6 +5,10 @@
 $locale       = service('request')->getLocale();
 $languageName = static fn (string $code): string => \Locale::getDisplayName($code, $locale) ?: $code;
 $sessionKind  = ['browser' => 'Identity.account.kinds.browser', 'app' => 'Identity.account.kinds.app', 'tv' => 'Identity.account.kinds.tv'];
+// Every visitor of the public demo shares one account: its email, sessions and devices,
+// named by strangers, are not shown.
+$demo  = \App\Support\Demo::on();
+$email = $demo ? '' : $email;
 ?>
 <div class="pms-wide">
 <h1 class="h3 mb-1"><?= esc(lang('Identity.account.title')) ?></h1>
@@ -177,7 +181,9 @@ $sessionKind  = ['browser' => 'Identity.account.kinds.browser', 'app' => 'Identi
 <section class="pms-panel mb-3" aria-labelledby="sessions-title">
     <h2 class="h5" id="sessions-title"><?= esc(lang('Identity.account.sessions')) ?></h2>
     <p class="text-body-secondary"><?= esc(lang('Identity.account.sessionsHelp')) ?></p>
-    <?php if ($sessions === []): ?>
+    <?php if ($demo): ?>
+        <p class="text-body-secondary mb-0"><?= esc(lang('App.demo.notShown')) ?></p>
+    <?php elseif ($sessions === []): ?>
         <p class="text-body-secondary"><?= esc(lang('Identity.account.noSessions')) ?></p>
     <?php else: ?>
         <ul class="list-group list-group-flush mb-3">
@@ -213,11 +219,15 @@ $sessionKind  = ['browser' => 'Identity.account.kinds.browser', 'app' => 'Identi
 <section class="pms-panel mb-3">
     <h2 class="h5"><?= esc(lang('Identity.devices.title')) ?></h2>
     <p><a href="/pair"><?= esc(lang('Identity.devices.connect')) ?></a></p>
-    <?= view('Modules\Identity\Views\devices', [
-        'devices'  => $devices,
-        'base'     => '/account',
-        'password' => static fn (int $id): string => '',
-    ], ['saveData' => false]) ?>
+    <?php if ($demo): ?>
+        <p class="text-body-secondary mb-0"><?= esc(lang('App.demo.notShown')) ?></p>
+    <?php else: ?>
+        <?= view('Modules\Identity\Views\devices', [
+            'devices'  => $devices,
+            'base'     => '/account',
+            'password' => static fn (int $id): string => '',
+        ], ['saveData' => false]) ?>
+    <?php endif ?>
 </section>
 
 <section class="pms-panel">

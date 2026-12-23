@@ -134,7 +134,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
                 </div>
             </div>
             <div class="mt-2">
-                <?= view('Modules\Subtitles\Views\finder', ['fileId' => $fileId, 'auto' => true], ['saveData' => false]) ?>
+                <?= view('Modules\Subtitles\Views\finder', ['fileId' => $fileId, 'auto' => ! \App\Support\Demo::on()], ['saveData' => false]) ?>
             </div>
             <p class="small text-body-secondary mb-0 mt-2" role="status" data-notice hidden></p>
         </div>
@@ -166,6 +166,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
     </div>
 
     <?php // Watching together: one place and one play or pause for everyone in the party, each with their own stream. ?>
+    <?php if (! \App\Support\Demo::on()): ?>
     <div class="pms-party mt-3" data-party-panel>
         <?php if ($party === null): ?>
             <button type="button" class="btn btn-sm btn-quiet" data-party-start><?= icon('users') ?><?= esc(lang('Playback.player.party.start')) ?></button>
@@ -182,6 +183,7 @@ $switch = static fn (string $off, string $on, string $offLabel, string $onLabel)
         <?php endif ?>
         <p class="small mb-0 mt-1" role="status" data-party-note hidden></p>
     </div>
+    <?php endif ?>
 
     <details class="mt-3">
         <summary><?= $t('about') ?></summary>

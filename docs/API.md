@@ -310,6 +310,7 @@ Status response: `id`, `media_file_id`, `target`, `mode`, `status` (`ready` for 
 | `video_transcode_4k_unsupported` | A 4K source needs video transcoding the host is not cleared for |
 | `transcode_target_unsupported` | The client does not declare the transcode output (H.264 or AAC) |
 | `video_stream_missing` | The file has no video stream |
+| `demo_mode` | `403`: the installation is a public demo and the file would not play by Direct Play (the same code answers every refused change, [SECURITY](SECURITY.md#public-demo)) |
 
 Capabilities are a hint from an authenticated client. The server still enforces mode permissions and limits.
 

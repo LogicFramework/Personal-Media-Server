@@ -10,6 +10,11 @@
 const POLL = 5000;
 
 export function initUpdatePanel() {
+    // The public demo asks nothing by itself; a pressed button is answered by the server.
+    if (document.body.dataset.demo !== undefined) {
+        return;
+    }
+
     const panel = document.querySelector('[data-update-panel]');
 
     if (panel) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Discovery\Services;
 
+use App\Support\Demo;
 use InvalidArgumentException;
 use Modules\Activity\Services\TasteMarks;
 use Modules\Activity\Services\TitleMark;
@@ -45,11 +46,16 @@ class SuggestionPages
     {
         $empty = ['sections' => [], 'page' => 1, 'pages' => 1, 'total' => 0];
 
-        if (config(Metadata::class)->token() === '') {
+        // The public demo has no token and builds nothing: it shows what is stored.
+        if (! Demo::on() && config(Metadata::class)->token() === '') {
             return ['state' => 'noTmdb'] + $empty;
         }
 
         if (! $this->suggestions->hasList($actor, $profileId)) {
+            if (Demo::on()) {
+                return ['state' => 'ready'] + $empty;
+            }
+
             $this->runs->requestBuild($profileId);
 
             return ['state' => 'preparing'] + $empty;
@@ -88,7 +94,7 @@ class SuggestionPages
      */
     public function row(Actor $actor, int $profileId): array
     {
-        if (config(Metadata::class)->token() === '') {
+        if (! Demo::on() && config(Metadata::class)->token() === '') {
             return [];
         }
 

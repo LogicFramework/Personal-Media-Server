@@ -219,7 +219,7 @@ For more than four, add an untracked file such as `compose.media.yaml` that moun
 
 ## Public demo
 
-A second, separate installation of the published image in demo mode, such as `demo.personal-media.com`: visitors sign in with a filled-in form, see every page and change nothing ([SECURITY](SECURITY.md#public-demo)). Its Compose file, Nginx configuration, firewall script and the order of work are in [`deploy/demo/`](../deploy/demo/README.md).
+A second, separate installation of the published image in demo mode, such as `demo.personal-media.com`: visitors come straight in, with no sign-in form, see every page and change nothing ([SECURITY](SECURITY.md#public-demo)). Its Compose file, Nginx configuration, firewall script and the order of work are in [`deploy/demo/`](../deploy/demo/README.md).
 
 | Setting | Meaning |
 |---|---|

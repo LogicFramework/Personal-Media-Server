@@ -1,6 +1,6 @@
 # Public demo: installation
 
-The demo at `demo.personal-media.com` is a second installation of the published image in demo mode: visitors sign in with a filled-in form, see everything and change nothing. Design: [public demo](../../docs/superpowers/specs/2026-12-23-public-demo-design.md). It shares nothing with a real installation on the same server: own Compose project, volumes, network and port (`127.0.0.1:7895`).
+The demo at `demo.personal-media.com` is a second installation of the published image in demo mode: visitors come straight in, with no sign-in form, see everything and change nothing. Design: [public demo](../../docs/superpowers/specs/2026-12-23-public-demo-design.md). It shares nothing with a real installation on the same server: own Compose project, volumes, network and port (`127.0.0.1:7895`).
 
 Needs a Linux server with Docker and Docker Compose, Nginx on the host with a certificate for the name, and root for the firewall.
 
@@ -147,7 +147,7 @@ Then run the step 6 check and these again. A panel or another tool that rewrites
 
 Delete the `SEEDING ONLY` lines from the Nginx configuration, `sudo nginx -t`, reload.
 
-From outside: the sign-in form is filled in and one click enters; a banner says it is a demo; several films play and seek; a change (mark watched, edit a title, create an invitation) answers that changes are turned off. While a few players run, watch `docker stats` and the server's other services.
+From outside: opening the site lands in the app with no sign-in form; a banner says it is a demo; several films play and seek; a change (mark watched, edit a title, create an invitation) answers that changes are turned off. While a few players run, watch `docker stats` and the server's other services.
 
 Then with a cold cache (a private window, or developer tools with *Disable cache*) open the home page, the film list and several titles, with the developer tools' *Network* panel open: no request may answer `429`. A `429` there means the limits in `nginx.conf` are too tight for one visitor; this prints the refusals Nginx logged for pages. Refusals under `/stream/` and `/artwork/` are not logged (their error log is off), so for videos and signed pictures the browser's *Network* panel is the only check:
 

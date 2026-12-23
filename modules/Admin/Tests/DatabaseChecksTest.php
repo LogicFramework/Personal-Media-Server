@@ -7,6 +7,7 @@ namespace Modules\Admin\Tests;
 use App\Database\Dialect;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Test\DatabaseTestTrait;
+use Config\Pms;
 use Modules\Admin\Health\CheckResult;
 use Modules\Admin\Health\Checks\DatabaseCheck;
 use Modules\Admin\Health\Checks\ProcessesCheck;
@@ -152,6 +153,20 @@ final class DatabaseChecksTest extends HealthTestCase
     private function scheduler(Jobs $config): CheckResult
     {
         return $this->processes($config)->run()[2];
+    }
+
+    public function testInTheDemoOnlyWhatItStillEnqueuesIsAwaited(): void
+    {
+        $config           = $this->schedule();
+        $config->schedule = ['fast' => ['type' => 'held_back', 'everyMinutes' => 5]];
+        $before           = config(Pms::class)->demo;
+        config(Pms::class)->demo = true;
+
+        try {
+            $this->assertSame(lang('Admin.doctor.processes.nothingScheduled'), $this->scheduler($config)->detail);
+        } finally {
+            config(Pms::class)->demo = $before;
+        }
     }
 
     private function processes(Jobs $config): ProcessesCheck

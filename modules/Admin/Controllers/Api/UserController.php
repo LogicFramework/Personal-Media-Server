@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Controllers\Api;
 
+use App\Support\Demo;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Entities\User;
@@ -49,7 +50,8 @@ class UserController extends ManagementController
                 ),
                 'devices' => array_map(
                     fn (Device $device): array => $this->describeDevice($device, $current),
-                    service('devices')->forAccount((int) $user->id),
+                    // Named by strangers in the public demo: none is listed.
+                    Demo::on() ? [] : service('devices')->forAccount((int) $user->id),
                 ),
             ]);
         });

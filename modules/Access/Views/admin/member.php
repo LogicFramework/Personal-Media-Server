@@ -67,7 +67,9 @@ $badge = ['active' => 'text-bg-success', 'suspended' => 'text-bg-danger', 'expir
 
     <section class="pms-panel mb-3" aria-labelledby="sessions-title">
         <h2 class="h5" id="sessions-title"><?= esc(lang('AccessAdmin.member.sessions')) ?></h2>
-        <?php if ($sessions === []): ?>
+        <?php if (\App\Support\Demo::on()): ?>
+            <p class="text-body-secondary mb-0"><?= esc(lang('App.demo.notShown')) ?></p>
+        <?php elseif ($sessions === []): ?>
             <p class="text-body-secondary mb-0"><?= esc(lang('AccessAdmin.member.noSessions')) ?></p>
         <?php else: ?>
             <ul class="list-group list-group-flush">

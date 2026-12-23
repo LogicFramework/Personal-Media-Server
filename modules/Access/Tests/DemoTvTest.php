@@ -69,7 +69,7 @@ final class DemoTvTest extends DemoTestCase
         $address = 'pair?code=' . $pairing['user_code'];
 
         $this->visit($address)->assertRedirectTo(site_url('login'));
-        $this->visit('login')->assertRedirectTo(site_url('login/password'));
+        $this->visit('login')->assertRedirectTo(site_url('login?enter=1'));
         $this->submit('login/password', ['username' => Demo::USERNAME, 'password' => self::PASSWORD])
             ->assertRedirectTo(site_url($address));
         $this->visit($address)->assertStatus(200);

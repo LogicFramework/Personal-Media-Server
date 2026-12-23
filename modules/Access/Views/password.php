@@ -3,7 +3,9 @@
 <?= $this->section('content') ?>
 <div class="pms-narrow pms-panel mt-md-5">
     <h1 class="h3 mb-3"><?= esc(lang('Access.login.passwordTitle')) ?></h1>
-    <p class="text-body-secondary"><?= esc(lang('Access.login.passwordIntro')) ?></p>
+    <?php if (! \App\Support\Demo::on()): ?>
+        <p class="text-body-secondary"><?= esc(lang('Access.login.passwordIntro')) ?></p>
+    <?php endif ?>
     <form method="post" action="/login/password">
         <?= csrf_field() ?>
         <div class="mb-3">

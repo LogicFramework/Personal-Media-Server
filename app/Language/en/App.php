@@ -55,6 +55,10 @@ return [
     'demo' => [
         'refused' => 'This is a public demo, so changes are turned off. It works once you install it on your own server.',
         'hidden'  => 'This page is hidden in the public demo. It works once you install it on your own server.',
+        'banner'  => 'Public demo: changes are turned off.',
+        'source'  => 'Source code',
+        'credits' => 'Media credits',
+        'notShown' => 'Hidden in the public demo.',
     ],
     'error' => [
         'title'      => 'Request failed',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Playback\Controllers;
 
 use App\Controllers\BaseController;
+use App\Support\Demo;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Entities\User;
 use Modules\Identity\Services\Profile;
@@ -116,7 +117,8 @@ class PlayerController extends BaseController
     {
         $code = $this->request->getGet('party');
 
-        if (! is_string($code) || ! WatchParties::isCode($code)) {
+        // There are no watch parties in the public demo.
+        if (Demo::on() || ! is_string($code) || ! WatchParties::isCode($code)) {
             return null;
         }
 

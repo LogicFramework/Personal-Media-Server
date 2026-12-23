@@ -11,6 +11,7 @@ $signedIn  = auth()->loggedIn();
 $hasNav    = $signedIn && service('activeProfile')->current(auth()->user()) !== null;
 $nav       = $nav ?? '';
 $preview   = $preview ?? false;
+$demo      = \App\Support\Demo::on();
 $title     = isset($title) ? $title . ' · ' . lang('App.name') : lang('App.name');
 
 // Label key, address and icon. The design preview keeps its own home and movie pages.
@@ -47,10 +48,13 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
     <script src="/assets/vendor/bootstrap-5.3.9/bootstrap.bundle.min.js" defer></script>
     <script type="module" src="<?= esc(asset('/assets/js/app.js'), 'attr') ?>"></script>
 </head>
-<body class="<?= $hasNav ? 'pms-has-dock' : '' ?>">
+<body class="<?= $hasNav ? 'pms-has-dock' : '' ?>"<?= $demo ? ' data-demo' : '' ?>>
     <?php // Evening backdrop: a blurred picture of the title on show, else a soft glow. Decoration only. ?>
     <div class="pms-ambient" aria-hidden="true"><?= $this->renderSection('ambient') ?></div>
     <a class="visually-hidden-focusable d-inline-block p-2" href="#content"><?= esc(lang('App.nav.skip')) ?></a>
+    <?php if ($demo): ?>
+        <?= view('components/demo_banner', [], ['saveData' => false]) ?>
+    <?php endif ?>
     <header class="pms-header">
         <div class="container d-flex align-items-center gap-3 py-2">
             <a class="pms-brand" href="<?= $preview ? '/preview' : '/' ?>">
@@ -71,7 +75,7 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
                     <a class="btn btn-sm btn-quiet d-none d-md-inline-flex" href="/search"
                        aria-label="<?= esc(lang('App.nav.search'), 'attr') ?>"><?= icon('search') ?></a>
                 <?php endif ?>
-                <?php if ($hasNav && ! $preview && isset($entries['libraries'])): ?>
+                <?php if ($hasNav && ! $preview && ! $demo && isset($entries['libraries'])): ?>
                     <?php // For whoever sets up libraries: new files are found without opening the libraries first. ?>
                     <form method="post" action="/libraries/scan-all" class="d-inline-flex">
                         <?= csrf_field() ?>
@@ -81,7 +85,7 @@ if ($hasNav && service('libraryAccess')->canCreate(new \Modules\Library\Services
                                 title="<?= esc(lang('App.nav.scan'), 'attr') ?>"><?= icon('refresh') ?></button>
                     </form>
                 <?php endif ?>
-                <?php if ($hasNav && auth()->user()->inGroup('admin')): ?>
+                <?php if ($hasNav && ! $demo && auth()->user()->inGroup('admin')): ?>
                     <a class="pms-activity" href="/admin/jobs" data-activity-pill data-url="/admin/jobs/status" data-state="idle"
                        title="<?= esc(lang('Admin.activity.open'), 'attr') ?>">
                         <span class="pms-activity-dot" aria-hidden="true"></span>

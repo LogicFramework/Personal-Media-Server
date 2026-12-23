@@ -57,6 +57,11 @@ export function planCommand({ command, value }, state) {
  * @param {{fileId: number, state: () => object, apply: (plan: object) => Promise<void>|void}} player
  */
 export function initRemoteControl(player) {
+    // No remote control in the public demo: visitors share one account.
+    if (document.body.dataset.demo !== undefined) {
+        return;
+    }
+
     let id = null;
     let stopped = false;
 

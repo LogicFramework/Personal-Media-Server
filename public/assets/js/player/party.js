@@ -37,6 +37,11 @@ export function others(members) {
  * @param {{video: HTMLVideoElement, fileId: number, strings: object, position: () => number, seekTo: (ms: number) => Promise<void>}} player
  */
 export function initParty(root, player) {
+    // No watch parties in the public demo.
+    if (document.body.dataset.demo !== undefined) {
+        return;
+    }
+
     const panel = root.querySelector('[data-party-panel]');
     const note = root.querySelector('[data-party-note]');
     const strings = player.strings.party;

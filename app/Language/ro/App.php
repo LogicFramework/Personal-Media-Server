@@ -55,6 +55,10 @@ return [
     'demo' => [
         'refused' => 'Acesta este un demo public, așa că modificările sunt oprite. Funcționează după ce instalezi aplicația pe serverul tău.',
         'hidden'  => 'Această pagină este ascunsă în demo-ul public. Funcționează după ce instalezi aplicația pe serverul tău.',
+        'banner'  => 'Demo public: modificările sunt oprite.',
+        'source'  => 'Cod sursă',
+        'credits' => 'Credite media',
+        'notShown' => 'Ascuns în demo-ul public.',
     ],
     'error' => [
         'title'      => 'Cererea a eșuat',

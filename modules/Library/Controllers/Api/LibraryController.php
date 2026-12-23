@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Library\Controllers\Api;
 
+use App\Support\Demo;
 use Closure;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
@@ -123,7 +124,7 @@ class LibraryController extends ManagementController
                     'status'     => $run['status'],
                     'started_at' => $this->iso(Time::parse((string) $run['started_at'])->getTimestamp()),
                     // It can name files and folders of the server.
-                    'message' => $manages && (string) $run['message'] !== '' ? (string) $run['message'] : null,
+                    'message' => $manages && ! Demo::on() && (string) $run['message'] !== '' ? (string) $run['message'] : null,
                 ],
                 'files' => [
                     'data' => array_map(static fn (array $file): array => [

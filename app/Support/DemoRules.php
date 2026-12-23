@@ -41,6 +41,8 @@ final class DemoRules
         '#^admin/import/[^/]+/not-found\z#',
         '#^admin/playback-check/[^/]+\z#',
         '#^api/v1/(sessions|devices)\z#',
+        // Watch parties and remote control would show one visitor what another plays.
+        '#^(remote|party/[^/]+)\z#',
         '#^api/v1/admin/(jobs|scans|activity|health|playback-sessions|overview)\z#',
     ];
 
