@@ -48,13 +48,17 @@ Do not type the token into *Admin → Setup*: that stores it in the database, an
 The script reads `films.json`, downloads and converts the films into the media folder. It runs inside the image (which has Python and FFmpeg), on one core, at low priority:
 
 ```bash
-docker run --rm --cpus 1 --entrypoint nice \
-  -v "$PWD:/demo:ro" -v /srv/pms-demo/media:/out \
+docker run --rm --cpus 1 --user "$(id -u):$(id -g)" \
+  --cap-drop ALL --security-opt no-new-privileges --entrypoint nice \
+  -v "$PWD/fetch_films.py:/demo/fetch_films.py:ro" -v "$PWD/films.json:/demo/films.json:ro" \
+  -v /srv/pms-demo/media:/out \
   ghcr.io/logicframework/personal-media-server:X.Y.Z \
   -n 19 python3 /demo/fetch_films.py /demo/films.json /out
 ```
 
-The container runs as `www-data`, which must be able to read the files: `sudo chmod -R a+rX /srv/pms-demo/media`.
+It handles files from the internet, so it sees only the script, the list and the media folder, never `.env`: keep it that way. Exit code `1` means some films failed (usually because Wikimedia limits how fast one address may take files): run the same command again, what is already there is skipped.
+
+The demo container reads the files as `www-data`: `chmod -R a+rX /srv/pms-demo/media`.
 
 ### 4. Start, and the site for you alone
 
@@ -90,6 +94,7 @@ Sign in at <https://demo.personal-media.com/> as `demo` and:
 - decide the matches `metadata:review` listed and correct wrong ones;
 - open the home page, every title and the people pages, and wait until posters and pictures are there: in demo mode nothing is fetched any more;
 - mark some titles watched and leave several half-watched, so that the home page has something to continue (demo mode saves no progress);
+- look through all the pictures (posters, backdrops, people): everyone will see them once the site is open;
 - play a few films, then sign out.
 
 ### 6. Turn demo mode on
