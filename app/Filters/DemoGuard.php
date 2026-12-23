@@ -44,12 +44,24 @@ class DemoGuard implements FilterInterface
                 ->setBody(view('components/demo_hidden'));
         }
 
-        return redirect()->back()->with('error', lang('App.demo.refused'))->withCookies();
+        return redirect()->to($this->previousPage(), 303)->with('error', lang('App.demo.refused'))->withCookies();
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
         return null;
+    }
+
+    /**
+     * The page the visitor last saw, from the session only: a Referer may name any
+     * address. A panel fetched by a script is not a page, so that goes home too.
+     */
+    private function previousPage(): string
+    {
+        $url  = session('_ci_previous_url');
+        $path = is_string($url) ? trim((string) parse_url($url, PHP_URL_PATH), '/') : '';
+
+        return is_string($url) && preg_match('#(\A|/)(notifications|admin/update)/panel\z#', $path) !== 1 ? $url : '/';
     }
 
     private function problem(): ResponseInterface

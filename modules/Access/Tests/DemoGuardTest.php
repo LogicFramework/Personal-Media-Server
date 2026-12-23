@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Access\Tests;
 
 use App\Support\DemoRules;
+use Config\Filters;
 use Config\Pms;
 use Config\Services;
 use Modules\Access\Tests\Support\DemoTestCase;
@@ -80,6 +81,72 @@ final class DemoGuardTest extends DemoTestCase
         $this->assertTrue($response->isRedirect());
         $this->assertSame(lang('App.demo.refused'), $_SESSION['error'] ?? null);
         $this->assertSame(0, $this->db->table('jobs')->countAllResults());
+    }
+
+    public function testARefusalWithoutAPreviousPageGoesHomeWhateverTheReferrerSays(): void
+    {
+        $this->actingAs($this->demoAdmin());
+        $this->demo();
+
+        foreach ([null, 'https://evil.example/', 'javascript:alert(1)'] as $referrer) {
+            unset($this->session['_ci_previous_url']);
+            service('superglobals')->setServer('HTTP_REFERER', (string) $referrer);
+
+            if ($referrer === null) {
+                service('superglobals')->unsetServer('HTTP_REFERER');
+            }
+
+            $this->assertRefusedTo(site_url('/'), (string) $referrer);
+        }
+
+        service('superglobals')->unsetServer('HTTP_REFERER');
+    }
+
+    public function testARefusalGoesBackToThePageSeenBefore(): void
+    {
+        $this->actingAs($this->demoAdmin());
+        $this->demo();
+        $this->visit('movies')->assertStatus(200);
+
+        $this->assertRefusedTo(site_url('movies'));
+    }
+
+    public function testARefusalNeverLandsOnAFragment(): void
+    {
+        $this->actingAs($this->demoAdmin());
+        $this->demo();
+
+        foreach (['notifications/panel', 'admin/update/panel'] as $panel) {
+            $this->visit($panel)->assertStatus(200);
+            $this->assertStringEndsWith($panel, (string) ($this->session['_ci_previous_url'] ?? ''));
+
+            $this->assertRefusedTo(site_url('/'), $panel);
+        }
+    }
+
+    public function testTheFilterStandsBeforeAccountAndCsrfWithoutExceptions(): void
+    {
+        $before = config(Filters::class)->globals['before'];
+        $names  = [];
+
+        foreach ($before as $key => $value) {
+            $names[] = is_int($key) ? $value : $key;
+        }
+
+        // A plain entry: no list of addresses it skips.
+        $this->assertContains('demo', $before);
+        $this->assertArrayNotHasKey('demo', $before);
+        $this->assertLessThan(array_search('account', $names, true), array_search('demo', $names, true));
+        $this->assertLessThan(array_search('csrf', $names, true), array_search('demo', $names, true));
+    }
+
+    private function assertRefusedTo(string $address, string $case = ''): void
+    {
+        $response = $this->submit('libraries/scan-all');
+
+        $response->assertStatus(303);
+        $this->assertSame($address, $response->response()->getHeaderLine('Location'), $case);
+        $this->assertSame(lang('App.demo.refused'), $_SESSION['error'] ?? null, $case);
     }
 
     public function testAnApiWriteIsAProblem(): void
