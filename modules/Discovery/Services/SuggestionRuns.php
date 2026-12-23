@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Discovery\Services;
 
+use App\Support\Demo;
 use CodeIgniter\I18n\Time;
 use Modules\Activity\Services\StateOverview;
 use Modules\Activity\Services\TasteMarks;
@@ -43,6 +44,11 @@ class SuggestionRuns
      */
     public function requestBuild(int $profileId, int $delaySeconds = 0): void
     {
+        // The public demo builds nothing: pages show the list already stored.
+        if (Demo::on()) {
+            return;
+        }
+
         $this->queue->push(BuildSuggestionsJob::TYPE, ['profile_id' => $profileId], delaySeconds: $delaySeconds, dedupeKey: BuildSuggestionsJob::TYPE . ':' . $profileId);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Services\Sync;
 
+use App\Support\Demo;
 use Modules\Jobs\Services\JobQueue;
 use Modules\Metadata\Exceptions\InvalidResponseException;
 use Modules\Metadata\Exceptions\MetadataException;
@@ -41,7 +42,7 @@ class PersonLookup
      */
     public function request(int $personId): bool
     {
-        if (! $this->configured || $this->metadata->personToFetch($personId, $this->refreshAfterDays) === null) {
+        if (Demo::on() || ! $this->configured || $this->metadata->personToFetch($personId, $this->refreshAfterDays) === null) {
             return false;
         }
 
@@ -60,7 +61,7 @@ class PersonLookup
     {
         $personId = $this->metadata->personOfRecord($personTmdbId);
 
-        if (! $this->configured || $personId === null || $this->metadata->personToFetch($personId, $this->refreshAfterDays) === null) {
+        if (Demo::on() || ! $this->configured || $personId === null || $this->metadata->personToFetch($personId, $this->refreshAfterDays) === null) {
             return false;
         }
 

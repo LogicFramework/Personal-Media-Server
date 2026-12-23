@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Jobs\Services;
 
 use App\Database\Dialect;
+use App\Support\Demo;
 use CodeIgniter\Database\BaseConnection;
 use InvalidArgumentException;
 use Modules\Jobs\Config\Jobs;
@@ -42,6 +43,10 @@ final class Scheduler
 
         foreach ($this->config->schedule as $name => $entry) {
             $key = self::KEY_PREFIX . $name;
+
+            if (Demo::on() && ! in_array($entry['type'], $this->config->demoTypes, true)) {
+                continue;
+            }
 
             if ($this->ranRecently($key, $entry['everyMinutes'])) {
                 continue;

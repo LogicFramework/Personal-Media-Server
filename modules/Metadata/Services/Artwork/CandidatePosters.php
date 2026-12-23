@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Metadata\Services\Artwork;
 
+use App\Support\Demo;
 use Modules\Metadata\Config\Metadata;
 use Modules\Metadata\Exceptions\MetadataException;
 use Modules\Metadata\Services\Tmdb\TmdbMapper;
@@ -44,6 +45,11 @@ class CandidatePosters
             $body = file_get_contents($cached);
 
             return $body === false ? null : $body;
+        }
+
+        // The public demo asks nothing outside: only what is already kept is served.
+        if (Demo::on()) {
+            return null;
         }
 
         try {

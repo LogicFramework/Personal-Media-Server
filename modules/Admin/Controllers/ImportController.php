@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Controllers;
 
+use App\Support\Demo;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -23,7 +24,7 @@ class ImportController extends AdminController
 
     public function index(): string
     {
-        Services::watchImports()->expire();
+        $this->expire();
 
         return $this->page('import', 'import', lang('Admin.import.title'), [
             'runs'   => Services::watchImports()->recent(),
@@ -54,7 +55,7 @@ class ImportController extends AdminController
     public function show(int $id): string
     {
         $imports = Services::watchImports();
-        $imports->expire();
+        $this->expire();
         $run = $imports->find($id) ?? throw PageNotFoundException::forPageNotFound();
 
         if (in_array($run['status'], ['connecting', 'previewing', 'importing'], true)) {
@@ -109,5 +110,13 @@ class ImportController extends AdminController
             ->setHeader('Content-Disposition', 'attachment; filename="import-' . $id . '-not-found.txt"')
             ->setHeader('Cache-Control', 'no-store')
             ->setBody(implode("\n", $lines) . "\n");
+    }
+
+    /** Forgets the keys of runs whose time is up; the public demo changes nothing when a page is viewed. */
+    private function expire(): void
+    {
+        if (! Demo::on()) {
+            Services::watchImports()->expire();
+        }
     }
 }

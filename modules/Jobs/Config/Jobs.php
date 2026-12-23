@@ -27,6 +27,14 @@ class Jobs extends BaseConfig
     public array $schedule = [];
 
     /**
+     * Job types the schedule still enqueues in the public demo (PMS_DEMO=1): only work that stays
+     * on the machine. Any other entry, a new one included, waits until demo mode is off.
+     *
+     * @var list<string>
+     */
+    public array $demoTypes = ['prune_playback_sessions', 'make_thumbnails', 'find_markers', 'file_check'];
+
+    /**
      * Total runs of a job, the first one included, unless the caller says otherwise.
      */
     public int $maxAttempts = 3;
