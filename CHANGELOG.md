@@ -4,6 +4,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **New**: a public, read-only demo mode (`PMS_DEMO`, off by default). Visitors enter with no sign-in form, see everything and change nothing; `deploy/demo` has what is needed to run one.
+- **New**: in demo mode televisions connect with a code, for watching only.
+
+Good to know: an ordinary installation behaves as before.
+
 ### Added
 
 - 2026-12-24: Public demo, after its final review: one address is let in without a form 30 times per 5 minutes and then gets the filled form, 5000 sessions are kept instead of 500, sessions without a sign-in are dropped after an hour, ending playback writes no audit row, and a converted subtitle queues no job. The Nginx configuration works behind Cloudflare's proxy, has limits per visitor (IPv6 by /64), for changes and for the whole site, and is in two files (`nginx-http.conf`, `nginx.conf`) for servers with a panel; `update.sh` refuses a `PMS_DEMO` that would silently leave demo mode off. Checked: `nginx -t` and the limits with simulated visitor addresses in a container; not behind Cloudflare itself **(validate)**.
