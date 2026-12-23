@@ -117,7 +117,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now pms-demo-firewall
 ```
 
-The container may now answer requests and open nothing; connections it had opened before die with the rules. The unit also starts the container: at boot Docker leaves it stopped (`restart: on-failure`), and it comes up only once the rules are in place. **Check from inside it**, replacing `192.168.1.1` with an address of your local network and `203.0.113.20` with the server's public address:
+The container may now answer requests and open nothing; connections it had opened before die with the rules. The unit also starts the container: Docker never starts it by itself (`restart: "no"`), so after a reboot, a crash or a power cut it comes up only once the rules are in place. A container that exits as a whole stays down until `sudo systemctl restart pms-demo-firewall`. **Check from inside it**, replacing `192.168.1.1` with an address of your local network and `203.0.113.20` with the server's public address:
 
 ```bash
 docker compose exec -T pms getent hosts example.com || echo "no name lookup: good"
@@ -144,7 +144,7 @@ Delete the `SEEDING ONLY` lines from the Nginx configuration, `sudo nginx -t`, r
 
 From outside: the sign-in form is filled in and one click enters; a banner says it is a demo; several films play and seek; a change (mark watched, edit a title, create an invitation) answers that changes are turned off. While a few players run, watch `docker stats` and the server's other services.
 
-Then with a cold cache (a private window, or developer tools with *Disable cache*) open the home page, the film list and several titles, with the developer tools' *Network* panel open: no request may answer `429`. A `429` there means the limits in `nginx.conf` are too tight for one visitor; this prints the refusals Nginx logged:
+Then with a cold cache (a private window, or developer tools with *Disable cache*) open the home page, the film list and several titles, with the developer tools' *Network* panel open: no request may answer `429`. A `429` there means the limits in `nginx.conf` are too tight for one visitor; this prints the refusals Nginx logged for pages. Refusals under `/stream/` and `/artwork/` are not logged (their error log is off), so for videos and signed pictures the browser's *Network* panel is the only check:
 
 ```bash
 sudo grep -E "limiting (requests|connections)" /var/log/nginx/error.log | tail

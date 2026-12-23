@@ -97,7 +97,7 @@ remove() {
 }
 
 # The unit also starts the container, and only after the rules are in place: compose.yaml has
-# "restart: on-failure", so Docker does not start it by itself at boot. No ExecStop: the rules stay
+# restart "no", so Docker never starts it by itself. No ExecStop: the rules stay
 # while Docker stops and starts.
 unit() {
     local docker
