@@ -51,6 +51,7 @@ final class DemoRulesTest extends CIUnitTestCase
             ['DELETE', 'api/v1/devices'], ['DELETE', 'api/v1/devices/7/x'], ['POST', 'api/v1/devices/7'],
             ['PATCH', 'api/v1/devices/7'], ['POST', 'api/v1/devices/pair/token/x'], ['DELETE', 'pair'],
             ['POST', 'api/v1/auth/logout/x'], ['POST', 'account/devices/7/delete'],
+            ['DELETE', 'api/v1/devices/99999999999999999999'], ['DELETE', 'api/v1/devices/abc'],
             ['GET', 'admin/titles/5/match', ['q' => 'x']], ['GET', 'api/v1/admin/titles/5/search'],
             ['GET', 'libraries/new'], ['GET', 'libraries/3/folders/new'], ['GET', 'api/v1/libraries/browse'],
             ['GET', 'admin/server'], ['GET', 'admin/health'], ['GET', 'admin/storage'], ['GET', 'admin/streams'],

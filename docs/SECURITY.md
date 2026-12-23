@@ -156,7 +156,7 @@ An app cannot send its token with an image request, so the API gives it `/artwor
 
 An installation that anyone may sign in to, switched on only by `PMS_DEMO` in the environment (off by default; with it off nothing here applies). Design: [public demo](superpowers/specs/2026-12-23-public-demo-design.md).
 
-- The account is an administrator `demo` with a published password, without two-factor sign-in. The per-username sign-in limit does not apply to it; the per-address limit does (60 per 5 minutes).
+- The account is an administrator `demo` with a published password, without two-factor sign-in. The per-username sign-in limit does not apply to it; the per-address limit does (60 per 5 minutes). Wrong pairing codes are counted by network address instead of by account, and pairing starts are also limited per IPv6 /48 (30 per 10 minutes).
 - A global filter refuses every method except `GET`, `HEAD` and `OPTIONS`, so a new route is refused by default. The exceptions: sign-in and sign-out, starting, seeking and ending playback, the progress report (accepted, nothing saved), and connecting a television by pairing code, which may then only watch and remove itself. A few `GET`s that list the disk or call TMDB are refused too.
 - Direct Play only: no visitor can start FFmpeg or fill the HLS cache.
 - Viewing a page queues no job, calls no outside service and writes nothing for it. Server resources, sizes, health details, error texts, sessions, devices, streams and visitor addresses are not shown.

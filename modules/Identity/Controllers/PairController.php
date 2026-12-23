@@ -28,7 +28,7 @@ class PairController extends BaseController
 
         if ($code !== '') {
             try {
-                $pairing = service('pairing')->find($code);
+                $pairing = service('pairing')->find($code, $this->request->getIPAddress());
                 $problem = $pairing === null ? lang('Identity.pair.unknown') : null;
             } catch (IdentityException $e) {
                 $problem = $e->getMessage();

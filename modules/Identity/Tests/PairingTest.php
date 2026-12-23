@@ -57,7 +57,7 @@ final class PairingTest extends DeviceTestCase
         // Decided once: neither answer can be changed.
         $this->assertFalse(service('pairing')->decide($this->ana, $pairing['user_code'], false, '10.0.0.7'));
         $this->signInAna();
-        $this->assertNull(service('pairing')->find($pairing['user_code']));
+        $this->assertNull(service('pairing')->find($pairing['user_code'], self::ADDRESS));
 
         $response = $this->poll($pairing['device_code']);
 
@@ -106,7 +106,7 @@ final class PairingTest extends DeviceTestCase
         $this->assertProblem($this->poll($late->deviceCode), 410, 'expired');
         $this->assertProblem($this->poll($approved->deviceCode), 410, 'expired');
         $this->signInAna();
-        $this->assertNull(service('pairing')->find($late->userCode));
+        $this->assertNull(service('pairing')->find($late->userCode, self::ADDRESS));
         $this->assertFalse(service('pairing')->decide($this->ana, $late->userCode, true, self::ADDRESS));
         $this->assertProblem($this->poll('never-issued'), 410, 'expired');
         $this->assertSame(0, db_connect()->table('devices')->countAllResults());
@@ -153,7 +153,7 @@ final class PairingTest extends DeviceTestCase
             ' ' . strtolower(substr($plain, 0, 4)) . ' ' . substr($plain, 4) . ' ',
             ] as $typed
         ) {
-            $this->assertSame(['name' => 'Living room', 'platform' => 'webos'], service('pairing')->find($typed), $typed);
+            $this->assertSame(['name' => 'Living room', 'platform' => 'webos'], service('pairing')->find($typed, self::ADDRESS), $typed);
         }
 
         $this->assertTrue(service('pairing')->decide($this->ana, strtolower($plain), true, self::ADDRESS));
@@ -167,12 +167,12 @@ final class PairingTest extends DeviceTestCase
 
         // Looking a code up and deciding it count together.
         for ($i = 0; $i < 5; $i++) {
-            $this->assertNull(service('pairing')->find('BBBB-BBBB'));
+            $this->assertNull(service('pairing')->find('BBBB-BBBB', self::ADDRESS));
             $this->assertFalse(service('pairing')->decide($this->ana, 'BBBB-BBBB', true, self::ADDRESS));
         }
 
         // The right code is refused too, or guessing could go on.
-        $this->assertSame('too_many_attempts', $this->refusal(fn () => service('pairing')->find($pairing->userCode)));
+        $this->assertSame('too_many_attempts', $this->refusal(fn () => service('pairing')->find($pairing->userCode, self::ADDRESS)));
         $this->assertSame('too_many_attempts', $this->refusal(
             fn () => service('pairing')->decide($this->ana, $pairing->userCode, true, self::ADDRESS),
         ));
@@ -189,10 +189,10 @@ final class PairingTest extends DeviceTestCase
         $pairing = $this->start();
 
         // Misses of nobody would not be counted, so guessing would have no end.
-        $this->assertNull(service('pairing')->find($pairing->userCode));
+        $this->assertNull(service('pairing')->find($pairing->userCode, self::ADDRESS));
 
         $this->signInAna();
-        $this->assertNotNull(service('pairing')->find($pairing->userCode));
+        $this->assertNotNull(service('pairing')->find($pairing->userCode, self::ADDRESS));
     }
 
     public function testACodeThatExpiresWhileItIsDecidedIsNotDecided(): void

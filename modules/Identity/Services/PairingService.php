@@ -103,7 +103,7 @@ class PairingService
      *
      * @throws IdentityException
      */
-    public function find(#[SensitiveParameter] string $userCode): ?array
+    public function find(#[SensitiveParameter] string $userCode, string $address): ?array
     {
         self::refuseEmailCode($userCode);
 
@@ -113,7 +113,7 @@ class PairingService
             return null;
         }
 
-        $row = $this->waiting((int) $account->id, $userCode);
+        $row = $this->waiting((int) $account->id, $userCode, $address);
 
         return $row === null ? null : ['name' => $row['name'], 'platform' => $row['platform']];
     }
@@ -134,7 +134,7 @@ class PairingService
         }
 
         $userId = (int) $account->id;
-        $row    = $this->waiting($userId, $userCode);
+        $row    = $this->waiting($userId, $userCode, $address);
 
         if ($row === null) {
             return false;
@@ -236,9 +236,9 @@ class PairingService
      *
      * @throws IdentityException
      */
-    private function waiting(int $userId, #[SensitiveParameter] string $userCode): ?array
+    private function waiting(int $userId, #[SensitiveParameter] string $userCode, string $address): ?array
     {
-        $this->throttle->checkUserCode($userId);
+        $this->throttle->checkUserCode($userId, $address);
 
         $row = $this->db->table('device_pairings')
             ->where('user_code_hash', $this->hash(self::plain($userCode)))
@@ -248,7 +248,7 @@ class PairingService
             ->getRowArray();
 
         if ($row === null) {
-            $this->throttle->countWrongUserCode($userId);
+            $this->throttle->countWrongUserCode($userId, $address);
         }
 
         return $row;

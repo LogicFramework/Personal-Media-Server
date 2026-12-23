@@ -16,12 +16,16 @@ use Modules\Identity\Config\Identity;
  * all of.
  *
  * Every visitor of the public demo signs in as the same account, so strangers
- * would use up its username counters: for that name only the address counts.
+ * would use up its username counters: for that name only the address counts,
+ * and so it does for wrong pairing codes.
  */
 class AttemptThrottle
 {
     /** Attempts one address may make at the demo account per window: visitors can share an address. */
     private const DEMO_ATTEMPTS_PER_ADDRESS = 60;
+
+    /** New pairings of one IPv6 /48 per window in the demo: one host can have all its /64 networks. */
+    private const DEMO_PAIRING_STARTS_PER_SITE = 30;
 
     public function __construct(
         private readonly ThrottlerInterface $throttler,
@@ -77,6 +81,16 @@ class AttemptThrottle
             $this->config->pairingStartsPerAddress,
             $this->config->pairingStartWindowSeconds,
         );
+
+        $site = Demo::on() ? $this->site($address) : null;
+
+        if ($site !== null) {
+            $this->consume(
+                'pairing_site_' . hash('sha256', $site),
+                self::DEMO_PAIRING_STARTS_PER_SITE,
+                $this->config->pairingStartWindowSeconds,
+            );
+        }
     }
 
     /**
@@ -117,17 +131,18 @@ class AttemptThrottle
 
     /**
      * Refuses an account that has typed too many wrong pairing codes; counts nothing.
+     * In the public demo, a network that has.
      *
      * @throws IdentityException
      */
-    public function checkUserCode(int $userId): void
+    public function checkUserCode(int $userId, string $address): void
     {
-        $this->consume('pairing_code_' . $userId, $this->config->wrongUserCodesPerAccount, cost: 0);
+        $this->consume($this->userCodeKey($userId, $address), $this->config->wrongUserCodesPerAccount, cost: 0);
     }
 
-    public function countWrongUserCode(int $userId): void
+    public function countWrongUserCode(int $userId, string $address): void
     {
-        $this->throttler->check('pairing_code_' . $userId, $this->config->wrongUserCodesPerAccount, $this->config->attemptWindowSeconds);
+        $this->throttler->check($this->userCodeKey($userId, $address), $this->config->wrongUserCodesPerAccount, $this->config->attemptWindowSeconds);
     }
 
     /**
@@ -164,16 +179,35 @@ class AttemptThrottle
         }
     }
 
+    private function userCodeKey(int $userId, string $address): string
+    {
+        return Demo::on()
+            ? 'pairing_code_network_' . hash('sha256', $this->network($address))
+            : 'pairing_code_' . $userId;
+    }
+
     /** The /64 of an IPv6 address; anything else, IPv4 written as IPv6 too, as it is. */
     private function network(string $address): string
     {
+        $bytes = $this->ipv6($address);
+
+        return $bytes === null ? $address : bin2hex(substr($bytes, 0, 8)) . '/64';
+    }
+
+    /** The /48 of an IPv6 address, or null for anything else. */
+    private function site(string $address): ?string
+    {
+        $bytes = $this->ipv6($address);
+
+        return $bytes === null ? null : bin2hex(substr($bytes, 0, 6)) . '/48';
+    }
+
+    /** The bytes of an IPv6 address that is not IPv4 written as one. */
+    private function ipv6(string $address): ?string
+    {
         $bytes = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false ? false : inet_pton($address);
 
-        if ($bytes === false || str_starts_with($bytes, str_repeat("\0", 10) . "\xff\xff")) {
-            return $address;
-        }
-
-        return bin2hex(substr($bytes, 0, 8)) . '/64';
+        return $bytes === false || str_starts_with($bytes, str_repeat("\0", 10) . "\xff\xff") ? null : $bytes;
     }
 
     private function consume(string $key, int $capacity, ?int $seconds = null, int $cost = 1): void

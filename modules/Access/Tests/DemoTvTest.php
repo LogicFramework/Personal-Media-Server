@@ -10,6 +10,7 @@ use CodeIgniter\Test\TestResponse;
 use Config\Pms;
 use Config\Services;
 use Modules\Access\Tests\Support\DemoTestCase;
+use Modules\Identity\Services\IdentityException;
 use Modules\Library\Recognition\LibraryKind;
 use Modules\Library\Services\Actor;
 use Modules\Library\Tests\Support\TemporaryDirectory;
@@ -132,17 +133,86 @@ final class DemoTvTest extends DemoTestCase
 
     public function testAPairedTelevisionCannotChangeAnything(): void
     {
-        [$token] = $this->pairedTelevision('Kitchen');
+        // A phone platform: it is the pairing code that makes the device view only.
+        [$token] = $this->pairedTelevision('Kitchen', 'android');
 
         foreach (['watched', 'favorite'] as $mark) {
             $this->assertProblem($this->bearer($token, 'PUT', 'api/v1/titles/1/' . $mark), 403, 'demo_mode');
         }
+
+        $this->assertProblem($this->bearer($token, 'GET', 'api/v1/admin/users'), 403, 'forbidden');
+    }
+
+    /** Everybody is the same account there, so only the network that guessed is stopped. */
+    public function testWrongCodesStopOnlyTheNetworkThatTypedThem(): void
+    {
+        $pairing = $this->startPairing();
+        $this->actingAs($this->visitors);
+        $this->typeWrongCodesFrom('10.3.0.1');
+
+        $stopped = (string) $this->visit('pair?code=' . $pairing['user_code'])->response()->getBody();
+        $this->assertStringNotContainsString('name="action"', $stopped);
+
+        service('superglobals')->setServer('REMOTE_ADDR', '10.3.0.2');
+        $this->submit('pair', ['code' => $pairing['user_code'], 'action' => 'approve']);
+
+        $this->assertSame(lang('Identity.pair.approved'), $_SESSION['message'] ?? null);
+        service('superglobals')->unsetServer('REMOTE_ADDR');
+    }
+
+    public function testWithDemoOffWrongCodesStopTheAccount(): void
+    {
+        $pairing = $this->startPairing();
+        $this->demo(false);
+        $this->actingAs($this->visitors);
+        $this->typeWrongCodesFrom('10.3.0.1');
+
+        service('superglobals')->setServer('REMOTE_ADDR', '10.3.0.2');
+        $this->submit('pair', ['code' => $pairing['user_code'], 'action' => 'approve']);
+
+        $this->assertArrayNotHasKey('message', $_SESSION);
+        $this->assertStringContainsString('Too many attempts', (string) ($_SESSION['error'] ?? ''));
+        service('superglobals')->unsetServer('REMOTE_ADDR');
+    }
+
+    public function testOneHostCannotFillTheWaitingPairings(): void
+    {
+        // Thirty /64 networks of one /48, one code each.
+        for ($i = 0; $i < 30; $i++) {
+            service('attemptThrottle')->hitPairingStart(sprintf('2001:db8:1:%x::1', $i));
+        }
+
+        // Another /48 is not concerned.
+        service('attemptThrottle')->hitPairingStart('2001:db8:2::1');
+
+        $this->expectException(IdentityException::class);
+        service('attemptThrottle')->hitPairingStart('2001:db8:1:ff::1');
+    }
+
+    public function testWithDemoOffOnlyTheNetworkCountsForPairingStarts(): void
+    {
+        $this->demo(false);
+
+        for ($i = 0; $i <= 30; $i++) {
+            service('attemptThrottle')->hitPairingStart(sprintf('2001:db8:1:%x::1', $i));
+        }
+
+        $this->addToAssertionCount(1);
+    }
+
+    private function typeWrongCodesFrom(string $address): void
+    {
+        service('superglobals')->setServer('REMOTE_ADDR', $address);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->visit('pair?code=BCDF-GHJK');
+        }
     }
 
     /** @return array{device_code: string, user_code: string} */
-    private function startPairing(string $name = 'Living room'): array
+    private function startPairing(string $name = 'Living room', string $platform = 'google_tv'): array
     {
-        $response = $this->anonymous('POST', 'api/v1/devices/pair', ['name' => $name, 'platform' => 'google_tv']);
+        $response = $this->anonymous('POST', 'api/v1/devices/pair', ['name' => $name, 'platform' => $platform]);
         $response->assertStatus(201);
 
         return $this->json($response);
@@ -164,9 +234,9 @@ final class DemoTvTest extends DemoTestCase
     }
 
     /** @return array{0: string, 1: int} the token and the device id */
-    private function pairedTelevision(string $name): array
+    private function pairedTelevision(string $name, string $platform = 'google_tv'): array
     {
-        $pairing = $this->startPairing($name);
+        $pairing = $this->startPairing($name, $platform);
         $this->actingAs($this->visitors);
         $this->submit('pair', ['code' => $pairing['user_code'], 'action' => 'approve']);
         $token = $this->collect($pairing);

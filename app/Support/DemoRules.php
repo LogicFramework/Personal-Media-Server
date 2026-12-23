@@ -28,7 +28,7 @@ final class DemoRules
         '#^POST pair\z#',
         // Signing out, and removing a device: DeviceController lets a device remove only itself.
         '#^POST api/v1/auth/logout\z#',
-        '#^DELETE api/v1/devices/[^/]+\z#',
+        '#^DELETE api/v1/devices/[0-9]{1,18}\z#',
     ];
 
     /** Paths that are refused even to read. */
