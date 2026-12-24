@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-24: The project page counts visits with Cloudflare Web Analytics (no cookies, no banner) instead of Google Analytics.
+
 ## [0.5.3] - 2026-12-24
 
 ### Highlights

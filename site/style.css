@@ -166,8 +166,3 @@ button.btn { font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer;
     html { scroll-behavior: auto; }
 }
 
-.consent { position: fixed; inset-inline: 1rem; bottom: 1rem; max-width: 34rem; margin-inline: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.25rem; box-shadow: 0 1rem 3rem rgba(0, 0, 0, .5); z-index: 20; }
-.consent[hidden] { display: none; }
-.consent p { margin: 0; font-size: .9rem; }
-.consent .consent-actions { display: flex; gap: .6rem; margin-top: .75rem; }
-.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-strong); text-decoration: underline; cursor: pointer; }

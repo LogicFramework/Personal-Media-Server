@@ -26,7 +26,7 @@
     <meta name="twitter:description" content="Free, open-source media server for your own movies and TV shows. Direct play, posters from TMDB, web player and Google Cast, in one Docker container.">
     <meta name="twitter:image" content="https://personal-media.com/images/social-preview.jpg">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -342,19 +342,11 @@ cd Personal-Media-Server</code></pre>
 
 <footer class="foot">
     <p>Personal Media Server is free software under the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/LICENSE">MIT License</a>.</p>
-    <p>This page counts visits with Google Analytics; cookies only with your consent. <button type="button" class="linklike" id="consent-change">Cookie choice</button>. The server itself sends nothing to anyone.</p>
+    <p>This page counts visits with Cloudflare Web Analytics, without cookies. The server itself sends nothing to anyone.</p>
     <p>This product uses the TMDB API but is not endorsed or certified by TMDB. It does not host or provide any media.</p>
     <p><a href="https://github.com/LogicFramework/Personal-Media-Server">Source</a> · <a href="https://github.com/LogicFramework/Personal-Media-Server/tree/main/docs">Documentation</a> · <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/CHANGELOG.md">Changelog</a></p>
 </footer>
-<div class="consent" id="consent" role="region" aria-label="Cookies" hidden>
-    <p>This page uses Google Analytics to count visits. Cookies are set only if you accept.</p>
-    <p class="consent-actions">
-        <button type="button" class="btn btn-small" id="consent-yes">Accept</button>
-        <button type="button" class="btn btn-small btn-quiet" id="consent-no">Decline</button>
-    </p>
-</div>
-
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-7P33F9QDSY"></script>
-<script src="page.js?v=2" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4b08c28d1b9245939bc1feb8510d5f79"}'></script>
+<script src="page.js?v=3" defer></script>
 </body>
 </html>
