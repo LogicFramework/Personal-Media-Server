@@ -123,12 +123,11 @@ final class DemoTvTest extends DemoTestCase
         $this->visit('pair')->assertStatus(200);
     }
 
-    public function testPasswordTokensStayRefused(): void
+    public function testRevisionOnePasswordTokensStayRefused(): void
     {
         $credentials = ['username' => Demo::USERNAME, 'password' => self::PASSWORD, 'name' => 'Phone', 'platform' => 'android'];
 
         $this->assertProblem($this->anonymous('POST', 'api/v1/devices', $credentials), 403, 'demo_mode');
-        $this->assertProblem($this->anonymous('POST', 'api/v1/auth/password', $credentials), 403, 'demo_mode');
     }
 
     public function testAPairedTelevisionCannotChangeAnything(): void

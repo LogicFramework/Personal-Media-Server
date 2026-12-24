@@ -25,6 +25,8 @@ final class DemoGuardTest extends DemoTestCase
         'DELETE api/v1/devices/1',
         'DELETE api/v1/playback/1',
         'POST api/v1/auth/logout',
+        'POST api/v1/auth/password',
+        'POST api/v1/auth/refresh',
         'POST api/v1/devices/pair',
         'POST api/v1/devices/pair/token',
         'POST api/v1/playback',
@@ -169,7 +171,7 @@ final class DemoGuardTest extends DemoTestCase
     {
         $this->demo();
 
-        foreach (['api/v1/devices', 'api/v1/auth/password', 'api/v1/integrations/scan'] as $path) {
+        foreach (['api/v1/devices', 'api/v1/auth/code/start', 'api/v1/integrations/scan'] as $path) {
             $this->assertProblem($this->anonymous('POST', $path, []), 403, 'demo_mode');
         }
 

@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-24: In demo mode a phone app can sign in with the demo's password (`POST /api/v1/auth/password` and `auth/refresh`), so that a store reviewer can try the Android app. It changes nothing, like any visitor. The `demo` account keeps at most 5000 devices, phones and televisions together; the longest unused are removed.
+
 ## [0.5.0] - 2026-12-24
 
 ### Highlights

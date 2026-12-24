@@ -16,7 +16,7 @@ A public installation at `demo.personal-media.com` where anyone signs in with on
 
 ## Non-goals and anti-goals
 
-- No mobile app sign-in to the demo. Televisions connect by pairing code (added 2026-12-23 at the owner's request, for store testers). No registration, no per-visitor data, no nightly reset.
+- A phone app signs in with the demo's password (added 2026-12-24 at the owner's request, for the store reviewer of the Android app; the first design had no mobile sign-in). Televisions connect by pairing code (added 2026-12-23 at the owner's request, for store testers). No registration, no per-visitor data, no nightly reset.
 - No separate fork or branch of the application, and no change in behavior when demo mode is off.
 - A failure even if it works: a visitor changes what others see, sees something real about the owner or the host, or slows the owner's other services.
 

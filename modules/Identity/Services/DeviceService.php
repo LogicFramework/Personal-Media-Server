@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Services;
 
+use App\Support\Demo;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Events\Events;
@@ -32,6 +33,9 @@ class DeviceService
     public const PLATFORMS = ['android', 'ios', 'google_tv', 'webos', 'tizen'];
 
     public const NAME_MAX_LENGTH = 60;
+
+    /** Devices kept for the public demo's account; the longest unused go first. */
+    public const DEMO_DEVICES = 5000;
 
     /** Televisions only watch, however they signed in: anyone with the remote uses them. */
     private const VIEW_ONLY_PLATFORMS = ['google_tv', 'webos', 'tizen'];
@@ -83,10 +87,30 @@ class DeviceService
 
         $this->db->transComplete();
 
+        if (Demo::on() && $account->username === Demo::USERNAME) {
+            $this->removeLongestUnused((int) $account->id, self::DEMO_DEVICES);
+        }
+
         return new IssuedDevice(
             Device::fromRow($this->rows()->where('devices.id', $id)->get()->getRowArray()),
             $token['raw_token'],
         );
+    }
+
+    /** Keeps an account at $keep devices: anyone may sign in to the public demo's, without end. */
+    private function removeLongestUnused(int $userId, int $keep): void
+    {
+        $over = $this->rows()
+            ->where('devices.user_id', $userId)
+            ->orderBy('identity.last_used_at', 'DESC')
+            ->orderBy('devices.id', 'DESC')
+            ->limit($keep, $keep)
+            ->get()
+            ->getResultArray();
+
+        foreach ($over as $row) {
+            $this->revoke($userId, (int) $row['id']);
+        }
     }
 
     /**

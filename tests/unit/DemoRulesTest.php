@@ -38,6 +38,7 @@ final class DemoRulesTest extends CIUnitTestCase
             ['post', '/index.php/Login/Password/'],
             ['POST', 'api/v1/devices/pair'], ['POST', 'api/v1/devices/pair/token'], ['POST', 'pair'],
             ['POST', 'api/v1/auth/logout'], ['DELETE', 'api/v1/devices/7'],
+            ['POST', 'api/v1/auth/password'], ['POST', 'api/v1/auth/refresh'],
         ]);
     }
 
@@ -45,12 +46,14 @@ final class DemoRulesTest extends CIUnitTestCase
     {
         yield from self::named([
             ['POST', 'login'], ['POST', 'login/two-factor'], ['POST', 'libraries/scan-all'], ['PATCH', 'api/v1/me'],
-            ['POST', 'api/v1/devices'], ['POST', 'api/v1/auth/password'], ['POST', 'setup'], ['PUT', 'api/v1/parties/x'],
+            ['POST', 'api/v1/devices'], ['POST', 'setup'], ['PUT', 'api/v1/parties/x'],
             ['DELETE', 'api/v1/sessions/1'], ['POST', 'LOGOUT/x'], ['DELETE', 'logout'], ['PROPFIND', 'movies'],
             // Only the television routes as they are, and one segment for the device.
             ['DELETE', 'api/v1/devices'], ['DELETE', 'api/v1/devices/7/x'], ['POST', 'api/v1/devices/7'],
             ['PATCH', 'api/v1/devices/7'], ['POST', 'api/v1/devices/pair/token/x'], ['DELETE', 'pair'],
-            ['POST', 'api/v1/auth/logout/x'], ['POST', 'account/devices/7/delete'],
+            ['POST', 'api/v1/auth/logout/x'], ['POST', 'api/v1/auth/password/x'], ['POST', 'api/v1/auth/refresh/x'],
+            ['POST', 'api/v1/auth/code/start'], ['POST', 'api/v1/auth/code/verify'], ['POST', 'api/v1/auth/two-factor'],
+            ['POST', 'api/v1/auth/native/start'], ['POST', 'api/v1/auth/native/token'], ['POST', 'account/devices/7/delete'],
             ['DELETE', 'api/v1/devices/99999999999999999999'], ['DELETE', 'api/v1/devices/abc'],
             ['GET', 'admin/titles/5/match', ['q' => 'x']], ['GET', 'api/v1/admin/titles/5/search'],
             ['GET', 'remote'], ['GET', 'party/ABCDEF'],
