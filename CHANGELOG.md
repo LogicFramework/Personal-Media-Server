@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-24
+
 ### Highlights
 
 - **New**: on a demo installation a phone app can sign in with the demo's password, so the Android app can be tried there. It changes nothing, like any visitor.
