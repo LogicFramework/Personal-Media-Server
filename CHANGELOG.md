@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-24
+
 ### Highlights
 
 - **Fixed**: in the public demo, visitors can no longer add or rename a shortcut on the Servers page.
