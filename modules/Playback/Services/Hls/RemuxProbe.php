@@ -57,7 +57,13 @@ final class RemuxProbe
                 // Asked first: a short file can finish between the two looks.
                 $running = $process->isRunning();
 
-                if ($this->hasStart($directory)) {
+                // FFmpeg also writes a first segment as it gives up: while it runs,
+                // wait for a second one; a finished run must have succeeded.
+                $playable = $running
+                    ? is_file($directory . '/seg00001.m4s')
+                    : $process->exitCode() === 0;
+
+                if ($playable && $this->hasStart($directory)) {
                     return new RemuxProbeReport(true, 'ok', $info->videoCodec, $info->audioChannels, '', $elapsed());
                 }
 

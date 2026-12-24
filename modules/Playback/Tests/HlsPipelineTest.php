@@ -77,6 +77,24 @@ final class HlsPipelineTest extends PlaybackTestCase
         $this->assertEqualsWithDelta(20.0, $this->playlistSeconds($directory), 0.5);
     }
 
+    /** AAC in MPEG-TS has headers MP4 cannot hold, whatever the file is named. */
+    public function testRemuxOfAnMpegTsNamedMkvProducesACompletePlaylist(): void
+    {
+        $this->run_([
+            'ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin',
+            '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25',
+            '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000',
+            '-t', '20', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '50', '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac', '-f', 'mpegts', 'file:' . $this->root . '/transport.mkv',
+        ]);
+        $grant = Services::grants()->issue('main', 'transport.mkv', mode: 'remux');
+
+        $directory = $this->produce($grant, 1);
+
+        $this->assertSame(['h264', 'aac'], $this->codecs($directory));
+        $this->assertEqualsWithDelta(20.0, $this->playlistSeconds($directory), 0.5);
+    }
+
     public function testDtsAudioIsConvertedToAacWhileVideoIsCopied(): void
     {
         $grant = Services::grants()->issue('main', self::FILE, mode: 'audio_transcode', audioStream: 2);

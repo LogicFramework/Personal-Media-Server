@@ -136,6 +136,12 @@ final class FfmpegCommand
         if ($audioStream !== null) {
             if ($mode === 'remux') {
                 array_push($command, '-c:a', 'copy');
+
+                // AAC from MPEG-TS carries ADTS headers, which MP4 cannot hold; other
+                // AAC passes through unchanged. The filter accepts no other codec.
+                if (in_array($audioStream, $info->aacStreams, true)) {
+                    array_push($command, '-bsf:a', 'aac_adtstoasc');
+                }
             } else {
                 $ceiling  = min(self::MAX_CHANNELS, $maxChannels ?? self::MAX_CHANNELS);
                 $channels = min($ceiling, $info->audioChannels[$audioStream] ?? 2);

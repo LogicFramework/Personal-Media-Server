@@ -23,6 +23,7 @@ final class FfprobeInspector implements StreamInspector
 
         $video = null;
         $audio = [];
+        $aac   = [];
 
         foreach ($data['streams'] ?? [] as $stream) {
             $type = $stream['codec_type'] ?? '';
@@ -31,10 +32,14 @@ final class FfprobeInspector implements StreamInspector
                 $video = (string) ($stream['codec_name'] ?? '');
             } elseif ($type === 'audio') {
                 $audio[(int) $stream['index']] = (int) ($stream['channels'] ?? 2);
+
+                if (($stream['codec_name'] ?? '') === 'aac') {
+                    $aac[] = (int) $stream['index'];
+                }
             }
         }
 
-        return new MediaInfo($video, $audio);
+        return new MediaInfo($video, $audio, $aac);
     }
 
     public function keyframeAtOrBefore(string $path, int $positionMs): int

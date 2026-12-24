@@ -14,7 +14,7 @@ Statements marked **(validate)** are assumptions that the proof of concept must 
 | Mode | Used when | CPU | Delivery |
 |---|---|---|---|
 | Direct Play | Container, video, selected audio all supported; default audio track (or the client can switch) | negligible | Original file, byte ranges |
-| Remux | Codecs supported, container or audio selection is not | low, I/O bound | HLS fMP4, `-c copy` |
+| Remux | Codecs supported, container or audio selection is not | low, I/O bound | HLS fMP4, `-c copy` (copied AAC also passes `aac_adtstoasc`, needed for MPEG-TS sources) |
 | Audio transcode | Video supported, audio not | low–moderate | HLS fMP4, `-c:v copy -c:a aac` |
 | Video transcode | Video codec, profile, level or resolution unsupported, or image subtitle burn-in | very high | HLS fMP4, H.264 + AAC, **disabled by default** (§8) |
 | Unplayable | Required mode is not allowed | — | Clear reason to the user |

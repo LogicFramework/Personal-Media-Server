@@ -51,6 +51,37 @@ final class RemuxProbeTest extends CIUnitTestCase
         $this->assertFileExists($this->base . '/media/good.mkv');
     }
 
+    /** FFmpeg writes a first segment as it gives up: that is not a playable start. */
+    public function testAnFFmpegThatFailsAfterTheFirstSegmentIsReported(): void
+    {
+        $this->make('good.mkv', ['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25', '-t', '2', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']);
+        $fake = $this->base . '/ffmpeg';
+        file_put_contents($fake, <<<'SH'
+            #!/bin/sh
+            for last; do :; done
+            out=$(dirname "$last")
+            echo x > "$out/init.mp4"
+            echo x > "$out/seg00000.m4s"
+            echo x > "$out/index.m3u8"
+            echo 'muxing failed' >&2
+            exit 1
+            SH);
+        chmod($fake, 0700);
+        $probe = new RemuxProbe(
+            new FfprobeInspector('ffprobe'),
+            new FfmpegCommand($fake, 0, 0),
+            new SystemProcessLauncher(''),
+            new HlsCache($this->base . '/cache'),
+            200_000,
+        );
+
+        $report = $probe->run($this->file('good.mkv'), 'remux', 5);
+
+        $this->assertFalse($report->ok);
+        $this->assertSame('ended', $report->reason);
+        $this->assertStringContainsString('muxing failed', $report->detail);
+    }
+
     public function testAFileWithoutPictureIsSaidToHaveNone(): void
     {
         $this->make('sound.mka', ['-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '2', '-c:a', 'aac']);

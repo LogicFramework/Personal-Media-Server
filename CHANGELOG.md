@@ -4,6 +4,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **Fixed**: files that are MPEG-TS with AAC sound, often named `.mkv`, play in the browser again instead of failing right after the start.
+
+### Fixed
+
+- 2026-12-24: Remuxing a file whose AAC sound comes from MPEG-TS failed with "Malformed AAC bitstream"; the copied AAC is now rewrapped for fragmented MP4 (`aac_adtstoasc`). The trial run on "Why does this file not play?" no longer says OK when FFmpeg gives up after the first segment.
+
 ## [0.5.2] - 2026-12-24
 
 ### Highlights

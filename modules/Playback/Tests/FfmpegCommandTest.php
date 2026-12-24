@@ -29,6 +29,22 @@ final class FfmpegCommandTest extends CIUnitTestCase
         $this->assertNotContains('hvc1', $command);
     }
 
+    public function testCopiedAacIsRewrappedForFragmentedMp4(): void
+    {
+        $command = $this->command('remux', new MediaInfo('h264', [1 => 2], [1]));
+
+        $this->assertOption('-bsf:a', 'aac_adtstoasc', $command);
+    }
+
+    public function testTheAacFilterIsLeftOutForOtherAudio(): void
+    {
+        // FFmpeg refuses to start when the filter meets another codec.
+        $info = new MediaInfo('h264', [1 => 2, 2 => 6], [1]);
+
+        $this->assertNotContains('-bsf:a', $this->command('remux', $info, 2));
+        $this->assertNotContains('-bsf:a', $this->command('audio_transcode', $info, 1));
+    }
+
     public function testAudioTranscodeNeverTouchesVideoAndCapsChannels(): void
     {
         $command = $this->command('audio_transcode', new MediaInfo('hevc', [1 => 2, 2 => 8]), 2);
