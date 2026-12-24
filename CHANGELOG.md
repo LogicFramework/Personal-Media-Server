@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-24
+
 ### Highlights
 
 - **Fixed**: files that are MPEG-TS with AAC sound, often named `.mkv`, play in the browser again instead of failing right after the start.
