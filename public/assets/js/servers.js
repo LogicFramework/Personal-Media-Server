@@ -204,7 +204,11 @@ export function initServers() {
                 }
             });
             renameButton.dataset.action = 'rename';
-            actions.append(renameButton);
+
+            // The public demo changes nothing; Remove stays, to clear a shortcut added earlier.
+            if (document.body.dataset.demo === undefined) {
+                actions.append(renameButton);
+            }
 
             if (!isCurrent) {
                 const removeButton = button(text.remove, 'btn-quiet text-danger', () => {

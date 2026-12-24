@@ -17,6 +17,12 @@
 
                 <form data-servers-add novalidate hidden>
                     <h3 class="h6"><?= esc(lang('AccessAdmin.servers.addTitle')) ?></h3>
+                    <?php // The list lives in the browser, out of reach of DemoGuard, so the demo turns the form off here. ?>
+                    <?php $demo = \App\Support\Demo::on(); ?>
+                    <?php if ($demo): ?>
+                        <p class="small text-warning-emphasis"><?= esc(lang('App.demo.refused')) ?></p>
+                    <?php endif ?>
+                    <fieldset<?= $demo ? ' disabled' : '' ?>>
                     <div class="mb-3">
                         <label class="form-label" for="server-name"><?= esc(lang('AccessAdmin.servers.name')) ?></label>
                         <input class="form-control" id="server-name" name="name" type="text" maxlength="60" autocomplete="off" dir="auto" required
@@ -32,6 +38,7 @@
                         <div class="invalid-feedback d-block" id="server-url-error" data-servers-error role="alert"></div>
                     </div>
                     <button class="btn btn-primary" type="submit"><?= esc(lang('AccessAdmin.servers.add')) ?></button>
+                    </fieldset>
                 </form>
             </section>
         </div>

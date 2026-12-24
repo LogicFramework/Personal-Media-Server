@@ -4,6 +4,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **Fixed**: in the public demo, visitors can no longer add or rename a shortcut on the Servers page.
+
+### Fixed
+
+- Demo mode: the Servers page no longer lets a visitor add or rename a server shortcut.
+
 ## [0.5.1] - 2026-12-24
 
 ### Highlights

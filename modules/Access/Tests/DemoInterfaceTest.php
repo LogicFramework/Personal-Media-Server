@@ -63,6 +63,18 @@ final class DemoInterfaceTest extends ApiTestCase
         }
     }
 
+    public function testNoServerCanBeAddedInTheDemo(): void
+    {
+        $this->watchAs($this->visitors);
+
+        $page = $this->page('servers');
+        $this->assertStringContainsString('<fieldset disabled>', $page);
+        $this->assertStringContainsString(esc(lang('App.demo.refused')), $page);
+
+        config(Pms::class)->demo = false;
+        $this->assertStringNotContainsString('<fieldset disabled>', $this->page('servers'));
+    }
+
     public function testWithTheDemoOffThereIsNoBanner(): void
     {
         config(Pms::class)->demo = false;
