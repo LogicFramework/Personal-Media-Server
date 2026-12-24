@@ -39,13 +39,13 @@ $limits[] = lang($v['allow_download'] ? 'AccessAdmin.review.downloadOn' : 'Acces
         </dd>
 
         <dt><?= esc(lang('AccessAdmin.review.linkValid')) ?></dt>
-        <dd dir="auto"><?= $expiresAt === null ? esc(lang('AccessAdmin.invite.expiries.never')) : esc(lang('AccessAdmin.review.until', [$when($expiresAt)])) ?></dd>
+        <dd dir="auto"><?= $expiresAt === null ? esc(lang('AccessAdmin.invite.expiries.never')) : lang_time('AccessAdmin.review.until', $expiresAt) ?></dd>
 
         <dt><?= esc(lang('AccessAdmin.review.uses')) ?></dt>
         <dd><?= esc($maxUses === null ? lang('AccessAdmin.invite.usesOptions.unlimited') : lang('AccessAdmin.review.usesCount', [$maxUses])) ?></dd>
 
         <dt><?= esc(lang('AccessAdmin.review.accessEnd')) ?></dt>
-        <dd><?= $accessEnd === null ? esc(lang('AccessAdmin.review.noEnd')) : esc($when($accessEnd)) ?></dd>
+        <dd><?= $accessEnd === null ? esc(lang('AccessAdmin.review.noEnd')) : $when($accessEnd) ?></dd>
 
         <dt><?= esc(lang('AccessAdmin.review.limits')) ?></dt>
         <dd>

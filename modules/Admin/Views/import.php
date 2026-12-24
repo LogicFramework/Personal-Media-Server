@@ -48,7 +48,7 @@
                     <a class="me-auto" href="/admin/import/<?= (int) $run['id'] ?>">
                         <?= esc(lang('Admin.import.sources.' . $run['source'])) ?> · <span dir="ltr"><?= esc($run['host']) ?></span>
                     </a>
-                    <span class="small text-body-secondary"><?= esc(lang('Admin.import.started', [$run['created_at']])) ?></span>
+                    <span class="small text-body-secondary"><?= lang_time('Admin.import.started', $run['created_at']) ?></span>
                     <span class="badge <?= $run['status'] === 'done' ? 'text-bg-success' : ($run['status'] === 'failed' ? 'text-bg-danger' : 'text-bg-secondary') ?>">
                         <?= esc(lang('Admin.import.statuses.' . $run['status'])) ?>
                     </span>

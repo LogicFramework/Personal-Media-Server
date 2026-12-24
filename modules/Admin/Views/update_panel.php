@@ -33,7 +33,8 @@ $auto   = ($autoCheck ?? false) && ! $busy;
     </div>
 <?php elseif ($status !== null && $status['state'] === 'failed'): ?>
     <p class="alert alert-danger" role="alert"><?= esc($status['message']) ?></p>
-<?php elseif ($status !== null && $status['state'] === 'done' && $state !== 'available'): ?>
+<?php // Once a check says which version this is, its answer below is enough.
+      elseif ($status !== null && $status['state'] === 'done' && ! in_array($state, ['available', 'current'], true)): ?>
     <p class="alert alert-success" role="status"><?= esc(lang('Admin.update.done', [$short($status['to'])])) ?></p>
 <?php endif ?>
 <?php // No display class on this element: Bootstrap's d-flex (!important) would override [hidden]. ?>
@@ -53,7 +54,7 @@ $auto   = ($autoCheck ?? false) && ! $busy;
         <?php endif ?>
     </dd>
     <dt class="col-sm-4"><?= esc(lang('Admin.update.checked')) ?></dt>
-    <dd class="col-sm-8" dir="ltr"><?= $last === null ? '–' : esc(gmdate('Y-m-d H:i', (int) $last['checkedAt']) . ' UTC') ?></dd>
+    <dd class="col-sm-8" dir="ltr"><?= $last === null ? '–' : local_time((int) $last['checkedAt']) ?></dd>
 </dl>
 
 <?php if ($state === 'available'): ?>

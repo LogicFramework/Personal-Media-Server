@@ -88,7 +88,7 @@ class Autoload extends AutoloadConfig
      *
      * @var list<string>
      */
-    public $helpers = ['auth', 'setting'];
+    public $helpers = ['auth', 'setting', 'clock'];
 
     /**
      * Every directory under modules/ is a module with the namespace Modules\<Name>.

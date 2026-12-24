@@ -19,7 +19,7 @@
             </span>
             <?php if ($device->lastUsedAt !== null): ?>
                 <span class="d-block small text-body-secondary">
-                    <?= esc(lang('Identity.devices.lastUsed')) ?> <span dir="ltr"><?= esc(substr($device->lastUsedAt, 0, 16) . ' UTC') ?></span>
+                    <?= esc(lang('Identity.devices.lastUsed')) ?> <?= local_time($device->lastUsedAt) ?>
                 </span>
             <?php endif ?>
             <details>

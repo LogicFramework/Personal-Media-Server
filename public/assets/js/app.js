@@ -11,6 +11,7 @@ import { initTv } from './tv.js';
 import { initNotifications } from './notifications.js';
 import { initUpdatePanel } from './update-panel.js';
 import { initPersonLoading } from './person-loading.js';
+import { initLocalTime } from './local-time.js';
 
 initThemeToggle();
 initPinPads();
@@ -25,6 +26,7 @@ initTv();
 initNotifications();
 initUpdatePanel();
 initPersonLoading();
+initLocalTime();
 
 // "Select all" of a list in selection mode; the results may be replaced by the live search.
 document.addEventListener('click', (event) => {

@@ -70,7 +70,7 @@
         <p class="mb-1">
             <span class="pms-tag <?= $last['ok'] ? '' : 'pms-tag-warning' ?>"><?= esc(lang($last['ok'] ? 'Admin.health.statuses.ok' : 'Admin.health.statuses.failed')) ?></span>
             <?= esc(lang('Playback.probe.reason.' . $last['reason'])) ?>
-            <span class="small text-body-secondary" dir="ltr">(<?= esc(gmdate('Y-m-d H:i', (int) $last['at']) . ' UTC, ' . $last['seconds'] . ' s') ?>)</span>
+            <span class="small text-body-secondary" dir="ltr">(<?= local_time((int) $last['at']) . esc(', ' . $last['seconds'] . ' s') ?>)</span>
         </p>
         <?php if ($last['detail'] !== ''): ?>
             <pre class="small text-break" dir="ltr"><?= esc($last['detail']) ?></pre>

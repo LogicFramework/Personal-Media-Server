@@ -93,7 +93,7 @@ $e = static fn (mixed $value): string => esc((string) $value, 'attr');
             <p class="small text-body-secondary mb-0"><?= esc(lang('AccessAdmin.mail.noFailure')) ?></p>
         <?php else: ?>
             <p class="small mb-0">
-                <span dir="ltr"><?= esc($when($failure['at'])) ?></span>:
+                <span dir="ltr"><?= $when($failure['at']) ?></span>:
                 <?= esc(lang('Access.mail.failure.' . $failure['category'])) ?>
             </p>
         <?php endif ?>

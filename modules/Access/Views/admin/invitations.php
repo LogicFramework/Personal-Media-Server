@@ -196,14 +196,14 @@ $pickers  = ['movie' => 'movies', 'series' => 'series', 'collection' => 'collect
                                 <?= esc(lang('AccessAdmin.list.usedOf', [(int) $i['uses'], $max === null ? lang('AccessAdmin.list.unlimited') : (string) $max])) ?>
                                 <?php if ($remaining !== null): ?><span class="d-block small text-body-secondary"><?= esc(lang('AccessAdmin.list.remaining', [$remaining])) ?></span><?php endif ?>
                             </td>
-                            <td dir="ltr"><?= $i['expires_at'] === null ? esc(lang('AccessAdmin.invite.expiries.never')) : esc($when((int) $i['expires_at'])) ?></td>
+                            <td dir="ltr"><?= $i['expires_at'] === null ? esc(lang('AccessAdmin.invite.expiries.never')) : $when((int) $i['expires_at']) ?></td>
                             <td>
                                 <?php if ($i['history'] === []): ?>
                                     <span class="text-body-secondary">&ndash;</span>
                                 <?php else: ?>
                                     <ul class="list-unstyled small mb-0">
                                         <?php foreach ($i['history'] as $h): ?>
-                                            <li><span class="text-break" dir="ltr"><?= esc((string) $h['email']) ?></span> <span class="text-body-secondary" dir="ltr"><?= esc($when((int) $h['redeemed_at'])) ?></span></li>
+                                            <li><span class="text-break" dir="ltr"><?= esc((string) $h['email']) ?></span> <span class="text-body-secondary" dir="ltr"><?= $when((int) $h['redeemed_at']) ?></span></li>
                                         <?php endforeach ?>
                                     </ul>
                                 <?php endif ?>

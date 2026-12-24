@@ -213,6 +213,13 @@ final class UpdateTest extends AdminTestCase
             $this->assertStringContainsString('data-busy="0"', $panel);
             $this->assertStringContainsString(lang('Admin.update.done', ['bbbbbbb']), $panel);
 
+            // A check that finds this to be the latest says so alone.
+            putenv('PMS_COMMIT=' . self::NEW);
+            $this->github()->check();
+            $panel = $this->body('admin/update/panel');
+            $this->assertStringContainsString(lang('Admin.update.upToDate'), $panel);
+            $this->assertStringNotContainsString(lang('Admin.update.done', ['bbbbbbb']), $panel);
+
             // Members never get it.
             $this->watchAs($this->ana);
             $this->assertNotSame(200, $this->visit('admin/update/panel')->response()->getStatusCode());

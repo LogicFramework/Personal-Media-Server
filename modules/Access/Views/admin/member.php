@@ -44,7 +44,7 @@ $badge = ['active' => 'text-bg-success', 'suspended' => 'text-bg-danger', 'expir
                                 <span class="d-block small text-body-secondary">
                                     <?= esc(lang('AccessAdmin.member.grantState.' . $g['status'])) ?>
                                     <?= $g['invitation_id'] === null ? '' : ' · ' . esc(lang('AccessAdmin.member.viaInvitation', [(int) $g['invitation_id']])) ?>
-                                    <?= $g['expires_at'] === null ? '' : ' · ' . esc(lang('AccessAdmin.review.until', [$when((int) $g['expires_at'])])) ?>
+                                    <?= $g['expires_at'] === null ? '' : ' · ' . lang_time('AccessAdmin.review.until', (int) $g['expires_at']) ?>
                                 </span>
                             </div>
                             <?php if ($g['status'] !== 'revoked'): ?>
@@ -79,7 +79,7 @@ $badge = ['active' => 'text-bg-success', 'suspended' => 'text-bg-danger', 'expir
                             <strong class="d-block text-break" dir="auto"><?= esc((string) $s['name']) ?></strong>
                             <span class="d-block small text-body-secondary"><?= esc(lang('AccessAdmin.sessionKinds.' . $s['kind'])) ?></span>
                             <?php if ($s['last_used_at'] !== null): ?>
-                                <span class="d-block small text-body-secondary" dir="ltr"><?= esc(lang('AccessAdmin.member.lastUsed', [str_replace('T', ' ', substr((string) $s['last_used_at'], 0, 16)) . ' UTC'])) ?></span>
+                                <span class="d-block small text-body-secondary" dir="ltr"><?= lang_time('AccessAdmin.member.lastUsed', (string) $s['last_used_at']) ?></span>
                             <?php endif ?>
                         </div>
                         <form method="post" action="<?= $base ?>/sessions/<?= esc((string) $s['id'], 'attr') ?>/revoke">

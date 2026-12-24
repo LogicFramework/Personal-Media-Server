@@ -29,8 +29,8 @@
                             </th>
                             <td><?= esc(lang('AccessAdmin.roles.' . ((int) $m['is_admin'] === 1 ? 'admin' : 'member'))) ?></td>
                             <td><span class="badge <?= $badge ?>"><?= esc(lang('AccessAdmin.states.' . $m['state'])) ?></span></td>
-                            <td dir="ltr"><?= $m['access_expires_at'] === null ? esc(lang('AccessAdmin.members.noEnd')) : esc($when((int) $m['access_expires_at'])) ?></td>
-                            <td dir="ltr"><?= $m['web_last'] === null ? esc(lang('AccessAdmin.members.never')) : esc($when((int) $m['web_last'])) ?></td>
+                            <td dir="ltr"><?= $m['access_expires_at'] === null ? esc(lang('AccessAdmin.members.noEnd')) : $when((int) $m['access_expires_at']) ?></td>
+                            <td dir="ltr"><?= $m['web_last'] === null ? esc(lang('AccessAdmin.members.never')) : $when((int) $m['web_last']) ?></td>
                         </tr>
                     <?php endforeach ?>
                 </tbody>

@@ -11,7 +11,7 @@ $keys    = ['tooShort' => 'too_short'];
 <h1 class="h3"><?= esc(lang('Admin.import.title')) ?></h1>
 <p class="text-body-secondary">
     <?= esc(lang('Admin.import.sources.' . $run['source'])) ?> · <span dir="ltr"><?= esc($run['host']) ?></span>
-    · <?= esc(lang('Admin.import.started', [$run['created_at']])) ?>
+    · <?= lang_time('Admin.import.started', $run['created_at']) ?>
     · <span class="badge text-bg-secondary"><?= esc(lang('Admin.import.statuses.' . $run['status'])) ?></span>
 </p>
 <?php if (! $worker && $busy): ?>

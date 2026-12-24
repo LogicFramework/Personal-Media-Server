@@ -20,7 +20,7 @@
             <li class="list-group-item">
                 <a class="d-block text-break" dir="auto" href="/titles/<?= $item['id'] ?>"><?= esc($name) ?></a>
                 <span class="d-flex flex-wrap column-gap-3 small text-body-secondary">
-                    <time datetime="<?= esc($row['ended_at'], 'attr') ?>"><?= esc($row['at']->toLocalizedString('d MMM yyyy, HH:mm')) ?></time>
+                    <?= local_time($row['ended_at'], 'long') ?>
                     <span><?= esc(lang($row['completed'] ? 'Browse.history.completed' : 'Browse.history.stopped')) ?></span>
                 </span>
             </li>

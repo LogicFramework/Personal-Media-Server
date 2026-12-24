@@ -14,7 +14,7 @@
                     <span class="pms-tag <?= ['open' => 'pms-tag-warning', 'done' => 'pms-tag-ok'][$r['status']] ?? '' ?>"><?= esc(lang('Admin.requests.status.' . $r['status'])) ?></span>
                 </div>
                 <div class="d-flex flex-wrap gap-2 align-items-center mt-1">
-                    <span class="small text-body-secondary" dir="ltr"><?= esc($r['createdAt'] . ' UTC') ?></span>
+                    <span class="small text-body-secondary"><?= local_time($r['createdAt']) ?></span>
                     <?php foreach (['open', 'done', 'declined'] as $status): ?>
                         <?php if ($status !== $r['status']): ?>
                             <form method="post" action="/admin/requests/<?= $r['id'] ?>">

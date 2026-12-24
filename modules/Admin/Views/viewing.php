@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
-$when  = static fn (int $time): string => gmdate('Y-m-d H:i', $time) . ' UTC';
+$when  = static fn (int $time): string => local_time($time);
 $hours = static fn (int $seconds): string => $seconds < 3600 ? (int) round($seconds / 60) . ' min' : number_format($seconds / 3600, 1, '.', '') . ' h';
 ?>
 <h1 class="h3"><?= esc(lang('Admin.viewing.title')) ?></h1>
@@ -20,7 +20,7 @@ $hours = static fn (int $seconds): string => $seconds < 3600 ? (int) round($seco
                         <td><a href="/admin/viewing?user=<?= $m['userId'] ?>" dir="auto"><?= esc($m['username']) ?></a></td>
                         <td><?= $m['viewings'] ?></td>
                         <td dir="ltr"><?= esc($hours($m['seconds'])) ?></td>
-                        <td dir="ltr"><?= $m['lastAt'] === null ? '–' : esc($when($m['lastAt'])) ?></td>
+                        <td dir="ltr"><?= $m['lastAt'] === null ? '–' : $when($m['lastAt']) ?></td>
                     </tr>
                 <?php endforeach ?>
                 </tbody>
@@ -52,7 +52,7 @@ $hours = static fn (int $seconds): string => $seconds < 3600 ? (int) round($seco
                     <strong dir="auto"><?= esc($r['username']) ?></strong>
                     <span dir="auto" class="text-break"><?= esc($r['title']) ?><?= $r['season'] !== null ? ' · ' . esc(lang('Browse.code', [$r['season'], $r['episode']])) : '' ?></span>
                 </div>
-                <span class="small text-body-secondary" dir="ltr"><?= esc($when($r['startedAt'])) ?> → <?= esc(gmdate('H:i', $r['endedAt']) . ' UTC') ?> · <?= esc(lang($r['completed'] ? 'Browse.history.completed' : 'Browse.history.stopped')) ?></span>
+                <span class="small text-body-secondary" dir="ltr"><?= $when($r['startedAt']) ?> → <?= local_time((int) $r['endedAt'], 'time') ?> · <?= esc(lang($r['completed'] ? 'Browse.history.completed' : 'Browse.history.stopped')) ?></span>
             </li>
         <?php endforeach ?>
     </ul>

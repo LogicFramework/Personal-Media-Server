@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <?php
-$when   = static fn (int $time): string => gmdate('Y-m-d H:i', $time) . ' UTC';
+$when   = static fn (int $time): string => local_time($time);
 $filter = $status === null ? '' : 'status=' . $status->value . '&';
 ?>
 <h1 class="h3"><?= esc(lang('Admin.jobs.title')) ?></h1>
@@ -54,8 +54,8 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
                 </div>
                 <p class="small text-body-secondary mb-1">
                     <?= esc(lang('Admin.jobs.attempts', [(string) $job->attempts, (string) $job->maxAttempts])) ?>
-                    · <?= esc(lang('Admin.jobs.created')) ?> <span dir="ltr"><?= esc($when($entry['createdAt'])) ?></span>
-                    · <?= esc(lang('Admin.jobs.updated')) ?> <span dir="ltr"><?= esc($when($entry['updatedAt'])) ?></span>
+                    · <?= esc(lang('Admin.jobs.created')) ?> <?= $when($entry['createdAt']) ?>
+                    · <?= esc(lang('Admin.jobs.updated')) ?> <?= $when($entry['updatedAt']) ?>
                 </p>
                 <?php if ($entry['details'] !== []): ?>
                     <p class="small text-break mb-1" dir="auto"><?= esc(implode(' · ', $entry['details'])) ?></p>
@@ -101,7 +101,7 @@ $filter = $status === null ? '' : 'status=' . $status->value . '&';
             <li class="list-group-item px-0">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <a class="me-auto text-break" href="/libraries/<?= (int) $scan['library_id'] ?>" dir="auto"><?= esc($scan['library_name']) ?></a>
-                    <span class="small text-body-secondary" dir="ltr"><?= esc($when((int) $scan['started_epoch'])) ?></span>
+                    <span class="small text-body-secondary" dir="ltr"><?= $when((int) $scan['started_epoch']) ?></span>
                     <span class="pms-tag <?= in_array($scan['status'], ['failed', 'incomplete'], true) ? 'pms-tag-warning' : '' ?>"><?= esc(lang('Admin.jobs.runs.' . $scan['status'])) ?></span>
                 </div>
                 <p class="small text-body-secondary mb-0">

@@ -23,7 +23,8 @@ abstract class AccessAdminController extends AdminController
     protected function render(string $name, string $section, string $title, array $data = []): string
     {
         return $this->adminPage('Modules\Access\Views\admin\\' . $name, $section, $title, $data + [
-            'when' => static fn (?int $time): string => $time === null ? '' : gmdate('Y-m-d H:i', $time) . ' UTC',
+            // Safe HTML: the views print it as it is.
+            'when' => static fn (?int $time): string => $time === null ? '' : local_time($time),
         ]);
     }
 

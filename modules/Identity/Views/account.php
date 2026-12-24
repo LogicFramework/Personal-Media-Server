@@ -196,7 +196,7 @@ $email = $demo ? '' : $email;
                             <?php if ($s['current']): ?> · <span class="badge text-bg-primary"><?= esc(lang('Identity.account.thisDevice')) ?></span><?php endif ?>
                         </span>
                         <?php if ($s['last_used_at'] !== null): ?>
-                            <span class="d-block small text-body-secondary" dir="ltr"><?= esc(lang('Identity.devices.lastUsed')) ?> <?= esc(str_replace('T', ' ', substr((string) $s['last_used_at'], 0, 16)) . ' UTC') ?></span>
+                            <span class="d-block small text-body-secondary" dir="ltr"><?= esc(lang('Identity.devices.lastUsed')) ?> <?= local_time((string) $s['last_used_at']) ?></span>
                         <?php endif ?>
                     </div>
                     <?php if (! $s['current']): ?>

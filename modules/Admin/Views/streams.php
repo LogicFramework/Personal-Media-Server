@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 <?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
-<?php $when = static fn (int $time): string => gmdate('Y-m-d H:i', $time) . ' UTC' ?>
+<?php $when = static fn (int $time): string => local_time($time) ?>
 <h1 class="h3"><?= esc(lang('Admin.streams.title')) ?></h1>
 <p class="text-body-secondary"><?= esc(lang('Admin.streams.help')) ?></p>
 <section class="pms-panel">
@@ -27,8 +27,8 @@
                 </div>
                 <p class="small text-break mb-1" dir="ltr"><?= esc($session['file']) ?></p>
                 <p class="small text-body-secondary mb-2">
-                    <?= esc(lang('Admin.streams.started')) ?> <span dir="ltr"><?= esc($when($session['startedAt'])) ?></span>
-                    · <?= esc(lang('Admin.streams.seen')) ?> <span dir="ltr"><?= esc($when($session['seenAt'])) ?></span>
+                    <?= esc(lang('Admin.streams.started')) ?> <?= $when($session['startedAt']) ?>
+                    · <?= esc(lang('Admin.streams.seen')) ?> <?= $when($session['seenAt']) ?>
                 </p>
                 <form method="post" action="/admin/streams/<?= esc($session['id'], 'attr') ?>/stop">
                     <?= csrf_field() ?>

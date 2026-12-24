@@ -17,7 +17,7 @@
         <?php endforeach ?>
     </ul>
     <p class="small text-body-secondary">
-        <?= esc($preview['expires_at'] === null ? lang('Access.invite.never') : lang('Access.invite.validUntil', [$preview['expires_at']])) ?>
+        <?= $preview['expires_at'] === null ? esc(lang('Access.invite.never')) : lang_time('Access.invite.validUntil', $preview['expires_at']) ?>
     </p>
     <h2 class="h5"><?= esc(lang('Access.invite.stepNow')) ?></h2>
     <form method="post" action="/invite/<?= esc($token, 'attr') ?>">

@@ -59,7 +59,7 @@ $compact ??= false;
                         <span class="min-w-0">
                             <span class="d-block small text-body-secondary">
                                 <?php if (! $entry['read']): ?><span class="visually-hidden"><?= esc(lang('Browse.notifications.unreadMark')) ?></span><?php endif ?>
-                                <?= esc($label) ?> · <time datetime="<?= esc($entry['created_at'], 'attr') ?>"><?= esc($entry['at']->toLocalizedString('d MMM, HH:mm')) ?></time>
+                                <?= esc($label) ?> · <?= local_time($entry['created_at'], 'short') ?>
                             </span>
                             <span class="d-block text-break fw-semibold" dir="auto"><?= esc($main) ?></span>
                             <?php if ($detail !== ''): ?>

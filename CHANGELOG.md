@@ -4,9 +4,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **Changed**: dates and times are shown in your own time zone, not in UTC.
+- **Changed**: an up-to-date server shows one green box about updates instead of two.
+
 ### Changed
 
 - 2026-12-24: The project page counts visits with Cloudflare Web Analytics (no cookies, no banner) instead of Google Analytics.
+- 2026-12-24: Pages send times in UTC inside `<time>` elements and the browser rewrites them in the viewer's time zone (`local-time.js`); without JavaScript they stay UTC and say so. Storage is unchanged.
+- 2026-12-24: The "Updated to version" box is left out once a check has said the running version is the latest.
 
 ## [0.5.3] - 2026-12-24
 

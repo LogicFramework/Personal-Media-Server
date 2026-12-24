@@ -16,7 +16,7 @@
             <?php if ($report === null): ?>
                 <?= esc(lang('Admin.health.never')) ?>
             <?php else: ?>
-                <?= esc(lang('Admin.health.checked')) ?> <span dir="ltr"><?= esc(gmdate('Y-m-d H:i', $report['checkedAt']) . ' UTC') ?></span>
+                <?= esc(lang('Admin.health.checked')) ?> <?= local_time((int) $report['checkedAt']) ?>
             <?php endif ?>
         </p>
         <form method="post" action="/admin/health">

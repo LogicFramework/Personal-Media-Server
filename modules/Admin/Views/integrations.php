@@ -20,7 +20,7 @@ $password = static fn (string $prefix): string => $needsPassword
         <dd class="col-sm-8 text-break" dir="ltr"><code>POST <?= esc($scanUrl) ?></code></dd>
         <dt class="col-sm-4"><?= esc(lang('Admin.integrations.key.state')) ?></dt>
         <dd class="col-sm-8">
-            <?= esc($keyCreatedAt === null ? lang('Admin.integrations.key.none') : lang('Admin.integrations.key.since', [$keyCreatedAt . ' UTC'])) ?>
+            <?= $keyCreatedAt === null ? esc(lang('Admin.integrations.key.none')) : lang_time('Admin.integrations.key.since', $keyCreatedAt) ?>
         </dd>
     </dl>
     <?php if ($newKey !== null): ?>
@@ -67,7 +67,7 @@ $password = static fn (string $prefix): string => $needsPassword
                     <p class="small text-body-secondary mb-2">
                         <?= esc(implode(', ', array_map(static fn (string $event): string => lang('Admin.integrations.targets.events.' . $event), $target['events']))) ?>
                         <?php if ($target['last_at'] !== null): ?>
-                            · <?= esc(lang('Admin.integrations.targets.last', [$target['last_at'] . ' UTC'])) ?><?= $target['last_error'] === null ? '' : ' (' . esc($target['last_error']) . ')' ?>
+                            · <?= lang_time('Admin.integrations.targets.last', $target['last_at']) ?><?= $target['last_error'] === null ? '' : ' (' . esc($target['last_error']) . ')' ?>
                         <?php endif ?>
                     </p>
                     <div class="d-flex flex-wrap gap-2 align-items-start">

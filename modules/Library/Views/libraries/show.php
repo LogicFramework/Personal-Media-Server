@@ -42,7 +42,7 @@ $password = static fn (string $prefix): string => $needsPassword
     <?php elseif ($run !== null): ?>
         <p class="small text-body-secondary">
             <?= esc(lang('Library.web.lastScan')) ?>
-            <span dir="ltr"><?= esc(substr((string) $run['started_at'], 0, 16)) ?></span>
+            <?= local_time((string) $run['started_at']) ?>
             <?= esc(lang('Library.web.runs.' . $run['status'])) ?>
             <?php if ($manages && ! \App\Support\Demo::on() && (string) $run['message'] !== ''): ?>
                 <span class="pms-log text-break" dir="auto" tabindex="0"><?= esc((string) $run['message']) ?></span>
