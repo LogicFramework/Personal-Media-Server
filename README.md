@@ -10,6 +10,8 @@ Made by [MURAVIAN](https://muravian.com).
 
 **Project page:** <https://personal-media.com/>
 
+**Live demo:** <https://demo.personal-media.com/> (no sign-up; nothing can be changed)
+
 > **Status:** early. Libraries are scanned, matched against TMDB and browsed with posters; there is a web player. Playback and Google Cast are in daily use on the maintainer's home setup; other browsers, televisions and Cast devices are still being tried.
 
 [![Watch the 45-second demo on YouTube](docs/images/demo.jpg)](https://youtu.be/0VCh7bGQiHs)
