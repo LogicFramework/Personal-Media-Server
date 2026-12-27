@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-27
+
 ### Highlights
 
 - **Changed**: dates and times are shown in your own time zone, not in UTC.
