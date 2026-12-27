@@ -31,6 +31,7 @@ use Modules\Playback\Services\Cast\PlayerCover;
 use Modules\Playback\Services\Remote\RemotePlayers;
 use Modules\Playback\Services\Sessions\StreamMonitor;
 use Modules\Playback\Services\Captions\SubtitleCache;
+use Modules\Playback\Services\Thumbnails\EpisodeFrames;
 use Modules\Playback\Services\Thumbnails\MediaThumbnails;
 use Modules\Playback\Services\Remote\WatchParties;
 
@@ -127,6 +128,18 @@ class Services extends BaseService
             service('mediaMarkers'),
             static::mediaThumbnails(),
         );
+    }
+
+    public static function episodeFrames(bool $getShared = true): EpisodeFrames
+    {
+        if ($getShared) {
+            return static::getSharedInstance('episodeFrames');
+        }
+
+        /** @var Pms $config */
+        $config = config(Pms::class);
+
+        return new EpisodeFrames(Database::connect(), service('processRunner'), new MediaRoots($config->mediaRoots), $config->ffmpegPath, $config->cachePath, service('catalogMetadata'), service('episodeStills'));
     }
 
     public static function mediaThumbnails(bool $getShared = true): MediaThumbnails

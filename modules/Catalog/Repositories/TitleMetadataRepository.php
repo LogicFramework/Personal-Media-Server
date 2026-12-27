@@ -586,6 +586,24 @@ class TitleMetadataRepository
      *
      * @return list<int>
      */
+    /** @return array<int, list<int>> media file ids by title id of the matched episodes, part 1 first */
+    public function episodeFiles(): array
+    {
+        $files = [];
+
+        foreach ($this->db->query(
+            "SELECT tf.title_id, tf.media_file_id
+             FROM {$this->db->prefixTable('title_files')} AS tf
+             JOIN {$this->db->prefixTable('titles')} AS t ON t.id = tf.title_id
+             WHERE t.kind = 'episode' AND t.metadata_status = 'matched'
+             ORDER BY tf.title_id, tf.part_number, tf.media_file_id",
+        )->getResultArray() as $row) {
+            $files[(int) $row['title_id']][] = (int) $row['media_file_id'];
+        }
+
+        return $files;
+    }
+
     public function matched(array $titleIds): array
     {
         if ($titleIds === []) {

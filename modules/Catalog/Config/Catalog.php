@@ -13,4 +13,7 @@ class Catalog extends BaseConfig
 {
     /** Class implementing Modules\Catalog\Services\Artwork; empty for none. */
     public string $artwork = '';
+
+    /** Class implementing Modules\Catalog\Services\EpisodeStills; empty for none. */
+    public string $episodeStills = '';
 }

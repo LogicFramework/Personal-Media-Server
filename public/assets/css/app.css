@@ -2235,6 +2235,10 @@ main:has(> .pms-adminnav) .table th {
 
 /* An aired episode with no file: a dimmed row with an empty frame where the still would be. */
 .pms-episode-absent h3 { color: var(--bs-secondary-color); }
+/* Over the show's picture, dimmed, the download sign stays readable. */
+.pms-still-empty > img { opacity: .45; }
+.pms-still-empty > .pms-icon { position: relative; }
+
 .pms-still-empty {
     align-items: center;
     justify-content: center;

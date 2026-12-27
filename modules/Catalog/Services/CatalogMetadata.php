@@ -238,6 +238,12 @@ class CatalogMetadata
         return $this->titles->matched($titleIds);
     }
 
+    /** @return array<int, list<int>> the files of each episode whose metadata is current, in playing order */
+    public function episodeFiles(): array
+    {
+        return $this->titles->episodeFiles();
+    }
+
     /**
      * Says which collection a movie belongs to, or none. Call inside a
      * transaction, with what is written about the movie.

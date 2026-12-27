@@ -23,11 +23,13 @@ foreach ($absent as $expected) {
 }
 
 usort($rows, static fn (array $a, array $b): int => $episodeOrder === 'asc' ? $a['number'] <=> $b['number'] : $b['number'] <=> $a['number']);
-$absentRow = static function ($expected): string {
+// An episode that is not on the server has no picture of its own: the show's stands in.
+$art       = ($backdrop ?? null) === null ? '' : '<img src="' . esc($backdrop, 'attr') . '" alt="" loading="lazy" decoding="async">';
+$absentRow = static function ($expected) use ($art): string {
     $name = $expected->name !== '' ? $expected->name : lang('Catalog.episode', [$expected->episode]);
 
     return '<li class="list-group-item pms-episode pms-episode-absent" id="missing-' . $expected->episode . '">'
-        . '<div class="pms-episode-lead"><span class="pms-art pms-still pms-still-empty" aria-hidden="true">' . icon('download') . '</span></div>'
+        . '<div class="pms-episode-lead"><span class="pms-art pms-still pms-still-empty" aria-hidden="true">' . $art . icon('download') . '</span></div>'
         . '<div class="pms-episode-text"><h3 class="h6 mb-1 text-break">'
         . '<span class="text-body-secondary" aria-hidden="true">' . $expected->episode . '.</span> '
         . '<span class="visually-hidden">' . esc(lang('Catalog.episode', [$expected->episode])) . ':</span>'

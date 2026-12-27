@@ -29,8 +29,9 @@ class ImageRepository
         $table = $this->table();
 
         $this->execute(
-            "DELETE FROM {$table} WHERE title_id = ? AND kind = ? AND source = 'tmdb' AND remote_path IS DISTINCT FROM ?",
-            [$titleId, $kind->value, $remotePath],
+            "DELETE FROM {$table} WHERE title_id = ? AND kind = ?
+             AND ((source = 'tmdb' AND remote_path IS DISTINCT FROM ?) OR (source = 'frame' AND ? IS NOT NULL))",
+            [$titleId, $kind->value, $remotePath, $remotePath],
         );
 
         if ($remotePath !== null) {
@@ -146,10 +147,59 @@ class ImageRepository
             'remote_path'   => $row['remote_path'],
         ], $this->rows(
             'SELECT id, title_id, collection_id, person_id, kind, remote_path FROM ' . $this->table() . "
-             WHERE remote_path IS NOT NULL AND (local_name IS NULL {$stale})
+             WHERE remote_path IS NOT NULL AND source <> 'frame' AND (local_name IS NULL {$stale})
              ORDER BY attempted_at NULLS FIRST, id LIMIT ?",
             $staleAfterDays === null ? [$limit] : [$staleAfterDays, $limit],
         ));
+    }
+
+    /**
+     * Which episodes need a frame taken from their file: those without a picture, those whose
+     * frame was taken from something else and those whose frame was lost with the cache.
+     *
+     * @param array<int, string> $sources by title id
+     *
+     * @return list<int>
+     */
+    public function framesWanted(array $sources): array
+    {
+        $kept = [];
+
+        foreach (array_chunk(array_keys($sources), 500) as $ids) {
+            foreach (
+                $this->rows(
+                    'SELECT title_id, source, remote_path, local_name, attempted_at FROM ' . $this->table() . ' WHERE title_id IN ? AND kind = ?',
+                    [$ids, ImageKind::Still->value],
+                ) as $row
+            ) {
+                $titleId = (int) $row['title_id'];
+
+                if ($row['source'] !== 'frame' || ($row['remote_path'] === $sources[$titleId] && ($row['local_name'] !== null || $row['attempted_at'] !== null))) {
+                    $kept[$titleId] = true;
+                }
+            }
+        }
+
+        return array_keys(array_diff_key($sources, $kept));
+    }
+
+    /**
+     * A frame gets a new row, and with it a new address. A picture from elsewhere that arrived
+     * meanwhile is kept.
+     *
+     * @param array{name: string, width: int, height: int}|null $file null when no frame could be taken
+     */
+    public function saveFrame(int $titleId, string $source, ?array $file): void
+    {
+        $table = $this->table();
+        $still = ImageKind::Still->value;
+
+        $this->execute("DELETE FROM {$table} WHERE title_id = ? AND kind = ? AND source = 'frame'", [$titleId, $still]);
+        $this->execute(
+            "INSERT INTO {$table} (title_id, kind, source, remote_path, local_name, width, height, attempted_at, fetched_at)
+             VALUES (?, ?, 'frame', ?, ?, ?, ?, now(), now()) ON CONFLICT (title_id, kind) DO NOTHING",
+            [$titleId, $still, $source, $file['name'] ?? null, $file['width'] ?? null, $file['height'] ?? null],
+        );
     }
 
     public function stored(int $id, string $localName, int $width, int $height): void

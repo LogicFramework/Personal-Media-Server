@@ -19,9 +19,11 @@ use Modules\Catalog\Services\CatalogCollections;
 use Modules\Catalog\Services\CatalogCorrection;
 use Modules\Catalog\Services\CatalogLinker;
 use Modules\Catalog\Services\CatalogMetadata;
+use Modules\Catalog\Services\EpisodeStills;
 use Modules\Catalog\Services\ExpectedEpisodes;
 use Modules\Catalog\Services\FileCorrections;
 use Modules\Catalog\Services\NoArtwork;
+use Modules\Catalog\Services\NoEpisodeStills;
 use Modules\Catalog\Services\VisibleScope;
 
 class Services extends BaseService
@@ -124,5 +126,18 @@ class Services extends BaseService
         $class  = $config->artwork;
 
         return is_subclass_of($class, Artwork::class) ? new $class() : new NoArtwork();
+    }
+
+    public static function episodeStills(bool $getShared = true): EpisodeStills
+    {
+        if ($getShared) {
+            return static::getSharedInstance('episodeStills');
+        }
+
+        /** @var CatalogConfig $config */
+        $config = config(CatalogConfig::class);
+        $class  = $config->episodeStills;
+
+        return is_subclass_of($class, EpisodeStills::class) ? new $class() : new NoEpisodeStills();
     }
 }

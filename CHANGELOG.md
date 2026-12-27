@@ -4,6 +4,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **New**: an episode TMDB has no picture of shows a frame from its own file.
+- **Changed**: episodes that are not on the server show the show's picture instead of an empty box.
+
+### Added
+
+- 2026-12-27: A matched episode without a picture at TMDB gets one frame of its file (taken a fifth of the way in, 640 px wide) as its still; web, apps and Cast show it. The worker's preview-pictures job makes up to 100 every 5 minutes; a picture from TMDB takes its place when there is one. Needs a migration.
+
+### Changed
+
+- 2026-12-27: On a show's page, an episode that is not on the server shows the show's backdrop, dimmed, behind the download sign.
+
 ## [0.5.5] - 2026-12-27
 
 ### Highlights

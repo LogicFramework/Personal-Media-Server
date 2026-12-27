@@ -9,6 +9,7 @@ use Modules\Metadata\Jobs\FetchMetadataJob;
 use Modules\Metadata\Jobs\FetchPersonJob;
 use Modules\Metadata\Jobs\ScheduleMetadataJob;
 use Modules\Metadata\Jobs\TmdbChangesJob;
+use Modules\Metadata\Services\Artwork\FrameStills;
 use Modules\Metadata\Services\Artwork\TitleArtwork;
 
 /**
@@ -42,6 +43,6 @@ class Registrar
      */
     public static function Catalog(): array
     {
-        return ['artwork' => TitleArtwork::class];
+        return ['artwork' => TitleArtwork::class, 'episodeStills' => FrameStills::class];
     }
 }
