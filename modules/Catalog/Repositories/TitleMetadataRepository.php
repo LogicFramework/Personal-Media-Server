@@ -591,13 +591,15 @@ class TitleMetadataRepository
     {
         $files = [];
 
-        foreach ($this->db->query(
-            "SELECT tf.title_id, tf.media_file_id
+        foreach (
+            $this->db->query(
+                "SELECT tf.title_id, tf.media_file_id
              FROM {$this->db->prefixTable('title_files')} AS tf
              JOIN {$this->db->prefixTable('titles')} AS t ON t.id = tf.title_id
              WHERE t.kind = 'episode' AND t.metadata_status = 'matched'
              ORDER BY tf.title_id, tf.part_number, tf.media_file_id",
-        )->getResultArray() as $row) {
+            )->getResultArray() as $row
+        ) {
             $files[(int) $row['title_id']][] = (int) $row['media_file_id'];
         }
 
