@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-27
+
 ### Changed
 
 - 2026-12-27: GitHub runs no tests any more: the CI workflow is removed and a release publishes without waiting for checks. They are run locally before a push.
