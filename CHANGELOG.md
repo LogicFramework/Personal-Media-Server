@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-27
+
 ### Changed
 
 - 2026-12-27: Code style only in the episode files query; no change in behaviour.
