@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-27
+
 ### Highlights
 
 - **New**: an episode TMDB has no picture of shows a frame from its own file.
