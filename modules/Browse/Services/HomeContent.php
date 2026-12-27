@@ -268,7 +268,8 @@ class HomeContent
     }
 
     /**
-     * Rows by genre: movies and shows of the most common genres, newest first.
+     * Rows by genre: movies and shows of the most common genres, newest first. Genres with
+     * exactly the same titles share one row, named after all of them.
      *
      * @return list<array{id: int, name: string, cards: list<Card>}>
      */
@@ -287,19 +288,45 @@ class HomeContent
 
         $rows = [];
 
-        foreach (array_slice($sizes, 0, self::GENRE_ROWS, true) as $id => $genre) {
-            $titles = $this->browser->first(
-                $actor,
-                new BrowseQuery([TitleKind::Movie, TitleKind::Show], enabledOnly: true, genreIds: $this->facts->titlesWithGenre($id), sort: BrowseSort::Added),
-                self::ROW,
-            );
+        foreach ($sizes as $id => $genre) {
+            $query = $this->genreQuery($id);
+
+            // Two genres with exactly the same titles are one choice: they share a row. Only
+            // genres of the same size can be, so the whole lists are read for those alone.
+            foreach ($rows as $at => $row) {
+                if ($row['count'] === $genre['count'] && $this->titleIds($actor, $this->genreQuery($row['id']), $genre['count']) === $this->titleIds($actor, $query, $genre['count'])) {
+                    $rows[$at]['name'] .= ' · ' . $genre['name'];
+
+                    continue 2;
+                }
+            }
+
+            if (count($rows) === self::GENRE_ROWS) {
+                continue;
+            }
+
+            $titles = $this->browser->first($actor, $query, self::ROW);
 
             if ($titles !== []) {
-                $rows[] = ['id' => $id, 'name' => $genre['name'], 'cards' => $this->cards->of($actor, $profileId, $titles)];
+                $rows[] = ['id' => $id, 'name' => $genre['name'], 'count' => $genre['count'], 'cards' => $this->cards->of($actor, $profileId, $titles)];
             }
         }
 
-        return $rows;
+        return array_map(static fn (array $row): array => ['id' => $row['id'], 'name' => $row['name'], 'cards' => $row['cards']], $rows);
+    }
+
+    private function genreQuery(int $genreId): BrowseQuery
+    {
+        return new BrowseQuery([TitleKind::Movie, TitleKind::Show], enabledOnly: true, genreIds: $this->facts->titlesWithGenre($genreId), sort: BrowseSort::Added);
+    }
+
+    /** @return list<int> in ascending order */
+    private function titleIds(Actor $actor, BrowseQuery $query, int $limit): array
+    {
+        $ids = array_map(static fn ($title): int => $title->id, $this->browser->first($actor, $query, $limit));
+        sort($ids);
+
+        return $ids;
     }
 
     /**

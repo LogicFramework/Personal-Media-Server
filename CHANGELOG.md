@@ -4,6 +4,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Highlights
+
+- **Changed**: genres with exactly the same titles share one row on the home page.
+
+### Changed
+
+- 2026-12-27: On the home page, genres whose movies and shows are exactly the same are shown in one row named after all of them; the freed place goes to the next genre.
+
 ## [0.5.4] - 2026-12-27
 
 ### Highlights

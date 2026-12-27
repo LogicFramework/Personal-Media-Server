@@ -47,6 +47,33 @@ final class HomeGenreRowsTest extends BrowseTestCase
         $this->assertLessThanOrEqual(HomeContent::GENRE_ROWS, count($rows));
     }
 
+    public function testGenresWithExactlyTheSameTitlesShareARow(): void
+    {
+        $action = $war = $crime = 0;
+
+        foreach (['Amber', 'Birch', 'Cedar', 'Dune'] as $name) {
+            $id     = $this->movie($name)['id'];
+            $action = $this->genre($id, 'Action');
+            $war    = $this->genre($id, 'War');
+            $crime  = $this->genre($id, 'Crime');
+        }
+
+        // One title more: Crime is not the same choice as the other two.
+        $this->genre($this->movie('Elm')['id'], 'Crime');
+
+        $account = (int) $this->ana->id;
+        $rows    = service('homeContent')->genreRows(new Actor($account, false), $this->profiles[$account]->id);
+
+        $this->assertSame(['Crime', 'Action · War'], array_column($rows, 'name'));
+        $this->assertSame([$crime, $action], array_column($rows, 'id'));
+
+        $this->watchAs($this->ana);
+        $page = $this->page('/');
+
+        $this->assertStringContainsString('Action · War', $page);
+        $this->assertStringNotContainsString('row-genre-' . $war, $page);
+    }
+
     public function testWithoutGenresThereAreNoGenreRows(): void
     {
         $this->movie('Amber');
