@@ -55,7 +55,7 @@
     },
     "scripts-descriptions": {
         "analyse": "Static analysis with PHPStan",
-        "check": "Everything CI checks: validate, coding standard, analysis, audit and tests",
+        "check": "All checks: validate, coding standard, analysis, audit and tests",
         "cs": "PSR-12 coding standard check with PHP_CodeSniffer",
         "test": "PHPUnit test suite"
     }

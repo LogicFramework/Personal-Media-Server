@@ -138,9 +138,9 @@ Versions checked on 2026-12-04. Pin exact versions in lock files when Phase 1 st
 | GuessIt | 4.5.5 | LGPL-3.0 | Python ≥ 3.10. Installed unmodified in a virtualenv, run as a separate process. |
 | GuessIt's dependencies: rebulk, babelfish, python-dateutil, tzdata | 6.0.4, 0.6.1, 4.0.0, 2026.6 | MIT, BSD-3-Clause, BSD-3-Clause, Apache-2.0 | Installed with GuessIt in the same virtualenv, unmodified. Pinned in `tools/requirements.txt` so every image reads names alike. Licenses checked with pip on 2026-12-22. |
 | FFmpeg / FFprobe | distro build, ≥ 6.1 proposed | LGPL 2.1+, GPL when built with GPL parts such as libx264 | PMS runs the installed binary and does not redistribute it. Publishing a Docker image that contains it would be distribution and needs a license review. |
-| PHPStan | 2.4.0 | MIT | Development only: static analysis in CI (`composer analyse`). License and release checked with Composer on 2026-12-05. |
-| PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check in CI (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
-| Node.js | 24 in CI | MIT | Tests only: unit tests of the player scripts with the built-in runner (`node --test`), no packages and no build step. Added 2026-12-06. |
+| PHPStan | 2.4.0 | MIT | Development only: static analysis (`composer analyse`). License and release checked with Composer on 2026-12-05. |
+| PHP_CodeSniffer | 4.0.4 | BSD-3-Clause | Development only: PSR-12 check (`composer cs`). Maintained by PHPCSStandards. Checked with Composer on 2026-12-05. |
+| Node.js | 22 or newer | MIT | Tests only: unit tests of the player scripts with the built-in runner (`node --test`), no packages and no build step. Added 2026-12-06. |
 | VAAPI drivers `mesa-va-drivers`, `intel-media-va-driver` | distro build (trixie 25.0.7, 25.2.3) | MIT; Intel's also BSD-3-Clause | Optional (`PMS_VAAPI=true`, off by default): hardware video conversion with Intel or AMD graphics. Unmodified distribution packages; the image is built on the user's machine and not published. Added 2026-12-10, not run on hardware. |
 | Nginx | stable | BSD-2-Clause | |
 | Caddy | 2.x (the `caddy:2` image's binary, copied into the all-in-one image) | Apache-2.0 | Only runs when `PMS_TLS_DOMAIN` is set: gets and renews the Let's Encrypt certificate and fronts Nginx. Its Go dependencies are Apache-2.0, MIT and BSD; the binary is copied from the official image, not rebuilt. |
@@ -259,7 +259,7 @@ Likelihood and impact: H/M/L.
 | R-14 | Grant tokens leak through logs or shared URLs. | M | M | Short lifetime, revocation, log redaction. |
 | R-15 | TMDB six-month cache limit conflicts with long offline operation. | M | M | Scheduled refresh well before expiry; purge when expired. |
 | R-16 | Remux and transcode caches fill the disk or wear an SSD. | M | M | Size cap, read-rate throttle, eager cleanup. |
-| R-17 | Development on Windows/Docker differs from Linux production (case sensitivity, bind-mount speed, LAN access for Cast). | M | M | CI on Linux; test Cast against a Linux host. |
+| R-17 | Development on Windows/Docker differs from Linux production (case sensitivity, bind-mount speed, LAN access for Cast). | M | M | Test in the Linux containers; test Cast against a Linux host. |
 | R-19 | Sources forbid automated access or AI processing, or block it. | H | M | Per-source confirmation, access policy, no circumvention. |
 | R-21 | AI-generated rules extract plausible but wrong data, or self-healing loops and spends money. | M | M | Validation, approval, cool-down, hard budgets. |
 | R-23 | Downloading content without permission. | M | H | Off by default, recorded authorization, no discovery of sources, restricted URL origins. |

@@ -203,7 +203,7 @@ Record sign-ins, failures, PIN lockouts, two-factor changes and lockouts, admini
 
 ## Dependencies
 
-Lock files committed; `composer audit` and Python dependency audit in CI; license table maintained in [ARCHITECTURE](ARCHITECTURE.md#5-technology-and-licensing).
+Lock files committed; `composer audit` and Python dependency audit before a release; license table maintained in [ARCHITECTURE](ARCHITECTURE.md#5-technology-and-licensing).
 
 ## Required tests
 

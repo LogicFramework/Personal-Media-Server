@@ -96,7 +96,7 @@ Other dotted names in `.env` (`app.baseURL`, `database.*`, `encryption.key`, `co
 
 Every release (a `vX.Y.Z` tag, see `.github/workflows/release.yml`) publishes the same image that `compose.prod.yaml` builds to `ghcr.io/logicframework/personal-media-server`, for `linux/amd64` and `linux/arm64`, tagged `X.Y.Z`, `X.Y` and (without a suffix such as `-rc.1`) `latest`. `compose.image.yaml` runs it without a clone: the README's quick start. Update with `docker compose pull && docker compose up -d`. This path has no one-button update (that needs the host script and a checkout, [Updates](#updates)); the check for a newer version still runs.
 
-The package is private until its visibility is set to public once under the repository's *Packages* settings on GitHub. The arm64 build runs under emulation in CI and has not been tried on a device **(validate)**.
+The package is private until its visibility is set to public once under the repository's *Packages* settings on GitHub. The arm64 build runs under emulation in the release workflow and has not been tried on a device **(validate)**.
 
 ### HTTPS on the home network
 
@@ -270,7 +270,7 @@ Database tests run on SQLite (ADR-18) and wipe their file, `writable/pms-test.db
 docker compose exec php vendor/bin/phpunit
 ```
 
-`docker compose exec php composer check` runs the tests together with the other CI checks ([Contributing](../CONTRIBUTING.md#checks)).
+`docker compose exec php composer check` runs the tests together with the other checks ([Contributing](../CONTRIBUTING.md#checks)).
 
 ### Background jobs
 
@@ -475,6 +475,6 @@ The uploaded file was placed by hand: avatar upload does not exist yet. The data
 
 The code ran from a Linux volume. With the repository bind-mounted from Windows, as `compose.yaml` does for development, the same pages took about 0.4 to 0.7 s, nearly all of it reading PHP files across the mount; that figure says nothing about a server. Not measured: the target server, whose processor is weaker **(validate)**, and several people browsing at once. Lists filtered or sorted by watch state, and the home page, grow with the size of one profile's history.
 
-## Continuous integration
+## Checks
 
-Linux runner with PHP 8.3 and 8.4 (tests; the quality checks run once), FFmpeg and Python: tests, static analysis, coding standard, dependency audit. A further job builds the production image, starts it with an empty media folder and its own certificate authority, waits until it is healthy and opens the setup page over HTTPS.
+GitHub runs no tests, neither on a push nor for a release. Run `composer check` and the player scripts before publishing ([Contributing](../CONTRIBUTING.md#checks)).
