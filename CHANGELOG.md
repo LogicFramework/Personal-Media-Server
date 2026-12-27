@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-27
+
 ### Highlights
 
 - **Changed**: genres with exactly the same titles share one row on the home page.
