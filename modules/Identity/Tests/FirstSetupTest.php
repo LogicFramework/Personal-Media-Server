@@ -65,6 +65,38 @@ final class FirstSetupTest extends IdentityTestCase
         $response->assertSee('docker compose -f compose.prod.yaml');
     }
 
+    public function testTheSetupPageLoadsTheCodeScriptAndSaysWhereTheCodeIs(): void
+    {
+        $response = $this->visit('setup');
+
+        // The installer's link carries the code after the #; this script moves it into the field.
+        $response->assertSee('/js/setup-code.js');
+        $response->assertSee('No code?');
+    }
+
+    public function testTheLinkOptionPrintsOnlyTheLinkWithTheCodeInTheFragment(): void
+    {
+        command('pms:setup:code --link --base https://nas.local/');
+
+        $this->assertMatchesRegularExpression('~\Ahttps://nas\.local/setup#code=[0-9a-f]{4}(-[0-9a-f]{4}){3}\n\z~', $this->getStreamFilterBuffer());
+    }
+
+    public function testWithoutABaseTheLinkIsThePathAlone(): void
+    {
+        command('pms:setup:code --link');
+
+        $this->assertMatchesRegularExpression('~\A/setup#code=[0-9a-f]{4}(-[0-9a-f]{4}){3}\n\z~', $this->getStreamFilterBuffer());
+    }
+
+    public function testTheLinkOptionPrintsNothingOnceAnAccountExists(): void
+    {
+        $this->createAccount('first');
+
+        command('pms:setup:code --link');
+
+        $this->assertSame('', $this->getStreamFilterBuffer());
+    }
+
     public function testTheCommandPrintsTheCode(): void
     {
         command('pms:setup:code');

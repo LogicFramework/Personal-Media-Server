@@ -34,5 +34,19 @@ fi
 runuser -u www-data -- php spark migrate --all
 touch "$RUN/ready"
 echo "PMS is ready."
-# The code for the first administrator is never written to this log.
-echo "First start? Open the site and get the setup code with: docker compose exec -u www-data pms pms-spark pms:setup:code (installed from source: docker compose -f compose.prod.yaml exec ...)"
+# Only while no account exists: the link that creates the first administrator. The code in it stops
+# working the moment that account exists (docs/SECURITY.md).
+base=${PMS_BASE_URL:-}
+if [ -z "$base" ] && [ -n "${PMS_TLS_DOMAIN:-}" ]; then
+    base="https://$PMS_TLS_DOMAIN"
+    case "${PMS_TLS_INTERNAL:-}" in
+        true | 1 | yes) [ "${PMS_HTTPS_PORT:-443}" = 443 ] || base="$base:$PMS_HTTPS_PORT" ;;
+    esac
+fi
+if [ -n "$base" ]; then
+    link=$(runuser -u www-data -- php spark pms:setup:code --link --base "$base" 2>/dev/null | grep -E '/setup#code=[0-9a-f-]+$' || true)
+    [ -z "$link" ] || echo "First start: open $link"
+else
+    link=$(runuser -u www-data -- php spark pms:setup:code --link 2>/dev/null | grep -E '^/setup#code=[0-9a-f-]+$' || true)
+    [ -z "$link" ] || echo "First start: open this server's address followed by $link"
+fi
