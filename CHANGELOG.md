@@ -4,6 +4,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-29: **One-line installer.** `curl -fsSL https://personal-media.com/install.sh | bash` (Linux, macOS) or `irm https://personal-media.com/install.ps1 | iex` (Windows) installs the published image: no clone, no build. It asks for the media folder and whether other devices on the network should reach the server, writes `compose.yaml` and `.env` into `~/pms`, and ends with a link. Pasting it again updates. It refuses to touch another installation on the same computer, and `PMS_DRY_RUN=1` shows what it would do. Design: `docs/superpowers/specs/2026-12-29-easy-install-design.md`.
+- 2026-12-29: **Setup assistant.** After the first administrator, pages at `/welcome` add a library, take the optional TMDB token, explain what phones and TVs need (with the certificate of the server's own authority as a download for administrators) and show the first scan and the health check. It comes up by itself until finished or put off; *Administration → Setup* runs it again.
+- 2026-12-29: `compose.image.yaml` takes the network and HTTPS settings of `compose.prod.yaml` (`PMS_BIND`, `PMS_HTTPS_PORT`, `PMS_TLS_DOMAIN`, `PMS_TLS_INTERNAL`, `PMS_BASE_URL`) and reads `.env`; with none of them set it behaves as before.
+
+### Security
+
+- 2026-12-29: The setup code now also travels in a link, after the `#` (never sent to the server), and the container log shows that link at start **while no account exists**. Before, the code was shown only by `pms:setup:code`. It stops working the moment the administrator exists (`docs/SECURITY.md`).
+
 ### Changed
 
 - 2026-12-29: Nginx compresses the static files under `/assets/` (scripts, stylesheets, pictures in SVG), which makes the first load much smaller. Pages are not compressed. Reload Nginx after deploying.

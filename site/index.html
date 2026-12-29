@@ -260,27 +260,22 @@
 
     <section id="install" aria-labelledby="install-title">
         <h2 id="install-title">Install</h2>
-        <p>You need <a href="https://docs.docker.com/get-docker/">Docker</a>, Git and a folder with your movies and shows. Docker is the only supported way to install it.</p>
+        <p>You need <a href="https://docs.docker.com/get-docker/">Docker</a> and a folder with your movies and shows. Docker is the only supported way to install it.</p>
         <ol class="steps">
             <li>
-                <h3>Get the code</h3>
-                <pre><code>git clone https://github.com/LogicFramework/Personal-Media-Server.git
-cd Personal-Media-Server</code></pre>
-            </li>
-            <li>
-                <h3>Run the installer</h3>
+                <h3>Paste one line into a terminal</h3>
                 <p>On Linux or macOS:</p>
-                <pre><code>./install.sh</code></pre>
-                <p>On Windows:</p>
-                <pre><code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
-                <p>It asks for the media folder, picks free ports, starts the server and prints the address and a setup code.</p>
+                <pre><code>curl -fsSL https://personal-media.com/install.sh | bash</code></pre>
+                <p>On Windows (PowerShell, with Docker Desktop running):</p>
+                <pre><code>irm https://personal-media.com/install.ps1 | iex</code></pre>
+                <p>It asks where your media is and whether other devices on your network should reach the server, then starts it and prints a link.</p>
             </li>
             <li>
-                <h3>Open it in the browser</h3>
-                <p>Create the administrator with the setup code, add a library and, if you want posters and details, paste a free TMDB token.</p>
+                <h3>Follow the pages in the browser</h3>
+                <p>The link opens the setup: create the administrator, add a library and, if you want posters and details, paste a free TMDB token. The last pages explain what phones and TVs need.</p>
             </li>
         </ol>
-        <p>Updating is <code>git pull</code> and the installer again. A backup is made every day and before an upgrade changes the database. Everything else is in the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/docs/DEPLOYMENT.md">deployment guide</a>.</p>
+        <p>To update, paste the same line again: it asks nothing and keeps your settings. A backup is made every day and before an upgrade changes the database. Everything else, including installing by hand or from source, is in the <a href="https://github.com/LogicFramework/Personal-Media-Server/blob/main/docs/DEPLOYMENT.md">deployment guide</a>.</p>
     </section>
 
     <section id="faq" aria-labelledby="faq-title">

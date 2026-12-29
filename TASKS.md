@@ -204,3 +204,10 @@ Design: [2026-12-21-ratings-and-discovery-design.md](docs/superpowers/specs/2026
 Design: [2026-12-23-public-demo-design.md](docs/superpowers/specs/2026-12-23-public-demo-design.md); plan: [2026-12-23-public-demo.md](docs/superpowers/plans/2026-12-23-public-demo.md).
 
 - [ ] **T16.1** Demo at `demo.personal-media.com`. **AC:** demo mode refuses every change and is off by default; free films with a recorded source and license; an isolated installation whose container cannot open connections, checked from inside after a reboot; sign-in, playback and a refused change checked from outside. *Live since 2026-12-24 on release 0.5.2 with 45 films; isolation checked from inside, entry, playback and refused changes from outside. Still to do: repeat the isolation check after a server reboot.*
+
+## Phase 17 — Easy installation (asked by the owner on 2026-12-29)
+
+Design: [2026-12-29-easy-install-design.md](docs/superpowers/specs/2026-12-29-easy-install-design.md); plan: [2026-12-29-easy-install.md](docs/superpowers/plans/2026-12-29-easy-install.md).
+
+- [x] **T17.1** One-line installer on the published image and the setup assistant. **AC:** the installer writes only inside its folder, asks nothing twice, refuses another installation on the same computer and an unchecked Compose download (`SiteInstallScriptTest`, `SiteInstallPowerShellTest`, `ComposeImageTest`); the setup code travels only after the `#` and reaches the log only while no account exists (`FirstSetupTest`, `tests/js/setup-code.test.mjs`); the assistant is for administrators, resumes at the first step not done and never returns once closed (`WelcomeTest`, `SetupChecklistTest`, `ReachabilityTest`). *Not yet tried: a real installation from the published image on Linux, macOS and Windows, and the certificate download on a running server* **(validate)**.
+- [ ] **T17.2** Templates for app catalogs (Unraid, CasaOS, Umbrel, TrueNAS, Portainer). Depends on T17.1 being released.

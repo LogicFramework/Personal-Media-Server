@@ -94,7 +94,24 @@ Other dotted names in `.env` (`app.baseURL`, `database.*`, `encryption.key`, `co
 
 ### The published image
 
-Every release (a `vX.Y.Z` tag, see `.github/workflows/release.yml`) publishes the same image that `compose.prod.yaml` builds to `ghcr.io/logicframework/personal-media-server`, for `linux/amd64` and `linux/arm64`, tagged `X.Y.Z`, `X.Y` and (without a suffix such as `-rc.1`) `latest`. `compose.image.yaml` runs it without a clone: the README's quick start. Update with `docker compose pull && docker compose up -d`. This path has no one-button update (that needs the host script and a checkout, [Updates](#updates)); the check for a newer version still runs.
+Every release (a `vX.Y.Z` tag, see `.github/workflows/release.yml`) publishes the same image that `compose.prod.yaml` builds to `ghcr.io/logicframework/personal-media-server`, for `linux/amd64` and `linux/arm64`, tagged `X.Y.Z`, `X.Y` and (without a suffix such as `-rc.1`) `latest`. `compose.image.yaml` runs it without a clone. This path has no one-button update (that needs the host script and a checkout, [Updates](#updates)); the check for a newer version still runs.
+
+**The installer** (`site/install.sh`, `site/install.ps1`, served by the project site) is the README's quick start:
+
+```
+curl -fsSL https://personal-media.com/install.sh | bash          # Linux, macOS
+irm https://personal-media.com/install.ps1 | iex                 # Windows PowerShell
+```
+
+- It uses the folder `pms` in the home folder (`PMS_DIR` for another) and writes only there: `compose.yaml` (the `compose.image.yaml` of the release) and `.env` (mode 600). It adds no cron line and no service.
+- It asks for the media folder and whether other devices on the network should reach the server ([HTTPS on the home network](#https-on-the-home-network)); over SSH the proposed answer is yes. Answers given in front win over what `.env` says: `PMS_MEDIA_PATH`, `PMS_LAN=yes|no`, `PMS_TLS_DOMAIN`. Without a terminal nothing is asked, and a missing media folder is an error.
+- It installs the newest release, pre-releases included (every `0.*` release is one), or the one in `PMS_VERSION`, and writes that number to `.env`, so that the image and the Compose file always match. Releases older than the first one with the setup link are refused.
+- Running it again is the update: it asks nothing, replaces `compose.yaml` with the one of the new release (after checking the download) and keeps the rest of `.env`. Your own changes (a graphics device, another mount) belong in `compose.override.yaml` next to it, which Compose reads by itself and the installer never touches.
+- If a `pms-server` Compose project already runs from another folder (installed from source, or by hand), it stops and names that folder: both Compose files share the project and volume names, so it never takes an installation over.
+- It ends with the address, or on a server without an account the setup link ([Security](SECURITY.md)); the pages after it (`/welcome`) add a library, take the TMDB token and explain other devices.
+- `PMS_DRY_RUN=1` prints the `.env` and the commands and does nothing.
+
+By hand: save `compose.image.yaml` as `compose.yaml` next to a `.env` with `PMS_MEDIA_PATH`, run `docker compose up -d`, and open the link that `docker compose logs pms` shows after "PMS is ready". Update with `docker compose pull && docker compose up -d`.
 
 The package is private until its visibility is set to public once under the repository's *Packages* settings on GitHub. The arm64 build runs under emulation in the release workflow and has not been tried on a device **(validate)**.
 
@@ -111,7 +128,7 @@ PMS_HTTPS_PORT=443                 # or another free port; the address then ends
 
 Give the computer a fixed address (a DHCP reservation in the router): the certificate and `PMS_BASE_URL` carry it. Open `https://192.168.1.10/` (with the port if it is not 443). On Windows and macOS, allow Docker Desktop through the firewall for private networks. Do not forward these ports from the internet.
 
-Caddy then issues the certificate from **its own certificate authority**, so every device warns until it trusts that authority. Copy its root certificate (the public part only) out of the server:
+Caddy then issues the certificate from **its own certificate authority**, so every device warns until it trusts that authority. An administrator downloads its root certificate (the public part only) from the setup assistant: *Administration → Setup → Run the assistant again → Other devices* (`/welcome/devices`), which also carries the table below. PHP reads the file where Caddy wrote it (both run as `www-data`; checked in the image's process list on 2026-12-29, the download itself only against a stand-in file **(validate)** on a running installation). Or copy it out of the server:
 
 ```
 docker compose -f compose.prod.yaml cp pms:/data/caddy/data/caddy/pki/authorities/local/root.crt pms-root-ca.crt

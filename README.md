@@ -36,32 +36,41 @@ Made by [MURAVIAN](https://muravian.com).
 
 You need [Docker](https://docs.docker.com/get-docker/) and a folder with your movies and shows (the server only reads it). Nothing else is installed on the computer: FFmpeg and everything else are in the image.
 
-1. Make a folder for the server, and in it a file called `compose.yaml` with the contents of [compose.image.yaml](compose.image.yaml), and a file called `.env` with one line:
+Paste one line into a terminal.
 
-   ```
-   PMS_MEDIA_PATH=/path/to/your/media
-   ```
+Linux or macOS:
 
-   On Windows write the path with forward slashes, for example `D:/Movies`.
+```bash
+curl -fsSL https://personal-media.com/install.sh | bash
+```
 
-2. Start it and ask for the code for the first sign-in:
+Windows (PowerShell, with Docker Desktop running):
 
-   ```bash
-   docker compose up -d
-   docker compose exec -u www-data pms pms-spark pms:setup:code
-   ```
+```powershell
+irm https://personal-media.com/install.ps1 | iex
+```
 
-3. Open <http://localhost:7890>, create the administrator with that code, add a library (pick the folder, give it a name; it is scanned right away and then once a day), and optionally paste your free TMDB token for posters and details (*Admin → Setup*).
+The installer asks two things: where your media is, and whether phones, TVs and other computers on your network should reach the server. It writes `compose.yaml` and `.env` into the folder `pms` of your home folder, starts the server and prints a link. Open the link and follow the pages: they create the administrator, add your library, take an optional free TMDB token for posters and details, and explain what other devices need.
 
-To update: `docker compose pull && docker compose up -d`. Database migrations run at start, and a backup is made first when any are waiting.
+**To update**, paste the same line again. It asks nothing, keeps your settings and moves to the newest release; database migrations run at start, and a backup is made first when any are waiting.
+
+For other devices the installer uses HTTPS with the server's own certificate authority, which each device has to trust once; not every TV can, and Google Cast needs a real domain ([details and limits](docs/DEPLOYMENT.md#https-on-the-home-network), [a domain](docs/DEPLOYMENT.md#https-in-the-image)). Answers can also be given in front (`curl -fsSL https://personal-media.com/install.sh | PMS_MEDIA_PATH=/srv/media PMS_LAN=yes bash`), and `PMS_DRY_RUN=1` shows what would happen without doing it ([Deployment](docs/DEPLOYMENT.md#the-published-image)).
+
+### Manual installation
+
+Without the installer: make a folder, save [compose.image.yaml](compose.image.yaml) in it as `compose.yaml`, and next to it a file `.env` with one line (on Windows with forward slashes, for example `D:/Movies`):
+
+```
+PMS_MEDIA_PATH=/path/to/your/media
+```
+
+Run `docker compose up -d`, then `docker compose logs pms`: after "PMS is ready" the log shows the link for the first sign-in. Open it at <http://localhost:7890> and follow the pages. To update: `docker compose pull && docker compose up -d`.
 
 The image is published for every release ([releases](https://github.com/LogicFramework/Personal-Media-Server/releases)). A fixed version: `PMS_VERSION=0.1.0` in `.env`.
 
-Phones, TVs and other computers need HTTPS: the installer below sets it up for your home network, or give the server a domain ([Deployment](docs/DEPLOYMENT.md#https-in-the-image)).
-
 ## Install from source
 
-For HTTPS on your home network, the one-button update, or to build the image yourself. You need [Docker](https://docs.docker.com/get-docker/), Git and your media folder.
+For the one-button update from the administration, or to build the image yourself. You need [Docker](https://docs.docker.com/get-docker/), Git and your media folder.
 
 ```bash
 git clone https://github.com/LogicFramework/Personal-Media-Server.git personal-media-server
@@ -82,7 +91,7 @@ Linux or macOS:
 ./install.sh
 ```
 
-The script asks for the media folder and whether phones, TVs and other computers on your network should reach the server, picks free ports, starts it and prints the address and a setup code. For other devices it uses HTTPS with the server's own certificate authority, which each device has to trust once; not every TV can ([details and limits](docs/DEPLOYMENT.md#https-on-the-home-network)). Then continue with step 3 above.
+The script asks for the media folder and whether phones, TVs and other computers on your network should reach the server, picks free ports, starts it and prints the address and the link for the first sign-in. Then follow the pages in the browser, as above.
 
 A backup is made every day, and before an upgrade changes the database. Everything else: [Deployment](docs/DEPLOYMENT.md#docker-installation).
 
