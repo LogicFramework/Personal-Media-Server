@@ -52,7 +52,7 @@ final class WebServerHeadersTest extends CIUnitTestCase
     /** The version in a script's or stylesheet's path is dropped, and only there. */
     public function testAVersionedAddressServesTheFileItNames(): void
     {
-        $this->assertSame(1, preg_match('#^location ~ (\S+) \{\n\s*try_files /assets/\$pms_asset =404;\n\}#m', $this->config('pms.conf'), $location));
+        $this->assertSame(1, preg_match('#^location ~ (\S+) \{\n\s*try_files /assets/\$pms_asset =404;\n\s*include /etc/nginx/pms/pms-gzip\.conf;\n\}#m', $this->config('pms.conf'), $location));
         $pattern = '#' . $location[1] . '#';
 
         $this->assertSame(1, preg_match($pattern, '/assets/v1766327400/js/player/player.js', $found));
@@ -62,6 +62,31 @@ final class WebServerHeadersTest extends CIUnitTestCase
         foreach (['/assets/vendor/bootstrap-5.3.9/bootstrap.min.css', '/assets/js/app.js', '/assets/v1/icons.svg', '/assets/v1/js/app.php', '/assets/vx/js/app.js'] as $path) {
             $this->assertSame(0, preg_match($pattern, $path), $path);
         }
+    }
+
+    /**
+     * Scripts and stylesheets are sent compressed, both under their versioned and their plain address.
+     * Pages are not: compressing a page that carries a form token invites BREACH.
+     */
+    public function testStaticFilesAreCompressedAndPagesAreNot(): void
+    {
+        $server = $this->config('pms.conf');
+        preg_match_all('/^location ([^{]*?) \{\n(.*?)^\}/ms', $server, $blocks, PREG_SET_ORDER);
+        $compressed = [];
+
+        foreach ($blocks as [, $address, $body]) {
+            if (str_contains($body, 'include /etc/nginx/pms/pms-gzip.conf;')) {
+                $compressed[] = $address;
+            }
+        }
+
+        $this->assertCount(2, $compressed);
+        $this->assertSame('/assets/', $compressed[1]);
+        $this->assertStringStartsWith('~ ^/assets/v[0-9]+/', $compressed[0]);
+        // Switched on in those two places only, never for the whole server.
+        $this->assertStringNotContainsString('gzip', preg_replace('/^location .*?^\}/ms', '', $server));
+        $this->assertMatchesRegularExpression('/^gzip on;$/m', $this->config('pms-gzip.conf'));
+        $this->assertMatchesRegularExpression('#^gzip_types [^;]*text/css[^;]*application/javascript#m', $this->config('pms-gzip.conf'));
     }
 
     public function testNoBlockLosesTheHeaders(): void
