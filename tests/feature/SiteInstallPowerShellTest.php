@@ -35,6 +35,12 @@ final class SiteInstallPowerShellTest extends CIUnitTestCase
             $this->assertDoesNotMatchRegularExpression('/\)\s\?\s.+\s:\s/', $code, $code);
         }
 
+        $script = (string) file_get_contents(ROOTPATH . 'site/install.ps1');
+        // Windows PowerShell 5.1 hands a piped JSON array on as one object: the list is assigned first.
+        $this->assertStringNotContainsString('| ConvertFrom-Json)', $script);
+        // Lines of .env the installer does not own are written back as they were, never re-quoted.
+        $this->assertStringContainsString('$envText += "$line`n"', $script);
+
         // A download cut off half-way must run nothing.
         $this->assertSame('Install-PersonalMediaServer', trim((string) end($lines)));
     }

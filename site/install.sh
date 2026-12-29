@@ -22,11 +22,12 @@ COMMAND='curl -fsSL https://personal-media.com/install.sh | bash'
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 # One value of .env, without its quotes; empty when the file or the line is missing.
-setting() { [ ! -f "$env_file" ] || sed -n "s/^$1=//p" "$env_file" | tail -n 1 | sed 's/^"\(.*\)"$/\1/'; }
+unquoted() { sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'\$/\\1/"; }
+setting() { [ ! -f "$env_file" ] || sed -n "s/^$1=//p" "$env_file" | tail -n 1 | unquoted; }
 # What will be in .env is kept in memory until everything is known, then written at once.
 put() { drop "$1"; env_lines="$env_lines$1=\"$2\""$'\n'; }
 drop() { env_lines=$(printf '%s' "$env_lines" | grep -v "^$1=" || true); [ -z "$env_lines" ] || env_lines="$env_lines"$'\n'; }
-planned() { printf '%s' "$env_lines" | sed -n "s/^$1=//p" | tail -n 1 | sed 's/^"\(.*\)"$/\1/'; }
+planned() { printf '%s' "$env_lines" | sed -n "s/^$1=//p" | tail -n 1 | unquoted; }
 
 busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1; }
 free_port() {
@@ -69,9 +70,12 @@ main() {
     command -v curl >/dev/null 2>&1 || fail "curl is not installed."
 
     local dir=${PMS_DIR:-$HOME/pms}
+    # Absolute, so that it means the same folder after the script moves into it.
+    case "$dir" in /*) ;; *) dir="$PWD/$dir" ;; esac
     env_file="$dir/.env"
+    # Every line of .env is kept as it is, comments too; only the installer's own keys are rewritten.
     env_lines=''
-    [ ! -f "$env_file" ] || env_lines=$(grep -E '^[A-Za-z_][A-Za-z0-9_.]*=' "$env_file" || true)
+    [ ! -f "$env_file" ] || env_lines=$(cat "$env_file")
     [ -z "$env_lines" ] || env_lines="$env_lines"$'\n'
 
     # Another installation (from source, or made by hand elsewhere) has the same project and volume
@@ -87,8 +91,10 @@ main() {
     # --- The media folder: the environment, then .env, then a question.
     local media=${PMS_MEDIA_PATH:-$(setting PMS_MEDIA_PATH)}
     if [ -z "$media" ]; then
-        ask "Folder with your movies and shows: " || fail "No terminal to ask on. Say where your media is: curl -fsSL https://personal-media.com/install.sh | PMS_MEDIA_PATH=/path/to/media bash"
-        media=$reply
+        ask "Folder with your movies and shows (you can drag it here): " || fail "No terminal to ask on. Say where your media is: curl -fsSL https://personal-media.com/install.sh | PMS_MEDIA_PATH=/path/to/media bash"
+        # As typed or dragged into the terminal: quotes around it, a ~ in front, escaped spaces.
+        media=$(printf '%s' "$reply" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e "s/^'\\(.*\\)'\$/\\1/" -e 's/^"\(.*\)"$/\1/' -e 's/\\\([ ()&]\)/\1/g')
+        case "$media" in '~') media=$HOME ;; '~/'*) media="$HOME/${media#'~/'}" ;; esac
     fi
     [ -d "$media" ] || fail "There is no folder at: $media"
     case "$media" in *'"'* | *'$'*) fail 'The folder name must not contain " or $.' ;; esac
@@ -99,11 +105,13 @@ main() {
     local lan=${PMS_LAN:-}
     case "$lan" in '' | yes | no) ;; *) fail "PMS_LAN must be yes or no." ;; esac
     if [ -z "$lan" ] && [ -z "$(setting PMS_BIND)$(setting PMS_TLS_DOMAIN)$(setting PMS_BASE_URL)" ]; then
-        # Over SSH the browser is on another computer.
+        # Nobody to ask: this computer only. The network is never let in without an answer.
         lan=no
-        [ -z "${SSH_CONNECTION:-}" ] || lan=yes
-        if ask "Should phones, TVs and other computers on your network reach the server? [$([ "$lan" = yes ] && echo Y/n || echo y/N)] "; then
-            case "$reply" in [Yy]*) lan=yes ;; [Nn]*) lan=no ;; esac
+        # Over SSH the browser is on another computer, so yes is what Enter means.
+        local proposed=no
+        [ -z "${SSH_CONNECTION:-}" ] || proposed=yes
+        if ask "Should phones, TVs and other computers on your network reach the server? [$([ "$proposed" = yes ] && echo Y/n || echo y/N)] "; then
+            case "$reply" in [Yy]*) lan=yes ;; [Nn]*) lan=no ;; *) lan=$proposed ;; esac
         fi
     fi
     if [ "$lan" = yes ]; then
@@ -168,13 +176,20 @@ main() {
     fi
 
     (umask 077 && printf '%s' "$env_lines" > .env.new)
-    mv .env.new .env
-    chmod 600 .env
-    mv compose.yaml.new compose.yaml
+    chmod 600 .env.new
 
     echo "Media folder: $media (mounted read-only)"
-    echo "Downloading release $version and starting. The first time this takes a minute or two."
-    if ! docker compose pull || ! docker compose up -d --wait; then
+    echo "Downloading release $version. The first time this takes a minute or two."
+    # The image first: until it is here, the installation that runs now stays exactly as it is.
+    if ! docker compose -f compose.yaml.new --env-file .env.new pull; then
+        rm -f compose.yaml.new .env.new
+        fail "The image of release $version could not be downloaded, so nothing was changed. Try again in a few minutes: a new release takes a while to publish its image."
+    fi
+    mv .env.new .env
+    mv compose.yaml.new compose.yaml
+
+    echo "Starting."
+    if ! docker compose up -d --wait; then
         echo >&2
         echo "ERROR: the server did not start. The end of its log:" >&2
         docker compose logs --no-color --tail 40 pms >&2 2>&1 || true

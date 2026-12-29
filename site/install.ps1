@@ -23,6 +23,7 @@ function Install-PersonalMediaServer {
     $command = 'irm https://personal-media.com/install.ps1 | iex'
     $utf8 = New-Object Text.UTF8Encoding $false
     $restore = @{}
+    $failed = $false
 
     function Stop-Install([string] $Message) {
         Write-Host "ERROR: $Message" -ForegroundColor Red
@@ -67,17 +68,38 @@ function Install-PersonalMediaServer {
 
         $dir = $env:PMS_DIR
         if (-not $dir) { $dir = Join-Path $HOME 'pms' }
+        # Absolute, as PowerShell sees it: .NET file calls and docker would otherwise disagree about a relative folder.
+        $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($dir)
         $envFile = Join-Path $dir '.env'
 
-        # What will be in .env, in order: kept in memory until everything is known, then written at once.
-        $settings = New-Object System.Collections.Specialized.OrderedDictionary
+        # Every line of .env is kept as it is, comments too; only the installer's own keys are
+        # rewritten. Kept in memory until everything is known, then written at once.
+        $lines = New-Object System.Collections.Generic.List[string]
+        $saved = @{}
         if (Test-Path -LiteralPath $envFile) {
             foreach ($line in [IO.File]::ReadAllLines($envFile)) {
-                if ($line -match '^([A-Za-z_][A-Za-z0-9_.]*)=(.*)$') { $settings[$Matches[1]] = $Matches[2].Trim('"') }
+                $lines.Add($line)
+                if ($line -match '^([A-Za-z_][A-Za-z0-9_.]*)=(.*)$') {
+                    $value = $Matches[2]
+                    if ($value -match '^"(.*)"$' -or $value -match "^'(.*)'`$") { $value = $Matches[1] }
+                    $saved[($line -replace '=.*$', '')] = $value
+                }
             }
         }
-        $saved = @{}
-        foreach ($key in @($settings.Keys)) { $saved[$key] = $settings[$key] }
+        $settings = @{}
+        foreach ($key in $saved.Keys) { $settings[$key] = $saved[$key] }
+        $owned = New-Object System.Collections.Generic.List[string]
+        $removed = New-Object System.Collections.Generic.List[string]
+        function Set-Own([string] $Name, [string] $Value) {
+            $settings[$Name] = $Value
+            if (-not $owned.Contains($Name)) { $owned.Add($Name) }
+            [void] $removed.Remove($Name)
+        }
+        function Remove-Own([string] $Name) {
+            $settings.Remove($Name)
+            [void] $owned.Remove($Name)
+            if (-not $removed.Contains($Name)) { $removed.Add($Name) }
+        }
 
         # Another installation (from source, or made by hand elsewhere) has the same project and volume
         # names: starting here would take over its container and its database.
@@ -86,7 +108,9 @@ function Install-PersonalMediaServer {
         $ErrorActionPreference = 'Stop'
         $other = ''
         try {
-            foreach ($project in @($projects | ConvertFrom-Json)) {
+            # Assigned first: Windows PowerShell 5.1 hands a JSON array on as one object otherwise.
+            $list = $projects | ConvertFrom-Json
+            foreach ($project in @($list)) {
                 if ($project.Name -eq 'pms-server') { $other = "$($project.ConfigFiles)".Split(',')[0] }
             }
         } catch { }
@@ -102,14 +126,14 @@ function Install-PersonalMediaServer {
         if (-not $media) { $media = $saved['PMS_MEDIA_PATH'] }
         if (-not $media) {
             if (-not (Test-CanAsk)) { Stop-Install "No terminal to ask on. Say where your media is first: `$env:PMS_MEDIA_PATH='D:\Media'" }
-            $media = Read-Host 'Folder with your movies and shows'
+            $media = Read-Host 'Folder with your movies and shows (you can drag it here)'
         }
         $media = "$media".Trim().Trim('"')
         if (-not $media -or -not (Test-Path -LiteralPath $media -PathType Container)) { Stop-Install "There is no folder at: $media" }
         if ($media.Contains('$') -or $media.Contains('"')) { Stop-Install 'The folder name must not contain $ or ".' }
         # Forward slashes: Compose reads a backslash in .env as an escape.
         $media = (Resolve-Path -LiteralPath $media).ProviderPath.Replace('\', '/')
-        $settings['PMS_MEDIA_PATH'] = $media
+        Set-Own 'PMS_MEDIA_PATH' $media
 
         # --- Other devices: an answer in the environment always wins; otherwise asked once.
         $lan = "$($env:PMS_LAN)"
@@ -135,20 +159,20 @@ function Install-PersonalMediaServer {
                 if (-not $domain) { $domain = $guess }
             }
             if ($domain -notmatch '^[A-Za-z0-9.-]+$') { Stop-Install "That is not an IPv4 address or a host name: $domain. Give it as PMS_TLS_DOMAIN." }
-            $settings['PMS_BIND'] = '0.0.0.0'
-            $settings['PMS_TLS_INTERNAL'] = 'true'
-            $settings['PMS_TLS_DOMAIN'] = $domain
+            Set-Own 'PMS_BIND' '0.0.0.0'
+            Set-Own 'PMS_TLS_INTERNAL' 'true'
+            Set-Own 'PMS_TLS_DOMAIN' $domain
             if (-not $settings['PMS_HTTPS_PORT']) {
-                if (Test-PortBusy 443) { $settings['PMS_HTTPS_PORT'] = "$(Find-FreePort 8443)" } else { $settings['PMS_HTTPS_PORT'] = '443' }
+                if (Test-PortBusy 443) { Set-Own 'PMS_HTTPS_PORT' "$(Find-FreePort 8443)" } else { Set-Own 'PMS_HTTPS_PORT' '443' }
             }
         } elseif ($lan -eq 'no') {
-            $settings['PMS_BIND'] = '127.0.0.1'
-            $settings.Remove('PMS_TLS_INTERNAL')
-            $settings.Remove('PMS_TLS_DOMAIN')
+            Set-Own 'PMS_BIND' '127.0.0.1'
+            Remove-Own 'PMS_TLS_INTERNAL'
+            Remove-Own 'PMS_TLS_DOMAIN'
         }
 
-        if (-not $settings['PMS_HTTP_PORT']) { $settings['PMS_HTTP_PORT'] = "$(Find-FreePort 7890)" }
-        if (-not $settings['PMS_HTTPS_PORT']) { $settings['PMS_HTTPS_PORT'] = "$(Find-FreePort 8443)" }
+        if (-not $settings['PMS_HTTP_PORT']) { Set-Own 'PMS_HTTP_PORT' "$(Find-FreePort 7890)" }
+        if (-not $settings['PMS_HTTPS_PORT']) { Set-Own 'PMS_HTTPS_PORT' "$(Find-FreePort 8443)" }
 
         # --- The release: the newest one, pre-releases included, unless one was named.
         $version = "$($env:PMS_VERSION)"
@@ -164,11 +188,17 @@ function Install-PersonalMediaServer {
         if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)(-[A-Za-z0-9.]+)?$') { Stop-Install "Not a release number: $version" }
         $numbers = New-Object Version ([int] $Matches[1]), ([int] $Matches[2]), ([int] $Matches[3])
         if ($numbers -lt [Version] $minVersion) { Stop-Install "This installer needs release $minVersion or newer; $version is older." }
-        $settings['PMS_VERSION'] = $version
+        Set-Own 'PMS_VERSION' $version
 
         $composeUrl = "https://raw.githubusercontent.com/$repo/v$version/compose.image.yaml"
+        # The lines the installer does not own, exactly as they were; then its own.
         $envText = ''
-        foreach ($key in $settings.Keys) { $envText += "$key=`"$($settings[$key])`"`n" }
+        foreach ($line in $lines) {
+            $name = ''
+            if ($line -match '^([A-Za-z_][A-Za-z0-9_.]*)=') { $name = $Matches[1] }
+            if (-not $name -or (-not $owned.Contains($name) -and -not $removed.Contains($name))) { $envText += "$line`n" }
+        }
+        foreach ($name in $owned) { $envText += "$name=`"$($settings[$name])`"`n" }
 
         # The answers above must reach Compose from .env alone, not from this session; they are put
         # back at the end, because the pasted command runs in the user's own window.
@@ -208,20 +238,29 @@ function Install-PersonalMediaServer {
             Stop-Install "What GitHub answered for release $version is not the Compose file. Nothing was changed."
         }
 
-        [IO.File]::WriteAllText($envFile, $envText, $utf8)
-        Move-Item -LiteralPath $composeNew -Destination $composeFile -Force
+        $envNew = "$envFile.new"
+        [IO.File]::WriteAllText($envNew, $envText, $utf8)
 
         Write-Host "Media folder: $media (mounted read-only)"
-        Write-Host "Downloading release $version and starting. The first time this takes a minute or two."
+        Write-Host "Downloading release $version. The first time this takes a minute or two."
         Push-Location -LiteralPath $dir
         try {
+            # The image first: until it is here, the installation that runs now stays exactly as it is.
             $ErrorActionPreference = 'Continue'
-            docker compose pull
-            $started = $LASTEXITCODE -eq 0
-            if ($started) {
-                docker compose up -d --wait
-                $started = $LASTEXITCODE -eq 0
+            docker compose -f compose.yaml.new --env-file .env.new pull
+            $pulled = $LASTEXITCODE -eq 0
+            $ErrorActionPreference = 'Stop'
+            if (-not $pulled) {
+                Remove-Item -LiteralPath $composeNew, $envNew -ErrorAction SilentlyContinue
+                Stop-Install "The image of release $version could not be downloaded, so nothing was changed. Try again in a few minutes: a new release takes a while to publish its image."
             }
+            Move-Item -LiteralPath $envNew -Destination $envFile -Force
+            Move-Item -LiteralPath $composeNew -Destination $composeFile -Force
+
+            Write-Host 'Starting.'
+            $ErrorActionPreference = 'Continue'
+            docker compose up -d --wait
+            $started = $LASTEXITCODE -eq 0
             if (-not $started) {
                 Write-Host ''
                 Write-Host 'ERROR: the server did not start. The end of its log:' -ForegroundColor Red
@@ -282,9 +321,12 @@ function Install-PersonalMediaServer {
         # would close the window the command was pasted into.
         if ("$($_.Exception.Message)" -ne 'pms-install-stopped') { Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red }
         $global:LASTEXITCODE = 1
+        $failed = $true
     } finally {
         foreach ($name in $restore.Keys) { [Environment]::SetEnvironmentVariable($name, $restore[$name], 'Process') }
     }
+    # Run from a file (not pasted), a failure is also the exit status, for scripts that call this one.
+    if ($failed -and $PSCommandPath) { exit 1 }
 }
 
 Install-PersonalMediaServer

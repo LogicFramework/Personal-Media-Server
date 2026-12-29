@@ -41,6 +41,7 @@ final class SiteInstallScriptTest extends CIUnitTestCase
             case "$*" in
                 "compose ls"*) cat "$FAKE_LS" ;;
                 *" logs "*) echo "the container said why" ;;
+                *" pull") [ -z "$FAKE_PULL_FAIL" ] || exit 1 ;;
                 *"up -d --wait"*) [ -z "$FAKE_UP_FAIL" ] || exit 1 ;;
                 *"pms:setup:code --link"*) for last; do :; done; [ -n "$FAKE_HAS_ACCOUNT" ] || echo "${last%/}/setup#code=ab12-cd34-ef56-ab78" ;;
             esac
@@ -91,7 +92,7 @@ final class SiteInstallScriptTest extends CIUnitTestCase
         $this->assertSame('0600', substr(sprintf('%o', fileperms("{$this->base}/home/pms/.env")), -4));
         $this->assertStringContainsString('name: pms-server', (string) file_get_contents("{$this->base}/home/pms/compose.yaml"));
         $this->assertStringContainsString('/v9.9.9/compose.image.yaml', $calls);
-        $this->assertLessThan(strpos($calls, 'compose up -d --wait'), strpos($calls, 'compose pull'));
+        $this->assertLessThan(strpos($calls, 'up -d --wait'), strpos($calls, ' pull'));
         $this->assertStringContainsString("Open:            http://localhost:{$env['PMS_HTTP_PORT']}/setup#code=ab12-cd34-ef56-ab78", $output);
         $this->assertStringContainsString('compose.override.yaml', $output);
         $this->assertStringContainsString('curl -fsSL https://personal-media.com/install.sh | bash', $output);
@@ -248,6 +249,71 @@ final class SiteInstallScriptTest extends CIUnitTestCase
         $this->assertStringNotContainsString('compose pull', $calls);
     }
 
+    public function testAnUpdateKeepsTheLinesItDoesNotOwnExactlyAsTheyWere(): void
+    {
+        $this->install(['PMS_MEDIA_PATH' => "{$this->base}/media", 'PMS_LAN' => 'no']);
+        $own = "# my notes\n\nPMS_MEDIA_PATH_2='/srv/more films'\nPMS_BACKUP_PATH=D:\\Backups\npms_extra=\"a & b | c\"\n";
+        file_put_contents("{$this->base}/home/pms/.env", $own, FILE_APPEND);
+
+        [$status, , $output] = $this->install([]);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertStringContainsString($own, (string) file_get_contents("{$this->base}/home/pms/.env"));
+    }
+
+    public function testASingleQuotedMediaFolderWrittenByHandIsRead(): void
+    {
+        mkdir("{$this->base}/home/pms", 0700, true);
+        file_put_contents("{$this->base}/home/pms/.env", "PMS_MEDIA_PATH='{$this->base}/my films'\nPMS_BIND=127.0.0.1\n");
+
+        [$status, , $output] = $this->install([]);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertSame("{$this->base}/my films", $this->env()['PMS_MEDIA_PATH']);
+    }
+
+    public function testARelativeFolderWorksLikeAnAbsoluteOne(): void
+    {
+        [$status, , $output] = $this->install(['PMS_MEDIA_PATH' => "{$this->base}/media", 'PMS_LAN' => 'no', 'PMS_DIR' => 'here/pms'], null, $this->base);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertFileExists("{$this->base}/here/pms/.env");
+        $this->assertMatchesRegularExpression('~Open:            http://localhost:\d+/setup#code=~', $output);
+        $this->assertStringContainsString('Reachable from:  this computer only', $output);
+        $this->assertStringContainsString("Folder:          {$this->base}/here/pms", $output);
+    }
+
+    public function testAReleaseWhoseImageCannotBePulledChangesNothing(): void
+    {
+        $this->install(['PMS_MEDIA_PATH' => "{$this->base}/media", 'PMS_LAN' => 'no']);
+        $env     = (string) file_get_contents("{$this->base}/home/pms/.env");
+        $compose = (string) file_get_contents("{$this->base}/home/pms/compose.yaml");
+        file_put_contents("{$this->base}/releases.json", '[{"tag_name": "v9.9.10"}]');
+        file_put_contents("{$this->base}/compose.txt", $compose . "# of the newer release\n");
+        file_put_contents("{$this->base}/calls.txt", '');
+
+        [$status, $calls, $output] = $this->install(['FAKE_PULL_FAIL' => '1']);
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString('9.9.10', $output);
+        $this->assertSame($env, (string) file_get_contents("{$this->base}/home/pms/.env"));
+        $this->assertSame($compose, (string) file_get_contents("{$this->base}/home/pms/compose.yaml"));
+        $this->assertStringNotContainsString('up -d --wait', $calls);
+        $this->assertSame([], glob("{$this->base}/home/pms/{.env,compose.yaml}.new", GLOB_BRACE));
+    }
+
+    public function testOverSshWithoutATerminalTheNetworkIsNotLetInUnasked(): void
+    {
+        [$status, , $output] = $this->install(['PMS_MEDIA_PATH' => "{$this->base}/media", 'SSH_CONNECTION' => '203.0.113.5 50000 192.168.1.10 22']);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertSame('127.0.0.1', $this->env()['PMS_BIND']);
+        $this->assertArrayNotHasKey('PMS_TLS_DOMAIN', $this->env());
+        // How to reach it all the same, and how to let the network in.
+        $this->assertStringContainsString('ssh -L', $output);
+        $this->assertStringContainsString('PMS_LAN=yes', $output);
+    }
+
     public function testTheScriptIsOneFunctionCalledOnItsLastLine(): void
     {
         $lines = array_values(array_filter(array_map(rtrim(...), file(ROOTPATH . 'site/install.sh') ?: [])));
@@ -263,11 +329,11 @@ final class SiteInstallScriptTest extends CIUnitTestCase
      *
      * @return array{int, string, string} exit status, the calls of docker and curl, the output
      */
-    private function install(array $environment, ?string $script = null): array
+    private function install(array $environment, ?string $script = null, ?string $workingDirectory = null): array
     {
         // No terminal at all: stdin is not one, and setsid takes the controlling terminal away.
         // Errors are read with the output.
-        $process = proc_open(['sh', '-c', 'exec setsid -w bash "$0" 2>&1', $script ?? ROOTPATH . 'site/install.sh'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w']], $pipes, null, $environment + [
+        $process = proc_open(['sh', '-c', 'exec setsid -w bash "$0" 2>&1', $script ?? ROOTPATH . 'site/install.sh'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w']], $pipes, $workingDirectory, $environment + [
             'PATH'          => "{$this->base}/bin:/usr/local/bin:/usr/bin:/bin",
             'HOME'          => "{$this->base}/home",
             'FAKE_LOG'      => "{$this->base}/calls.txt",
@@ -290,8 +356,12 @@ final class SiteInstallScriptTest extends CIUnitTestCase
         $values = [];
 
         foreach (file("{$this->base}/home/pms/.env", FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            if (! str_contains($line, '=') || str_starts_with($line, '#')) {
+                continue;
+            }
+
             [$name, $value] = explode('=', $line, 2);
-            $values[$name]  = trim($value, '"');
+            $values[$name]  = trim($value, '"\'');
         }
 
         return $values;
