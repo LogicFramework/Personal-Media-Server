@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Tests;
 
 use Config\Pms;
+use InvalidArgumentException;
 use Modules\Admin\Config\Services;
 use Modules\Admin\Tests\Support\AdminTestCase;
 use Modules\Metadata\Config\Metadata;
@@ -55,6 +56,66 @@ final class SetupChecklistTest extends AdminTestCase
 
         $this->assertTrue(Services::setupChecklist()->state()['tmdb']);
         $this->assertStringNotContainsString('Sup3r-Secret-Token-Value', $page);
+    }
+
+    public function testItResumesAtTheFirstStepNotDone(): void
+    {
+        $this->watchAs($this->admin);
+        config(Metadata::class)->tmdbToken = '';
+        $checklist = Services::setupChecklist();
+
+        // A library exists, no token: the optional steps in order, each until it was passed.
+        $this->assertSame('tmdb', $checklist->resumeStep());
+        $checklist->pass('tmdb');
+        $this->assertSame('devices', $checklist->resumeStep());
+        $checklist->pass('devices');
+        $this->assertSame('ready', $checklist->resumeStep());
+
+        // Without a library that step comes first, whatever was passed.
+        foreach (service('libraries')->all() as $library) {
+            service('libraries')->delete($library->id);
+        }
+
+        $this->assertSame('library', $checklist->resumeStep());
+    }
+
+    public function testASavedTokenCountsAsTheTmdbStep(): void
+    {
+        $this->watchAs($this->admin);
+        config(Metadata::class)->tmdbToken = 'Sup3r-Secret-Token-Value';
+
+        $this->assertSame('devices', Services::setupChecklist()->resumeStep());
+    }
+
+    public function testItStaysOpenUntilClosedAndThenNeverOpensAgain(): void
+    {
+        $this->watchAs($this->admin);
+
+        $this->assertTrue(Services::setupChecklist()->isOpen());
+
+        Services::setupChecklist()->close();
+        $this->freshServices();
+
+        // Another request reads what was stored.
+        $this->assertFalse(Services::setupChecklist()->isOpen());
+    }
+
+    public function testWhatWasPassedIsStoredToo(): void
+    {
+        $this->watchAs($this->admin);
+        config(Metadata::class)->tmdbToken = '';
+
+        Services::setupChecklist()->pass('tmdb');
+        $this->freshServices();
+
+        $this->assertSame('devices', Services::setupChecklist()->resumeStep());
+    }
+
+    public function testPassingAnUnknownStepIsRefused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        Services::setupChecklist()->pass('library');
     }
 
     public function testMembersAreRefused(): void
