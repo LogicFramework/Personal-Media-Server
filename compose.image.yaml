@@ -1,10 +1,12 @@
-# Runs the published image: no clone, no build. Save this file as compose.yaml next to a .env that
-# says where your movies are (PMS_MEDIA_PATH=/path/to/media), then:
-#   docker compose up -d
-#   docker compose exec -u www-data pms pms-spark pms:setup:code      # the code for the first sign-in
-# Open http://localhost:7890. To update: docker compose pull && docker compose up -d
-# For other devices on the network or a domain name (HTTPS), start from compose.prod.yaml instead
-# and read docs/DEPLOYMENT.md. A fixed version: PMS_VERSION=0.1.0 in .env (default: the latest release).
+# Runs the published image: no clone, no build. The installer writes this file and a .env for you:
+#   curl -fsSL https://personal-media.com/install.sh | bash          (Linux, macOS)
+#   irm https://personal-media.com/install.ps1 | iex                 (Windows PowerShell)
+# By hand: save this file as compose.yaml next to a .env that says where your movies are
+# (PMS_MEDIA_PATH=/path/to/media), run `docker compose up -d`, and open the address that
+# `docker compose logs pms` shows after "PMS is ready". To update: docker compose pull && docker compose up -d
+# Your own changes (a graphics device, another mount) belong in compose.override.yaml next to this
+# file: Compose reads it by itself and the installer never touches it. A fixed version:
+# PMS_VERSION=0.1.0 in .env (default: the latest release). Everything else: docs/DEPLOYMENT.md.
 name: pms-server
 
 services:
@@ -20,13 +22,30 @@ services:
         max-size: "10m"
         max-file: "3"
     ports:
-      # This computer only. Sign-in needs HTTPS or localhost.
-      - "127.0.0.1:${PMS_HTTP_PORT:-7890}:80"
+      # This computer only by default; sign-in needs HTTPS or localhost. For other devices on the
+      # network: PMS_BIND=0.0.0.0 with PMS_TLS_INTERNAL=true and PMS_TLS_DOMAIN=<this computer's
+      # address>. For the internet: PMS_TLS_DOMAIN=<host name>, PMS_HTTP_PORT=80, PMS_HTTPS_PORT=443.
+      - "${PMS_BIND:-127.0.0.1}:${PMS_HTTP_PORT:-7890}:80"
+      - "${PMS_BIND:-127.0.0.1}:${PMS_HTTPS_PORT:-8443}:443"
+    # Everything in .env, so that the other settings arrive too. What is listed below wins over it.
+    env_file:
+      - path: ${PMS_ENV_FILE:-.env}
+        required: false
     environment:
       CI_ENVIRONMENT: production
-      PMS_HTTP_PORT: ${PMS_HTTP_PORT:-7890}
+      # The address devices use, with the trailing slash. Left empty it is https://<PMS_TLS_DOMAIN>/
+      # or http://localhost:<PMS_HTTP_PORT>/.
+      PMS_BASE_URL: ${PMS_BASE_URL:-}
       # Behind your own reverse proxy: its address(es), so that client addresses are told apart.
       PMS_TRUSTED_PROXIES: ${PMS_TRUSTED_PROXIES:-}
+      PMS_HTTP_PORT: ${PMS_HTTP_PORT:-7890}
+      PMS_HTTPS_PORT: ${PMS_HTTPS_PORT:-8443}
+      PMS_TLS_DOMAIN: ${PMS_TLS_DOMAIN:-}
+      PMS_TLS_INTERNAL: ${PMS_TLS_INTERNAL:-}
+      PMS_TLS_EMAIL: ${PMS_TLS_EMAIL:-}
+      PMS_TLS_CERT: ${PMS_TLS_CERT:-}
+      PMS_TLS_KEY: ${PMS_TLS_KEY:-}
+      PMS_TMDB_TOKEN: ${PMS_TMDB_TOKEN:-}
     volumes:
       # The database, secrets, uploads, logs and cache. Back it up (docs/DEPLOYMENT.md, "Backups").
       - data:/data

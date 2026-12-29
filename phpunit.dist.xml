@@ -19,6 +19,7 @@
         <testsuite name="Fast">
             <directory suffix="Test.php">./tests/database</directory>
             <file>./tests/feature/BackupScriptTest.php</file>
+            <file>./tests/feature/ComposeImageTest.php</file>
             <file>./tests/feature/InstallScriptTest.php</file>
             <file>./tests/feature/SecurityHeadersTest.php</file>
             <file>./tests/feature/UiStringsTest.php</file>
