@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-29: Nginx compresses the static files under `/assets/` (scripts, stylesheets, pictures in SVG), which makes the first load much smaller. Pages are not compressed. Reload Nginx after deploying.
+
 ## [0.5.8] - 2026-12-27
 
 ### Changed
