@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-29
+
 ### Added
 
 - 2026-12-29: **One-line installer.** `curl -fsSL https://personal-media.com/install.sh | bash` (Linux, macOS) or `irm https://personal-media.com/install.ps1 | iex` (Windows) installs the published image: no clone, no build. It asks for the media folder and whether other devices on the network should reach the server, writes `compose.yaml` and `.env` into `~/pms`, and ends with a link. Pasting it again updates. It refuses to touch another installation on the same computer, and `PMS_DRY_RUN=1` shows what it would do. Design: `docs/superpowers/specs/2026-12-29-easy-install-design.md`.
