@@ -56,6 +56,7 @@ class SetupController extends BaseController
             return redirect()->to('/setup')->with('error', $e->getMessage())->with('username', mb_substr($username, 0, 30));
         }
 
-        return redirect()->to('/')->with('message', lang('Identity.setup.created'))->withCookies();
+        // The assistant goes on from here (an address only: this module does not know who serves it).
+        return redirect()->to('/welcome')->with('message', lang('Identity.setup.created'))->withCookies();
     }
 }

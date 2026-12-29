@@ -46,6 +46,7 @@ use Modules\Admin\Services\Overview;
 use Modules\Admin\Services\ServerSettings;
 use Modules\Admin\Services\PlaybackChecks;
 use Modules\Admin\Services\ScanTrigger;
+use Modules\Admin\Services\Reachability;
 use Modules\Admin\Services\SetupChecklist;
 use Modules\Admin\Services\TmdbSetup;
 use Modules\Admin\Services\UpdateBridge;
@@ -397,6 +398,22 @@ class Services extends BaseService
             service('watchProgress'),
             service('accounts'),
             service('profiles'),
+        );
+    }
+
+    /** Who can reach this server; the certificate of Caddy's own authority is in its data folder. */
+    public static function reachability(bool $getShared = true): Reachability
+    {
+        if ($getShared) {
+            return static::getSharedInstance('reachability');
+        }
+
+        $data = getenv('XDG_DATA_HOME');
+
+        return new Reachability(
+            config('App')->baseURL,
+            config(Pms::class)->castPrivateCertificate,
+            (is_string($data) && $data !== '' ? $data : '/data/caddy/data') . '/caddy/pki/authorities/local/root.crt',
         );
     }
 

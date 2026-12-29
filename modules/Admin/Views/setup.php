@@ -4,6 +4,10 @@
 <?= view('components/admin-nav', ['section' => $section], ['saveData' => false]) ?>
 <h1 class="h3"><?= esc(lang('Admin.setup.title')) ?></h1>
 <p class="text-body-secondary"><?= esc(lang('Admin.setup.help')) ?></p>
+<form method="post" action="/admin/setup/assistant" class="mb-3">
+    <?= csrf_field() ?>
+    <button class="btn btn-quiet btn-sm" type="submit"><?= esc(lang('Admin.welcome.again')) ?></button>
+</form>
 <?php
 $steps = [
     'roots'   => ['done' => $state['roots'], 'href' => null, 'optional' => false],

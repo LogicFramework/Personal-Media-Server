@@ -23,6 +23,7 @@ class SetupChecklist
 
     private const PASSABLE = ['tmdb', 'devices'];
     private const PASSED   = 'Welcome.passed';
+    private const OPENED   = 'Welcome.opened';
     private const CLOSED   = 'Welcome.closed';
 
     public function __construct(
@@ -96,9 +97,22 @@ class SetupChecklist
         service('settings')->set(self::CLOSED, '1');
     }
 
+    /**
+     * The assistant was started: from now on it comes up by itself until it is closed. Only the
+     * first administrator's setup leads here, so an installation that was set up before the
+     * assistant existed is never interrupted by it.
+     */
+    public function open(): void
+    {
+        if ((string) service('settings')->get(self::OPENED) !== '1') {
+            service('settings')->set(self::OPENED, '1');
+        }
+    }
+
+    /** Started and not yet finished or put off. */
     public function isOpen(): bool
     {
-        return (string) service('settings')->get(self::CLOSED) !== '1';
+        return (string) service('settings')->get(self::OPENED) === '1' && (string) service('settings')->get(self::CLOSED) !== '1';
     }
 
     /**

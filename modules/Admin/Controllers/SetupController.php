@@ -26,6 +26,12 @@ class SetupController extends AdminController
         ]);
     }
 
+    /** The assistant again, from its first step; what it already did stays done. */
+    public function again(): RedirectResponse
+    {
+        return redirect()->to('/welcome/library');
+    }
+
     public function saveTmdb(): RedirectResponse
     {
         $token = trim(mb_substr($this->field('tmdb_token'), 0, 1001));

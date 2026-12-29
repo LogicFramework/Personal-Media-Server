@@ -91,6 +91,11 @@ final class SetupChecklistTest extends AdminTestCase
     {
         $this->watchAs($this->admin);
 
+        // An installation that was set up before the assistant existed never sees it by itself.
+        $this->assertFalse(Services::setupChecklist()->isOpen());
+
+        Services::setupChecklist()->open();
+        $this->freshServices();
         $this->assertTrue(Services::setupChecklist()->isOpen());
 
         Services::setupChecklist()->close();

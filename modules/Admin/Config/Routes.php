@@ -40,6 +40,7 @@ $routes->group('admin', ['namespace' => 'Modules\Admin\Controllers', 'filter' =>
     $routes->get('setup', 'SetupController::index');
     $routes->post('setup/tmdb', 'SetupController::saveTmdb');
     $routes->post('setup/tmdb/remove', 'SetupController::removeTmdb');
+    $routes->post('setup/assistant', 'SetupController::again');
 
     $routes->get('health', 'HealthController::index');
     $routes->post('health', 'HealthController::run');
@@ -114,3 +115,18 @@ $routes->group('api/v1/admin', ['namespace' => 'Modules\Admin\Controllers\Api', 
 // Sonarr, Radarr or a script asks for a scan (ADM-08). No session: the integration key is checked by
 // the controller, and the route is listed in Modules\Identity\Filters\DeviceRoutes as anonymous.
 $routes->post('api/v1/integrations/scan', 'ScanTriggerController::scan', ['namespace' => 'Modules\Admin\Controllers\Api']);
+
+// The assistant after the first administrator. Its start page redirect is the filter "welcome".
+$routes->group('welcome', ['namespace' => 'Modules\Admin\Controllers', 'filter' => ['profile', 'admin']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'WelcomeController::index');
+    $routes->get('library', 'WelcomeController::library');
+    $routes->post('library', 'WelcomeController::createLibrary');
+    $routes->get('tmdb', 'WelcomeController::tmdb');
+    $routes->post('tmdb', 'WelcomeController::saveTmdb');
+    $routes->get('devices', 'WelcomeController::devices');
+    $routes->get('certificate', 'WelcomeController::certificate');
+    $routes->post('skip/(:segment)', 'WelcomeController::skip/$1');
+    $routes->get('ready', 'WelcomeController::ready');
+    $routes->post('finish', 'WelcomeController::finish');
+    $routes->post('later', 'WelcomeController::later');
+});

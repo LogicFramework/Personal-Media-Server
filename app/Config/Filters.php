@@ -14,6 +14,7 @@ use CodeIgniter\Filters\InvalidChars;
 use CodeIgniter\Filters\PageCache;
 use CodeIgniter\Filters\PerformanceMetrics;
 use CodeIgniter\Filters\SecureHeaders;
+use Modules\Admin\Filters\WelcomeRedirect;
 use Modules\Identity\Filters\ApplyLocale;
 use Modules\Identity\Filters\DeviceToken;
 use Modules\Identity\Filters\RequireAccount;
@@ -40,6 +41,7 @@ class Filters extends BaseFilters
         'profile'       => RequireProfile::class,
         'csrf'          => Csrf::class,
         'demo'          => DemoGuard::class,
+        'welcome'       => WelcomeRedirect::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
@@ -136,5 +138,8 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        // The start page only: a new administrator is led through the setup (/welcome).
+        'welcome' => ['before' => ['/']],
+    ];
 }
