@@ -22,6 +22,8 @@
             <file>./tests/feature/ComposeImageTest.php</file>
             <file>./tests/feature/InstallScriptTest.php</file>
             <file>./tests/feature/SecurityHeadersTest.php</file>
+            <file>./tests/feature/SiteInstallPowerShellTest.php</file>
+            <file>./tests/feature/SiteInstallScriptTest.php</file>
             <file>./tests/feature/UiStringsTest.php</file>
             <directory suffix="Test.php">./modules/Access/Tests</directory>
             <directory suffix="Test.php">./modules/Playback/Tests/Decision</directory>
