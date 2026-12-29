@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The pr
 ### Changed
 
 - 2026-12-29: Nginx compresses the static files under `/assets/` (scripts, stylesheets, pictures in SVG), which makes the first load much smaller. Pages are not compressed. Reload Nginx after deploying.
+- 2026-12-29: The project page counts visits with Google Analytics again, beside Cloudflare Web Analytics and only for visitors who accept: until then its script is not requested. A declined choice can be changed from the footer.
 
 ## [0.5.8] - 2026-12-27
 
